@@ -11,6 +11,9 @@ Testers' fixes: titles on narrow graphs, room around significance brackets, a le
 **New**
 - Format Graph › Graph › Legend › **Show with one data set**: a legend also when the graph shows a single data set. Off by default, so existing graphs stay as they were.
 
+**Security**
+- Two libraries of the window updated for newly published advisories (url 2.5.9, cookie 0.18.3).
+
 ## 0.4.36 — 2026-11-21
 
 Full check, step 4: what the window shows is what the engine works out. The full check is complete.
