@@ -129,13 +129,33 @@ const SUITS: Record<string, string[]> = {
   xy: ["B9", "B10", "B38", "B12", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B18", "B18r", "B16", "B35c"],
   grouped: ["B15", "B34a", "B33", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B35d"],
-  matrix: ["B26"], worksheet: ["B9", "B10", "B24", "B25", "B36", "B14", "B16"], nested: ["B1"],
+  matrix: ["B26"], sheet: ["B9", "B10", "B24", "B25", "B36", "B14", "B16"], nested: ["B1"],
+};
+/** 0.4.38 (#73): the table types each Analyze-tab analysis works with; the others are greyed out on the ribbon, with
+ *  a note saying what they need (they stay in the Analyze… window). Not listed: works with every table. */
+const XY = ["xy", "sheet"], COL = ["column"];
+const FITS: Record<string, string[]> = {
+  A15: ["xy", "sheet", "column", "grouped"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
+  B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
+  B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
+  B9: XY, B10: XY, B12: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B25: XY, B31: XY, B30: XY,
+  B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
+  B21: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
+};
+const TABLE_NAME: Record<string, string> = { xy: "an XY table", sheet: "a worksheet", column: "a column table", grouped: "a grouped table", contingency: "a contingency table", parts: "a parts-of-whole table", survival: "a survival table", multi: "a many-variables table", matrix: "a matrix table", nested: "a nested table" };
+/** Does the analysis `id` work with tables of this kind? (No table open: everything is offered.) */
+export const fits = (id: string, kind?: string) => !kind || !FITS[id] || FITS[id].includes(kind);
+/** What `id` is meant for, in plain words: "Two-way ANOVA is meant for a grouped table. This table is an XY table." */
+export const needs = (id: string, name: string) => {
+  const k = FITS[id] ?? [];
+  const list = [...new Set(k.map(x => TABLE_NAME[x] ?? x))];
+  return `${name} is meant for ${list.length > 1 ? list.slice(0, -1).join(", ") + " or " + list[list.length - 1] : list[0]}. This table is ${TABLE_NAME[curTable()?.kind ?? ""] ?? "another kind"}.`;
 };
 /** 0.4.22 (#61): the analyses chosen last (at most five), kept in this window's storage on this computer. */
 const RECENT = "datum-recent-analyses";
 const recent = (): string[] => { try { const v = JSON.parse(localStorage.getItem(RECENT) || "[]"); return Array.isArray(v) ? v.filter(x => typeof x === "string").slice(0, 5) : []; } catch { return []; } };
 const remember = (id: string) => { try { localStorage.setItem(RECENT, JSON.stringify([id, ...recent().filter(x => x !== id)].slice(0, 5))); } catch { /* storage off: nothing to remember */ } };
-const KIND_NAME: Record<string, string> = { xy: "XY", column: "column", grouped: "grouped", contingency: "contingency", parts: "parts-of-whole", survival: "survival", multi: "many-variables", matrix: "matrix", worksheet: "worksheet", nested: "nested" };
+const KIND_NAME: Record<string, string> = { xy: "XY", column: "column", grouped: "grouped", contingency: "contingency", parts: "parts-of-whole", survival: "survival", multi: "many-variables", matrix: "matrix", sheet: "worksheet", nested: "nested" };
 
 /** 0.4.21 (J10, #61): Analyze Data in one window: search, the analyses grouped (those that suit the open table first),
  *  the data sets to analyse, and what the chosen one does; Next opens its options. */

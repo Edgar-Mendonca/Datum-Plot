@@ -720,6 +720,17 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.explain .btn:has-text("Copy methods text")');
   await p.waitForTimeout(100);
   check("Copy methods text uses the Windows clipboard", ((await calls("copy_text"))[0]?.text || "").includes("least squares"));
+  // 0.4.38 (#73): on the Analyze tab, analyses that do not fit the open (XY) table are greyed out and say what they need
+  await p.click('.nav .nitem:has(span:text-is("Growth")) >> nth=0'); await p.waitForTimeout(200);  // the table (the first "Growth")
+  await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(100);
+  const dimOf = (l) => p.$eval(`.ribbon .rb:has(span:text-is("${l}"))`, b => b.classList.contains("dim")).catch(() => null);
+  check("Analyze tab: Two-way ANOVA greyed out on an XY table, Linear Regression not", (await dimOf("Two-way ANOVA")) === true && (await dimOf("Linear Regression")) === false, JSON.stringify([await dimOf("Two-way ANOVA"), await dimOf("Linear Regression")]));
+  const tip = (await p.getAttribute('.ribbon .rb:has(span:text-is("Two-way ANOVA"))', "title")) || "";
+  check("…its tooltip keeps what it does and adds what it is meant for", tip.includes("meant for a grouped table") && tip.split("\n").length === 2, tip);
+  await p.click('.ribbon .rb:has(span:text-is("Two-way ANOVA"))'); await p.waitForTimeout(250);
+  const said = (await p.textContent("#toast").catch(() => "")) || "";
+  check("…and clicking it says so, then still opens it", said.includes("meant for a grouped table") && (await p.$$(".dlg")).length >= 1, said);
+  for (let i = 0; i < 4 && (await p.$$(".dlg")).length; i++) { await p.evaluate(() => document.querySelector(".dlg header button.x")?.click()); await p.waitForTimeout(150); }
   // 8. 0.2.1: a "?" beside a tool opens its card; Help › What Is This Tool? lists every card.
   await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(80);
   await p.click(".ribbon .grp .cap:text-is('Regression') .help"); await p.waitForTimeout(150);

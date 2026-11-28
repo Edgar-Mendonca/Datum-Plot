@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.38 — 2026-11-28
+
+The Analyze tab shows which analyses fit the open table.
+
+**New**
+- On the Analyze tab, analyses meant for another kind of table are greyed out. Their tooltip says which table they are meant for, and so does a click, which still opens them (some work on other tables too). Analyze… still lists everything.
+
+**Fixes**
+- Analyze… suggests the analyses that suit a worksheet (it suggested none).
+
 ## 0.4.37 — 2026-11-28
 
 Testers' fixes: titles on narrow graphs, room around significance brackets, a legend for a single data set.

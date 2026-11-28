@@ -136,7 +136,7 @@ La colonne X d’un tableau XY peut contenir des dates. Cliquez avec le bouton d
 
 1. **Analyze… et Test Chooser.** **Analyze…** (Analyser…) liste toutes les analyses ; **Test Chooser** (Choix du test) vous pose trois questions sur vos données et propose le test adapté.
 
-Les autres groupes de l’onglet **Analyze** (Analyser) lancent directement une analyse : **Statistics** (Statistiques), **Compare Groups** (Comparer des groupes), **Regression** (Régression), **Materials** (Matériaux) et d’autres.
+Les autres groupes de l’onglet **Analyze** (Analyser) lancent directement une analyse : **Statistics** (Statistiques), **Compare Groups** (Comparer des groupes), **Regression** (Régression), **Materials** (Matériaux) et d’autres. Les analyses prévues pour un autre type de tableau sont grisées ; survolez-en une, ou cliquez dessus, pour voir à quel tableau elle est destinée.
 
 ![Analyze… : recherche, toutes les analyses, les séries.](img/analyze.png)
 

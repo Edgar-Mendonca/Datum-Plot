@@ -136,7 +136,7 @@ The X column of an XY table can hold dates. Right-click its heading (or choose *
 
 1. **Analyze… and Test Chooser.** **Analyze…** lists every analysis; **Test Chooser** asks three questions about your data and suggests the right test.
 
-The other groups of the Analyze tab start an analysis directly: **Statistics**, **Compare Groups**, **Regression**, **Materials** and more.
+The other groups of the Analyze tab start an analysis directly: **Statistics**, **Compare Groups**, **Regression**, **Materials** and more. Analyses meant for another kind of table are greyed out; point at one, or click it, to see which table it is meant for.
 
 ![Analyze…: search, every analysis, the data sets.](img/analyze.png)
 

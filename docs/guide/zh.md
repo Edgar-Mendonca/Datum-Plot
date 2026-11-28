@@ -136,7 +136,7 @@ XY 表的 X 列可以存放日期。右键单击其列标题（或在单元格�
 
 1. **Analyze… 和 Test Chooser**（分析… 和检验选择器）。**Analyze…** 列出全部分析方法；**Test Chooser** 会就您的数据提出三个问题，然后推荐合适的检验方法。
 
-Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（统计）、**Compare Groups**（组间比较）、**Regression**（回归）、**Materials**（材料）等。
+Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（统计）、**Compare Groups**（组间比较）、**Regression**（回归）、**Materials**（材料）等。适用于其他类型表格的分析会显示为灰色；将鼠标指向或点击它，即可看到它适用于哪种表格。
 
 ![Analyze…：搜索、全部分析方法和数据集。](img/analyze.png)
 

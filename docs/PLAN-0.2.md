@@ -261,6 +261,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | E11 | Hover a replicate: its value and place in the table (#65) | ✅ 0.4.19 |
 | B40 | The Comparisons page: what to compare on a live diagram (rows, data sets, every cell, main effects), every pair / against a control / chosen pairs; one- and two-way ANOVA (#61) | ✅ 0.4.20 |
 | J10 | The Analyze Data window: search, grouped list, data sets, explanation with a picture, tabbed options (#61) | ✅ 0.4.21 |
+| J11 | Analyze tab: analyses that do not fit the open table greyed out, with a note (#73) | ✅ 0.4.38 |
 | C13 | What will be done, in plain words, in the ANOVA windows; the repeated-measures layout picture (#61 video) | ✅ 0.4.22 |
 | B41 | Residual plots (residuals, spread, normal QQ) for one- and two-way ANOVA; the false discovery rate as a correction (#61 video) | ✅ 0.4.22 |
 | J11 | Recently used analyses in Analyze Data (#61 video) | ✅ 0.4.22 |
@@ -471,6 +472,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.21** ✅ | The Analyze Data window (J10; #61) |
 | **0.4.23** ✅ | Comparisons from the model's predicted means, first minus second (B42; #67) |
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
+| **0.4.38** ✅ | The Analyze tab greys out analyses meant for another kind of table, with a note (J11; #73); the Analyze window's suggestions for worksheets |
 | **0.4.37** ✅ | Testers' fixes: long titles no longer run off narrow graphs (#75); more room between stacked brackets (#76); a legend with one data set when asked (D34; #74) |
 | **0.4.36** ✅ | Full check, step 4 (the window): stars and P values on 300 column and 150 grouped graphs equal the analyses' and sit over the right pairs; the results sheet shows the engine's text exactly; an edit recomputes; a slower earlier reply no longer replaces a newer result; two-way ANOVA falls back from Tukey |
 | **0.4.35** ✅ | Full check, step 3: about 7 500 random data sets through 16 analyses against R; exact rank tests (C19); KS with ties fixed; Wilcoxon's W; Dunnett repeatable; clear messages for Welch with a constant group, polynomials on too few X values and perfect separation |
