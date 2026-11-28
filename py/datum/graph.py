@@ -364,6 +364,7 @@ def figure(table, graph, overlays=(), fig=None):
     panel of a page layout); returns (fig, ax, legend, points)."""
     fig, ax, leg, points = build(table, graph, overlays, fig)
     texts(ax, graph)
+    place_blocks(ax)
     if graph.get("notes"):
         lims = ax.get_xlim(), ax.get_ylim()
         draw_notes(ax, graph, float(graph.get("fontSize") or 10))
@@ -1241,10 +1242,12 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         return fig, ax, None, points
     n = len(shown)
     w = 0.8 / n if kind != "stacked" else 0.62
+    X = Slots(graph.get("arrange") == "sets" and kind in ("bars", "scatter", "box", "violin"), len(rows), n, w)
+    w = X.w
     base = np.zeros(len(rows))
     allv = [0.0]
     if kind in ("box", "violin"):
-        return grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each)
+        return grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each, X)
     for j, k in enumerate(shown):
         st = style_of(graph, k, colors)
         col, mk = st["color"], SYMBOLS.get(st["symbol"], "o") or "o"
@@ -1256,7 +1259,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
             sd = float(v.std(ddof=1)) if len(v) > 1 else 0.0
             sem = sd / math.sqrt(len(v)) if len(v) > 1 else 0.0
             m, lo, hi = spread(v, err) if err != "none" else (float(v.mean()), 0.0, 0.0)
-            x = i if kind in ("stacked", "lines") else i - 0.4 + w * (j + 0.5)
+            x = i if kind in ("stacked", "lines") else X(i, j)
             b0 = base[i] if kind == "stacked" else 0.0
             xs.append(x); ms_.append(m + b0); es.append((lo, hi)); bs.append(b0)
             pos[(k, r)] = x
@@ -1285,9 +1288,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         else:
             ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(col, st["malpha"]) if st["mfilled"] else "white",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
-    ax.set_xticks(range(len(rows)), labels)
-    ax.set_xlim(-0.6, len(rows) - 0.4)
-    ax.tick_params(axis="x", length=0)
+    group_axis(ax, labels, names, n, X)
     axes(ax, table, graph, [[0, 0, float(min(allv))]], only_y=True)
     if pct:
         ax.set_ylabel((graph.get("y") or {}).get("title") or "% of row", fontweight="bold" if graph.get("boldTitles", True) else "normal")
@@ -1302,10 +1303,58 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     return fig, ax, leg, points
 
 
-def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each):
+def group_axis(ax, labels, names, n, X):
+    """The X axis of a grouped graph: one name per row (by row: under each cluster), or (0.4.39, #72, by data set) the row
+    names under every box and each data set's name centred under its block, on a second line placed by `place_blocks`."""
+    R = len(labels)
+    if X.by_set:
+        ax.set_xticks([X(i, j) for j in range(n) for i in range(R)], labels * n)
+        ax.set_xlim(-0.6, n * (R + 1) - 1.4)
+        sec = ax.secondary_xaxis("bottom")
+        sec.set_xticks([X(0, j) + (R - 1) / 2 for j in range(n)], names)
+        sec.tick_params(length=0)
+        sec.spines["bottom"].set_visible(False)
+        for t in sec.get_xticklabels():
+            t.set_fontweight("bold")
+        ax._blocks = sec
+    else:
+        ax.set_xticks(range(R), labels)
+        ax.set_xlim(-0.6, R - 0.4)
+    ax.tick_params(axis="x", length=0)
+
+
+def place_blocks(ax):
+    """0.4.39 (#72): the data sets' names go just below the row names, however tall those are (tilted or not)."""
+    sec = getattr(ax, "_blocks", None)
+    if sec is None:
+        return
+    fig = ax.figure
+    try:
+        r = fig.get_figure(root=True).canvas.get_renderer() if hasattr(fig, "get_figure") else fig.canvas.get_renderer()
+        h = max((t.get_window_extent(r).height for t in ax.get_xticklabels() if t.get_text()), default=0.0)
+    except Exception:
+        return
+    sec.tick_params(pad=3.5 + h * 72 / fig.dpi + 2)
+
+
+class Slots:
+    """Where each (row i, data set j) goes on a grouped graph: by row, a cluster per row with the data sets side by side
+    (as before); by data set (0.4.39, #72), a block per data set with its rows side by side and a box's width between
+    blocks. `w` is the width of one box or bar."""
+
+    def __init__(self, by_set, rows, n, w):
+        self.by_set, self.R, self.n = by_set, rows, n
+        self.w = 0.8 if by_set else w
+
+    def __call__(self, i, j):
+        return j * (self.R + 1) + i if self.by_set else i - 0.4 + self.w * (j + 0.5)
+
+
+def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each, X=None):
     """0.4.16 (#60): a grouped table as box-and-whisker plots or violins: one per data set in each row's group, in the
     data set's fill and border colours, each value on top when shown; a legend of the data sets."""
     from matplotlib.patches import Patch
+    X = X or Slots(False, len(rows), len(shown), w)
     points, pos, tops, allv, handles = [], {}, {}, [0.0], []
     for j, k in enumerate(shown):
         st = style_of(graph, k, colors)
@@ -1316,7 +1365,7 @@ def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv
             v = np.asarray(cv.get((k, r), []), float)
             if not len(v):
                 continue
-            x = i - 0.4 + w * (j + 0.5)
+            x = X(i, j)
             pos[(k, r)], tops[x] = x, float(v.max())
             sd = float(v.std(ddof=1)) if len(v) > 1 else 0.0
             points.append([k, float(x), float(np.median(v) if kind == "box" else v.mean()), len(v), sd, sd / math.sqrt(len(v)) if len(v) > 1 else 0.0])
@@ -1340,9 +1389,7 @@ def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv
                 ax.plot(xs, v, linestyle="none", marker=mk, markersize=st["size"] * 0.5, markerfacecolor=rgba(st["color"], 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "white",
                         markeredgecolor=rgba(st["medge"] or st["base"], 0.9 if st["mealpha"] is None else st["mealpha"]), markeredgewidth=0.6, zorder=3)
         handles.append(hatched(Patch(facecolor=face, edgecolor=edge, linewidth=1.2, label=names[j]), st))
-    ax.set_xticks(range(len(rows)), labels)
-    ax.set_xlim(-0.6, len(rows) - 0.4)
-    ax.tick_params(axis="x", length=0)
+    group_axis(ax, labels, names, len(shown), X)
     axes(ax, table, graph, [[0, 0, float(min(allv))]], only_y=True)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)

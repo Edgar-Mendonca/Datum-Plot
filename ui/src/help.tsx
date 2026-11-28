@@ -101,6 +101,11 @@ export const HELP: Record<string, Topic> = {
       "t approximation: treats rs like Pearson's r and uses the t distribution. Simpler; a little off with few pairs.",
       "Kendall's τ: exact below 50 pairs, otherwise the normal approximation.",
       "With tied values the exact methods do not apply, so the approximation is used, and the methods text says so."] },
+  // 0.4.39 (#72): grouped graphs by row or by data set
+  arrange: { t: "Arranging a grouped graph", what: "Which factor of a grouped table forms the clusters on the X axis.",
+    how: ["By row (the default): one cluster per row, with the data sets side by side in it, each in its colour. Good for comparing the data sets within each row.",
+      "By data set: one block per data set, with its rows side by side, and the data set's name under the block. Good for following the rows within each data set.",
+      "Bars, dots, box plots and violins can be arranged either way; brackets and stars from a two-way ANOVA follow the boxes."] },
   // 0.4.35: exact or approximate P for the Mann-Whitney, Wilcoxon and Kolmogorov-Smirnov tests
   exactp: { t: "Exact or approximate P value", what: "Rank tests can give their P value exactly, by counting every way the values could have fallen, or from an approximation that is close with many values.",
     how: ["Exact (recommended): used whenever it can be (as R does): Mann-Whitney and Wilcoxon with fewer than 50 values per group and no ties; Kolmogorov-Smirnov also with ties, up to 10 000 for the product of the group sizes.",

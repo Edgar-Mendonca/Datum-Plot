@@ -438,5 +438,41 @@ class TesterGraphFixes(unittest.TestCase):
         self.assertGreaterEqual(min(steps), 14.5, steps)  # stacked labels about 15.4 points apart at this size (13 before)
 
 
+
+class GroupedByDataSet(unittest.TestCase):
+    """0.4.39 (#72): a grouped graph arranged by data set: a block per data set with its rows, brackets over their pairs."""
+
+    def table(self):
+        rows = [[1.0, 1.2, 0.9, 1.1], [1.5, 1.4, 1.6, 1.3], [2.0, 2.2, 1.9, 2.1]]  # 3 rows; data set 1 and 2 have 2 replicates each
+        cols = [[None] * 3] + [[r[q] for r in rows] for q in range(4)]
+        return {"kind": "grouped", "rows": 3, "rowTitles": ["R1", "R2", "R3"], "excluded": [], "cols": cols, "xTitle": "", "yTitle": "Y",
+                "sets": [{"title": "Control", "entry": "rep", "reps": 2}, {"title": "Treated", "entry": "rep", "reps": 2}]}
+
+    def test_blocks_by_data_set(self):
+        from datum import graph
+        for kind in ("bars", "scatter", "box", "violin"):
+            by_row = graph.render(self.table(), {"column": kind}, [])
+            by_set = graph.render(self.table(), {"column": kind, "arrange": "sets"}, [])
+            self.assertEqual(sorted({round(p[1], 3) for p in by_row["points"]}), [-0.2, 0.2, 0.8, 1.2, 1.8, 2.2], kind)  # clusters per row, as before
+            self.assertEqual(sorted({round(p[1], 3) for p in by_set["points"]}), [0, 1, 2, 4, 5, 6], kind)  # a block per data set, a gap between
+            self.assertIn(">Treated</text>", by_set["svg"].replace("\n", ""), kind)  # the data set named under its block
+
+    def test_brackets_follow_the_blocks(self):
+        from datum import graph
+        A.more_kinds()
+        t = self.table()
+        o = {"compare": "sets", "posthoc": "sidak", "brackets": "all"}
+        br = A.run("twoway", t, [], o)["brackets"]
+        r = graph.render(t, {"column": "bars", "arrange": "sets", "overlays": [1]}, [{"id": 1, "kind": "twoway", "sets": [], "options": o}])
+        X = lambda v: r["plot"][0] + (v - r["xlim"][0]) / (r["xlim"][1] - r["xlim"][0]) * (r["plot"][2] - r["plot"][0])
+        import re
+        got = [float(x) for x in re.findall(r'<text[^>]*\bx="([-\d.]+)"[^>]*>(?:ns|\*+)</text>', r["svg"])]
+        self.assertEqual(len(got), len(br))
+        for b in br:  # [set, set, P, row, row]: within a data set across its rows, centred over the two bars
+            k, row1, row2 = b[0], b[3], b[4]
+            mid = (X(k * 4 + row1) + X(k * 4 + row2)) / 2
+            self.assertTrue(any(abs(x - mid) < 1 for x in got), (b, mid, got))
+
+
 if __name__ == "__main__":
     unittest.main()

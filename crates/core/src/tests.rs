@@ -658,6 +658,15 @@ fn whiskers_are_kept_clean() {
 }
 
 #[test]
+fn arrange_is_kept_clean_and_round_trips() {
+    // 0.4.39 (#72): grouped graphs by row ("") or by data set ("sets"); anything else becomes by row
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"arrange":"sets"}},{"id":3,"table":1,"name":"H","settings":{"arrange":"<x>"}}],"nextId":4}"##).unwrap();
+    assert_eq!((p.graphs[0].settings.arrange.as_str(), p.graphs[1].settings.arrange.as_str()), ("sets", ""));
+    let again = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert_eq!(again.graphs[0].settings.arrange, "sets");
+}
+
+#[test]
 fn renaming_a_table_renames_its_family() {
     // 0.4.18 (#62): graphs and results named after their table follow its new name; other names and tables stay.
     use crate::doc::renamed;

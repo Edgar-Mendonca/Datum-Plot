@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.39 — 2026-11-28
+
+Grouped graphs arranged by data set.
+
+**New**
+- Format Graph › **Arrange**: a grouped graph by row (each row a cluster with its data sets side by side, as before) or by data set (each data set a block with its rows side by side, its name underneath), for bars, dots, box plots and violins. Brackets and stars from a two-way ANOVA follow the boxes. A ? explains both.
+
 ## 0.4.38 — 2026-11-28
 
 The Analyze tab shows which analyses fit the open table.

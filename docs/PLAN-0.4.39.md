@@ -2,6 +2,8 @@
 
 Questions first; building starts after the answers. Small consecutive releases.
 
+**Answers (2026-11-28):** the recommendations, all five: bars, dots, box plots and violins; one colour per data set; row names under each box and the data set's name under its block; a box's width between blocks; the comparison as a written list first (0.4.40). **0.4.39 done.**
+
 ## 1. What the tester asks (#72)
 
 Today a grouped graph puts one cluster per **row**, with every data set side by side inside it (rows A, B, C; in each,
