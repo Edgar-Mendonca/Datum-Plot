@@ -588,7 +588,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **0.4.36** (released after CI green; installer, three guides, SHA256SUMS) (full check, step 4): as above. Tests: `test_analysis.GraphsShowTheResults` (two), the UI test of the results sheet (every value as the engine gives it; an edit recomputes; a slower earlier reply loses, which fails without the fix).
 - **0.4.37** (released after CI green; installer, three guides, SHA256SUMS) (#74–#76; D34): as above. Tests: `test_analysis.TesterGraphFixes` (three; each fails on 0.4.36), the UI test of the new tick box.
 - **0.4.38** (released after CI green; installer, three guides, SHA256SUMS) (#73; J11): as above. Tests: the UI test of the Analyze tab on an XY table (Two-way ANOVA greyed, Linear Regression not; the tooltip and the note on click; it still opens).
-- **0.4.39** (#72; D35): as above. Tests: `test_analysis.GroupedByDataSet` (blocks for bars, dots, box, violin; brackets over their bars), core `arrange_is_kept_clean_and_round_trips`.
+- **0.4.39** (released after CI green; installer, three guides, SHA256SUMS) (#72; D35): as above. Tests: `test_analysis.GroupedByDataSet` (blocks for bars, dots, box, violin; brackets over their bars), core `arrange_is_kept_clean_and_round_trips`.
 ---
 
 ## 5. Known limits and next steps
