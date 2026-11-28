@@ -417,7 +417,7 @@ class TesterGraphFixes(unittest.TestCase):
         t = cols(*g); t["yTitle"] = "Cell Density (cells/µm²)"
         for w in (55, 65, 70, 75):  # at 70 and 75 the title ran past the right edge (it fitted on one line until the plot moved)
             r = graph.render(t, {"width": w, "height": 60, "column": "box", "title": "Cell density per density zone", "fontSize": 11}, [])
-            self.assertLessEqual(r["all"][2], r["w"] - 2.9, w)
+            self.assertLessEqual(r["all"][2], r["w"] - 0.5, w)  # inside the graph (fonts differ a little between systems)
 
     def test_legend_with_one_data_set_when_asked(self):
         from datum import graph
