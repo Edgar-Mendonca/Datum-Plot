@@ -494,11 +494,13 @@ pub struct Legend {
     /// 0.3.20 (#36): column graphs show a legend of their groups only when this is on (off: graphs made before
     /// 0.3.20, which had `show` on but no legend, stay as they were).
     pub groups: bool,
+    /// 0.4.37 (#74): a legend also when only one data set is shown (off: graphs made before stay as they were).
+    pub single: bool,
 }
 
 impl Default for Legend {
     fn default() -> Self {
-        Self { show: true, loc: "best".into(), groups: false }
+        Self { show: true, loc: "best".into(), groups: false, single: false }
     }
 }
 

@@ -266,6 +266,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J11 | Recently used analyses in Analyze Data (#61 video) | ✅ 0.4.22 |
 | B42 | Two-way comparisons from the model's predicted means (also main effects only, unequal n), with predicted means, SE, t and df; differences first minus second (#67) | ✅ 0.4.23 |
 | D33 | Whiskers of box plots: min–max (default), Tukey, percentiles; error-bar settings hidden for box plots and violins (#66) | ✅ 0.4.24 |
+| D34 | Legend with one data set (#74), off by default | ✅ 0.4.37 |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
 | C14 | Four stars (P ≤ 0.0001) as a choice; ≤ thresholds (#69) | ✅ 0.4.25 |
 | C15 | ROC: the AUC's CI by DeLong (default) or Hanley & McNeil, with a ? | ✅ 0.4.31 |
@@ -470,6 +471,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.21** ✅ | The Analyze Data window (J10; #61) |
 | **0.4.23** ✅ | Comparisons from the model's predicted means, first minus second (B42; #67) |
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
+| **0.4.37** ✅ | Testers' fixes: long titles no longer run off narrow graphs (#75); more room between stacked brackets (#76); a legend with one data set when asked (D34; #74) |
 | **0.4.36** ✅ | Full check, step 4 (the window): stars and P values on 300 column and 150 grouped graphs equal the analyses' and sit over the right pairs; the results sheet shows the engine's text exactly; an edit recomputes; a slower earlier reply no longer replaces a newer result; two-way ANOVA falls back from Tukey |
 | **0.4.35** ✅ | Full check, step 3: about 7 500 random data sets through 16 analyses against R; exact rank tests (C19); KS with ties fixed; Wilcoxon's W; Dunnett repeatable; clear messages for Welch with a constant group, polynomials on too few X values and perfect separation |
 | **0.4.34** ✅ | Full check, steps 2b–2c: line through the origin, polynomials, unknowns, fixed parameters, dose-response (3 parameters, normalised, comparison), clustering, surfaces matched R; X̄–R, X̄–S, p charts matched the published constants; tensile, DSC, TGA, filters, spectra, wavelets, derivatives and histograms gave the known answers; area under the curve split exactly at baseline crossings (a fix); S–N two ways (C18) |

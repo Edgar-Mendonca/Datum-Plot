@@ -407,5 +407,36 @@ class GraphsShowTheResults(unittest.TestCase):
         self.assertIn("Šidák", r["methods"])
 
 
+
+class TesterGraphFixes(unittest.TestCase):
+    """0.4.37: the tester's graph reports #74 (legend with one data set), #75 (title off the edge) and #76 (brackets)."""
+
+    def test_title_stays_inside_narrow_graphs(self):
+        from datum import graph
+        g = [[0.00095, 0.0012, 0.00082, 0.001, 0.00098], [0.0013, 0.0014, 0.00088, 0.00125, 0.0013], [0.0009, 0.00075, 0.00105, 0.00085, 0.0008], [0.0025, 0.0014, 0.00102, 0.0013, 0.0014]]
+        t = cols(*g); t["yTitle"] = "Cell Density (cells/µm²)"
+        for w in (55, 65, 70, 75):  # at 70 and 75 the title ran past the right edge (it fitted on one line until the plot moved)
+            r = graph.render(t, {"width": w, "height": 60, "column": "box", "title": "Cell density per density zone", "fontSize": 11}, [])
+            self.assertLessEqual(r["all"][2], r["w"] - 2.9, w)
+
+    def test_legend_with_one_data_set_when_asked(self):
+        from datum import graph
+        t = cols([4.0, 5.0], [6.0, 7.0], kind="grouped")
+        t["sets"] = [{"title": "Treated", "entry": "rep", "reps": 2}]
+        self.assertIsNone(graph.render(t, {"column": "bars", "legend": {"show": True}}, [])["legend"])  # as before: off by default
+        self.assertIsNotNone(graph.render(t, {"column": "bars", "legend": {"show": True, "single": True}}, [])["legend"])
+        self.assertIsNone(graph.render(t, {"column": "bars", "legend": {"show": False, "single": True}}, [])["legend"])
+
+    def test_brackets_leave_room_under_the_line_above(self):
+        from datum import graph
+        t = cols([4.1, 5.2, 3.3, 4.4, 5.5], [6.1, 7.2, 5.9, 6.8, 7.7], [4.0, 5.5, 4.9, 6.0, 5.2], [9.0, 9.6, 8.7, 10.2, 9.9])
+        A.more_kinds()
+        r = graph.render(t, {"width": 80, "height": 60}, [{"id": 1, "kind": "anova", "sets": [0, 1, 2, 3], "options": {"posthoc": "tukey", "brackets": "all"}}])
+        import re
+        ys = sorted({round(float(y), 1) for y in re.findall(r'<text[^>]*\by="([-\d.]+)"[^>]*>(?:ns|\*+)</text>', r["svg"])})
+        steps = [b - a for a, b in zip(ys, ys[1:])]
+        self.assertGreaterEqual(min(steps), 14.5, steps)  # stacked labels about 15.4 points apart at this size (13 before)
+
+
 if __name__ == "__main__":
     unittest.main()

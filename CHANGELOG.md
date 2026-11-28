@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.37 — 2026-11-28
+
+Testers' fixes: titles on narrow graphs, room around significance brackets, a legend for a single data set.
+
+**Fixes**
+- Long graph titles no longer run off the right edge of narrow graphs (when a long Y axis title moved the plot after the title was first laid out).
+- Stacked significance brackets have more room: a bracket's stars or "ns" no longer almost touch the line of the bracket above.
+
+**New**
+- Format Graph › Graph › Legend › **Show with one data set**: a legend also when the graph shows a single data set. Off by default, so existing graphs stay as they were.
+
 ## 0.4.36 — 2026-11-21
 
 Full check, step 4: what the window shows is what the engine works out. The full check is complete.

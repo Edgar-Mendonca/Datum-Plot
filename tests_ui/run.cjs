@@ -103,6 +103,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await reset();
   await p.fill(".dlg .fmtpage input[type=number] >> nth=0", "7"); await p.keyboard.press("Enter"); await p.waitForTimeout(250);
   check("Enter in Format Graph applies the value and keeps the window open", (await p.$$(".dlg")).length === 1 && !!(await ops()).find(o => o.GraphSet), JSON.stringify(await ops()));
+  // 0.4.37 (#74): a legend for a single data set too, when asked (off by default)
+  {
+    const page = await p.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent.trim()).find(t => /^(Graph|Text|Labels|General)/.test(t)) || "");
+    if (page) { await p.click(`.dlg .dtabs button:has-text("${page}")`); await p.waitForTimeout(100); }
+    const box = '.dlg .fmtpage label:has-text("Show with one data set") input';
+    const found = !!(await p.$(box));
+    check("Format Graph offers a legend with one data set, off by default", found && !(await p.$eval(box, b => b.checked)), page);
+    if (found) {
+      await reset(); await p.click(box); await p.waitForTimeout(250);
+      const op = (await ops()).find(o => o.GraphSet);
+      check("…and ticking it switches it on", JSON.stringify(op || {}).includes('"single":true'), JSON.stringify(op || {}).slice(0, 200));
+    }
+  }
   await p.click('.dlg .dtabs button:has-text("Data Sets")');
   await p.waitForTimeout(100);
   // 0.3.21: each colour is a square (the colour as drawn) whose pop-up offers the graph's scheme.

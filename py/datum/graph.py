@@ -240,10 +240,11 @@ def draw_brackets(ax, brackets, pos, tops, size, o):
         level.append(1 + max((level[j] for j in range(i) if br[j][0] <= x2 and x1 <= br[j][1]), default=-1))
         under.append(max(t for x, t in tops.items() if x1 - 1e-9 <= x <= x2 + 1e-9))
     room = ax.bbox.height * 72 / ax.figure.dpi  # the plot's height in points (also inside a layout's sub-figure)
-    # The brackets take at most 70 % of the plot's height: with many levels on a short graph the labels shrink (to 55 %
+    # The brackets take at most 80 % of the plot's height: with many levels on a short graph the labels shrink (to 55 %
     # at least) and, if they must, so does the spacing; so the axis always settles. A taller graph gives full size.
-    shrink = min(1.0, 0.7 * room / (fs * (0.7 + 1.35 * (max(level) + 1))))
-    step_pt, gap_pt, tick_pt = fs * 1.35 * shrink, fs * 0.4 * shrink, fs * 0.3 * shrink
+    shrink = min(1.0, 0.8 * room / (fs * (0.7 + 1.6 * (max(level) + 1))))
+    step_pt, gap_pt, tick_pt = fs * 1.6 * shrink, fs * 0.4 * shrink, fs * 0.3 * shrink
+    # 0.4.37 (#76): 1.6 label heights between stacked brackets (was 1.35), within 80 % of the plot (was 70 %): a label no longer almost touches the line above
     fs *= max(0.55, shrink)
 
     def place(span):
@@ -405,13 +406,16 @@ def texts(ax, graph):
                 heads.append((t, t.get_text(), room))
             wrap_to(t, width, r)
     # The final layout moves the plot (to make room for the axis titles), so a long title can still stick out: lay out
-    # once, and wrap narrower by what sticks out (only graphs with a long title pay for this).
+    # once, and wrap narrower by what sticks out (only graphs with a long title pay for this). 0.4.37 (#75): also a
+    # title that fitted on one line at first (it was never looked at again, and ran off the edge on narrow graphs).
+    def near(t, room):
+        return any(r.get_text_width_height_descent(line, t.get_fontproperties(), ismath=False)[0] > 0.6 * room for line in t.get_text().split("\n") if line)
     for _ in range(3):
-        if not any("\n" in t.get_text() for t, *_ in heads):
+        if not any("\n" in t.get_text() or near(t, room) for t, _, room in heads):
             break
         root = fig.get_figure(root=True) if hasattr(fig, "get_figure") else fig
         root.canvas.draw()
-        out = [(t, text, room, max(0.0, fb.x0 - t.get_window_extent(r).x0, t.get_window_extent(r).x1 - fb.x1)) for t, text, room in heads if t.get_text()]
+        out = [(t, text, room, max(0.0, fb.x0 + 3 - t.get_window_extent(r).x0, t.get_window_extent(r).x1 - (fb.x1 - 3))) for t, text, room in heads if t.get_text()]
         if not any(o > 0 for *_, o in out):
             break
         heads = []
@@ -443,6 +447,11 @@ def texts(ax, graph):
         t.set_rotation(deg)
         t.set_ha("center" if deg in (0, 90) else "right")
         t.set_rotation_mode("anchor" if deg not in (0, 90) else "default")
+
+
+def legend_for(lg, n):
+    """0.4.37 (#74): a legend when there are two data sets or more, or for one when "Show with one data set" is on."""
+    return lg.get("show", True) and (n > 1 or (n == 1 and bool(lg.get("single"))))
 
 
 def wrap_to(t, room, r):
@@ -657,7 +666,7 @@ def build(table, graph, overlays=(), fig=None):
     lg = graph.get("legend") or {}
     nsets = len([1 for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"] and summary[k]])
     def legend(ax, handles=None):
-        if not (lg.get("show", True) and nsets > 1):
+        if not legend_for(lg, nsets):
             return None
         h, l_ = handles or ax.get_legend_handles_labels()
         if lg.get("loc") == "outside":
@@ -1067,7 +1076,7 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     lg = graph.get("legend") or {}
-    leg = ax.legend(loc="upper left", bbox_to_anchor=(1.05, 1), frameon=False, borderaxespad=0) if lg.get("show", True) and len(ax.get_lines()) > 1 else None
+    leg = ax.legend(loc="upper left", bbox_to_anchor=(1.05, 1), frameon=False, borderaxespad=0) if legend_for(lg, len(ax.get_lines())) else None
     return fig, ax, leg, []
 
 
@@ -1181,7 +1190,7 @@ def survival_figure(fig, ax, table, graph, colors, size):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     lg = graph.get("legend") or {}
     leg = ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0) if lg.get("loc") == "outside" and len(points) and lg.get("show", True) else \
-        ax.legend(loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False) if lg.get("show", True) and len({p[0] for p in points}) > 1 else None
+        ax.legend(loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False) if legend_for(lg, len({p[0] for p in points})) else None
     if not points:
         ax.text(0.5, 0.5, "Enter each subject's time in X and 1 (event) or 0 (censored) in its group", transform=ax.transAxes, ha="center", va="center", color="#8D9AAB")
     return fig, ax, leg, points
@@ -1286,7 +1295,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     lg = graph.get("legend") or {}
-    if lg.get("show", True) and n > 1:
+    if legend_for(lg, n):
         leg = ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0) if lg.get("loc") == "outside" or (pct and lg.get("loc", "best") == "best") else ax.legend(loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False)
     if overlays and points and kind not in ("stacked", "lines"):
         draw_overlays(ax, table, graph, overlays, size, colors, pos, tops)
@@ -1338,7 +1347,7 @@ def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     lg, leg = graph.get("legend") or {}, None
-    if lg.get("show", True) and len(shown) > 1:
+    if legend_for(lg, len(shown)):
         leg = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0) if lg.get("loc") == "outside" \
             else ax.legend(handles=handles, loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False)
     if overlays and points:
