@@ -516,6 +516,32 @@ class GraphOptions(unittest.TestCase):
         xs = sorted({round(p[1], 3) for p in r["points"]})
         self.assertEqual(xs, [-0.125, 0.125, 0.875, 1.125])  # each group 50 % of its row's space (was 80 %)
 
+    def test_horizontal_bars(self):
+        from datum import graph
+        t = cols([4.1, 5.2, 3.3, 4.4, 5.5], [6.1, 7.2, 5.9, 6.8, 7.7], [9.0, 9.6, 8.7, 10.2, 9.9])
+        _, ax = self.labels(t, {"column": "bars", "horizontal": True}, "y")
+        bars = [p for p in ax.patches if p.get_height() > 0]
+        self.assertTrue(all(p.get_height() < p.get_width() for p in bars if p.get_width() > 5))  # lying flat
+        names, _ = self.labels(t, {"column": "bars", "horizontal": True}, "y")
+        self.assertEqual(names, ["G0", "G1", "G2"])  # the group names on the Y axis
+        r = graph.render(t, {"column": "bars", "horizontal": True}, [])
+        self.assertGreater(r["ylim"][0], r["ylim"][1])  # the first group at the top
+        self.assertEqual((r["points"][0][1], r["points"][0][6]), (4.5, 0.0))  # hover: the value across, the group down
+        A.more_kinds()
+        o = {"posthoc": "tukey", "brackets": "all"}
+        r = graph.render(t, {"column": "bars", "horizontal": True, "overlays": [1]}, [{"id": 1, "kind": "anova", "sets": [0, 1, 2], "options": o}])
+        import re
+        xs = [float(x) for x in re.findall(r'<text[^>]*\bx="([-\d.]+)"[^>]*>\*+</text>', r["svg"])]
+        bar_end = r["plot"][0] + (7.7 - r["xlim"][0]) / (r["xlim"][1] - r["xlim"][0]) * (r["plot"][2] - r["plot"][0])
+        self.assertTrue(xs and min(xs) > bar_end, (xs, bar_end))  # each bracket to the right of the bars it joins (G0–G1: past 7.7)
+
+    def test_values_on_bars(self):
+        from datum import graph
+        t = cols([4.1, 5.2, 3.3, 4.4, 5.5], [6.1, 7.2, 5.9, 6.8, 7.7])
+        for how, want in (("mean", ">4.5<"), ("n", ">n = 5<"), ("meann", ">6.74 (n = 5)<")):
+            self.assertIn(want, graph.render(t, {"column": "bars", "barLabels": how}, [])["svg"], how)
+        self.assertNotIn(">4.5<", graph.render(t, {"column": "bars"}, [])["svg"])
+
 
 if __name__ == "__main__":
     unittest.main()

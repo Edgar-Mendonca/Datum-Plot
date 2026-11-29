@@ -676,6 +676,14 @@ fn axis_formats_and_bar_sizes_are_kept_clean() {
 }
 
 #[test]
+fn horizontal_and_bar_labels_are_kept() {
+    // 0.4.41: sideways graphs and values on bars round-trip; an unknown label choice becomes none
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"horizontal":true,"barLabels":"meann"}},{"id":3,"table":1,"name":"H","settings":{"barLabels":"<x>"}}],"nextId":4}"##).unwrap();
+    assert!(p.graphs[0].settings.horizontal);
+    assert_eq!((p.graphs[0].settings.bar_labels.as_str(), p.graphs[1].settings.bar_labels.as_str()), ("meann", ""));
+}
+
+#[test]
 fn renaming_a_table_renames_its_family() {
     // 0.4.18 (#62): graphs and results named after their table follow its new name; other names and tables stay.
     use crate::doc::renamed;

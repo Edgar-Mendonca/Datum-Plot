@@ -251,7 +251,7 @@ def draw_brackets(ax, brackets, pos, tops, size, o):
         per_pt = span / room
         out = []
         for (x1, x2, p), base in zip(br, under):
-            y = base + (gap_pt + tick_pt) * per_pt
+            y = base + (gap_pt + tick_pt + float(o.get("_lift") or 0)) * per_pt
             for a, b, yy, _ in out:
                 if a <= x2 and x1 <= b:
                     y = max(y, yy + step_pt * per_pt)
@@ -288,6 +288,9 @@ def draw_overlays(ax, table, graph, overlays, size, colors=OKABE_ITO, pos=None, 
         # 0.4.7 (#51): the graph's own choice of brackets (which pairs, stars or P values) wins over the analysis's
         view = (graph.get("bracketOpts") or {}).get(str(ov.get("id")), {})
         o = {**o, **{k: v for k, v in view.items() if k in ("brackets", "ptext") and v}}
+        if graph.get("barLabels") in ("mean", "n", "meann") and (graph.get("column") or "") in ("bars", ""):
+            # 0.4.41: values on bars: brackets start past them (their height upright; their width, about, sideways)
+            o["_lift"] = size * 0.8 * ({"mean": 3.2, "n": 3.6, "meann": 7.6}[graph["barLabels"]] if isinstance(ax, Turn) else 1.3)
         if pos is not None:
             draw_brackets(ax, res.get("brackets", []), pos, tops, size, o)
             continue
@@ -566,6 +569,157 @@ def with_break(fig, ax, graph, frame, size, draw):
     return fig, ax, leg, points
 
 
+def bar_label(ax, x, top, m, n, graph, size):
+    """0.4.41 (D39): a bar's value written just past its end (above it; beside it when horizontal): the mean, n, or both."""
+    how = graph.get("barLabels") or ""
+    if how not in ("mean", "n", "meann") or not math.isfinite(m):
+        return
+    text = f"{m:.3g}".replace("-", "−") if how == "mean" else f"n = {n}" if how == "n" else f"{m:.3g} (n = {n})".replace("-", "−")
+    ax.annotate(text, (x, top), xytext=(0, 2.5), textcoords="offset points", ha="center", va="bottom", fontsize=size * 0.8, color="#333333", zorder=5)
+
+
+class Turn:
+    """0.4.41 (D38): a plot turned sideways for horizontal bars. Column and grouped graphs draw as usual (groups along
+    X, values up Y) and this stand-in swaps X and Y in each call, so bars, dots, boxes, violins, error bars and
+    brackets all come out horizontal; everything else goes to the real axes."""
+
+    SWAP = {"ha": {"center": "center", "left": "center", "right": "center"}, "va": {"bottom": "left", "top": "right", "center": "center", "baseline": "left"}}
+
+    def __init__(self, ax):
+        self._ax = ax
+
+    def __getattr__(self, n):
+        return getattr(self._ax, n)
+
+    # drawing
+    def bar(self, x, height, width=0.8, bottom=None, **kw):
+        return self._ax.barh(x, height, height=width, left=bottom, **kw)
+
+    def errorbar(self, x, y, yerr=None, xerr=None, **kw):
+        return self._ax.errorbar(y, x, xerr=yerr, yerr=xerr, **kw)
+
+    def plot(self, *a, **kw):
+        if len(a) >= 2 and not isinstance(a[1], str):
+            a = (a[1], a[0], *a[2:])
+        return self._ax.plot(*a, **kw)
+
+    def vlines(self, x, ymin, ymax, **kw):
+        return self._ax.hlines(x, ymin, ymax, **kw)
+
+    def hlines(self, y, xmin, xmax, **kw):
+        return self._ax.vlines(y, xmin, xmax, **kw)
+
+    def axhline(self, y=0, **kw):
+        return self._ax.axvline(y, **kw)
+
+    def axvline(self, x=0, **kw):
+        return self._ax.axhline(x, **kw)
+
+    def fill_between(self, x, y1, y2=0, **kw):
+        return self._ax.fill_betweenx(x, y1, y2, **kw)
+
+    def violinplot(self, data, positions=None, **kw):
+        return self._ax.violinplot(data, positions, orientation="horizontal", **kw)
+
+    def bxp(self, stats, positions=None, **kw):
+        return self._ax.bxp(stats, positions, orientation="horizontal", **kw)
+
+    def annotate(self, s, xy, xytext=None, **kw):
+        ha, va = kw.pop("ha", "center"), kw.pop("va", "bottom")
+        kw["va"] = "center" if ha == "center" else "bottom" if ha == "left" else "top"
+        kw["ha"] = {"bottom": "left", "top": "right", "center": "center", "baseline": "left"}.get(va, "left")
+        return self._ax.annotate(s, (xy[1], xy[0]), xytext=(xytext[1], xytext[0]) if xytext else None, **kw)
+
+    def text(self, x, y, s, **kw):
+        if "transform" not in kw:
+            x, y = y, x
+            ha, va = kw.pop("ha", "left"), kw.pop("va", "baseline")
+            kw["va"] = "center" if ha == "center" else "bottom" if ha == "left" else "top"
+            kw["ha"] = {"bottom": "left", "top": "right", "center": "center", "baseline": "left"}.get(va, "left")
+        return self._ax.text(x, y, s, **kw)
+
+    # axes
+    def set_xticks(self, *a, **kw):
+        return self._ax.set_yticks(*a, **kw)
+
+    def set_yticks(self, *a, **kw):
+        return self._ax.set_xticks(*a, **kw)
+
+    def set_xlim(self, *a, **kw):
+        return self._ax.set_ylim(*a, **{{"left": "bottom", "right": "top"}.get(k, k): v for k, v in kw.items()})
+
+    def set_ylim(self, *a, **kw):
+        return self._ax.set_xlim(*a, **{{"bottom": "left", "top": "right"}.get(k, k): v for k, v in kw.items()})
+
+    def get_xlim(self):
+        return self._ax.get_ylim()
+
+    def get_ylim(self):
+        return self._ax.get_xlim()
+
+    def set_xlabel(self, *a, **kw):
+        return self._ax.set_ylabel(*a, **kw)
+
+    def set_ylabel(self, *a, **kw):
+        return self._ax.set_xlabel(*a, **kw)
+
+    def set_xscale(self, *a, **kw):
+        return self._ax.set_yscale(*a, **kw)
+
+    def set_yscale(self, *a, **kw):
+        return self._ax.set_xscale(*a, **kw)
+
+    def invert_xaxis(self):
+        return self._ax.invert_yaxis()
+
+    def invert_yaxis(self):
+        return self._ax.invert_xaxis()
+
+    def tick_params(self, axis="both", **kw):
+        return self._ax.tick_params(axis={"x": "y", "y": "x"}.get(axis, axis), **kw)
+
+    def grid(self, *a, axis="both", **kw):
+        return self._ax.grid(*a, axis={"x": "y", "y": "x"}.get(axis, axis), **kw)
+
+    @property
+    def xaxis(self):
+        return self._ax.yaxis
+
+    @property
+    def yaxis(self):
+        return self._ax.xaxis
+
+    @property
+    def bbox(self):
+        b = self._ax.bbox
+        return type("B", (), {"width": b.height, "height": b.width})()
+
+
+TURNABLE = {"column": ("scatter", "bars", "box", "violin", "mean", "paired", ""), "grouped": ("bars", "scatter", "box", "violin", "stacked", "percent", ""), "contingency": ("bars", "scatter", "box", "violin", "stacked", "percent", "")}
+
+
+def turned(graph, table):
+    """Should this graph be drawn sideways? (Horizontal ticked, a column or grouped graph that can turn, no axis break.)"""
+    y = graph.get("y") or {}
+    return bool(graph.get("horizontal")) and (graph.get("column") or "") in TURNABLE.get(table.get("kind"), ()) and not (y.get("breakFrom") is not None and y.get("breakTo") is not None)
+
+
+def turn_back(fig, ax, points):
+    """After drawing sideways: the first group at the top, and the positions the window hovers over swapped too."""
+    ax.invert_yaxis()
+    fig.datum_turned = True
+    for p in points:
+        if p:
+            x, y = p[1], (p[6] if len(p) > 6 else p[2])
+            p[1] = y
+            if len(p) > 6:
+                p[6] = x
+            else:
+                p += [None] * (6 - len(p)) + [x]
+    for d in getattr(fig, "datum_dots", []):
+        d[1], d[2] = d[2], d[1]
+
+
 def build(table, graph, overlays=(), fig=None):
     size = float(graph.get("fontSize") or 10)
     frame = graph.get("style") == "frame"
@@ -602,6 +756,11 @@ def build(table, graph, overlays=(), fig=None):
     colors = palette(graph, len(table["sets"]))
     if hidden_x:
         colors = colors[-1:] + colors[:-1]  # the first Y variable takes the first colour
+    if turned(graph, table):  # 0.4.41 (D38): horizontal bars
+        draw = column_figure if table.get("kind") == "column" else grouped_figure
+        fig, _, leg, points = draw(fig, Turn(ax), table, graph, overlays, colors, size)
+        turn_back(fig, ax, points)
+        return fig, ax, leg, points
     if table.get("kind") == "column":
         return with_break(fig, ax, graph, frame, size, lambda a: column_figure(fig, a, table, graph, overlays, colors, size))
     if table.get("kind") == "matrix":
@@ -841,7 +1000,8 @@ def number_format(axis, how, log=False):
 
 def reverse_axes(fig, ax, graph):
     """0.4.40: an axis running from high to low; done last, so brackets, breaks and limits are laid out as usual first."""
-    for which, flip in (("x", ax.invert_xaxis), ("y", ax.invert_yaxis)):
+    sideways = getattr(fig, "datum_turned", False)
+    for which, flip in (("x", ax.invert_yaxis if sideways else ax.invert_xaxis), ("y", ax.invert_xaxis if sideways else ax.invert_yaxis)):
         if (graph.get(which) or {}).get("reverse"):
             if which == "y" and len(fig.axes) > 1 and (graph.get("y") or {}).get("breakFrom") is not None:
                 for a in fig.axes:  # a broken Y axis: both parts, and their order
@@ -922,6 +1082,8 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
     allv = np.concatenate([d[1] if d[1] is not None else np.array([d[3]]) for d in data]) if data else np.zeros(0)
     yr = (float(allv.max()) - min(0.0, float(allv.min()))) if len(allv) else 1.0
     plot_h, plot_w = max(20, graph.get("height") or 60) * 2.835 * 0.7, max(20, graph.get("width") or 80) * 2.835 * 0.8
+    if isinstance(ax, Turn):  # 0.4.41: sideways, the values run across
+        plot_h, plot_w = plot_w, plot_h
     points, pos, tops = [], {}, {}
     if kind == "paired":
         cols = [column(table, k) for k, *_ in data]
@@ -944,6 +1106,7 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             for bar in ax.bar(i, m, width=bar_w, color=rgba(st["fill"], 0.35 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor="none", linewidth=0, zorder=1):
                 hatched(bar, st)
             ax.bar(i, m, width=bar_w, color="none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2, zorder=1.1)
+            bar_label(ax, i, top, m, n, graph, size)
         elif kind == "box" and v is not None and len(v) > 1:
             b = draw_box(ax, v, i, 0.5, graph, not each, zorder=1,
                            boxprops={"facecolor": rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"]), "edgecolor": rgba(st["edge"], st["ealpha"])},
@@ -1312,6 +1475,8 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
             allv += list(v)
             if kind == "stacked":
                 base[i] += m
+            if kind == "bars":
+                bar_label(ax, x, m + (hi if err != "none" and graph.get("errorDir", "both") != "down" else 0) if not each else max(m + hi, float(v.max())), m, len(v), graph, size)
             if each and kind in ("bars", "scatter"):
                 dx = x + (np.arange(len(v)) - (len(v) - 1) / 2) * min(w / max(len(v), 1), 0.05)
                 mark_dots(ax, k, dx, v, [[r, c] for c in cell_cols(table, k, r)])
@@ -1354,13 +1519,14 @@ def group_axis(ax, labels, names, n, X):
     if X.by_set:
         ax.set_xticks([X(i, j) for j in range(n) for i in range(R)], labels * n)
         ax.set_xlim(-0.6, n * (R + 1) - 1.4)
-        sec = ax.secondary_xaxis("bottom")
-        sec.set_xticks([X(0, j) + (R - 1) / 2 for j in range(n)], names)
+        side = isinstance(ax, Turn)
+        sec = ax._ax.secondary_yaxis("left") if side else ax.secondary_xaxis("bottom")
+        (sec.set_yticks if side else sec.set_xticks)([X(0, j) + (R - 1) / 2 for j in range(n)], names)
         sec.tick_params(length=0)
-        sec.spines["bottom"].set_visible(False)
-        for t in sec.get_xticklabels():
+        sec.spines["left" if side else "bottom"].set_visible(False)
+        for t in (sec.get_yticklabels() if side else sec.get_xticklabels()):
             t.set_fontweight("bold")
-        ax._blocks = sec
+        (ax._ax if side else ax)._blocks = sec
     else:
         ax.set_xticks(range(R), labels)
         ax.set_xlim(-0.6, R - 0.4)
@@ -1375,7 +1541,8 @@ def place_blocks(ax):
     fig = ax.figure
     try:
         r = fig.get_figure(root=True).canvas.get_renderer() if hasattr(fig, "get_figure") else fig.canvas.get_renderer()
-        h = max((t.get_window_extent(r).height for t in ax.get_xticklabels() if t.get_text()), default=0.0)
+        side = getattr(fig.get_figure(root=True) if hasattr(fig, "get_figure") else fig, "datum_turned", False)
+        h = max(((t.get_window_extent(r).width if side else t.get_window_extent(r).height) for t in (ax.get_yticklabels() if side else ax.get_xticklabels()) if t.get_text()), default=0.0)
     except Exception:
         return
     sec.tick_params(pad=3.5 + h * 72 / fig.dpi + 2)

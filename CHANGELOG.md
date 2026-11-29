@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.41 — 2026-11-29
+
+Graph options, second part: horizontal bars and values on bars.
+
+**New**
+- Format Graph › Graph › **Horizontal**: column and grouped graphs (bars, dots, box plots, violins, stacked bars) drawn sideways, the first group at the top. Significance brackets turn with them, and the axis settings follow (numbers, reverse).
+- Format Graph › Graph › **Values on bars**: the mean, n, or both written past the end of each bar; brackets start beyond them.
+
 ## 0.4.40 — 2026-11-29
 
 Graph options, first part: number formats, reversed axes, bar width and gaps.

@@ -271,8 +271,8 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D35 | Grouped graphs arranged by data set (#72) | ✅ 0.4.39 |
 | D36 | Number formats and reversed axes | ✅ 0.4.40 |
 | D37 | Bar width and the gap between groups | ✅ 0.4.40 |
-| D38 | Horizontal bars | 0.4.41 |
-| D39 | Values on bars | 0.4.41 |
+| D38 | Horizontal bars | ✅ 0.4.41 |
+| D39 | Values on bars | ✅ 0.4.41 |
 | D40 | Grouped before–after (each subject joined across rows) | 0.4.42 |
 | D41 | Shaded error bands on XY graphs | 0.4.42 |
 | D42 | Number at risk under survival curves | 0.4.43 |
@@ -483,6 +483,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.21** ✅ | The Analyze Data window (J10; #61) |
 | **0.4.23** ✅ | Comparisons from the model's predicted means, first minus second (B42; #67) |
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
+| **0.4.41** ✅ | Horizontal bars (D38); values on bars (D39) |
 | **0.4.40** ✅ | Number formats and reversed axes (D36); bar width and gaps (D37) |
 | **0.4.39** ✅ | Grouped graphs arranged by row or by data set (D35; #72); plan for the graph-options comparison in PLAN-0.4.39 |
 | **0.4.38** ✅ | The Analyze tab greys out analyses meant for another kind of table, with a note (J11; #73); the Analyze window's suggestions for worksheets |

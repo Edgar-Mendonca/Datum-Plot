@@ -183,7 +183,11 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <Show when={["xy", "sheet"].includes(t()?.kind ?? "")}><label>Axes</label><Check label="Polar: X is the angle in degrees, Y the radius" value={!!s().polar} set={v => set(x => { x.polar = v; })} /></Show>
             <Show when={!["xy", "multi", "survival", "nested", "sheet", "matrix"].includes(t()?.kind ?? "")}><label>Graph</label><span class="inline"><Pick value={s().column || (t()?.kind === "column" ? "scatter" : t()?.kind === "parts" ? "pie" : "bars")} set={v => set(x => { x.column = v; })} options={t()?.kind === "parts" ? [["pie", "Pie"], ["donut", "Donut"], ["percent", "Bars stacked to 100%"]] : t()?.kind !== "column"
                 ? [["bars", "Grouped bars"], ["box", "Grouped box and whiskers"], ["violin", "Grouped violins"], ["stacked", "Stacked bars"], ["percent", "Stacked to 100%"], ["scatter", "Grouped dots"], ["lines", "Lines (interaction plot)"], ["heatmap", "Heat map"], ["radar", "Radar"]] : [["scatter", "Scatter dot plot"], ["bars", "Bars"], ["box", "Box and whiskers"], ["violin", "Violin"], ["mean", "Mean ± error only"], ["paired", "Before–after"]]} />
-              <Check label="Show each value" value={s().points === "each"} set={v => set(x => { x.points = v ? "each" : "mean"; })} /></span>
+              <Check label="Show each value" value={s().points === "each"} set={v => set(x => { x.points = v ? "each" : "mean"; })} />
+              {/* 0.4.41 (D38): sideways */}
+              <Show when={t()?.kind !== "parts" && !["heatmap", "lines", "radar"].includes(s().column || "")}><Check label="Horizontal" value={!!s().horizontal} set={v => set(x => { x.horizontal = v; })} /></Show></span>
+              {/* 0.4.41 (D39): values written on the bars */}
+              <Show when={["bars", ""].includes(s().column || "") && t()?.kind !== "parts" && t()?.kind !== "column" || s().column === "bars"}><label>Values on bars</label><Pick value={s().barLabels ?? ""} set={v => set(x => { x.barLabels = v; })} options={[["", "None"], ["mean", "The mean"], ["n", "n"], ["meann", "The mean and n"]]} /></Show>
               {/* 0.4.24 (#66): box plots have whiskers, not error bars; violins neither */}
               <Show when={!boxy()}><label>Error bars</label><Pick value={s().error} set={v => set(x => { x.error = v; })} options={ERRORS} /></Show>
               <Show when={(s().column || "") === "box"}><label>Whiskers</label><Pick value={s().whiskers ?? ""} set={v => set(x => { x.whiskers = v; })} options={WHISKERS} /></Show>
