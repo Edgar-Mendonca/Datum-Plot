@@ -600,7 +600,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **0.4.40** (released after CI green; installer, three guides, SHA256SUMS) (D36–D37): as above. Tests: `test_analysis.GraphOptions` (formats, reverse, width and gap), core `axis_formats_and_bar_sizes_are_kept_clean`.
 - **0.4.41** (released after CI green; installer, three guides, SHA256SUMS) (D38–D39): as above. Tests: `test_analysis.GraphOptions` (horizontal bars, values on bars), core `horizontal_and_bar_labels_are_kept`.
 - **0.4.42** (released after CI green; installer, three guides, SHA256SUMS) (D40–D41): as above. Tests: `test_analysis.GraphOptions` (bands, joined subjects), core `joined_subjects_and_error_bands_are_kept`.
-- **0.4.43** (D42–D43): as above. Tests: `test_analysis.GraphOptions` (number at risk, estimation plot), core `number_at_risk_is_kept`.
+- **0.4.43** (released after CI green; installer, three guides, SHA256SUMS) (D42–D43): as above. Tests: `test_analysis.GraphOptions` (number at risk, estimation plot), core `number_at_risk_is_kept`.
 ---
 
 ## 5. Known limits and next steps
