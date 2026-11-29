@@ -186,6 +186,8 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Check label="Show each value" value={s().points === "each"} set={v => set(x => { x.points = v ? "each" : "mean"; })} />
               {/* 0.4.41 (D38): sideways */}
               <Show when={t()?.kind !== "parts" && !["heatmap", "lines", "radar"].includes(s().column || "")}><Check label="Horizontal" value={!!s().horizontal} set={v => set(x => { x.horizontal = v; })} /></Show></span>
+              {/* 0.4.42 (D40): each subject's values joined from row to row */}
+              <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "scatter"].includes(s().column || "")}><label>Subjects</label><Check label="Join each subject across the rows (a replicate column is one subject)" value={!!s().joinReps} set={v => set(x => { x.joinReps = v; })} /></Show>
               {/* 0.4.41 (D39): values written on the bars */}
               <Show when={["bars", ""].includes(s().column || "") && t()?.kind !== "parts" && t()?.kind !== "column" || s().column === "bars"}><label>Values on bars</label><Pick value={s().barLabels ?? ""} set={v => set(x => { x.barLabels = v; })} options={[["", "None"], ["mean", "The mean"], ["n", "n"], ["meann", "The mean and n"]]} /></Show>
               {/* 0.4.24 (#66): box plots have whiskers, not error bars; violins neither */}
@@ -193,7 +195,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={(s().column || "") === "box"}><label>Whiskers</label><Pick value={s().whiskers ?? ""} set={v => set(x => { x.whiskers = v; })} options={WHISKERS} /></Show>
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
-            <Show when={t()?.kind === "xy"}><label>Show</label><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} /></Show>
+            <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
+              {/* 0.4.42 (D41): the error as a shaded band around the line */}
+              <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>
             <label>Colours</label><span class="inline"><Pick value={s().palette.includes("#") ? "own" : s().palette || "okabe"} set={v => v !== "own" && set(x => { x.palette = v; x.sets = x.sets.map(q => ({ ...q, color: "" })); })} options={[...PALETTES.map(p => [p[0], paletteName(p)] as [string, string]), ...(s().palette.includes("#") ? [["own", "Your colours"] as [string, string]] : [])]} />
               <button class="btn sm" onClick={() => import("./tools").then(m => m.paletteDialog())}>Colour schemes…</button></span>
             <Show when={s().points === "mean" && (t()?.kind === "xy" || t()?.kind === "sheet")}>

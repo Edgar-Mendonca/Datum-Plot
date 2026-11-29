@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.42 — 2026-11-29
+
+Graph options, third part: each subject joined across rows, and shaded error bands.
+
+**New**
+- Format Graph › Graph › **Subjects**: on grouped dot and bar graphs, each subject (a replicate column) joined by a thin line from row to row, for before–after and time-course designs, arranged by row or by data set.
+- Format Graph › Graph › **Error as a shaded band**: on XY graphs of means, the error (SD, SEM, CI or range) drawn as a shaded band around each line instead of error bars.
+
 ## 0.4.41 — 2026-11-29
 
 Graph options, second part: horizontal bars and values on bars.

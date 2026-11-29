@@ -819,6 +819,9 @@ def build(table, graph, overlays=(), fig=None):
                 if err != "none":
                     lo, hi = zip(*(error_of(p, err) for p in pts))
                     yerr = [[0 if direction == "up" else v for v in lo], [0 if direction == "down" else v for v in hi]]
+                if yerr is not None and graph.get("errorBand"):  # 0.4.42 (D41): the error as a shaded band
+                    ax.fill_between(xs, np.asarray(ys) - np.asarray(yerr[0]), np.asarray(ys) + np.asarray(yerr[1]), color=st["err"] or col, alpha=0.2, linewidth=0, zorder=1)
+                    yerr = None
                 ax.errorbar(xs, ys, yerr=yerr, linestyle="-" if line else "none", linewidth=st["width"], marker=mk or None, markersize=st["size"],
                             markerfacecolor=face, markeredgecolor=st["medge"] or col, color=col, ecolor=st["err"] or col, elinewidth=1.0, capsize=graph.get("cap", 3), capthick=1.0, label=label, zorder=3)
             points += [[k, p["x"], centre_of(p, err), p["n"], p["sd"], p["sem"]] for p in (pts[::len(pts) // 2000 + 1] if big else pts)]  # hover: a sample of a big set
@@ -1453,6 +1456,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     w = X.w
     base = np.zeros(len(rows))
     allv = [0.0]
+    spots = {}  # 0.4.42 (D40): data set → table column (a subject) → [(x, value)] across the rows
     if kind in ("box", "violin"):
         return grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each, X)
     for j, k in enumerate(shown):
@@ -1477,6 +1481,11 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
                 base[i] += m
             if kind == "bars":
                 bar_label(ax, x, m + (hi if err != "none" and graph.get("errorDir", "both") != "down" else 0) if not each else max(m + hi, float(v.max())), m, len(v), graph, size)
+            if graph.get("joinReps") and kind in ("bars", "scatter"):
+                spots.setdefault(k, {})
+                cc = cell_cols(table, k, r)
+                for q, c in enumerate(cc if len(cc) == len(v) else []):  # where each subject's value is drawn (as the dots below)
+                    spots[k].setdefault(c, []).append((x + ((q - (len(v) - 1) / 2) * min(w / max(len(v), 1), 0.05) if each else 0.0), float(v[q])))
             if each and kind in ("bars", "scatter"):
                 dx = x + (np.arange(len(v)) - (len(v) - 1) / 2) * min(w / max(len(v), 1), 0.05)
                 mark_dots(ax, k, dx, v, [[r, c] for c in cell_cols(table, k, r)])
@@ -1497,6 +1506,11 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         else:
             ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(col, st["malpha"]) if st["mfilled"] else "white",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
+    for k, subjects in spots.items():  # 0.4.42 (D40): one thin line per subject, through its values row after row
+        st = style_of(graph, k, colors)
+        for c, pts in subjects.items():
+            if len(pts) > 1:
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], color=st["color"], alpha=0.45, linewidth=0.8, zorder=2.5)
     group_axis(ax, labels, names, n, X)
     axes(ax, table, graph, [[0, 0, float(min(allv))]], only_y=True)
     if pct:

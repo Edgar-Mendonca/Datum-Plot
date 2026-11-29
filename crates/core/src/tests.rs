@@ -684,6 +684,16 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn joined_subjects_and_error_bands_are_kept() {
+    // 0.4.42: both settings round-trip and default to off
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"joinReps":true,"errorBand":true}},{"id":3,"table":1,"name":"H","settings":{}}],"nextId":4}"##).unwrap();
+    assert!(p.graphs[0].settings.join_reps && p.graphs[0].settings.error_band);
+    assert!(!p.graphs[1].settings.join_reps && !p.graphs[1].settings.error_band);
+    let again = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert!(again.graphs[0].settings.join_reps && again.graphs[0].settings.error_band);
+}
+
+#[test]
 fn renaming_a_table_renames_its_family() {
     // 0.4.18 (#62): graphs and results named after their table follow its new name; other names and tables stay.
     use crate::doc::renamed;

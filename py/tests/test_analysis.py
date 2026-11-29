@@ -542,6 +542,23 @@ class GraphOptions(unittest.TestCase):
             self.assertIn(want, graph.render(t, {"column": "bars", "barLabels": how}, [])["svg"], how)
         self.assertNotIn(">4.5<", graph.render(t, {"column": "bars"}, [])["svg"])
 
+    def test_error_band_on_xy(self):
+        from matplotlib.collections import PolyCollection
+        t = xy([0, 1, 2, 3], [1.0, 2.0, 3.1, 4.2], [1.2, 2.3, 2.9, 4.0], reps=2)
+        _, ax = self.labels(t, {"errorBand": True, "line": True})
+        self.assertEqual(sum(isinstance(c, PolyCollection) for c in ax.collections), 1)  # one band per data set
+        _, ax = self.labels(t, {"line": True})
+        self.assertEqual(sum(isinstance(c, PolyCollection) for c in ax.collections), 0)  # error bars as before
+
+    def test_subjects_joined_across_rows(self):
+        g = cols([1.0, 2.0, 3.0], [1.5, 2.6, 3.2], [2.0, 2.2, 2.4], [2.5, 2.4, 2.9], kind="grouped")
+        g["sets"] = [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}]
+        _, plain = self.labels(g, {"column": "scatter", "points": "each"})
+        _, joined = self.labels(g, {"column": "scatter", "points": "each", "joinReps": True})
+        thin = [ln for ln in joined.lines if abs(ln.get_linewidth() - 0.8) < 1e-9 and len(ln.get_xdata()) == 3]
+        self.assertEqual(len(thin), 4)  # two subjects in each of the two data sets, each across the three rows
+        self.assertEqual(len(joined.lines) - len(plain.lines), 4)
+
 
 if __name__ == "__main__":
     unittest.main()
