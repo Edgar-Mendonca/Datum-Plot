@@ -761,6 +761,8 @@ def build(table, graph, overlays=(), fig=None):
         fig, _, leg, points = draw(fig, Turn(ax), table, graph, overlays, colors, size)
         turn_back(fig, ax, points)
         return fig, ax, leg, points
+    if table.get("kind") == "column" and kind == "estimation":  # 0.4.43 (D43)
+        return estimation_figure(fig, ax, table, graph, colors, size)
     if table.get("kind") == "column":
         return with_break(fig, ax, graph, frame, size, lambda a: column_figure(fig, a, table, graph, overlays, colors, size))
     if table.get("kind") == "matrix":
@@ -1378,12 +1380,13 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
 def survival_figure(fig, ax, table, graph, colors, size):
     """Kaplan-Meier curves (D9): a staircase per group from 100 %, a tick at each censored subject, 95 % CI shaded when the error is "ci"."""
     from .survival import km, steps, subjects
-    points = []
+    points, risk = [], []
     for k in range(len(table["sets"])):
         st = style_of(graph, k, colors)
         t, e = subjects(table, k)
         if not st["show"] or not len(t):
             continue
+        risk.append((table["sets"][k].get("title") or f"Data set {chr(65 + k)}", st["color"], np.asarray(t, float)))
         rows = km(t, e)
         xs, ys = steps(rows)
         label = table["sets"][k].get("title") or f"Data set {chr(65 + k)}"
@@ -1403,7 +1406,78 @@ def survival_figure(fig, ax, table, graph, colors, size):
         ax.legend(loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False) if legend_for(lg, len({p[0] for p in points})) else None
     if not points:
         ax.text(0.5, 0.5, "Enter each subject's time in X and 1 (event) or 0 (censored) in its group", transform=ax.transAxes, ha="center", va="center", color="#8D9AAB")
+    elif graph.get("atRisk"):
+        at_risk(ax, risk, size)
     return fig, ax, leg, points
+
+
+def at_risk(ax, groups, size):
+    """0.4.43 (D42): the number at risk under the X axis: for each group (in its colour), how many subjects are still
+    followed (time ≥ t) at each tick of the X axis."""
+    lo, hi = ax.get_xlim()
+    ticks = [x for x in ax.xaxis.get_majorticklocs() if lo - 1e-9 <= x <= hi + 1e-9]
+    fs = size * 0.8
+    top = size * 3.4 + (size * 1.3 if ax.get_xlabel() else 0)  # below the tick numbers and the axis title, in points
+    ax.annotate("Number at risk", (0, 0), xycoords="axes fraction", xytext=(0, -top), textcoords="offset points", ha="left", va="top", fontsize=fs, fontweight="bold", color="#333333")
+    for i, (name, col, t) in enumerate(groups):
+        y = -(top + fs * 1.5 * (i + 1))
+        ax.annotate(name[:18], (0, 0), xycoords="axes fraction", xytext=(-6, y), textcoords="offset points", ha="right", va="top", fontsize=fs, color=col)
+        for x in ticks:
+            ax.annotate(str(int(np.sum(t >= x - 1e-12))), (x, 0), xycoords=("data", "axes fraction"), xytext=(0, y), textcoords="offset points", ha="center", va="top", fontsize=fs, color=col)
+
+
+def estimation_figure(fig, ax, table, graph, colors, size):
+    """0.4.43 (D43): an estimation plot of two groups: each value of both on the left, and on the right, on its own axis
+    whose zero is the first group's mean, the mean difference (B − A) with its 95 % CI (Welch's t)."""
+    from scipy import stats as sst
+    from .analysis import values
+    shown = [k for k in ordered(graph, list(range(len(table["sets"])))) if style_of(graph, k, colors)["show"]]
+    cells = {k: values(table, k) for k in shown}
+    data = [(k, np.array([v for v, _ in cells[k]], float)) for k in shown]
+    data = [(k, v) for k, v in data if len(v)][:2]
+    if len(data) < 2:
+        ax.text(0.5, 0.5, "An estimation plot compares two groups: enter values in two data sets", transform=ax.transAxes, ha="center", va="center", color="#8D9AAB", wrap=True)
+        return fig, ax, None, []
+    points, names = [], []
+    span = max(float(np.ptp(np.concatenate([v for _, v in data]))), 1e-12) * 1.15
+    plot_h, plot_w = max(20, graph.get("height") or 60) * 2.835 * 0.7, max(20, graph.get("width") or 80) * 2.835 * 0.65  # points
+    for i, (k, v) in enumerate(data):
+        st = style_of(graph, k, colors)
+        dot = st["size"] * 1.05  # a dot's size in points, as on column graphs: its height in Y units, its width in X units
+        xs = i + swarm(v, dot / plot_h * span, dot / plot_w * 3.7, 0.33)
+        mark_dots(ax, k, xs, v, [list(c) for _, c in cells[k]])
+        ax.plot(xs, v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"], color=st["color"], markerfacecolor=rgba(st["color"], st["malpha"]) if st["mfilled"] else "white", zorder=3)
+        m = float(v.mean())
+        ax.hlines(m, i - 0.32, 2.65, color=st["color"], linewidth=0.8, linestyle=":", zorder=1)
+        points.append([k, float(i), m, len(v), float(v.std(ddof=1)) if len(v) > 1 else 0.0, 0.0])
+        names.append(table["sets"][k].get("title") or f"Data set {chr(65 + k)}")
+    (ka, a), (kb, b) = data
+    d = float(b.mean() - a.mean())
+    if len(a) > 1 and len(b) > 1:
+        va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
+        se = math.sqrt(va + vb)
+        df = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1)) if va + vb > 0 else 1.0
+        h = float(sst.t.ppf(0.975, df)) * se
+    else:
+        h = float("nan")
+    ax.set_xticks([0, 1], names)
+    ax.set_xlim(-0.6, 3.1)
+    ax.tick_params(axis="x", length=0)
+    axes(ax, table, graph, [[0, 0, float(min(a.min(), b.min()))]], only_y=True)
+    lo, hi = ax.get_ylim()
+    ax2 = ax.twinx()
+    ax2.set_ylim(lo - float(a.mean()), hi - float(a.mean()))  # the difference axis: zero at the first group's mean
+    for side in ("top", "left"):
+        ax2.spines[side].set_visible(False)
+    ax2.errorbar([2.6], [d], yerr=[[h], [h]] if math.isfinite(h) else None, fmt="o", color="#222222", markersize=size * 0.55, capsize=graph.get("cap", 3), elinewidth=1.2, zorder=4)
+    ax2.axhline(0, color="#8D9AAB", linewidth=0.6, zorder=0)
+    ax2.set_ylabel(f"Difference ({names[1]} − {names[0]})"[:60] + "\n(mean, 95% CI, Welch)", fontsize=size * 0.9)
+    if graph.get("title") and graph.get("showTitle", True):
+        ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
+    points.append([-1, 2.6, d + float(a.mean()), 0, 0.0, 0.0])
+    return fig, ax, None, points
+
+
 
 
 def grouped_figure(fig, ax, table, graph, overlays, colors, size):

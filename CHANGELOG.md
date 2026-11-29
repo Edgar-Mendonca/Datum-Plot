@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.43 — 2026-11-29
+
+Graph options, fourth part: the number at risk under survival curves, and estimation plots.
+
+**New**
+- Format Graph › Graph › **Number at risk**: under a survival graph, how many subjects of each group are still followed at each tick of the X axis, in the group's colour.
+- Graph style **Estimation plot** (column tables, two groups): each value of both groups, and on its own axis, whose zero is the first group's mean, the mean difference with its 95% confidence interval (Welch's t), so the size of the effect is seen beside the data.
+
 ## 0.4.42 — 2026-11-29
 
 Graph options, third part: each subject joined across rows, and shaded error bands.

@@ -275,8 +275,8 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D39 | Values on bars | ✅ 0.4.41 |
 | D40 | Grouped before–after (each subject joined across rows) | ✅ 0.4.42 |
 | D41 | Shaded error bands on XY graphs | ✅ 0.4.42 |
-| D42 | Number at risk under survival curves | 0.4.43 |
-| D43 | Estimation plot (a t-test's difference with its CI) | 0.4.43 |
+| D42 | Number at risk under survival curves | ✅ 0.4.43 |
+| D43 | Estimation plot (a t-test's difference with its CI) | ✅ 0.4.43 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -483,6 +483,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.21** ✅ | The Analyze Data window (J10; #61) |
 | **0.4.23** ✅ | Comparisons from the model's predicted means, first minus second (B42; #67) |
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
+| **0.4.43** ✅ | Number at risk (D42); estimation plots (D43). The four releases of the graph-options comparison are done; three-way graphs and floating bars (D44–D45) wait |
 | **0.4.42** ✅ | Each subject joined across rows (D40); shaded error bands (D41) |
 | **0.4.41** ✅ | Horizontal bars (D38); values on bars (D39) |
 | **0.4.40** ✅ | Number formats and reversed axes (D36); bar width and gaps (D37) |

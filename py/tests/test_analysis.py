@@ -559,6 +559,35 @@ class GraphOptions(unittest.TestCase):
         self.assertEqual(len(thin), 4)  # two subjects in each of the two data sets, each across the three rows
         self.assertEqual(len(joined.lines) - len(plain.lines), 4)
 
+    def test_number_at_risk(self):
+        from datum import graph
+        aml = {"Maintained": [(9, 1), (13, 1), (13, 0), (18, 1), (23, 1), (28, 0), (31, 1), (34, 1), (45, 0), (48, 1), (161, 0)],
+               "Nonmaintained": [(5, 1), (5, 1), (8, 1), (8, 1), (12, 1), (16, 0), (23, 1), (27, 1), (30, 1), (33, 1), (43, 1), (45, 1)]}
+        rows = [(t, k, e) for k, g_ in enumerate(aml.values()) for t, e in g_]
+        t = {"kind": "survival", "rows": len(rows), "sets": [{"title": n, "entry": "rep", "reps": 1} for n in aml], "excluded": [], "xTitle": "Weeks", "yTitle": "Percent survival",
+             "cols": [[float(x) for x, _, _ in rows]] + [[float(e) if k == j else None for _, k, e in rows] for j in range(2)]}
+        svg = graph.render(t, {"atRisk": True}, [])["svg"]
+        self.assertIn(">Number at risk<", svg)
+        import re
+        nums = re.findall(r'<text[^>]*>(\d+)</text>', svg)
+        self.assertIn("11", nums); self.assertIn("12", nums)  # everyone at risk at time 0
+        self.assertNotIn(">Number at risk<", graph.render(t, {}, [])["svg"])
+
+    def test_estimation_plot(self):
+        import matplotlib
+        from datum import graph
+        a, b = [4.1, 5.2, 3.3, 4.4, 5.5, 4.8, 3.9, 5.0], [6.1, 7.2, 5.9, 6.8, 7.7, 6.4, 5.6, 7.0]
+        g = {"column": "estimation"}
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(cols(a, b), g)
+        ax2 = [x for x in fig.axes if x is not ax][0]
+        bar = [c for c in ax2.containers][0]  # the difference with its CI
+        (x, y), = bar.lines[0].get_xydata()
+        lo, hi = sorted(bar.lines[2][0].get_segments()[0][:, 1])  # one vertical segment, low to high
+        self.assertAlmostEqual(y, 2.0625, places=6)
+        self.assertAlmostEqual(lo, 1.2857257, places=5); self.assertAlmostEqual(hi, 2.8392743, places=5)  # Welch, as t.test(b, a)
+        self.assertAlmostEqual(ax2.get_ylim()[0] + sum(a) / len(a), ax.get_ylim()[0], places=9)  # zero at the first group's mean
+
 
 if __name__ == "__main__":
     unittest.main()

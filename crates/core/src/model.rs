@@ -405,6 +405,8 @@ pub struct GraphSettings {
     /// 0.4.39 (#72): grouped graphs: "" one cluster per row (data sets side by side) or "sets" one block per data set
     /// (rows side by side).
     pub arrange: String,
+    /// 0.4.43 (D42): survival graphs: the number at risk under the X axis.
+    pub at_risk: bool,
     /// 0.4.42 (D40): grouped graphs: each subject (a replicate column) joined across the rows.
     pub join_reps: bool,
     /// 0.4.42 (D41): XY graphs: the error as a shaded band instead of error bars.
@@ -493,7 +495,7 @@ pub struct GraphSettings {
 impl Default for GraphSettings {
     fn default() -> Self {
         Self {
-            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
+            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
             bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0,
         }

@@ -694,6 +694,15 @@ fn joined_subjects_and_error_bands_are_kept() {
 }
 
 #[test]
+fn number_at_risk_is_kept() {
+    // 0.4.43: the number at risk round-trips; the estimation plot is a graph style like the others
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"atRisk":true,"column":"estimation"}}],"nextId":3}"##).unwrap();
+    let again = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert!(again.graphs[0].settings.at_risk);
+    assert_eq!(again.graphs[0].settings.column, "estimation");
+}
+
+#[test]
 fn renaming_a_table_renames_its_family() {
     // 0.4.18 (#62): graphs and results named after their table follow its new name; other names and tables stay.
     use crate::doc::renamed;
