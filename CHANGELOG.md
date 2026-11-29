@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.40 — 2026-11-29
+
+Graph options, first part: number formats, reversed axes, bar width and gaps.
+
+**New**
+- Format Graph › X Axis / Y Axis › **Numbers**: automatic, plain (no ×10ⁿ), scientific (1×10⁻³), fraction as percent (0.25 → 25%), add % (25 → 25%) or thousands separated (12,500); with a ? that explains each.
+- **Reverse**: an axis from high to low.
+- Format Graph › Graph › **Bars**: the bars' width (% of normal) and, on grouped graphs, the gap between groups.
+
 ## 0.4.39 — 2026-11-28
 
 Grouped graphs arranged by data set.

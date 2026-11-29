@@ -101,6 +101,12 @@ export const HELP: Record<string, Topic> = {
       "t approximation: treats rs like Pearson's r and uses the t distribution. Simpler; a little off with few pairs.",
       "Kendall's τ: exact below 50 pairs, otherwise the normal approximation.",
       "With tied values the exact methods do not apply, so the approximation is used, and the methods text says so."] },
+  // 0.4.40: how an axis writes its numbers
+  numfmt: { t: "Numbers on an axis", what: "How the numbers along the axis are written; the values themselves do not change.",
+    how: ["Automatic: as short as reads well (very small or large numbers get a ×10ⁿ at the end of the axis).", "Plain: every number in full, never with ×10ⁿ (0.0005, 250000).",
+      "Scientific: each number as a × 10ⁿ (5×10⁻⁴). Good for values spanning many powers of ten.", "Fraction as percent: values between 0 and 1 shown as percentages (0.25 → 25%).",
+      "Add %: values already in percent get a % sign (25 → 25%).", "Thousands separated: 12,500 instead of 12500.",
+      "Reverse: the axis runs from high to low (for example depth, or a ranking)."] },
   // 0.4.39 (#72): grouped graphs by row or by data set
   arrange: { t: "Arranging a grouped graph", what: "Which factor of a grouped table forms the clusters on the X axis.",
     how: ["By row (the default): one cluster per row, with the data sets side by side in it, each in its colour. Good for comparing the data sets within each row.",

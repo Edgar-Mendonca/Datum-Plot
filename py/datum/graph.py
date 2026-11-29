@@ -365,6 +365,7 @@ def figure(table, graph, overlays=(), fig=None):
     fig, ax, leg, points = build(table, graph, overlays, fig)
     texts(ax, graph)
     place_blocks(ax)
+    reverse_axes(fig, ax, graph)
     if graph.get("notes"):
         lims = ax.get_xlim(), ax.get_ylim()
         draw_notes(ax, graph, float(graph.get("fontSize") or 10))
@@ -803,9 +804,50 @@ def axes(ax, table, graph, points, only_y=False, x=True):
                 axis.set_major_locator(MultipleLocator(a["step"]))
             if a.get("minor", False):
                 axis.set_minor_locator(AutoMinorLocator())
+        if a.get("format") and not (which == "x" and table.get("xFormat") in ("date", "datetime")):
+            number_format(axis, a["format"], log)
+        if not x and a.get("reverse"):  # the right Y axis (its own axes, no brackets on it)
+            ax.invert_yaxis()
         if a.get("grid"):
             ax.grid(True, axis=which, color="#D9DDE1", linewidth=0.6)
             ax.set_axisbelow(True)
+
+
+def number_format(axis, how, log=False):
+    """0.4.40: an axis's numbers: "" automatic, "plain" (no ×10ⁿ, no offset), "sci" (1.5×10⁻³), "frac" (a fraction as a
+    percentage: 0.25 → 25%), "pct" (a % sign added: 25 → 25%) or "thou" (thousands separated: 12,500)."""
+    from matplotlib.ticker import FuncFormatter, PercentFormatter, ScalarFormatter
+    if how == "plain":
+        f = ScalarFormatter(useOffset=False)
+        f.set_scientific(False)
+        axis.set_major_formatter(f)
+    elif how == "sci":
+        def sci(v, _):
+            if v == 0 or not math.isfinite(v):
+                return "0"
+            e = int(math.floor(math.log10(abs(v))))
+            m = v / 10 ** e
+            ms = f"{m:.3g}"
+            # typeset (the fonts of the graph may lack superscript minus signs)
+            return f"$\\mathregular{{10^{{{e}}}}}$" if ms == "1" else f"$\\mathregular{{-10^{{{e}}}}}$" if ms == "-1" else f"$\\mathregular{{{ms}\\times10^{{{e}}}}}$"
+        axis.set_major_formatter(FuncFormatter(sci))
+    elif how == "frac" and not log:
+        axis.set_major_formatter(PercentFormatter(xmax=1, decimals=None))
+    elif how == "pct" and not log:
+        axis.set_major_formatter(PercentFormatter(xmax=100, decimals=None))
+    elif how == "thou":
+        axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.10g}".replace("-", "−") if abs(v) >= 1000 else f"{v:.10g}".replace("-", "−")))
+
+
+def reverse_axes(fig, ax, graph):
+    """0.4.40: an axis running from high to low; done last, so brackets, breaks and limits are laid out as usual first."""
+    for which, flip in (("x", ax.invert_xaxis), ("y", ax.invert_yaxis)):
+        if (graph.get(which) or {}).get("reverse"):
+            if which == "y" and len(fig.axes) > 1 and (graph.get("y") or {}).get("breakFrom") is not None:
+                for a in fig.axes:  # a broken Y axis: both parts, and their order
+                    a.invert_yaxis()
+            else:
+                flip()
 
 
 DATE_TICKS = {"daymonth": "%d %b", "monthyear": "%b %Y", "iso": "%Y-%m-%d"}
@@ -871,6 +913,7 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
     """A column graph: one column per data set as dots, bars, box plots, violins or before–after lines."""
     from .groups import column, summary
     from scipy import stats as sst
+    bar_w = min(0.62 * width_of(graph), 0.98)  # 0.4.40: Format Graph › Bar width (62 % of each group's space by default)
     kind, err = graph.get("column") or "scatter", graph.get("error", "sd")
     each = graph.get("points", "each") == "each"
     shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])
@@ -898,9 +941,9 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
         yerr = [[0 if graph.get("errorDir") == "up" else lo], [0 if graph.get("errorDir") == "down" else hi]]
         top = max(m + yerr[1][0], float(v.max()) if v is not None else m)
         if kind == "bars":
-            for bar in ax.bar(i, m, width=0.62, color=rgba(st["fill"], 0.35 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor="none", linewidth=0, zorder=1):
+            for bar in ax.bar(i, m, width=bar_w, color=rgba(st["fill"], 0.35 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor="none", linewidth=0, zorder=1):
                 hatched(bar, st)
-            ax.bar(i, m, width=0.62, color="none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2, zorder=1.1)
+            ax.bar(i, m, width=bar_w, color="none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2, zorder=1.1)
         elif kind == "box" and v is not None and len(v) > 1:
             b = draw_box(ax, v, i, 0.5, graph, not each, zorder=1,
                            boxprops={"facecolor": rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"]), "edgecolor": rgba(st["edge"], st["ealpha"])},
@@ -1241,8 +1284,9 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         return fig, ax, None, points
     n = len(shown)
-    w = 0.8 / n if kind != "stacked" else 0.62
-    X = Slots(graph.get("arrange") == "sets" and kind in ("bars", "scatter", "box", "violin"), len(rows), n, w)
+    cluster = 1 - gap_of(graph)  # 0.4.40: the gap between groups (20 % of each row's space unless set)
+    w = cluster / n if kind != "stacked" else 0.62 * width_of(graph)
+    X = Slots(graph.get("arrange") == "sets" and kind in ("bars", "scatter", "box", "violin"), len(rows), n, w, cluster)
     w = X.w
     base = np.zeros(len(rows))
     allv = [0.0]
@@ -1279,7 +1323,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         d = graph.get("errorDir", "both")
         yerr = [[0 if d == "up" else e[0] for e in es], [0 if d == "down" else e[1] for e in es]] if err != "none" else None
         if kind == "bars":
-            for bar in ax.bar(xs, ms_, width=w * 0.92, color=rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=lab, zorder=1):
+            for bar in ax.bar(xs, ms_, width=w * min(0.92 * width_of(graph), 1.0), color=rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=lab, zorder=1):
                 hatched(bar, st)
             if yerr:
                 ax.errorbar(xs, ms_, yerr=yerr, fmt="none", ecolor=st["err"] or "#222222", elinewidth=1.0, capsize=graph.get("cap", 3), zorder=2)
@@ -1342,12 +1386,24 @@ class Slots:
     (as before); by data set (0.4.39, #72), a block per data set with its rows side by side and a box's width between
     blocks. `w` is the width of one box or bar."""
 
-    def __init__(self, by_set, rows, n, w):
-        self.by_set, self.R, self.n = by_set, rows, n
+    def __init__(self, by_set, rows, n, w, cluster=0.8):
+        self.by_set, self.R, self.n, self.cluster = by_set, rows, n, cluster
         self.w = 0.8 if by_set else w
 
     def __call__(self, i, j):
-        return j * (self.R + 1) + i if self.by_set else i - 0.4 + self.w * (j + 0.5)
+        return j * (self.R + 1) + i if self.by_set else i - self.cluster / 2 + self.w * (j + 0.5)
+
+
+def width_of(graph):
+    """0.4.40: the bars' width as a share of normal (Format Graph › Bar width, 20–200 %; empty: 100 %)."""
+    v = graph.get("barWidth")
+    return min(max(float(v), 20.0), 200.0) / 100 if v not in (None, "", 0) else 1.0
+
+
+def gap_of(graph):
+    """0.4.40: the gap between the groups of a grouped graph, as a share of each group's space (0–80 %; empty: 20 %)."""
+    v = graph.get("groupGap")
+    return min(max(float(v), 0.0), 80.0) / 100 if v not in (None, "") else 0.2
 
 
 def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv, shown, names, labels, w, each, X=None):

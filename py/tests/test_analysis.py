@@ -474,5 +474,48 @@ class GroupedByDataSet(unittest.TestCase):
             self.assertTrue(any(abs(x - mid) < 1 for x in got), (b, mid, got))
 
 
+
+class GraphOptions(unittest.TestCase):
+    """0.4.40–0.4.43: graph options from the comparison of graph features (PLAN-0.4.39)."""
+
+    def labels(self, t, g, which="y"):
+        import matplotlib
+        from datum import graph
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(t, g)
+            fig.canvas.draw()
+            return [x.get_text() for x in (ax.get_yticklabels() if which == "y" else ax.get_xticklabels()) if x.get_text()], ax
+
+    def test_number_formats(self):
+        t = cols([0.0011, 0.0012, 0.0009], [0.0018, 0.0021, 0.0019])
+        sci, _ = self.labels(t, {"column": "bars", "y": {"format": "sci"}})
+        self.assertIn("$\\mathregular{2\\times10^{-3}}$", sci)
+        plain, _ = self.labels(t, {"column": "bars", "y": {"format": "plain"}})
+        self.assertIn("0.0020", plain)
+        frac, _ = self.labels(cols([0.2, 0.25, 0.3], [0.5, 0.55, 0.6]), {"column": "bars", "y": {"format": "frac"}})
+        self.assertIn("50%", frac)
+        pct, _ = self.labels(cols([20, 25, 30], [50, 55, 60]), {"column": "bars", "y": {"format": "pct"}})
+        self.assertIn("50%", pct)
+        thou, _ = self.labels(cols([12000, 12500, 13000], [20000, 21000, 22000]), {"column": "bars", "y": {"format": "thou"}})
+        self.assertIn("20,000", thou)
+
+    def test_reversed_axis(self):
+        from datum import graph
+        r = graph.render(cols([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]), {"column": "bars", "y": {"reverse": True}}, [])
+        self.assertGreater(r["ylim"][0], r["ylim"][1])  # high to low
+        r = graph.render(cols([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]), {"column": "bars"}, [])
+        self.assertLess(r["ylim"][0], r["ylim"][1])
+
+    def test_bar_width_and_group_gap(self):
+        _, ax = self.labels(cols([1.0, 2.0, 3.0], [4.0, 5.0, 6.0]), {"column": "bars", "barWidth": 50})
+        self.assertAlmostEqual(max(p.get_width() for p in ax.patches), 0.31, places=3)  # half of 0.62
+        g = cols([1.0, 2.0], [3.0, 4.0], [5.0, 6.0], [7.0, 8.0], kind="grouped")
+        g["sets"] = [{"title": "S0", "entry": "rep", "reps": 2}, {"title": "S1", "entry": "rep", "reps": 2}]
+        from datum import graph
+        r = graph.render(g, {"column": "bars", "groupGap": 50}, [])
+        xs = sorted({round(p[1], 3) for p in r["points"]})
+        self.assertEqual(xs, [-0.125, 0.125, 0.875, 1.125])  # each group 50 % of its row's space (was 80 %)
+
+
 if __name__ == "__main__":
     unittest.main()

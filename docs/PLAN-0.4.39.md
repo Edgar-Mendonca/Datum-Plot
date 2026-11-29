@@ -2,7 +2,7 @@
 
 Questions first; building starts after the answers. Small consecutive releases.
 
-**Answers (2026-11-28):** the recommendations, all five: bars, dots, box plots and violins; one colour per data set; row names under each box and the data set's name under its block; a box's width between blocks; the comparison as a written list first (0.4.40). **0.4.39 done.**
+**Answers (2026-11-28):** the recommendations, all five: bars, dots, box plots and violins; one colour per data set; row names under each box and the data set's name under its block; a box's width between blocks; the comparison as a written list first (0.4.40). **0.4.39 done.** The comparison (2026-11-28) and the order the user chose: 0.4.40 number formats, reversed axes, bar width and gaps (D36–D37, done); 0.4.41 horizontal bars, values on bars (D38–D39); 0.4.42 grouped before–after, shaded error bands (D40–D41); 0.4.43 number at risk, estimation plot (D42–D43); later three-way graphs, floating bars (D44–D45).
 
 ## 1. What the tester asks (#72)
 

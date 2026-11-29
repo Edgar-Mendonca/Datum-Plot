@@ -667,6 +667,15 @@ fn arrange_is_kept_clean_and_round_trips() {
 }
 
 #[test]
+fn axis_formats_and_bar_sizes_are_kept_clean() {
+    // 0.4.40: known number formats stay (others become automatic); bar width and group gap within their ranges
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"y":{"format":"sci","reverse":true},"x":{"format":"<x>"},"barWidth":500,"groupGap":-3}}],"nextId":3}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.y.format.as_str(), s.y.reverse, s.x.format.as_str()), ("sci", true, ""));
+    assert_eq!((s.bar_width, s.group_gap), (Some(200.0), Some(0.0)));
+}
+
+#[test]
 fn renaming_a_table_renames_its_family() {
     // 0.4.18 (#62): graphs and results named after their table follow its new name; other names and tables stay.
     use crate::doc::renamed;

@@ -405,6 +405,10 @@ pub struct GraphSettings {
     /// 0.4.39 (#72): grouped graphs: "" one cluster per row (data sets side by side) or "sets" one block per data set
     /// (rows side by side).
     pub arrange: String,
+    /// 0.4.40: the bars' width, % of normal (20–200); none = normal.
+    pub bar_width: Option<f64>,
+    /// 0.4.40: grouped graphs: the gap between groups, % of each group's space (0–80); none = 20.
+    pub group_gap: Option<f64>,
     /// mean (with error bars) or each (every replicate).
     pub points: String,
     /// Connect the points of each data set.
@@ -481,7 +485,7 @@ pub struct GraphSettings {
 impl Default for GraphSettings {
     fn default() -> Self {
         Self {
-            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
+            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
             bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0,
         }
@@ -532,11 +536,15 @@ pub struct Axis {
     pub dates: String,
     /// Date X axes (0.3.12): major tick every "d1", "w1", "w2", "m1", "m3" or "y1"; "" automatic.
     pub date_step: String,
+    /// 0.4.40: the numbers: "" automatic, "plain", "sci" (1.5×10⁻³), "frac" (0.25 → 25%), "pct" (25 → 25%), "thou" (12,500).
+    pub format: String,
+    /// 0.4.40: the axis runs from high to low.
+    pub reverse: bool,
 }
 
 impl Default for Axis {
     fn default() -> Self {
-        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new() }
+        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new(), format: String::new(), reverse: false }
     }
 }
 
@@ -786,6 +794,13 @@ impl Project {
             }
             if !matches!(s.arrange.as_str(), "" | "sets") {
                 s.arrange.clear();
+            }
+            s.bar_width = s.bar_width.filter(|v| v.is_finite()).map(|v| v.clamp(20.0, 200.0));
+            s.group_gap = s.group_gap.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 80.0));
+            for a in [&mut s.x, &mut s.y, &mut s.y2] {
+                if !matches!(a.format.as_str(), "" | "plain" | "sci" | "frac" | "pct" | "thou") {
+                    a.format.clear();
+                }
             }
             if !matches!(s.x_angle.as_str(), "" | "0" | "30" | "45" | "90") {
                 s.x_angle.clear();
