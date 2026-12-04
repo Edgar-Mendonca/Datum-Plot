@@ -1,0 +1,408 @@
+//! The tools an AI assistant uses on the open project (the window's AI Link, Model Context Protocol), copied
+//! from Datum Plan's `assist.rs`: read the project and its tables, and change it only through the engine's named
+//! operations, so every change is one Undo step and is checked like the user's own. Results and graph pictures
+//! come from the Python engine, so the window runs those tools (and its files and views) itself.
+use crate::{doc::{exec, set_letter, Doc, Op}, model::*};
+use serde_json::{json, Value};
+
+/// Table kinds a new table can be, with what they hold.
+pub const KINDS: [(&str, &str); 10] = [("xy", "X and Y values (data sets of replicates)"), ("column", "one column per group"), ("grouped", "rows × data sets, replicates side by side"),
+    ("contingency", "counts: rows × outcomes"), ("parts", "parts of a whole"), ("multi", "many variables, one row per sample"), ("survival", "time in X, 1 (event) or 0 (censored) per group"),
+    ("nested", "groups with subgroup columns"), ("sheet", "free columns, the first X"), ("matrix", "Z values on an X–Y grid")];
+
+/// A new, empty table of a kind (`groups` data sets where it has them); `xy` is the options' XY table.
+pub fn blank(kind: &str, xy: Table, groups: Option<usize>) -> Table {
+    let g = |d: usize| groups.unwrap_or(d).clamp(1, 100);
+    match kind {
+        "column" => Table::column(g(3)),
+        "grouped" => Table::grouped(3, g(2)),
+        "contingency" => Table::contingency(2, g(2)),
+        "parts" => Table::parts(4, g(1)),
+        "multi" => Table::multi(g(3), 12),
+        "survival" => Table::survival(g(2)),
+        "nested" => Table::nested(g(2), 3),
+        "sheet" => Table::sheet(g(3)),
+        "matrix" => Table::matrix(10, g(5)),
+        _ => {
+            let mut t = xy;
+            if let Some(n) = groups {
+                let s = t.sets.first().cloned().unwrap_or_default();
+                t.sets = (0..n.clamp(1, 100)).map(|k| DataSet { title: format!("Data set {}", set_letter(k)), ..s.clone() }).collect();
+            }
+            t
+        }
+    }
+}
+
+/// A new table's graph: the options' look with what suits its kind.
+pub fn graph_for(kind: &str, g: GraphSettings) -> GraphSettings {
+    match kind {
+        "column" | "multi" => GraphSettings { points: "each".into(), ..g },
+        "grouped" => GraphSettings { column: "bars".into(), ..g },
+        "survival" => GraphSettings { error: "none".into(), ..g },
+        "nested" => GraphSettings { error: "sd".into(), ..g },
+        "matrix" => GraphSettings { column: "contour".into(), palette: "viridis".into(), ..g },
+        "parts" => GraphSettings { column: "pie".into(), error: "none".into(), ..g },
+        "contingency" => GraphSettings { column: "percent".into(), error: "none".into(), ..g },
+        _ => g,
+    }
+}
+
+/// What a new table starts from: the options' XY table and graph look.
+pub struct New {
+    pub xy: Table,
+    pub graph: GraphSettings,
+}
+
+/// The tool list (name, description, input schema, annotations), the window's own tools included.
+pub fn tools() -> Value {
+    let obj = |props: Value, req: &[&str]| json!({ "type": "object", "properties": props, "required": req });
+    let none = || obj(json!({}), &[]);
+    let id = |what: &str| json!({ "type": "integer", "description": format!("The {what}'s id, from project_summary") });
+    let rows = || json!({ "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Rows of cells as text, as copied from a spreadsheet: [[\"0\",\"1.2\",\"1.4\"],[\"1\",\"2.3\",\"2.1\"]]" });
+    let kinds: Vec<&str> = KINDS.iter().map(|k| k.0).collect();
+    let about: Vec<String> = KINDS.iter().map(|(k, d)| format!("{k} ({d})")).collect();
+    let mut all: Vec<Value> = match json!([
+        { "name": "project_summary", "description": "The open project: its name and file, whether it has unsaved changes, and every table (id, name, kind, rows, data sets), graph (id, name, its table), analysis (id, name, kind, its table) and layout (id, name). Read this first: ids identify items in every other tool.", "inputSchema": none() },
+        { "name": "get_table", "description": "A data table's values: its columns (grid column number, data set, replicate), row titles and cells, paged by rows. Grid column 0 is X (or the row's label column in column tables); data sets follow, one grid column per replicate (Mean, SD, N for summary entry). Empty cells are null; excluded cells are listed.", "inputSchema": obj(json!({ "table": id("table"), "offset": { "type": "integer", "description": "First row (0-based)" }, "limit": { "type": "integer", "description": "At most 1000 rows (default 200)" } }), &["table"]) },
+        { "name": "list_operations", "description": "Every named operation the engine has, with an example, for apply_operation.", "inputSchema": none() },
+        { "name": "new_table", "description": format!("Add a data table, with a graph of it (unless graph is false). kind: {}. groups sets how many data sets or groups; reps the replicates per data set (xy and grouped). data (optional) fills it like paste_rows from row 0, at grid column 0 (X) for xy, survival, matrix and sheet tables and at grid column 1 (the first data set) for the others, or at col (-1 = the row titles first): a first row of words becomes the column titles. Returns the new table's and graph's ids.", about.join(", ")),
+            "inputSchema": obj(json!({ "kind": { "type": "string", "enum": kinds }, "name": { "type": "string" }, "groups": { "type": "integer" }, "reps": { "type": "integer" }, "data": rows(), "col": { "type": "integer" }, "graph": { "type": "boolean" } }), &["kind"]) },
+        { "name": "set_cells", "description": "Type values into a table's cells: [{\"row\":0,\"col\":1,\"value\":\"2.5\"}]. col is the grid column from get_table (0 = X, -1 = the row title). Values as people type them (1.5, -2, 1e-3, 12%; dates in a date X column, YYYY-MM-DD); an empty value clears the cell. The table grows to fit. Cells that cannot take their text are skipped and counted.", "inputSchema": obj(json!({ "table": id("table"), "cells": { "type": "array", "items": { "type": "object", "properties": { "row": { "type": "integer" }, "col": { "type": "integer" }, "value": { "type": "string" } }, "required": ["row", "col", "value"] } } }), &["table", "cells"]) },
+        { "name": "paste_rows", "description": "Paste rows of values into a table at a cell (default row 0, grid column 0), as from a spreadsheet: a first row of words at row 0 becomes the column titles, and the table grows (rows, and data sets like the last one) to fit.", "inputSchema": obj(json!({ "table": id("table"), "row": { "type": "integer" }, "col": { "type": "integer" }, "rows": rows() }), &["table", "rows"]) },
+        { "name": "insert_rows", "description": "Insert empty rows into a table before row at (0-based; at = the row count adds them at the end).", "inputSchema": obj(json!({ "table": id("table"), "at": { "type": "integer" }, "count": { "type": "integer" } }), &["table", "at", "count"]) },
+        { "name": "delete_rows", "description": "Delete count rows of a table from row at (0-based), with their values. Ask the user first.", "inputSchema": obj(json!({ "table": id("table"), "at": { "type": "integer" }, "count": { "type": "integer" } }), &["table", "at", "count"]) },
+        { "name": "set_table_fields", "description": "Change a table's name, X and Y titles and units, or notes: {\"name\":\"Growth\",\"x_title\":\"Time\",\"x_units\":\"h\",\"y_title\":\"OD\",\"y_units\":\"\",\"notes\":\"…\"}. All or nothing.", "inputSchema": obj(json!({ "table": id("table"), "fields": { "type": "object" } }), &["table", "fields"]) },
+        { "name": "rename_item", "description": "Rename a table, graph, analysis or layout (by id). A table's graphs and analyses that carry its name follow.", "inputSchema": obj(json!({ "id": id("item"), "name": { "type": "string" } }), &["id", "name"]) },
+        { "name": "duplicate_item", "description": "Copy a table (with its graphs and analyses, or alone with only), a graph, an analysis or a layout. Returns the copy's id.", "inputSchema": obj(json!({ "id": id("item"), "only": { "type": "boolean" } }), &["id"]) },
+        { "name": "delete_item", "description": "Delete a table (with its graphs and analyses), a graph, an analysis or a layout. Ask the user first.", "inputSchema": obj(json!({ "id": id("item") }), &["id"]) },
+        { "name": "undo", "description": "Undo the last change to the project (the user's or the assistant's).", "inputSchema": none() },
+        { "name": "redo", "description": "Redo the change undone last.", "inputSchema": none() },
+        { "name": "apply_operation", "description": "Any other change, as one named operation (see list_operations), e.g. {\"Exclude\":{\"table\":3,\"cells\":[[0,1]],\"on\":true}}. A failed operation changes nothing.", "inputSchema": obj(json!({ "operation": { "type": "object" } }), &["operation"]) },
+        // The window's own tools (what it shows, the project's file).
+        { "name": "get_view", "description": "What the window shows: the open item (a table, graph, analysis or layout) and the ribbon tab.", "inputSchema": none() },
+        { "name": "show_item", "description": "Show a table, graph, analysis's results or layout (by id) in the window.", "inputSchema": obj(json!({ "id": id("item") }), &["id"]) },
+        { "name": "save_project", "description": "Save the project to its .dplot file. Only when the user asks; a project never saved needs save_project_as.", "inputSchema": none() },
+        { "name": "save_project_as", "description": "Save the project as a new .dplot file (a full path). Only when the user asks; an existing file is replaced only with overwrite true, after asking the user.", "inputSchema": obj(json!({ "path": { "type": "string" }, "overwrite": { "type": "boolean" } }), &["path"]) },
+    ]) { Value::Array(v) => v, _ => vec![] };
+    // How the assistant may treat each tool: reading only, or changing something it cannot easily get back.
+    for t in &mut all {
+        let n = t["name"].as_str().unwrap_or("").to_string();
+        t["annotations"] = json!({ "readOnlyHint": !changes(&n) && !WRITES.contains(&n.as_str()) && n != "show_item",
+            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as"), "openWorldHint": false });
+    }
+    Value::Array(all)
+}
+
+/// The tools the window runs itself (what it shows, files, the Python engine); `call` does not know them.
+pub const WINDOW_TOOLS: [&str; 4] = ["get_view", "show_item", "save_project", "save_project_as"];
+/// Window tools that write a file.
+pub const WRITES: [&str; 2] = ["save_project", "save_project_as"];
+
+/// Does a tool change the project?
+pub fn changes(name: &str) -> bool {
+    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation")
+}
+
+/// What the assistant is told when it connects.
+pub const INSTRUCTIONS: &str = "You are connected to the Datum Plot window the user has open: a project of data tables, analyses (results), graphs and page layouts for scientific statistics and graphing. \
+Read before you change: project_summary (ids identify tables, graphs, analyses and layouts), then get_table. Change only with the tools; each change is one Undo step the user sees at once. \
+Cells are addressed by row (0-based) and grid column (0 = X, then each data set's replicate columns, -1 = the row title); values are text as people type them. \
+Ask before deleting and before saving; never save unless asked. \
+Work on Datum Plot only through these tools: do not control its window through the screen, and do not start or install another copy of Datum Plot (a second copy takes over the link). \
+If a tool says the link is off, ask the user to turn the AI Link off and on in Datum Plot (Tools › AI Link), then try again.";
+
+/// Ready-made requests the assistant can offer (MCP prompts): name, description, arguments.
+pub fn prompts() -> Value {
+    let arg = |n: &str, d: &str, req: bool| json!({ "name": n, "description": d, "required": req });
+    json!([
+        { "name": "enter_data", "description": "Put data you paste or describe into a new table of the right kind, with its graph.", "arguments": [arg("data", "The values, or what they are", true), arg("kind", "xy, column, grouped… (optional)", false)] },
+        { "name": "describe_project", "description": "A short description of the open project: its tables, what they hold, and its graphs and analyses.", "arguments": [] },
+        { "name": "check_table", "description": "Look over a table for mistakes (empty or odd values, titles, units) and propose fixes, without changing it.", "arguments": [arg("table", "The table's name or id", false)] },
+    ])
+}
+
+/// The text of a prompt with its arguments filled in.
+pub fn prompt(name: &str, a: &Value) -> Result<String, String> {
+    let g = |k: &str| a[k].as_str().map(str::trim).filter(|x| !x.is_empty());
+    Ok(match name {
+        "enter_data" => format!("Put this data into Datum Plot: {}.{} Read project_summary first. Choose the table kind that suits the data (new_table lists them), make the table with its data (new_table with data), give it titles and units (set_table_fields), then get_table to check every value arrived, and tell me what you made.",
+            g("data").ok_or("data is needed.")?, g("kind").map(|k| format!(" Use a {k} table.")).unwrap_or_default()),
+        "describe_project" => "Describe the project open in Datum Plot: use project_summary and get_table on each table. Say what each table holds (kind, rows, data sets, titles and units), which graphs and analyses use it, and anything that looks unfinished. Change nothing.".into(),
+        "check_table" => format!("Check {} in Datum Plot for mistakes: use project_summary and get_table. List empty or odd values (outliers, typos such as 1.2.3 or a wrong decimal place), missing titles or units, and data sets of different lengths, with the fix you propose. Change nothing until I agree.", g("table").map(|t| format!("the table {t}")).unwrap_or_else(|| "the tables".into())),
+        x => return Err(format!("No prompt called {x}.")),
+    })
+}
+
+/// Every operation with an example (for list_operations).
+fn operations() -> Value {
+    json!([
+        ["Cells", { "table": 1, "cells": [[0, 1, "2.5"]] }, "typed values: (row, grid column, text); column -1 is the row title"],
+        ["Paste", { "table": 1, "row": 0, "col": 0, "rows": [["1", "2"]] }, "rows pasted at a cell"],
+        ["Rows", { "table": 1, "at": 5, "count": 2 }, "inserts rows (count < 0 deletes)"],
+        ["Exclude", { "table": 1, "cells": [[0, 1]], "on": true }, "leaves cells [row, grid column] out of graphs and analyses (on false includes them)"],
+        ["TableSet", { "table": 1, "field": "xTitle", "value": "Time" }, "name, xTitle, xUnits, yTitle, yUnits or notes"],
+        ["SetDef", { "table": 1, "k": null, "set": { "title": "Data set C", "entry": "rep", "reps": 3 } }, "adds (k null), replaces or (set null) removes a data set; entry rep, msn (mean, SD, N) or mesn (mean, SEM, N)"],
+        ["Sort", { "table": 1, "col": 0, "desc": false }, "sorts the rows by a grid column"],
+        ["XFormat", { "table": 1, "format": "date", "display": "iso" }, "the X column as numbers (\"\"), date or datetime"],
+        ["Style", { "table": 1, "cells": [["0:1", "b"]] }, "text formatting of cells (\"row:col\" → style; empty clears)"],
+        ["Rename", { "id": 2, "name": "Growth" }, "renames an item"],
+        ["Duplicate", { "id": 2, "only": false }, "copies an item"],
+        ["Delete", { "id": 2 }, "deletes an item"],
+        ["Info", { "info": { "title": "", "experiment": "", "researcher": "", "organisation": "", "date": "", "notes": "" } }, "the project's Info page"],
+        ["ProjectName", { "name": "Assay 3" }, "the project's name"],
+        ["Batch", [{ "Rename": { "id": 2, "name": "A" } }, { "Rename": { "id": 3, "name": "B" } }], "several operations as one step"],
+    ])
+}
+
+fn s(a: &Value, k: &str) -> Option<String> { a[k].as_str().map(|x| x.trim().to_string()) }
+fn n(a: &Value, k: &str) -> Option<i64> { a[k].as_i64().or_else(|| a[k].as_f64().filter(|v| v.fract() == 0.0).map(|v| v as i64)) }
+fn id_of(a: &Value, k: &str) -> Result<u32, String> { n(a, k).filter(|v| *v > 0 && *v < u32::MAX as i64).map(|v| v as u32).ok_or_else(|| format!("{k} is needed (an id from project_summary).")) }
+fn table_of(doc: &Doc, a: &Value) -> Result<u32, String> {
+    let t = id_of(a, "table")?;
+    doc.p.table(t).map(|_| t).ok_or_else(|| format!("No table with id {t}; see project_summary."))
+}
+/// Rows of text from JSON (numbers are taken as they are written).
+fn text_rows(v: &Value) -> Result<Vec<Vec<String>>, String> {
+    v.as_array().ok_or("rows is a list of rows, each a list of cells.")?.iter()
+        .map(|r| r.as_array().map(|c| c.iter().map(|x| match x { Value::String(t) => t.clone(), Value::Null => String::new(), o => o.to_string() }).collect()).ok_or_else(|| "Each row is a list of cells.".to_string()))
+        .collect()
+}
+
+/// A date (days since 1970-01-01) as YYYY-MM-DD (H. Hinnant's algorithm), with the time when it has one.
+fn civil(v: f64) -> String {
+    let z = v.floor() as i64 + 719468;
+    let era = z.div_euclid(146097);
+    let doe = z - era * 146097;
+    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let (d, m) = (doy - (153 * mp + 2) / 5 + 1, if mp < 10 { mp + 3 } else { mp - 9 });
+    let y = yoe + era * 400 + i64::from(m <= 2);
+    let mins = ((v - v.floor()) * 1440.0).round() as i64;
+    if mins == 0 { format!("{y:04}-{m:02}-{d:02}") } else { format!("{y:04}-{m:02}-{d:02} {:02}:{:02}", mins / 60 % 24, mins % 60) }
+}
+
+fn summary(doc: &Doc) -> Value {
+    let p = &doc.p;
+    let tname = |id: u32| p.table(id).map(|t| t.name.clone());
+    json!({ "name": p.name, "file": doc.path.as_ref().map(|f| f.display().to_string()), "unsaved": doc.dirty, "info": p.info,
+        "tables": p.tables.iter().map(|t| json!({ "id": t.id, "name": t.name, "kind": t.kind, "rows": t.rows, "data_sets": t.sets.iter().map(|s| &s.title).collect::<Vec<_>>(),
+            "x_title": t.x_title, "y_title": t.y_title, "x_dates": !t.x_format.is_empty() })).collect::<Vec<_>>(),
+        "graphs": p.graphs.iter().map(|g| json!({ "id": g.id, "name": g.name, "table": g.table, "table_name": tname(g.table) })).collect::<Vec<_>>(),
+        "analyses": p.analyses.iter().map(|x| json!({ "id": x.id, "name": x.name, "kind": x.kind, "table": x.table, "table_name": tname(x.table), "data_sets": x.sets })).collect::<Vec<_>>(),
+        "layouts": p.layouts.iter().map(|l| json!({ "id": l.id, "name": l.name, "graphs": l.items.iter().filter(|i| i.graph > 0).map(|i| i.graph).collect::<Vec<_>>() })).collect::<Vec<_>>() })
+}
+
+fn get_table(doc: &Doc, a: &Value) -> Result<Value, String> {
+    let t = doc.p.table(table_of(doc, a)?).ok_or("No such table.")?;
+    let from = n(a, "offset").unwrap_or(0).clamp(0, t.rows as i64) as usize;
+    let to = (from + n(a, "limit").unwrap_or(200).clamp(1, 1000) as usize).min(t.rows);
+    let dates = !t.x_format.is_empty();
+    let mut cols = vec![json!({ "col": 0, "title": if t.kind == "xy" || t.kind == "survival" || t.kind == "matrix" || dates { if t.x_title.is_empty() { "X" } else { &t.x_title } } else { "X (unused)" } })];
+    for (k, (c0, w)) in t.spans().into_iter().enumerate() {
+        let st = &t.sets[k];
+        let subs: Vec<String> = match st.entry { Entry::MeanSdN => vec!["Mean".into(), "SD".into(), "N".into()], Entry::MeanSemN => vec!["Mean".into(), "SEM".into(), "N".into()], Entry::Replicates => (1..=w).map(|r| format!("Y{r}")).collect() };
+        for (j, sub) in subs.into_iter().enumerate().take(w) {
+            cols.push(json!({ "col": c0 + j, "data_set": k, "title": st.title, "sub": sub, "role": st.role, "formula": (!st.formula.is_empty()).then_some(&st.formula) }));
+        }
+    }
+    let cell = |r: usize, c: usize| match t.get(r, c) { Some(v) if c == 0 && dates => json!(civil(v)), Some(v) => json!(v), None => Value::Null };
+    let cells: Vec<Value> = (from..to).map(|r| Value::Array((0..t.width()).map(|c| cell(r, c)).collect())).collect();
+    let titles = t.row_titles[from..to].iter().any(|x| !x.is_empty()).then(|| &t.row_titles[from..to]);
+    Ok(json!({ "id": t.id, "name": t.name, "kind": t.kind, "x_title": t.x_title, "x_units": t.x_units, "y_title": t.y_title, "y_units": t.y_units, "notes": t.notes,
+        "x_dates": dates, "rows": t.rows, "offset": from, "columns": cols, "row_titles": titles, "cells": cells,
+        "excluded": t.excluded.iter().filter(|[r, _]| (from..to).contains(r)).collect::<Vec<_>>(), "more_rows": t.rows - to }))
+}
+
+/// The ids in `after` not in `before`.
+fn added(before: &Project, after: &Project) -> Vec<u32> {
+    let ids = |p: &Project| p.tables.iter().map(|t| t.id).chain(p.graphs.iter().map(|g| g.id)).chain(p.analyses.iter().map(|x| x.id)).chain(p.layouts.iter().map(|l| l.id)).collect::<Vec<_>>();
+    let old = ids(before);
+    ids(after).into_iter().filter(|i| !old.contains(i)).collect()
+}
+
+fn new_table(doc: &mut Doc, new: &New, a: &Value) -> Result<Value, String> {
+    let kind = s(a, "kind").unwrap_or_default();
+    if !KINDS.iter().any(|k| k.0 == kind) { return Err(format!("kind is one of: {}.", KINDS.map(|k| k.0).join(", "))) }
+    let mut t = blank(&kind, new.xy.clone(), n(a, "groups").map(|g| g.clamp(1, 100) as usize));
+    if let Some(r) = n(a, "reps").filter(|_| matches!(kind.as_str(), "xy" | "grouped")) {
+        for st in &mut t.sets { st.reps = r.clamp(1, 50) as usize; }
+    }
+    t.name = s(a, "name").unwrap_or_default();
+    t.normalize();
+    // The data goes in before the table is added, so the table and its values are one Undo step.
+    if !a["data"].is_null() {
+        let mut tmp = Project::new("");
+        let id = tmp.add_table(t, None);
+        let col = n(a, "col").unwrap_or(if matches!(kind.as_str(), "xy" | "survival" | "matrix" | "sheet") { 0 } else { 1 }).max(-1);
+        exec(&mut tmp, Op::Paste { table: id, row: 0, col, rows: text_rows(&a["data"])? })?;
+        t = tmp.tables.remove(0);
+    }
+    let graph = (a["graph"].as_bool() != Some(false)).then(|| Box::new(graph_for(&kind, new.graph.clone())));
+    let before = doc.p.clone();
+    doc.apply(Op::NewTable { table: Box::new(t), graph })?;
+    let ids = added(&before, &doc.p);
+    let t = doc.p.tables.iter().find(|t| ids.contains(&t.id)).ok_or("The table was not added.")?;
+    Ok(json!({ "table": t.id, "name": t.name, "rows": t.rows, "data_sets": t.sets.iter().map(|s| &s.title).collect::<Vec<_>>(), "graph": doc.p.graphs.iter().find(|g| ids.contains(&g.id)).map(|g| g.id) }))
+}
+
+/// Runs a tool on the project. Window tools are answered by the window, never here.
+pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, String> {
+    let a = if a.is_object() { a } else { &Value::Null };
+    match name {
+        "project_summary" => Ok(summary(doc)),
+        "get_table" => get_table(doc, a),
+        "list_operations" => Ok(operations()),
+        "new_table" => new_table(doc, new, a),
+        "set_cells" => {
+            let table = table_of(doc, a)?;
+            let list = a["cells"].as_array().ok_or("cells is a list of {row, col, value}.")?;
+            let cells = list.iter().map(|c| match (n(c, "row"), n(c, "col")) {
+                (Some(r), Some(k)) if r >= 0 && k >= -1 => Ok((r as usize, k, match &c["value"] { Value::String(t) => t.clone(), Value::Null => String::new(), o => o.to_string() })),
+                _ => Err("Each cell needs row (0 or more) and col (-1 for the row title, 0 for X, then the data sets' columns).".to_string()),
+            }).collect::<Result<Vec<_>, _>>()?;
+            let before = doc.p.table(table).cloned();
+            doc.apply(Op::Cells { table, cells: cells.clone() })?;
+            // What did not take its text stays as it was: count the cells that now read what was asked.
+            let t = doc.p.table(table).ok_or("No such table.")?;
+            let skipped = cells.iter().filter(|(r, c, x)| *c >= 0 && !x.trim().is_empty() && t.get(*r, *c as usize).is_none()).count();
+            Ok(json!({ "set": cells.len() - skipped, "skipped": skipped, "rows": t.rows, "changed": before.as_ref() != Some(t) }))
+        }
+        "paste_rows" => {
+            let table = table_of(doc, a)?;
+            let row = n(a, "row").unwrap_or(0).max(0) as usize;
+            doc.apply(Op::Paste { table, row, col: n(a, "col").unwrap_or(0).max(-1), rows: text_rows(&a["rows"])? })?;
+            let t = doc.p.table(table).ok_or("No such table.")?;
+            Ok(json!({ "rows": t.rows, "data_sets": t.sets.iter().map(|s| &s.title).collect::<Vec<_>>() }))
+        }
+        "insert_rows" | "delete_rows" => {
+            let table = table_of(doc, a)?;
+            let at = n(a, "at").ok_or("at is needed (a row, 0-based).")?.max(0) as usize;
+            let count = n(a, "count").filter(|c| *c > 0).ok_or("count is needed (1 or more).")?;
+            doc.apply(Op::Rows { table, at, count: if name == "delete_rows" { -count } else { count } })?;
+            Ok(json!({ "rows": doc.p.table(table).map(|t| t.rows) }))
+        }
+        "set_table_fields" => {
+            let table = table_of(doc, a)?;
+            let f = a["fields"].as_object().ok_or("fields is an object, e.g. {\"x_title\":\"Time\"}.")?;
+            let ops = f.iter().map(|(k, v)| {
+                let field = match k.as_str() { "name" => "name", "x_title" | "xTitle" => "xTitle", "x_units" | "xUnits" => "xUnits", "y_title" | "yTitle" => "yTitle", "y_units" | "yUnits" => "yUnits", "notes" => "notes",
+                    x => return Err(format!("No table field {x}: name, x_title, x_units, y_title, y_units, notes.")) };
+                Ok(Op::TableSet { table, field: field.into(), value: v.as_str().map(String::from).unwrap_or_else(|| v.to_string()) })
+            }).collect::<Result<Vec<_>, String>>()?;
+            if f.get("name").and_then(Value::as_str).is_some_and(|x| x.trim().is_empty()) { return Err("A table's name cannot be empty.".into()) }
+            doc.apply(Op::Batch(ops))?;
+            Ok(json!({ "changed": f.keys().collect::<Vec<_>>() }))
+        }
+        "rename_item" | "duplicate_item" | "delete_item" => {
+            let id = id_of(a, "id")?;
+            let p = &doc.p;
+            if p.table(id).is_none() && p.graph(id).is_none() && p.analysis(id).is_none() && !p.layouts.iter().any(|l| l.id == id) { return Err(format!("No item with id {id}; see project_summary.")) }
+            let before = doc.p.clone();
+            match name {
+                "rename_item" => doc.apply(Op::Rename { id, name: s(a, "name").filter(|x| !x.is_empty()).ok_or("name is needed.")? })?,
+                "duplicate_item" => doc.apply(Op::Duplicate { id, only: a["only"].as_bool().unwrap_or(false) })?,
+                _ => doc.apply(Op::Delete { id })?,
+            }
+            Ok(match name { "duplicate_item" => json!({ "new_ids": added(&before, &doc.p) }), "delete_item" => json!({ "deleted": id }), _ => json!({ "renamed": id }) })
+        }
+        "undo" => { if !doc.can_undo() { return Err("Nothing to undo.".into()) } doc.undo(); Ok(json!({ "undone": true })) }
+        "redo" => { if !doc.can_redo() { return Err("Nothing to redo.".into()) } doc.redo(); Ok(json!({ "redone": true })) }
+        "apply_operation" => {
+            let op: Op = serde_json::from_value(a["operation"].clone()).map_err(|e| format!("Not an operation ({e}); see list_operations."))?;
+            let before = doc.p.clone();
+            doc.apply(op)?;
+            Ok(json!({ "changed": before != doc.p, "new_ids": added(&before, &doc.p) }))
+        }
+        x if WINDOW_TOOLS.contains(&x) => Err(format!("{x} works only through the Datum Plot window (AI Link).")),
+        x => Err(format!("Unknown tool {x}.")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn new() -> New { New { xy: Table::default(), graph: GraphSettings::default() } }
+    fn run(doc: &mut Doc, name: &str, a: Value) -> Result<Value, String> { call(doc, &new(), name, &a) }
+
+    #[test]
+    fn tools_have_schemas_and_hints() {
+        let t = tools();
+        let all = t.as_array().unwrap();
+        assert!(all.iter().all(|x| x["inputSchema"]["type"] == "object" && x["annotations"]["readOnlyHint"].is_boolean()));
+        let ann = |n: &str| all.iter().find(|x| x["name"] == n).unwrap()["annotations"].clone();
+        assert_eq!(ann("get_table")["readOnlyHint"], true);
+        assert_eq!(ann("set_cells")["readOnlyHint"], false);
+        assert_eq!(ann("save_project")["readOnlyHint"], false);
+        assert_eq!(ann("show_item")["readOnlyHint"], false);
+        assert_eq!((ann("delete_item")["destructiveHint"].as_bool(), ann("apply_operation")["destructiveHint"].as_bool(), ann("new_table")["destructiveHint"].as_bool()), (Some(true), Some(true), Some(false)));
+        // Every tool is either run here or by the window, and each name is used once.
+        let mut names: Vec<&str> = all.iter().map(|x| x["name"].as_str().unwrap()).collect();
+        let k = names.len();
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), k);
+        let mut doc = Doc::new(Project::new("P"));
+        for n in names {
+            if let Err(e) = run(&mut doc, n, json!({})) { assert!(!e.starts_with("Unknown tool"), "{n}: {e}") }
+        }
+        assert!(prompt("enter_data", &json!({ "data": "three doses" })).unwrap().contains("three doses"));
+        assert!(prompt("enter_data", &json!({})).is_err());
+    }
+
+    #[test]
+    fn a_table_is_made_filled_and_read() {
+        let mut doc = Doc::new(Project::new("P"));
+        let r = run(&mut doc, "new_table", json!({ "kind": "column", "name": "Doses", "data": [["Control", "Treated"], ["1.5", "2.5"], ["1.7", "2.9"]] })).unwrap();
+        let id = r["table"].as_u64().unwrap() as u32;
+        assert!(r["graph"].as_u64().is_some());
+        assert_eq!(doc.p.tables[0].sets[0].title, "Control");
+        assert!(doc.can_undo());
+        doc.undo();
+        assert!(doc.p.tables.is_empty(), "the table and its data are one Undo step");
+        doc.redo();
+        let r = run(&mut doc, "set_cells", json!({ "table": id, "cells": [{ "row": 2, "col": 1, "value": "1.9" }, { "row": 2, "col": 2, "value": "abc" }, { "row": 2, "col": -1, "value": "third" }] })).unwrap();
+        assert_eq!((r["set"].as_u64(), r["skipped"].as_u64()), (Some(2), Some(1)));
+        let g = run(&mut doc, "get_table", json!({ "table": id, "limit": 2, "offset": 1 })).unwrap();
+        assert_eq!(g["cells"][0][1], 1.7);
+        assert_eq!(g["cells"][1][1], 1.9);
+        assert_eq!(g["row_titles"][1], "third");
+        assert_eq!(g["columns"][1]["title"], "Control");
+        run(&mut doc, "set_table_fields", json!({ "table": id, "fields": { "y_title": "Weight", "y_units": "g" } })).unwrap();
+        assert_eq!((doc.p.tables[0].y_title.as_str(), doc.p.tables[0].y_units.as_str()), ("Weight", "g"));
+        assert!(run(&mut doc, "set_table_fields", json!({ "table": id, "fields": { "colour": "red" } })).is_err());
+        assert!(run(&mut doc, "set_cells", json!({ "table": 999, "cells": [] })).unwrap_err().contains("project_summary"));
+        let n0 = doc.p.tables[0].rows;
+        run(&mut doc, "insert_rows", json!({ "table": id, "at": 0, "count": 2 })).unwrap();
+        run(&mut doc, "delete_rows", json!({ "table": id, "at": 0, "count": 1 })).unwrap();
+        assert_eq!(doc.p.tables[0].rows, n0 + 1);
+    }
+
+    #[test]
+    fn dates_items_and_operations() {
+        let mut doc = Doc::new(Project::new("P"));
+        let id = run(&mut doc, "new_table", json!({ "kind": "xy", "groups": 2, "reps": 1, "graph": false })).unwrap()["table"].as_u64().unwrap() as u32;
+        assert_eq!(doc.p.tables[0].sets.len(), 2);
+        assert!(doc.p.graphs.is_empty());
+        run(&mut doc, "apply_operation", json!({ "operation": { "XFormat": { "table": id, "format": "date", "display": "iso" } } })).unwrap();
+        run(&mut doc, "set_cells", json!({ "table": id, "cells": [{ "row": 0, "col": 0, "value": "2026-11-05" }] })).unwrap();
+        assert_eq!(run(&mut doc, "get_table", json!({ "table": id })).unwrap()["cells"][0][0], "2026-11-05");
+        assert_eq!(civil(20397.5), "2025-11-05 12:00");
+        let copy = run(&mut doc, "duplicate_item", json!({ "id": id })).unwrap()["new_ids"][0].as_u64().unwrap();
+        run(&mut doc, "rename_item", json!({ "id": copy, "name": "Second" })).unwrap();
+        assert_eq!(summary(&doc)["tables"][1]["name"], "Second");
+        run(&mut doc, "delete_item", json!({ "id": copy })).unwrap();
+        assert_eq!(doc.p.tables.len(), 1);
+        assert!(run(&mut doc, "delete_item", json!({ "id": copy })).is_err());
+        assert!(run(&mut doc, "apply_operation", json!({ "operation": { "Nope": {} } })).unwrap_err().contains("list_operations"));
+        run(&mut doc, "undo", json!({})).unwrap();
+        assert_eq!(doc.p.tables.len(), 2);
+        // The examples in list_operations are real operations.
+        for op in operations().as_array().unwrap() {
+            let v = json!({ op[0].as_str().unwrap(): op[1].clone() });
+            serde_json::from_value::<Op>(v).unwrap_or_else(|e| panic!("{op}: {e}"));
+        }
+    }
+}

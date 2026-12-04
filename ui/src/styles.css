@@ -760,3 +760,17 @@ input.mono { font-family: var(--mono) !important; }
 .rmlayout .rmc { fill: var(--bg2); stroke: var(--line3); stroke-width: 1; }
 .rmlayout .rmc.on { fill: var(--pale); stroke: var(--blue); stroke-width: 1.6; }
 .rmlayout .rml { fill: none; stroke: var(--blue); stroke-width: 1; opacity: .6; }
+
+/* AI Link (0.4.44) */
+.ailink { max-width: 560px; display: flex; flex-direction: column; gap: 10px; }
+.ailink > p { margin: 0; line-height: 1.5; }
+.ailink-step { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); padding: 10px 12px; }
+.ailink-step > b { width: 24px; height: 24px; background: var(--blue); color: var(--bg2); display: flex; align-items: center; justify-content: center; flex: none; font-size: 12px; }
+.ailink-step.done > b { background: var(--green); }
+.ailink-step > div { flex: 1; }
+.ailink-step .t, .ailink-code .t { font-weight: 600; margin-bottom: 2px; }
+.ailink-code { border: 1px solid var(--line); padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.ailink-code .row { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.ailink pre { background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; font: 11px var(--mono); white-space: pre-wrap; word-break: break-all; margin: 4px 0; }
+.ailink-more summary { cursor: pointer; color: var(--muted); }
+.aion { color: #D97757; font-weight: 600; cursor: pointer; }

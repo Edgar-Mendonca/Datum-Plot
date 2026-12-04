@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.44 — 2026-12-04
+
+AI Link: your own AI assistant reads and changes the project you have open.
+
+**New**
+- **Tools › AI Link**: switch it on, add Datum Plot to Claude Desktop once (**Add to Claude Desktop** saves `Datum Plot.mcpb` in Downloads; drag it onto Claude Desktop › Settings › Extensions), then ask in a chat, for example "Put these values in a column table with a graph". Claude Code works too (a command to copy in the dialog). It connects through MCP with your own account; no API key.
+- The assistant can read the project and its tables, make tables of every kind with their values, type and paste values, add and delete rows, set titles and units, rename, duplicate and delete items, and undo. Every change shows at once, is one Undo step and a note says what was done.
+- **Safe by design**: nothing listens while the link is off; only programs on this computer can reach it, with a key that changes each time; the assistant asks before deleting and never saves unless you ask.
+- Analyses, results and graphs follow in the next versions (0.4.45–0.4.47).
+
 ## 0.4.43 — 2026-11-29
 
 Graph options, fourth part: the number at risk under survival curves, and estimation plots.

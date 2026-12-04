@@ -342,7 +342,7 @@ fn put(t: &mut Table, r: usize, c: i64, text: &str) -> bool {
     true
 }
 
-fn exec(p: &mut Project, op: Op) -> Result<(), String> {
+pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
     match op {
         Op::NewTable { mut table, graph } => {
             table.normalize();

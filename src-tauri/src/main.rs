@@ -1,12 +1,13 @@
 //! Datum Plot desktop shell: owns the open project, files, options and recovery, talks to the
 //! window, and passes graphs to the Python engine.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod ai;
 mod embed;
 mod py;
 mod runtime;
 mod update;
 
-use datum_core::{doc::{write_atomic, Doc, Op}, templates, DataSet, Entry, GraphSettings, Project, Table};
+use datum_core::{assist::{self, graph_for}, doc::{write_atomic, Doc, Op}, templates, DataSet, Entry, GraphSettings, Project, Table};
 use py::{Calc, Engine, Py};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -55,6 +56,8 @@ struct Options {
     /// 0.4.9 (#46): the style every new graph starts with: its name (for the Options page) and its settings.
     new_style: String,
     new_look: Value,
+    /// 0.4.44: the AI Link was on (it comes back on at the next start).
+    ai_link: bool,
 }
 
 impl Default for Options {
@@ -62,7 +65,7 @@ impl Default for Options {
         Self {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
-            new_style: String::new(), new_look: json!({}),
+            new_style: String::new(), new_look: json!({}), ai_link: false,
         }
     }
 }
@@ -161,21 +164,6 @@ fn read_small(f: &Path) -> Option<String> {
 /// the panic hook has written the details to crash.log.
 fn guard<T>(f: impl FnOnce() -> R<T>) -> R<T> {
     std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)).unwrap_or_else(|_| Err("Something went wrong inside Datum Plot, so that step was not done; your project is as it was. Details are in crash.log in the app's data folder.".into()))
-}
-
-/// A new, empty data table (XY from the options, a column or a grouped table) with its graph.
-/// A new table's graph: the options' look with what suits its kind.
-fn graph_for(kind: &str, g: GraphSettings) -> GraphSettings {
-    match kind {
-        "column" | "multi" => GraphSettings { points: "each".into(), ..g },
-        "grouped" => GraphSettings { column: "bars".into(), ..g },
-        "survival" => GraphSettings { error: "none".into(), ..g },
-        "nested" => GraphSettings { error: "sd".into(), ..g },
-        "matrix" => GraphSettings { column: "contour".into(), palette: "viridis".into(), ..g },
-        "parts" => GraphSettings { column: "pie".into(), error: "none".into(), ..g },
-        "contingency" => GraphSettings { column: "percent".into(), error: "none".into(), ..g },
-        _ => g,
-    }
 }
 
 /// Adds imported tables (a .pzfx project, a plate, several runs), each with its graph, as one step (A13, A14).
@@ -280,7 +268,7 @@ fn new_design(st: State<St>, factors: usize, half: bool, reps: usize, centers: u
 #[tauri::command]
 fn new_table(st: State<St>, kind: Option<String>) -> R<Value> {
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
-    let t = match kind.as_deref() { Some("column") => Table::column(3), Some("grouped") => Table::grouped(3, 2), Some("contingency") => Table::contingency(2, 2), Some("parts") => Table::parts(4, 1), Some("multi") => Table::multi(3, 12), Some("survival") => Table::survival(2), Some("nested") => Table::nested(2, 3), Some("sheet") => Table::sheet(3), Some("matrix") => Table::matrix(10, 5), _ => a.opts.table() };
+    let t = assist::blank(kind.as_deref().unwrap_or("xy"), a.opts.table(), None);
     let g = graph_for(&t.kind, a.opts.graph());
     let (table, graph) = (Box::new(Table { name: String::new(), ..t }), Some(Box::new(g)));
     a.doc.apply(Op::NewTable { table, graph })?;
@@ -801,6 +789,7 @@ fn version() -> &'static str {
 #[tauri::command]
 fn quit(app: AppHandle) {
     clear_recovery(&app);
+    ai::stop();
     app.exit(0);
 }
 
@@ -820,7 +809,63 @@ async fn install_update(app: AppHandle, url: String, sums: Option<String>) -> R<
     tauri::async_runtime::spawn_blocking(move || update::install(&app, &url, sums.as_deref())).await.map_err(|e| e.to_string())?
 }
 
+// ---------- AI Link (0.4.44; ai.rs) ----------
+
+/// AI Link: its state, the path the assistant's app needs and whether Claude Desktop knows Datum Plot.
+#[tauri::command]
+fn ai_info() -> Value {
+    ai::info()
+}
+
+/// Switches the AI Link on or off (remembered for the next start).
+#[tauri::command]
+fn ai_link(app: AppHandle, st: State<St>, on: bool) -> R<Value> {
+    if on { ai::start(&app)? } else { ai::stop() }
+    let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+    a.opts.ai_link = on;
+    if let Some(f) = options_file(&app) {
+        let _ = write_atomic(&f, serde_json::to_string(&a.opts).unwrap_or_default().as_bytes());
+    }
+    Ok(ai::info())
+}
+
+/// Adds Datum Plot to Claude Desktop's settings file (the fallback to the extension).
+#[tauri::command]
+fn ai_setup_claude() -> R<String> {
+    ai::setup_claude()
+}
+
+/// The window says what it shows, for the assistant's get_view.
+#[tauri::command]
+fn ai_view_state(state: Value) {
+    ai::view_state(state)
+}
+
+/// Saves `Datum Plot.mcpb` (the Claude Desktop extension) in Downloads and shows it, or opens it when Windows
+/// knows the file type (Claude Desktop then asks to install it).
+#[tauri::command]
+fn ai_add_to_claude(app: AppHandle) -> R<Value> {
+    let dir = app.path().download_dir().ok().or_else(ai::settings_dir).ok_or("No folder for the extension file.")?;
+    let f = ai::extension(&dir)?;
+    #[cfg(windows)]
+    let opened = {
+        use std::os::windows::process::CommandExt;
+        let known = std::process::Command::new("reg").args(["query", "HKCR\\.mcpb"]).creation_flags(0x0800_0000).output().is_ok_and(|o| o.status.success());
+        known && std::process::Command::new("explorer").arg(&f).spawn().is_ok()
+            // Explorer reads /select,"path" itself: passed as one argument, a path with spaces would be quoted whole.
+            || { let _ = std::process::Command::new("explorer").raw_arg(format!("/select,\"{}\"", f.display())).spawn(); false }
+    };
+    #[cfg(not(windows))]
+    let opened = std::process::Command::new(if cfg!(target_os = "macos") { "open" } else { "xdg-open" }).arg(&f).spawn().is_ok();
+    Ok(json!({ "file": f.display().to_string(), "opened": opened }))
+}
+
 fn main() {
+    // 0.4.44: started by the assistant's app as the AI Link's bridge (no window).
+    if std::env::args().any(|a| a == "--mcp") {
+        ai::bridge();
+        return;
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -838,10 +883,15 @@ fn main() {
             }
             let opts: Options = options_file(app.handle()).and_then(|f| read_small(&f)).and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
             datum_core::doc::DAY_FIRST.store(opts.date_order != "mdy", std::sync::atomic::Ordering::Relaxed);
+            let link = opts.ai_link;
             // 0.3.15 (#26): the app opens on Home with an empty project; a start or a sample fills it.
             let p = Project::new("Project1");
             app.manage(St(Mutex::new(App { doc: Doc::new(p), opts, rev: 0, embedded: None })));
             embed::start(app);
+            // The AI Link comes back on, except in a window a document started for its embedded graph.
+            if link && !datum_ole::embedding_launch() {
+                let _ = ai::start(app.handle());
+            }
             app.manage(Engine(Mutex::new(Py::default())));
             app.manage(Calc(Mutex::new(Py::default())));
             // Start Python now so the first graph appears quickly.
@@ -867,12 +917,14 @@ fn main() {
                     let _ = w.emit("close-requested", ());
                 } else {
                     clear_recovery(w.app_handle());
+                    ai::stop();
                 }
             }
         })
         .invoke_handler(tauri::generate_handler![
             state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, render_page, export_page, result, models, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
-            options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number
+            options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
+            ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])
         .run(tauri::generate_context!())
         .expect("Datum Plot failed to start");

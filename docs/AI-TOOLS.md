@@ -1,0 +1,45 @@
+# AI Link tools: every command and its tool
+
+The AI Link (Tools › AI Link, 0.4.44) lets the user's own AI assistant work on the open project through MCP. The rule,
+from Datum Plan: **every command has a tool**, so the assistant never needs the screen. This table maps each ribbon
+group to its tools: ✅ has a tool, 🔜 planned (the release), — on purpose not.
+
+The tools live in `crates/core/src/assist.rs` (project, tables, operations) and `src-tauri/src/ai.rs` (the window:
+what it shows, files, and from 0.4.45 the Python engine's results and pictures). Plan: `docs/PLAN-0.4.44.md`.
+
+| Tab › group | Command | Tool |
+|---|---|---|
+| File | New project, Open, templates and samples | 🔜 0.4.47 `new_project`, `open_project`, `list_templates` |
+| File | Save, Save As | ✅ `save_project`, `save_project_as` |
+| File | Project details (Info) | ✅ `project_summary` (reads), `apply_operation` `Info` / `ProjectName` |
+| File | Print, Options, Recover | — (the user's own settings and printer) |
+| Data › Clipboard | Cut, copy, paste, paste special, transposed | ✅ `paste_rows`, `set_cells`, `get_table` |
+| Data › Font, Alignment | Text formatting of cells | ✅ `apply_operation` `Style` |
+| Data › Insert | New Table (every kind) | ✅ `new_table` |
+| Data › Insert | Import, Several Files, Digitize Graph | 🔜 0.4.47 `import_file` (Digitize: — it needs the user's clicks) |
+| Data › Insert | Add / Remove Data Set | ✅ `apply_operation` `SetDef` |
+| Data › Insert | Add / remove rows | ✅ `insert_rows`, `delete_rows` |
+| Data › Transform | Transform, Column Formula | 🔜 0.4.45 `transform`, `set_formula` |
+| Data › Transform | Sort | ✅ `apply_operation` `Sort` |
+| Data › Transform | Find, Exclude Rows, Check Data | 🔜 0.4.45 (Find: `get_table`) |
+| Data › Values | Exclude / Include | ✅ `apply_operation` `Exclude` |
+| Data › Values | Format Data Set | ✅ `apply_operation` `SetDef`, `XFormat` |
+| Data › Graph | New Graph, Show Graph | 🔜 0.4.46 `add_graph`; ✅ `show_item` |
+| Data › Item | Rename, Duplicate, Delete | ✅ `rename_item`, `duplicate_item`, `delete_item` |
+| Analyze | Analyze…, Test Chooser, every analysis button | 🔜 0.4.45 `list_analysis_kinds`, `add_analysis`, `set_analysis`, `get_results` |
+| Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | 🔜 0.4.46 `set_graph` |
+| Graph › Add | Fit a Curve, Significance, Annotation | 🔜 0.4.46 `overlay_fit`, `set_graph` |
+| Graph › Style | Styles, Copy Look, Colour Schemes | 🔜 0.4.46 (`apply_operation` `CopyLook` ✅) |
+| Graph › Share | Export, Copy Picture, Print | 🔜 0.4.46 `export_graph`, `see_graph` |
+| Layout | New Layout, Poster, Slide, Export Layout | 🔜 0.4.47 `add_layout`, `set_layout`, `export_layout` |
+| Tools › AI | AI Link | — (the user switches it) |
+| Tools › Python | Python Console, My Analyses | — (decided 2026-12-04: no console tool) |
+| Tools › Python | Notebook | 🔜 0.4.47 `export_notebook` |
+| Tools › Automate | Analysis Template, Batch Process | 🔜 0.4.47 |
+| Tools › Export | Export All Graphs, Workbook, Slides, Document | 🔜 0.4.47 `export_project` |
+| View | Info, Data, Graphs, Navigator, Zoom, Theme | ✅ `show_item`, `get_view` (zoom and theme: —) |
+| Help | Guide, help cards, roadmap | — |
+| Every change | Undo, Redo | ✅ `undo`, `redo` |
+| Anything else | Any engine operation | ✅ `list_operations`, `apply_operation` |
+
+Without the window (`--mcp-file`, `.dplot` files for Claude Code): after 0.4.47 (it needs the bundled Python for results).

@@ -297,6 +297,16 @@ Ready to use: `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `scipy` and `p
 - **Analysis Template** repeats one table's analyses (with their options) and its graph's look on other tables.
 - **Batch Process** takes a template table and many files: each file becomes a table with those analyses and a graph, and the answers are listed together.
 
+### AI Link
+
+**Tools › AI Link** lets your own AI assistant (Claude Desktop or Claude Code, through MCP, with your own account) read and change the project you have open.
+
+1. **Turn on.** Only programs on this computer can reach the link, with a key that changes each time. It stays on until you turn it off.
+2. **Add to Claude Desktop** (once). Datum Plot saves **Datum Plot.mcpb** in your Downloads folder; drag it onto Claude Desktop › Settings › Extensions and click **Install**. For Claude Code, copy the command in the dialog and run it once.
+3. **Ask** in a new chat, for example *“Put these values in a column table with a graph”*.
+
+Every change the assistant makes shows at once, is one step of **Undo**, and a note at the bottom says what was done. The assistant never saves your project unless you ask, and asks before deleting. In this version it works with tables and items; analyses, results and graphs follow.
+
 ## Files
 
 - **Save** ([[Ctrl+S]]) keeps the whole project in one `.dplot` file: tables, analyses, graphs and layouts. Saving is atomic: a crash or a full disk never leaves a half-written file.

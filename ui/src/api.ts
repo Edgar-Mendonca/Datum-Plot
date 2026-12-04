@@ -57,6 +57,7 @@ export interface Options {
   /** My Analyses: console code the user saved (name → code); kept with the app, never in projects. */ snippets?: Record<string, string>;
   /** How dates are written: "dmy" day first, "mdy" month first ("" = from the system's language). */ dateOrder?: string;
   /** 0.4.9 (#46): the style every new graph starts with (its name, and its settings). */ newStyle?: string; newLook?: Record<string, unknown>;
+  /** 0.4.44: the AI Link was on. */ aiLink?: boolean;
 }
 
 /** Spreadsheet-style column letters: A, B, … Z, AA. */

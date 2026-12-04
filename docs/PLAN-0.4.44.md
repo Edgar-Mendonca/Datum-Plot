@@ -1,12 +1,14 @@
 # Plan 0.4.44 on: AI Link (your AI assistant works in Datum Plot)
 
-Questions first; building starts after the answers. Small consecutive releases. This plan follows the hub's
+Questions first; building starts after the answers.
+
+**Answers (2026-12-04):** the recommendations, all five: the four releases in this order; `set_graph`/`set_analysis` take settings by name, with `apply_operation`; `see_graph` returns the picture; files without the window after 0.4.47; no Python console tool. **0.4.44 done (2026-12-04).** Small consecutive releases. This plan follows the hub's
 `briefs/AI-LINK.md` (Datum repo), which describes Datum Plan's AI Link part by part; the code is copied from Datum
 Plan (`crates/core/src/assist.rs`, `src-tauri/src/ai.rs`, `ui/src/ai.tsx`, `docs/AI-TOOLS.md`), not reinvented.
 
 ## 1. What the user sees (brief §1)
 
-- One button, **AI › AI Link**, with the three-step dialog: (1) switch the link on, (2) **Add to Claude Desktop**
+- One button, **Tools › AI Link** (group **AI**; Datum Plot has no Home tab), with the three-step dialog: (1) switch the link on, (2) **Add to Claude Desktop**
   once (saves `Datum Plot.mcpb` to Downloads; drag it onto Claude Desktop › Settings › Extensions), (3) ask. The
   switch is remembered across restarts. A small "AI Link is on" mark in the status bar.
 - The assistant works on the open project: "Make a column table of these values and run a t test", "Which analyses

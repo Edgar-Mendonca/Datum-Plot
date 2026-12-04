@@ -297,6 +297,16 @@ Prêts à l’emploi : `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `sci
 - **Analysis Template** (Modèle d’analyse) reproduit sur d’autres tableaux les analyses d’un tableau (avec leurs options) et l’apparence de son graphique.
 - **Batch Process** (Traitement par lots) prend un tableau modèle et de nombreux fichiers : chaque fichier devient un tableau avec ces analyses et un graphique, et les réponses sont regroupées dans une même liste.
 
+### AI Link
+
+**Tools › AI Link** (lien IA) permet à votre propre assistant IA (Claude Desktop ou Claude Code, par MCP, avec votre propre compte) de lire et de modifier le projet ouvert.
+
+1. **Turn on** (activer). Seuls les programmes de cet ordinateur peuvent atteindre le lien, avec une clé qui change à chaque fois. Il reste actif jusqu’à ce que vous le désactiviez.
+2. **Add to Claude Desktop** (ajouter à Claude Desktop, une seule fois). Datum Plot enregistre **Datum Plot.mcpb** dans le dossier Téléchargements ; faites-le glisser sur Claude Desktop › Settings › Extensions et cliquez sur **Install**. Pour Claude Code, copiez la commande de la fenêtre et exécutez-la une fois.
+3. **Demandez** dans une nouvelle conversation, par exemple *« Mets ces valeurs dans un tableau en colonnes avec un graphique »*.
+
+Chaque modification de l’assistant s’affiche aussitôt, compte pour une étape d’**Undo** (annuler), et une note en bas indique ce qui a été fait. L’assistant n’enregistre jamais le projet sans que vous le demandiez et demande avant de supprimer. Dans cette version, il travaille sur les tableaux et les éléments ; les analyses, les résultats et les graphiques suivront.
+
 ## Fichiers
 
 - **Save** (Enregistrer, [[Ctrl+S]]) conserve tout le projet dans un seul fichier `.dplot` : tableaux, analyses, graphiques et mises en page. L’enregistrement est atomique : un plantage ou un disque plein ne laisse jamais un fichier à moitié écrit.

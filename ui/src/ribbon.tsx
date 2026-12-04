@@ -1,4 +1,5 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon (Data, Analyze, Graph, Format, View, Help).
+import { aiOn, aiLink } from "./ai";
 import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
 import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs } from "./store";
 import { C, ALL_CMDS } from "./cmds";
@@ -224,6 +225,7 @@ export const Ribbon = () => (
     </Show>
     <Show when={tab() === "tools"}>
       <G l="Python" h="console"><B big i="fx" l="Python Console" title="Run your own Python on the tables (press ? for how to use it)" run={openConsole} /><S><B i="fx" l="My Analyses" title="Run code you saved from the console" dd={myAnalyses} /><B i="report" l="Notebook" title="The project as a Jupyter notebook (.ipynb)" run={T.exportNotebook} /></S></G>
+      <G l="AI" h="ailink"><B big i="ai" l="AI Link" on={aiOn()} run={() => aiLink()} title={aiOn() ? "AI Link is on: your AI assistant can work on the project you have open. Click to set up or turn off." : "Let an AI assistant on this computer (Claude Desktop, Claude Code) read and change the project you have open"} /></G>
       <G l="Automate" h="automate"><B big i="repeat" l="Analysis Template" title="Repeat one table's analyses on other tables" run={T.templateDialog} /><B big i="folder" l="Batch Process" title="Many files analysed the same way, with a summary" run={T.batchProcess} /></G>
       <G l="Export" h="exportall"><B big i="export" l="Export All Graphs" run={T.exportAll} /><B big i="table" l="Workbook" title="Data tables and results as a workbook (.xlsx or .ods)" run={T.exportWorkbook} /><S><B i="report" l="Slides" title="Every graph on its own slide, and the results (.pptx or .odp)" run={() => T.exportReport("slides")} /><B i="report" l="Document" title="A document with the graphs, the results and the methods text (.docx or .odt)" run={() => T.exportReport("word")} /></S></G>
       <G l="Engine" h="engine"><B big i="update" l="Restart Engine" title="Restart the Python engine" run={() => call("restart_engine").then(() => toast("The Python engine restarted.", true))} /></G>

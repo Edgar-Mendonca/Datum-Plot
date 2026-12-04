@@ -47,8 +47,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, console: { out: "42", figures: [], tables: [], error: false, state: f.state }, result: ln.result, models: { models: ln.models }, engine: { versions: { python: "3", numpy: "2" }, error: null }, new_project: f.state, new_design: f.state,
       pick_picture: { name: "scan", data: "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='white'/></svg>") },
       import_file: { name: "tensile", sheets: [{ name: "tensile", rows: [["Strain", "Sample 1", "", "Sample 2", ""], ["0", "0", "0.2", "0", "0.1"], ["0.002", "140", "138", "150", "148"]] }] } };
+    // 0.4.44: the AI Link (off until switched on)
+    m.ai_info = { on: false, exe: "C:\\Apps\\Datum Plot\\datum-plot.exe", claude_config: null, claude_set: false, snippet: "{}" };
+    m.ai_link = { ...m.ai_info, on: true };
+    m.ai_add_to_claude = { file: "C:\\Users\\me\\Downloads\\Datum Plot.mcpb", opened: false };
     window.__calls = [];
-    window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); if (c in m) return m[c]; if (c === "apply" || c === "history" || (c === "new_table" && window.__newTableReturns)) return f.state; return null; } }, event: { listen: async () => () => {} } };
+    window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); if (c in m) return m[c]; if (c === "apply" || c === "history" || (c === "new_table" && window.__newTableReturns)) return f.state; return null; } }, event: { listen: async (e, fn) => { (window.__ev ??= {})[e] = fn; return () => {}; } } };
   }, [fix, render, lin]);
   const calls = (c) => p.evaluate(c => window.__calls.filter(x => x[0] === c).map(x => x[1]), c);
   const ops = async () => (await calls("apply")).map(a => a.op);
@@ -731,6 +735,21 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const said = (await p.textContent("#toast").catch(() => "")) || "";
   check("…and clicking it says so, then still opens it", said.includes("meant for a grouped table") && (await p.$$(".dlg")).length >= 1, said);
   for (let i = 0; i < 4 && (await p.$$(".dlg")).length; i++) { await p.evaluate(() => document.querySelector(".dlg header button.x")?.click()); await p.waitForTimeout(150); }
+  // 0.4.44: AI Link: Tools › AI Link opens the three steps; turning it on shows the mark; the assistant's change redraws and says what it did
+  await p.click('.tabs button:text-is("Tools")'); await p.waitForTimeout(80);
+  await p.click('.ribbon .rb:has(span:text-is("AI Link"))'); await p.waitForTimeout(200);
+  check("AI Link opens its dialog with three steps", (await p.$$(".dlg .ailink-step")).length === 3, String((await p.$$(".dlg .ailink-step")).length));
+  await p.click('.dlg .ailink-step button:text-is("Turn on")'); await p.waitForTimeout(150);
+  check("…Turn on switches the link on and marks the status bar", (await calls("ai_link"))[0]?.on === true && !!(await p.$(".status .aion")));
+  await p.click('.dlg .ailink-step button:text-is("Add to Claude Desktop")'); await p.waitForTimeout(150);
+  check("…Add to Claude Desktop saves the extension", (await calls("ai_add_to_claude")).length === 1 && ((await p.textContent(".dlg .ailink")) || "").includes("Datum Plot.mcpb"));
+  for (let i = 0; i < 3 && (await p.$$(".dlg")).length; i++) { await p.evaluate(() => document.querySelector(".dlg header button.x")?.click()); await p.waitForTimeout(150); }
+  await p.evaluate(async () => { const st = structuredClone(await window.__TAURI__.core.invoke("state")); st.project.tables[0].name = "Renamed by AI"; window.__ev["ai-change"]({ payload: { out: st, tool: "rename_item" } }); });
+  await p.waitForTimeout(200);
+  check("an assistant's change redraws the window and says what it did", ((await p.textContent(".nav")) || "").includes("Renamed by AI") && ((await p.textContent("#toast")) || "").includes("renamed an item"), (await p.textContent("#toast").catch(() => "")) || "");
+  await p.evaluate(async () => { const st = await window.__TAURI__.core.invoke("state"); window.__ev["ai-change"]({ payload: { out: st, tool: "undo" } }); });
+  await p.waitForTimeout(150);
+  check("…the window tells the link what it shows", (await calls("ai_view_state")).some(a => a.state && a.state.section));
   // 8. 0.2.1: a "?" beside a tool opens its card; Help › What Is This Tool? lists every card.
   await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(80);
   await p.click(".ribbon .grp .cap:text-is('Regression') .help"); await p.waitForTimeout(150);

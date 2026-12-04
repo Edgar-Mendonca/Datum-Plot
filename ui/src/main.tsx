@@ -21,6 +21,7 @@ import { ResultsPage } from "./results";
 import { Backstage, update, checkUpdate } from "./backstage";
 import { Menu, Toast, Dialog, DialogOf } from "./ui";
 import * as D from "./dialogs";
+import { initAi, aiOn, aiLink } from "./ai";
 
 const Status = () => (
   <footer class="status">
@@ -29,6 +30,7 @@ const Status = () => (
     <Show when={table()}>{t => <span class="muted">{t().name}: {t().rows} rows × {t().sets.length} data {t().sets.length === 1 ? "set" : "sets"}</span>}</Show>
     <Show when={graph()}>{g => <span class="muted">{g().name}: {g().settings.width} × {g().settings.height} mm</span>}</Show>
     <span class="grow" />
+    <Show when={aiOn()}><button class="aion" title="AI Link is on: your AI assistant can work on the project you have open" onClick={() => aiLink()}>✦ AI Link on</button></Show>
     <Show when={item().s === "graphs"}>
       <button onClick={() => C.zoom(1 / 1.15)}>−</button><input class="zoom" type="range" min="50" max="400" value={Math.round(zoomG() * 100 / 1.5)} onInput={e => setZoomG(+e.currentTarget.value * 1.5 / 100)} /><button onClick={() => C.zoom(1.15)}>+</button>
       <span class="muted">{Math.round(zoomG() * 100 / 1.5)}%</span>
@@ -58,6 +60,7 @@ const App = () => {
         </Dialog>
       ));
       checkUpdate(true);
+      initAi();
       // 0.3.11: the first time, the day order of dates follows the system's language (month first in the US and a few others).
       if (!opts().dateOrder) {
         const mdy = /^(en-US|en-PH|en-CA|es-US|fil)/i.test(navigator.language || "");
