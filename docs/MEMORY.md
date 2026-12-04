@@ -611,7 +611,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **0.4.41** (released after CI green; installer, three guides, SHA256SUMS) (D38–D39): as above. Tests: `test_analysis.GraphOptions` (horizontal bars, values on bars), core `horizontal_and_bar_labels_are_kept`.
 - **0.4.42** (released after CI green; installer, three guides, SHA256SUMS) (D40–D41): as above. Tests: `test_analysis.GraphOptions` (bands, joined subjects), core `joined_subjects_and_error_bands_are_kept`.
 - **0.4.43** (released after CI green; installer, three guides, SHA256SUMS) (D42–D43): as above. Tests: `test_analysis.GraphOptions` (number at risk, estimation plot), core `number_at_risk_is_kept`.
-- **0.4.44** (J12): the AI Link, as above; `docs/AI-TOOLS.md`. Tests: core `assist::tests` (schemas and hints, a table made, filled and read, dates, items, operations), shell `ai::tests` (the brief's five: bridge, a real listener with a wrong key, the extension, the keeper, keys), UI (dialog steps, Turn on, Add to Claude Desktop, an `ai-change` redraw and toast, `ai_view_state`).
+- **0.4.44** (J12): the AI Link, as above; `docs/AI-TOOLS.md` (released after CI green; installer, three guides, SHA256SUMS). Tests: core `assist::tests` (schemas and hints, a table made, filled and read, dates, items, operations), shell `ai::tests` (the brief's five: bridge, a real listener with a wrong key, the extension, the keeper, keys), UI (dialog steps, Turn on, Add to Claude Desktop, an `ai-change` redraw and toast, `ai_view_state`).
 ---
 
 ## 5. Known limits and next steps
