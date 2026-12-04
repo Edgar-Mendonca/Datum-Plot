@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.45 — 2026-12-04
+
+AI Link: your AI assistant analyses your data and reads you the results.
+
+**New**
+- The assistant sees which analyses suit a table, adds one with the options you ask for (for example "a one-way ANOVA with Dunnett's test against Control"), changes its options later, and reads its results: the answer in words, every results table, the checks and the methods text. Significance brackets and fitted curves appear on the table's graphs as when you add the analysis yourself.
+- It can also set column formulas, and use Transform, Data Checks and Frequency Distribution.
+- Two ready-made requests in Claude Desktop: **analyse_table** (choose and run the right analysis and explain it) and **check_assumptions** (does an analysis's data meet its assumptions?).
+- Every change is still one Undo step, with a note saying what was done.
+
 ## 0.4.44 — 2026-12-04
 
 AI Link: your own AI assistant reads and changes the project you have open.

@@ -305,7 +305,7 @@ Prêts à l’emploi : `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `sci
 2. **Add to Claude Desktop** (ajouter à Claude Desktop, une seule fois). Datum Plot enregistre **Datum Plot.mcpb** dans le dossier Téléchargements ; faites-le glisser sur Claude Desktop › Settings › Extensions et cliquez sur **Install**. Pour Claude Code, copiez la commande de la fenêtre et exécutez-la une fois.
 3. **Demandez** dans une nouvelle conversation, par exemple *« Mets ces valeurs dans un tableau en colonnes avec un graphique »*.
 
-Chaque modification de l’assistant s’affiche aussitôt, compte pour une étape d’**Undo** (annuler), et une note en bas indique ce qui a été fait. L’assistant n’enregistre jamais le projet sans que vous le demandiez et demande avant de supprimer. Dans cette version, il travaille sur les tableaux et les éléments ; les analyses, les résultats et les graphiques suivront.
+Chaque modification de l’assistant s’affiche aussitôt, compte pour une étape d’**Undo** (annuler), et une note en bas indique ce qui a été fait. L’assistant n’enregistre jamais le projet sans que vous le demandiez et demande avant de supprimer. Il peut créer et remplir des tableaux, ajouter des analyses avec les options demandées (par exemple *« Compare ces groupes par une ANOVA à un facteur avec le test de Dunnett contre Control »*), vous lire leurs résultats et leurs vérifications, et définir des formules de colonne. Les graphiques suivront dans la prochaine version.
 
 ## Fichiers
 

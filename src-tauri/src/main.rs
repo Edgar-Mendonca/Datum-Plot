@@ -477,7 +477,13 @@ async fn result(app: AppHandle, st: State<'_, St>, id: u32) -> R<Value> {
 /// Column formulas (A11): sets data set `k`'s formula to `text` (when given) and works out every formula
 /// column of the table in Python. With `merge` the values join the last change (one undo step), as after an edit.
 #[tauri::command]
-async fn formula(app: AppHandle, st: State<'_, St>, table: u32, k: Option<usize>, text: Option<String>, merge: bool) -> R<Value> {
+async fn formula(app: AppHandle, table: u32, k: Option<usize>, text: Option<String>, merge: bool) -> R<Value> {
+    tauri::async_runtime::spawn_blocking(move || formula_now(&app, table, k, text, merge)).await.map_err(|e| e.to_string())?
+}
+
+/// The work of `formula`, also for the AI Link's set_formula (0.4.45).
+fn formula_now(app: &AppHandle, table: u32, k: Option<usize>, text: Option<String>, merge: bool) -> R<Value> {
+    let st = app.state::<St>();
     let q = {
         let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
         let t = a.doc.p.table(table).ok_or("That data table no longer exists.")?;
@@ -486,13 +492,18 @@ async fn formula(app: AppHandle, st: State<'_, St>, table: u32, k: Option<usize>
         }
         json!({ "cmd": "formula", "table": t, "k": k, "text": text })
     };
-    let r = tauri::async_runtime::spawn_blocking({ let app = app.clone(); move || app.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).render(&app, q) }).await.map_err(|e| e.to_string())??;
+    let r = calc(app, q)?;
     let sets: Vec<(usize, Vec<Option<f64>>)> = serde_json::from_value(r["sets"].clone()).map_err(|e| e.to_string())?;
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
     let op = Op::Formula { table, k, formula: text, sets };
     guard(|| if merge { a.doc.merge(op) } else { a.doc.apply(op) })?;
     a.rev += 1;
     Ok(out(&a))
+}
+
+/// A question for the Python calculator (results, formulas, models), waited for here.
+fn calc(app: &AppHandle, q: Value) -> R<Value> {
+    app.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).render(app, q)
 }
 
 /// The curve-fitting model library: [id, name, equation, description].

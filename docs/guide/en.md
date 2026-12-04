@@ -305,7 +305,7 @@ Ready to use: `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `scipy` and `p
 2. **Add to Claude Desktop** (once). Datum Plot saves **Datum Plot.mcpb** in your Downloads folder; drag it onto Claude Desktop › Settings › Extensions and click **Install**. For Claude Code, copy the command in the dialog and run it once.
 3. **Ask** in a new chat, for example *“Put these values in a column table with a graph”*.
 
-Every change the assistant makes shows at once, is one step of **Undo**, and a note at the bottom says what was done. The assistant never saves your project unless you ask, and asks before deleting. In this version it works with tables and items; analyses, results and graphs follow.
+Every change the assistant makes shows at once, is one step of **Undo**, and a note at the bottom says what was done. The assistant never saves your project unless you ask, and asks before deleting. It can make and fill tables, add analyses with the options you ask for (for example *“Compare these groups with a one-way ANOVA and Dunnett's test against Control”*), read their results and checks back to you, and set column formulas. Graphs follow in the next version.
 
 ## Files
 

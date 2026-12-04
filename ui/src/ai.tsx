@@ -13,6 +13,7 @@ export const [aiOn, setAiOn] = createSignal(false);
 const DID: Record<string, string> = {
   new_table: "added a table", set_cells: "typed values in a table", paste_rows: "pasted rows into a table", insert_rows: "inserted rows", delete_rows: "deleted rows",
   set_table_fields: "changed a table's titles", rename_item: "renamed an item", duplicate_item: "duplicated an item", delete_item: "deleted an item",
+  add_analysis: "added an analysis", set_analysis: "changed an analysis", set_formula: "set a column formula",
   undo: "undid a change", redo: "redid a change", apply_operation: "changed the project", save_project: "saved the project", save_project_as: "saved the project as a new file",
 };
 
@@ -54,7 +55,7 @@ export const aiLink = () => openDialog(() => {
   return (
     <Dialog title="AI Link" help="ailink" cancel="Close">
       <div class="ailink">
-        <p>Ask your AI assistant to read or change the project you have open here: <i>“Make a column table of these values with a graph”</i>, <i>“Which tables have empty cells?”</i>. You see each change at once, and <b>Undo</b> takes it back. The AI Link works with Claude Desktop (and Claude Code) through MCP, with your own account: no API key is needed.</p>
+        <p>Ask your AI assistant to read or change the project you have open here: <i>“Make a column table of these values with a graph”</i>, <i>“Run a t-test on Control and Treated and tell me the P value”</i>. You see each change at once, and <b>Undo</b> takes it back. The AI Link works with Claude Desktop (and Claude Code) through MCP, with your own account: no API key is needed.</p>
         <Show when={i()}>{x => <>
           <div class="ailink-step" classList={{ done: x().on }}>
             <b>1</b><div><div class="t">Switch the AI Link on</div><div class="muted">Only an assistant on this computer can reach it, with a key that changes each time. Datum Plot never saves your file unless you ask.</div></div>

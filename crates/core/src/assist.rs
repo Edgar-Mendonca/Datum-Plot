@@ -60,6 +60,7 @@ pub fn tools() -> Value {
     let none = || obj(json!({}), &[]);
     let id = |what: &str| json!({ "type": "integer", "description": format!("The {what}'s id, from project_summary") });
     let rows = || json!({ "type": "array", "items": { "type": "array", "items": { "type": "string" } }, "description": "Rows of cells as text, as copied from a spreadsheet: [[\"0\",\"1.2\",\"1.4\"],[\"1\",\"2.3\",\"2.1\"]]" });
+    let sets = || json!({ "type": "array", "items": { "type": ["integer", "string"] }, "description": "Data sets by number (0 = A) or title" });
     let kinds: Vec<&str> = KINDS.iter().map(|k| k.0).collect();
     let about: Vec<String> = KINDS.iter().map(|(k, d)| format!("{k} ({d})")).collect();
     let mut all: Vec<Value> = match json!([
@@ -79,6 +80,14 @@ pub fn tools() -> Value {
         { "name": "undo", "description": "Undo the last change to the project (the user's or the assistant's).", "inputSchema": none() },
         { "name": "redo", "description": "Redo the change undone last.", "inputSchema": none() },
         { "name": "apply_operation", "description": "Any other change, as one named operation (see list_operations), e.g. {\"Exclude\":{\"table\":3,\"cells\":[[0,1]],\"on\":true}}. A failed operation changes nothing.", "inputSchema": obj(json!({ "operation": { "type": "object" } }), &["operation"]) },
+        // 0.4.45: analyses and their results.
+        { "name": "list_analysis_kinds", "description": "The analyses Datum Plot has: kind, name, the table kinds each works with, what it draws on graphs, its default options and what each option means. With table, only those that work with that table. Read this before add_analysis.", "inputSchema": obj(json!({ "table": id("table"), "kind": { "type": "string", "description": "Only this kind" } }), &[]) },
+        { "name": "list_analyses", "description": "The project's analyses (or one table's): id, name, kind, table, data sets, every option and the graphs it is drawn on.", "inputSchema": obj(json!({ "table": id("table") }), &[]) },
+        { "name": "add_analysis", "description": "Analyse a table: kind from list_analysis_kinds, data_sets (numbers from 0 or titles; empty = every data set with values; a t-test takes two), options by name (the rest keep their defaults). Curves and significance brackets are drawn on the table's graphs (graph: only that one; on_graphs false: none). The result stays linked to the table. Returns the analysis id: read the numbers with get_results.", "inputSchema": obj(json!({ "table": id("table"), "kind": { "type": "string" }, "data_sets": sets(), "options": { "type": "object" }, "name": { "type": "string" }, "graph": id("graph"), "on_graphs": { "type": "boolean" } }), &["table", "kind"]) },
+        { "name": "set_analysis", "description": "Change an analysis: options by name (merged into its options; unknown names are refused with the list of known ones), data_sets, or name. One Undo step.", "inputSchema": obj(json!({ "analysis": id("analysis"), "options": { "type": "object" }, "data_sets": sets(), "name": { "type": "string" } }), &["analysis"]) },
+        { "name": "get_results", "description": "An analysis's results, worked out by the engine as the Results tab shows them: the answer in words, every results table (rows paged by max_rows, default 60), the checks (assumptions, warnings) and the methods text for a paper.", "inputSchema": obj(json!({ "analysis": id("analysis"), "max_rows": { "type": "integer" } }), &["analysis"]) },
+        { "name": "list_fit_models", "description": "The curve-fitting model library for the fit analysis: [model id, name, equation, what it is for].", "inputSchema": none() },
+        { "name": "set_formula", "description": "A data set's column formula (Data › Column Formula), worked out for every row and kept up to date when the table changes: e.g. \"A * 2\", \"log10(B)\", \"(A + B) / 2\" (data sets by letter, X, and numpy functions). An empty formula removes it (the values stay). The data set must hold one value per row.", "inputSchema": obj(json!({ "table": id("table"), "data_set": { "type": "integer", "description": "The data set (0 = A)" }, "formula": { "type": "string" } }), &["table", "data_set", "formula"]) },
         // The window's own tools (what it shows, the project's file).
         { "name": "get_view", "description": "What the window shows: the open item (a table, graph, analysis or layout) and the ribbon tab.", "inputSchema": none() },
         { "name": "show_item", "description": "Show a table, graph, analysis's results or layout (by id) in the window.", "inputSchema": obj(json!({ "id": id("item") }), &["id"]) },
@@ -95,19 +104,20 @@ pub fn tools() -> Value {
 }
 
 /// The tools the window runs itself (what it shows, files, the Python engine); `call` does not know them.
-pub const WINDOW_TOOLS: [&str; 4] = ["get_view", "show_item", "save_project", "save_project_as"];
+pub const WINDOW_TOOLS: [&str; 7] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula"];
 /// Window tools that write a file.
 pub const WRITES: [&str; 2] = ["save_project", "save_project_as"];
 
 /// Does a tool change the project?
 pub fn changes(name: &str) -> bool {
-    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation")
+    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation" | "add_analysis" | "set_analysis" | "set_formula")
 }
 
 /// What the assistant is told when it connects.
 pub const INSTRUCTIONS: &str = "You are connected to the Datum Plot window the user has open: a project of data tables, analyses (results), graphs and page layouts for scientific statistics and graphing. \
 Read before you change: project_summary (ids identify tables, graphs, analyses and layouts), then get_table. Change only with the tools; each change is one Undo step the user sees at once. \
 Cells are addressed by row (0-based) and grid column (0 = X, then each data set's replicate columns, -1 = the row title); values are text as people type them. \
+Analyses: list_analysis_kinds (what suits a table, and the options), add_analysis, then get_results for the numbers; they update by themselves when the data change. Report P values and conclusions as get_results gives them, with its checks. \
 Ask before deleting and before saving; never save unless asked. \
 Work on Datum Plot only through these tools: do not control its window through the screen, and do not start or install another copy of Datum Plot (a second copy takes over the link). \
 If a tool says the link is off, ask the user to turn the AI Link off and on in Datum Plot (Tools › AI Link), then try again.";
@@ -118,6 +128,8 @@ pub fn prompts() -> Value {
     json!([
         { "name": "enter_data", "description": "Put data you paste or describe into a new table of the right kind, with its graph.", "arguments": [arg("data", "The values, or what they are", true), arg("kind", "xy, column, grouped… (optional)", false)] },
         { "name": "describe_project", "description": "A short description of the open project: its tables, what they hold, and its graphs and analyses.", "arguments": [] },
+        { "name": "analyse_table", "description": "Choose and run the analysis that suits a table and the question, then explain the results in plain words.", "arguments": [arg("table", "The table's name or id", true), arg("question", "What you want to know (optional)", false)] },
+        { "name": "check_assumptions", "description": "Check whether an analysis's assumptions hold (normality, equal spread, outliers, sample size) and say what to change if not.", "arguments": [arg("analysis", "The analysis's name or id", true)] },
         { "name": "check_table", "description": "Look over a table for mistakes (empty or odd values, titles, units) and propose fixes, without changing it.", "arguments": [arg("table", "The table's name or id", false)] },
     ])
 }
@@ -130,6 +142,9 @@ pub fn prompt(name: &str, a: &Value) -> Result<String, String> {
             g("data").ok_or("data is needed.")?, g("kind").map(|k| format!(" Use a {k} table.")).unwrap_or_default()),
         "describe_project" => "Describe the project open in Datum Plot: use project_summary and get_table on each table. Say what each table holds (kind, rows, data sets, titles and units), which graphs and analyses use it, and anything that looks unfinished. Change nothing.".into(),
         "check_table" => format!("Check {} in Datum Plot for mistakes: use project_summary and get_table. List empty or odd values (outliers, typos such as 1.2.3 or a wrong decimal place), missing titles or units, and data sets of different lengths, with the fix you propose. Change nothing until I agree.", g("table").map(|t| format!("the table {t}")).unwrap_or_else(|| "the tables".into())),
+        "analyse_table" => format!("Analyse the table {} in Datum Plot{}. Read project_summary and get_table, then list_analysis_kinds with that table to see what suits it. Tell me which analysis you choose and why (and its main options), add it with add_analysis, read get_results, and explain the answer in plain words with the P values, effect sizes and the checks it reports.",
+            g("table").ok_or("table is needed.")?, g("question").map(|q| format!(" to answer: {q}")).unwrap_or_default()),
+        "check_assumptions" => format!("Check the assumptions of the analysis {} in Datum Plot: read list_analyses and get_results (its checks), and get_table for the data. Say for each assumption (normality, equal SDs, independence, outliers, enough values) whether it holds and how you know; if one fails, propose a better choice (for example Welch's correction or a nonparametric test). Change nothing until I agree.", g("analysis").ok_or("analysis is needed.")?),
         x => return Err(format!("No prompt called {x}.")),
     })
 }
@@ -144,6 +159,7 @@ fn operations() -> Value {
         ["TableSet", { "table": 1, "field": "xTitle", "value": "Time" }, "name, xTitle, xUnits, yTitle, yUnits or notes"],
         ["SetDef", { "table": 1, "k": null, "set": { "title": "Data set C", "entry": "rep", "reps": 3 } }, "adds (k null), replaces or (set null) removes a data set; entry rep, msn (mean, SD, N) or mesn (mean, SEM, N)"],
         ["Sort", { "table": 1, "col": 0, "desc": false }, "sorts the rows by a grid column"],
+        ["Overlay", { "graph": 2, "analysis": 5, "on": false }, "shows or hides an analysis's curves or brackets on a graph"],
         ["XFormat", { "table": 1, "format": "date", "display": "iso" }, "the X column as numbers (\"\"), date or datetime"],
         ["Style", { "table": 1, "cells": [["0:1", "b"]] }, "text formatting of cells (\"row:col\" → style; empty clears)"],
         ["Rename", { "id": 2, "name": "Growth" }, "renames an item"],
@@ -247,6 +263,106 @@ fn new_table(doc: &mut Doc, new: &New, a: &Value) -> Result<Value, String> {
     Ok(json!({ "table": t.id, "name": t.name, "rows": t.rows, "data_sets": t.sets.iter().map(|s| &s.title).collect::<Vec<_>>(), "graph": doc.p.graphs.iter().find(|g| ids.contains(&g.id)).map(|g| g.id) }))
 }
 
+/// 0.4.45: the analyses (one catalogue with the window's Analyze dialogs).
+pub fn catalogue() -> &'static serde_json::Map<String, Value> {
+    static C: std::sync::OnceLock<serde_json::Map<String, Value>> = std::sync::OnceLock::new();
+    C.get_or_init(|| serde_json::from_str(include_str!("analyses.json")).expect("analyses.json"))
+}
+
+/// Does an analysis of `kind` draw on the graphs of table `t` (curves, or brackets on column graphs)?
+pub fn draws(kind: &str, t: &Table) -> bool {
+    match &catalogue().get(kind).map(|c| c["draws"].clone()) {
+        Some(Value::String(_)) => t.kind == if kind == "twoway" { "grouped" } else { "column" },
+        Some(Value::Bool(true)) => matches!(t.kind.as_str(), "xy" | "multi" | "sheet" | "matrix"),
+        _ => false,
+    }
+}
+
+fn fits(c: &Value, t: &Table) -> bool { c["tables"].as_array().is_none_or(|l| l.iter().any(|k| k == t.kind.as_str())) }
+
+fn kinds_list(doc: &Doc, a: &Value) -> Result<Value, String> {
+    let t = if a["table"].is_null() { None } else { Some(doc.p.table(table_of(doc, a)?).ok_or("No such table.")?) };
+    let only = s(a, "kind").filter(|k| !k.is_empty());
+    if let Some(k) = &only { if !catalogue().contains_key(k) { return Err(format!("No analysis kind {k}; kinds: {}.", catalogue().keys().cloned().collect::<Vec<_>>().join(", "))) } }
+    Ok(Value::Array(catalogue().iter().filter(|(k, c)| only.as_ref().is_none_or(|o| o == *k) && t.is_none_or(|t| fits(c, t)))
+        .map(|(k, c)| json!({ "kind": k, "name": c["name"], "tables": c["tables"], "draws": match &c["draws"] { Value::String(_) => json!("brackets"), d => json!(if d == true { "curves" } else { "nothing" }) },
+            "options": c["options"], "more_options": c.get("more"), "choices": c["choices"] })).collect()))
+}
+
+/// Data sets by number or title; None when not given.
+fn sets_of(t: &Table, v: &Value) -> Result<Option<Vec<usize>>, String> {
+    let Some(list) = v.as_array() else { return Ok(None) };
+    let mut out = list.iter().map(|x| match x {
+        Value::String(n) => t.sets.iter().position(|st| st.title.trim().eq_ignore_ascii_case(n.trim())).ok_or_else(|| format!("No data set called {n} in {}.", t.name)),
+        _ => x.as_u64().map(|k| k as usize).filter(|k| *k < t.sets.len()).ok_or_else(|| format!("{x} is not a data set of {} (0 to {}).", t.name, t.sets.len().saturating_sub(1))),
+    }).collect::<Result<Vec<_>, _>>()?;
+    out.sort_unstable();
+    out.dedup();
+    Ok(Some(if out.len() == t.sets.len() { vec![] } else { out }))
+}
+
+/// Options by name merged into `base`; names the kind does not have are refused.
+fn merge_options(kind: &str, base: &Value, given: &Value) -> Result<Value, String> {
+    let c = &catalogue()[kind];
+    let mut o = c["options"].as_object().cloned().unwrap_or_default();
+    if let Some(b) = base.as_object() { o.extend(b.clone()) }
+    if given.is_null() { return Ok(Value::Object(o)) }
+    let g = given.as_object().ok_or("options is an object of option names and values.")?;
+    let known: Vec<&str> = c["options"].as_object().map(|m| m.keys().map(String::as_str).collect::<Vec<_>>()).unwrap_or_default().into_iter()
+        .chain(c["more"].as_array().map(|m| m.iter().filter_map(Value::as_str).collect::<Vec<_>>()).unwrap_or_default()).collect();
+    for (k, v) in g {
+        if !known.contains(&k.as_str()) { return Err(format!("{} has no option {k}; its options: {}.", c["name"].as_str().unwrap_or(kind), if known.is_empty() { "none".into() } else { known.join(", ") })) }
+        o.insert(k.clone(), v.clone());
+    }
+    Ok(Value::Object(o))
+}
+
+fn analysis_json(p: &Project, x: &Analysis) -> Value {
+    let t = p.table(x.table);
+    let all = x.sets.is_empty();
+    json!({ "id": x.id, "name": x.name, "kind": x.kind, "kind_name": catalogue().get(&x.kind).map(|c| c["name"].clone()), "table": x.table, "table_name": t.map(|t| &t.name),
+        "data_sets": t.map(|t| t.sets.iter().enumerate().filter(|(k, _)| all || x.sets.contains(k)).map(|(k, s)| json!([k, s.title])).collect::<Vec<_>>()),
+        "options": x.options, "drawn_on": p.graphs.iter().filter(|g| g.settings.overlays.contains(&x.id)).map(|g| g.id).collect::<Vec<_>>() })
+}
+
+fn add_analysis(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let table = table_of(doc, a)?;
+    let kind = s(a, "kind").unwrap_or_default();
+    let c = catalogue().get(&kind).ok_or_else(|| format!("No analysis kind {kind:?}: see list_analysis_kinds."))?;
+    let t = doc.p.table(table).ok_or("No such table.")?;
+    if !fits(c, t) { return Err(format!("{} works with {} tables; {} is a {} table. See list_analysis_kinds with this table.", c["name"].as_str().unwrap_or(&kind), c["tables"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default(), t.name, t.kind)) }
+    let options = merge_options(&kind, &Value::Null, &a["options"])?;
+    let filled: Vec<usize> = t.spans().iter().enumerate().filter(|(_, (c0, w))| (*c0..c0 + w).any(|c| (0..t.rows).any(|r| t.get(r, c).is_some()))).map(|(k, _)| k).collect();
+    let sets = match sets_of(t, &a["data_sets"])? {
+        Some(s) => s,
+        None if kind == "ttest" && options["test"] != "one" && filled.len() > 2 => filled[..2].to_vec(),
+        None if filled.is_empty() || filled.len() == t.sets.len() => vec![],
+        None => filled,
+    };
+    if kind == "ttest" && options["test"] != "one" && (if sets.is_empty() { t.sets.len() } else { sets.len() }) != 2 { return Err("A t-test compares two data sets: give data_sets with two (one-way ANOVA compares three or more).".into()) }
+    let name = s(a, "name").filter(|n| !n.is_empty()).unwrap_or_else(|| format!("{} · {}", c["name"].as_str().unwrap_or(&kind), t.name));
+    let graph = if a["graph"].is_null() { None } else { Some(id_of(a, "graph")?) };
+    if let Some(g) = graph { if doc.p.graph(g).is_none_or(|g| g.table != table) { return Err(format!("Graph {g} is not a graph of {}.", t.name)) } }
+    let overlay = a["on_graphs"].as_bool() != Some(false) && draws(&kind, t);
+    let before = doc.p.clone();
+    doc.apply(Op::AddAnalysis { analysis: Box::new(Analysis { id: 0, table, name, kind, sets, options }), overlay, graph })?;
+    let id = *added(&before, &doc.p).first().ok_or("The analysis was not added.")?;
+    let x = doc.p.analysis(id).ok_or("The analysis was not added.")?;
+    Ok(json!({ "analysis": analysis_json(&doc.p, x), "next": "get_results with this analysis id" }))
+}
+
+fn set_analysis(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let id = id_of(a, "analysis")?;
+    let mut x = doc.p.analysis(id).cloned().ok_or_else(|| format!("No analysis with id {id}; see list_analyses."))?;
+    let t = doc.p.table(x.table).ok_or("The analysis's table no longer exists.")?;
+    if !catalogue().contains_key(&x.kind) { return Err(format!("{} cannot be changed here.", x.name)) }
+    x.options = merge_options(&x.kind, &x.options, &a["options"])?;
+    if let Some(sets) = sets_of(t, &a["data_sets"])? { x.sets = sets }
+    if let Some(n) = s(a, "name") { if n.is_empty() { return Err("An analysis's name cannot be empty.".into()) } x.name = n }
+    doc.apply(Op::SetAnalysis { analysis: Box::new(x) })?;
+    Ok(json!({ "analysis": analysis_json(&doc.p, doc.p.analysis(id).ok_or("No such analysis.")?) }))
+}
+
 /// Runs a tool on the project. Window tools are answered by the window, never here.
 pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, String> {
     let a = if a.is_object() { a } else { &Value::Null };
@@ -255,6 +371,13 @@ pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, St
         "get_table" => get_table(doc, a),
         "list_operations" => Ok(operations()),
         "new_table" => new_table(doc, new, a),
+        "list_analysis_kinds" => kinds_list(doc, a),
+        "list_analyses" => {
+            let t = if a["table"].is_null() { None } else { Some(table_of(doc, a)?) };
+            Ok(Value::Array(doc.p.analyses.iter().filter(|x| t.is_none_or(|t| x.table == t)).map(|x| analysis_json(&doc.p, x)).collect()))
+        }
+        "add_analysis" => add_analysis(doc, a),
+        "set_analysis" => set_analysis(doc, a),
         "set_cells" => {
             let table = table_of(doc, a)?;
             let list = a["cells"].as_array().ok_or("cells is a list of {row, col, value}.")?;
@@ -404,5 +527,37 @@ mod tests {
             let v = json!({ op[0].as_str().unwrap(): op[1].clone() });
             serde_json::from_value::<Op>(v).unwrap_or_else(|e| panic!("{op}: {e}"));
         }
+    }
+
+    #[test]
+    fn analyses_are_added_checked_and_changed() {
+        let mut doc = Doc::new(Project::new("P"));
+        let r = run(&mut doc, "new_table", json!({ "kind": "column", "name": "Doses", "data": [["Control", "Low", "High"], ["1.5", "2.5", "3.1"], ["1.7", "2.9", "3.6"], ["1.6", "2.7", "3.3"]] })).unwrap();
+        let (t, g) = (r["table"].as_u64().unwrap(), r["graph"].as_u64().unwrap());
+        // What suits a column table: the t-test, not a curve fit; every kind has a name, options and choices.
+        let k = run(&mut doc, "list_analysis_kinds", json!({ "table": t })).unwrap();
+        let has = |n: &str| k.as_array().unwrap().iter().any(|x| x["kind"] == n);
+        assert!(has("ttest") && has("anova") && !has("linear"));
+        assert!(catalogue().values().all(|c| c["name"].is_string() && c["options"].is_object() && c["choices"].is_string()));
+        assert!(run(&mut doc, "add_analysis", json!({ "table": t, "kind": "linear" })).unwrap_err().contains("list_analysis_kinds"));
+        // A one-way ANOVA of every data set, with its brackets on the table's graph.
+        let a = run(&mut doc, "add_analysis", json!({ "table": t, "kind": "anova", "options": { "posthoc": "dunnett", "vs": "control", "control": 0 } })).unwrap()["analysis"].clone();
+        assert_eq!((a["kind"].as_str(), a["options"]["posthoc"].as_str(), a["options"]["alpha"].as_f64()), (Some("anova"), Some("dunnett"), Some(0.05)));
+        assert_eq!(a["drawn_on"], json!([g]));
+        assert_eq!(a["data_sets"].as_array().unwrap().len(), 3);
+        // A t-test takes two data sets: the first two with values, or two by title.
+        let tt = run(&mut doc, "add_analysis", json!({ "table": t, "kind": "ttest", "on_graphs": false })).unwrap()["analysis"].clone();
+        assert_eq!(tt["data_sets"], json!([[0, "Control"], [1, "Low"]]));
+        assert_eq!(tt["drawn_on"], json!([]));
+        assert!(run(&mut doc, "add_analysis", json!({ "table": t, "kind": "ttest", "data_sets": [0, 1, 2] })).is_err());
+        assert!(run(&mut doc, "add_analysis", json!({ "table": t, "kind": "ttest", "options": { "colour": 1 } })).unwrap_err().contains("welch"));
+        let id = tt["id"].as_u64().unwrap();
+        let c = run(&mut doc, "set_analysis", json!({ "analysis": id, "data_sets": ["Control", "High"], "options": { "test": "paired" }, "name": "Paired" })).unwrap()["analysis"].clone();
+        assert_eq!((c["data_sets"][1][1].as_str(), c["options"]["test"].as_str(), c["options"]["welch"].as_bool(), c["name"].as_str()), (Some("High"), Some("paired"), Some(true), Some("Paired")));
+        assert!(run(&mut doc, "set_analysis", json!({ "analysis": id, "data_sets": ["Nope"] })).is_err());
+        assert_eq!(run(&mut doc, "list_analyses", json!({ "table": t })).unwrap().as_array().unwrap().len(), 2);
+        run(&mut doc, "undo", json!({})).unwrap();
+        assert_eq!(doc.p.analysis(id as u32).unwrap().options["test"], "unpaired", "each change is one Undo step");
+        assert!(changes("add_analysis") && !changes("list_analyses") && !changes("get_results") && changes("set_formula"));
     }
 }

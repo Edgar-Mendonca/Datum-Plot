@@ -7,15 +7,13 @@ import { Comparisons, Plan, Layout } from "./compare";
 import { Dialog, Pick, Check, Tabs, Icon } from "./ui";
 import { Empty } from "./nav";
 import { Help } from "./help";
+import CATALOGUE from "../../crates/core/src/analyses.json";
 
-/** The analyses that exist, by kind: [name, catalogue id, draws on the graph: curves, or brackets on column graphs]. */
-export const KINDS: Record<string, [string, string, boolean | "brackets"]> = {
-  describe: ["Descriptive statistics", "B1", false], normality: ["Normality tests", "B2", false], outliers: ["Outliers", "B3", false],
-  linear: ["Linear regression", "B9", true], fit: ["Nonlinear curve fit", "B10", true], arrhenius: ["Arrhenius analysis", "B28", true],
-  ttest: ["t-test", "B4", "brackets"], multit: ["Multiple t-tests", "B33", false], threeway: ["Three-way ANOVA", "B34", false], control: ["Control chart", "B35", false], doe: ["Factorial design", "B35", false], ancova: ["ANCOVA", "B34", true], agreement: ["Agreement (kappa, McNemar)", "B34", false], bootstrap: ["Bootstrap confidence intervals", "B34", false], twoway: ["Two-way ANOVA", "B15", "brackets"], contingency: ["Contingency", "B17", false], parts: ["Fractions of total", "A6", false], blandaltman: ["Bland-Altman", "B18", false], roc: ["ROC curve", "B18", false], nonparam: ["Nonparametric test", "B5", "brackets"], anova: ["One-way ANOVA", "B6", "brackets"], correlation: ["Correlation", "B16", false], multireg: ["Multiple regression", "B21", false], pca: ["Principal components", "B22", false], survival: ["Survival analysis", "B19", false], nested: ["Nested t-test or ANOVA", "B20", false], peaks: ["Peak analysis", "B24", true], signal: ["Signal processing", "B25", true], thermal: ["Thermal analysis", "B31", true], surface: ["Surface fit", "B26", true], sn: ["S–N curve", "B30", true], cluster: ["Cluster analysis", "B22", false], power: ["Power and sample size", "B23", false],
-  transform: ["Transform", "A15", false], check: ["Data checks", "A18", false], frequency: ["Frequency distribution", "D4", false], auc: ["Area under the curve", "B14", true], smooth: ["Smooth, differentiate or integrate", "B14", true],
-  tensile: ["Tensile test", "B27", true], weibull: ["Weibull analysis", "B29", false], ic50: ["IC50 / EC50", "B38", true],
-};
+/** 0.4.45: the analyses that exist, by kind, from the engine's catalogue (crates/core/src/analyses.json, which the AI Link
+ *  reads too): name, catalogue id, what it draws (curves, or brackets on column graphs), its default options. */
+type Cat = { name: string; id: string; draws: boolean | "brackets"; options: Record<string, any> };
+const CAT = CATALOGUE as unknown as Record<string, Cat>;
+export const KINDS: Record<string, [string, string, boolean | "brackets"]> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, [c.name, c.id, c.draws]]));
 /** Does this analysis draw on the graphs of table `t`? */
 export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; return d === "brackets" ? (kind === "twoway" ? t?.kind === "grouped" : t?.kind === "column") : !!d && ["xy", "multi", "sheet", "matrix"].includes(t?.kind ?? ""); };
 /** Catalogue id → analysis kind (and preset options), for the Analyze gallery and ribbon. */
@@ -25,22 +23,7 @@ export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}],
 };
 
-const DEFAULTS: Record<string, Record<string, any>> = {
-  describe: {}, normality: { alpha: 0.05 }, outliers: { alpha: 0.05 },
-  linear: { model: "line", order: 2, points: "each", weight: "none", compare: true, bands: "ci", label: true, unknowns: "" },
-  fit: { model: "exp_decay", equation: "Y = A*exp(-k*X) + C", init: {}, fixed: {}, points: "each", weight: "none", bands: "ci", label: true, unknowns: "" },
-  arrhenius: { tunit: "C", eunit: "kJ/mol", points: "each", label: true },
-  ic50: { direction: "auto", model: "4", xlog: false, unit: "", normalize: "none", zero: "", hundred: "", fix: false, compare: true },
-  ttest: { test: "unpaired", welch: true, mu: 0, alpha: 0.05, brackets: "sig", ptext: "stars", bayes: true, prior: "medium" }, nonparam: { test: "mw", alpha: 0.05, brackets: "sig", ptext: "stars" },
-  twoway: { posthoc: "sidak", compare: "rows", interaction: true, rm: "none", gg: true, rowname: "", colname: "", alpha: 0.05, brackets: "sig", ptext: "stars" },
-  control: { chart: "imr", lsl: "", usl: "" }, doe: {},
-  threeway: { rowname: "", bname: "", cname: "", alpha: 0.05 }, ancova: { alpha: 0.05 }, agreement: { weights: "none" }, bootstrap: { stat: "mean", n: 9999 },
-  multit: { test: "welch", method: "fdr_bh", q: 0.05, x: "log2", label: 10 },
-  parts: {}, blandaltman: { diff: "diff" }, roc: { direction: "higher", aucci: "delong" }, multireg: { model: "linear", y: 0, alpha: 0.05 }, pca: { scale: true }, survival: { alpha: 0.05 }, nested: { alpha: 0.05 }, peaks: { baseline: "line", order: 2, direction: "up", prominence: 10, fit: "none" }, signal: { op: "fft", low: "", high: "", order: 4, n: "" }, thermal: { mode: "dsc", rate: 10, direction: "down", baseline: "line", prominence: 10 }, sn: { runout: "", at: "1e6, 1e7", reversals: false, fit: "e739" }, surface: { model: "quad", alpha: 0.05 }, cluster: { method: "ward", k: 3, scale: true }, contingency: { yates: false, diagnostic: false, alpha: 0.05 },
-  anova: { anova: "ordinary", posthoc: "tukey", trend: false, alpha: 0.05, brackets: "sig", ptext: "stars", bayes: true, prior: "medium" }, correlation: { between: false, bayes: true, spearmanp: "exact" }, power: { test: "t2", effect: "", power: 0.8, n: "", alpha: 0.05 },
-  transform: { x: "none", kx: 1, y: "none", ky: 1, baseline: "none", base: 0, normalize: "none", means: false }, check: {}, frequency: { bins: "auto", width: "", y: "count", cumulative: false },
-  auc: { baseline: "zero", base: 0, label: true }, smooth: { method: "sg", window: 7, order: 2, frac: 0.3, mode: "smooth", label: false }, tensile: { strain: "abs", offset: 0.2, label: true }, weibull: { method: "mle" },
-};
+const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
 const FUNCS: [string, string][] = [["none", "No change"], ["log10", "log10"], ["ln", "ln (natural log)"], ["recip", "1 / value"], ["sqrt", "Square root"], ["square", "Square"], ["exp10", "10 ^ value"], ["exp", "e ^ value"],
   ["mul", "Multiply by k"], ["add", "Add k"], ["c2k", "°C → kelvin"], ["k2c", "kelvin → °C"], ["pct", "Fraction → %"], ["frac", "% → fraction"]];
 const [models] = createResource(() => invoke<{ models: [string, string, string, string][] }>("models").then(r => r.models).catch(() => [] as [string, string, string, string][]));

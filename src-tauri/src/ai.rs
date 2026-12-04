@@ -9,7 +9,7 @@
 //!
 //! Claude Desktop learns about Datum Plot from an extension file (`Datum Plot.mcpb`, made by `extension`): one
 //! click on Install, no settings to edit. Writing Claude Desktop's settings file (`setup_claude`) is the fallback.
-use super::{clear_recovery, guard, out, remember, St};
+use super::{calc, clear_recovery, formula_now, guard, out, remember, St};
 use datum_core::{assist, doc::write_atomic};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -145,6 +145,26 @@ fn project_path(a: &Value) -> Result<PathBuf, String> {
 
 /// Runs a tool on the project shown and tells the window what changed.
 fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
+    // 0.4.45: tools the Python engine answers, run without holding the project.
+    match name {
+        "get_results" => return results(app, a),
+        "list_fit_models" => return calc(app, json!({ "cmd": "models" })).map(|r| r["models"].clone()),
+        "set_formula" => {
+            let table = a["table"].as_u64().ok_or("table is needed (an id from project_summary).")? as u32;
+            let k = a["data_set"].as_u64().ok_or("data_set is needed (0 = A).")? as usize;
+            let text = a["formula"].as_str().ok_or("formula is needed (empty removes it).")?.trim().to_string();
+            {
+                let ap = app.state::<St>();
+                let ap = ap.0.lock().unwrap_or_else(PoisonError::into_inner);
+                let t = ap.doc.p.table(table).ok_or_else(|| format!("No table with id {table}; see project_summary."))?;
+                if k >= t.sets.len() { return Err(format!("{} has data sets 0 to {}.", t.name, t.sets.len().saturating_sub(1))) }
+            }
+            let o = formula_now(app, table, Some(k), Some(text.clone()), false)?;
+            let _ = app.emit("ai-change", json!({ "out": o, "tool": name, "table": table }));
+            return Ok(json!({ "table": table, "data_set": k, "formula": text }));
+        }
+        _ => {}
+    }
     let st = app.state::<St>();
     let (r, shown) = {
         let mut ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
@@ -189,6 +209,27 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
     };
     if let Some(o) = shown { let _ = app.emit("ai-change", json!({ "out": o, "tool": name, "table": a["table"] })); }
     r
+}
+
+/// An analysis's results from the Python engine, as the Results tab shows them, its tables' rows paged.
+fn results(app: &AppHandle, a: &Value) -> Result<Value, String> {
+    let id = a["analysis"].as_u64().ok_or("analysis is needed (an id from list_analyses).")? as u32;
+    let max = a["max_rows"].as_u64().unwrap_or(60).clamp(1, 1000) as usize;
+    let (name, q) = {
+        let st = app.state::<St>();
+        let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let x = ap.doc.p.analysis(id).ok_or_else(|| format!("No analysis with id {id}; see list_analyses."))?;
+        let t = ap.doc.p.table(x.table).ok_or("The analysis's data table no longer exists.")?;
+        (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options }))
+    };
+    let r = calc(app, q).map_err(|e| format!("{name} cannot be worked out: {e}"))?;
+    let tabs: Vec<Value> = r["tabs"].as_array().into_iter().flatten().map(|tab| json!({ "name": tab["name"],
+        "tables": tab["tables"].as_array().into_iter().flatten().map(|t| {
+            let rows = t["rows"].as_array().cloned().unwrap_or_default();
+            json!({ "title": t["title"], "columns": t["columns"], "rows": rows.iter().take(max).collect::<Vec<_>>(), "more_rows": rows.len().saturating_sub(max) })
+        }).collect::<Vec<_>>() })).collect();
+    let checks: Vec<Value> = r["checks"].as_array().into_iter().flatten().map(|c| json!({ "ok": c[0], "text": c[1] })).collect();
+    Ok(json!({ "analysis": id, "name": name, "title": r["title"], "answer": r["answer"], "tabs": tabs, "checks": checks, "methods": r["methods"], "legend": r["legend"] }))
 }
 
 /// What the window shows about the link.

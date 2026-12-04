@@ -278,7 +278,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D42 | Number at risk under survival curves | ✅ 0.4.43 |
 | D43 | Estimation plot (a t-test's difference with its CI) | ✅ 0.4.43 |
 | J12 | AI Link: the user's own AI assistant (MCP) reads and changes the open project; tables, values, items, undo (PLAN-0.4.44) | ✅ 0.4.44 |
-| J13 | AI Link: analyses and results | 0.4.45 |
+| J13 | AI Link: analyses and results; column formulas; one catalogue of analyses for the window and the tools | ✅ 0.4.45 |
 | J14 | AI Link: graphs (format, fit, see, export) | 0.4.46 |
 | J15 | AI Link: every command (layouts, import, export, templates) | 0.4.47 |
 | J16 | AI Link without the window (.dplot files) | 0.4.48 |
@@ -490,7 +490,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
 | **0.4.47** | AI Link: every command (J15) |
 | **0.4.46** | AI Link: graphs (J14) |
-| **0.4.45** | AI Link: analyses and results (J13) |
+| **0.4.45** ✅ | AI Link: analyses and results (J13): `list_analysis_kinds`, `list_analyses`, `add_analysis`, `set_analysis`, `get_results`, `list_fit_models`, `set_formula`; prompts analyse_table, check_assumptions; `crates/core/src/analyses.json` |
 | **0.4.44** ✅ | AI Link (J12): Tools › AI Link, the `--mcp` bridge, Add to Claude Desktop (.mcpb), 19 tools (PLAN-0.4.44, `docs/AI-TOOLS.md`) |
 | **0.4.43** ✅ | Number at risk (D42); estimation plots (D43). The four releases of the graph-options comparison are done; three-way graphs and floating bars (D44–D45) wait |
 | **0.4.42** ✅ | Each subject joined across rows (D40); shaded error bands (D41) |
