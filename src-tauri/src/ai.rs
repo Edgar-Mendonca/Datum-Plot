@@ -9,7 +9,7 @@
 //!
 //! Claude Desktop learns about Datum Plot from an extension file (`Datum Plot.mcpb`, made by `extension`): one
 //! click on Install, no settings to edit. Writing Claude Desktop's settings file (`setup_claude`) is the fallback.
-use super::{calc, clear_recovery, formula_now, guard, out, remember, St};
+use super::{calc, clear_recovery, draw, formula_now, graph_req, guard, out, remember, St};
 use datum_core::{assist, doc::write_atomic};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
@@ -149,6 +149,32 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
     match name {
         "get_results" => return results(app, a),
         "list_fit_models" => return calc(app, json!({ "cmd": "models" })).map(|r| r["models"].clone()),
+        "see_graph" | "export_graph" => {
+            let id = a["graph"].as_u64().ok_or("graph is needed (an id from project_summary).")? as u32;
+            let mut q = graph_req(&app.state::<St>(), id, "export")?;
+            if name == "see_graph" {
+                let dpi = a["dpi"].as_u64().unwrap_or(150).clamp(50, 300);
+                q["fmt"] = json!("png");
+                q["dpi"] = json!(dpi);
+                let r = draw(app, &q)?;
+                // The bridge sends `_image` as a picture (MCP image content), the rest as text.
+                return Ok(json!({ "_image": { "data": r["data"], "mimeType": "image/png" }, "graph": id, "dpi": dpi }));
+            }
+            let path = PathBuf::from(a["path"].as_str().map(str::trim).filter(|x| !x.is_empty()).ok_or("path is needed (a full path ending .png, .tif, .svg, .pdf or .eps).")?);
+            let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+            let fmt = match ext.as_str() { "png" | "svg" | "pdf" | "eps" => ext.clone(), "tif" | "tiff" => "tiff".into(), _ => return Err("The path must end in .png, .tif, .svg, .pdf or .eps.".into()) };
+            if !path.is_absolute() { return Err("Give a full path (a folder the user chose), e.g. C:\\Users\\me\\Documents\\figure1.png.".into()) }
+            if !path.parent().is_some_and(Path::is_dir) { return Err("That folder does not exist.".into()) }
+            if path.exists() && a["overwrite"].as_bool() != Some(true) { return Err(format!("{} exists already: ask the user, then use overwrite true.", path.display())) }
+            let dpi = a["dpi"].as_u64().unwrap_or(300).clamp(72, 2400);
+            q["fmt"] = json!(fmt);
+            q["dpi"] = json!(dpi);
+            q["transparent"] = json!(a["transparent"].as_bool() == Some(true));
+            q["cmyk"] = json!(false);
+            q["path"] = json!(path.display().to_string());
+            draw(app, &q)?;
+            return Ok(json!({ "exported": path.display().to_string(), "format": fmt, "dpi": dpi }));
+        }
         "set_formula" => {
             let table = a["table"].as_u64().ok_or("table is needed (an id from project_summary).")? as u32;
             let k = a["data_set"].as_u64().ok_or("data_set is needed (0 = A).")? as usize;
@@ -325,7 +351,13 @@ pub fn answer(msg: &Value, call: impl Fn(&str, &Value) -> Result<Value, String>)
         // The open window's list (a newer Datum Plot may have more tools than this copy), else this one's.
         "tools/list" => Ok(json!({ "tools": call("_tools", &json!({})).ok().filter(Value::is_array).unwrap_or_else(assist::tools) })),
         "tools/call" => Ok(match call(p["name"].as_str().unwrap_or(""), &p["arguments"]) {
-            Ok(v) => json!({ "content": [{ "type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default() }], "isError": false }),
+            Ok(mut v) => {
+                // A picture (see_graph) goes as image content, before the words.
+                let img = v.as_object_mut().and_then(|o| o.remove("_image"));
+                let mut content: Vec<Value> = img.map(|i| json!({ "type": "image", "data": i["data"], "mimeType": i["mimeType"] })).into_iter().collect();
+                content.push(json!({ "type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default() }));
+                json!({ "content": content, "isError": false })
+            }
             Err(e) => json!({ "content": [{ "type": "text", "text": e }], "isError": true }),
         }),
         m => Err(json!({ "code": -32601, "message": format!("Method not found: {m}") })),
@@ -366,6 +398,11 @@ mod tests {
         let pr = answer(&json!({ "jsonrpc": "2.0", "id": 5, "method": "prompts/get", "params": { "name": "enter_data", "arguments": { "data": "three doses" } } }), |_, _| Ok(json!(null))).unwrap();
         assert!(pr["result"]["messages"][0]["content"]["text"].as_str().unwrap().contains("three doses"));
         assert!(answer(&json!({ "jsonrpc": "2.0", "id": 6, "method": "prompts/get", "params": { "name": "enter_data", "arguments": {} } }), |_, _| Ok(json!(null))).unwrap()["error"].is_object());
+        // 0.4.46: a picture (see_graph) arrives as image content, then the words.
+        let pic = answer(&json!({ "jsonrpc": "2.0", "id": 7, "method": "tools/call", "params": { "name": "see_graph", "arguments": { "graph": 2 } } }), |_, _| Ok(json!({ "_image": { "data": "iVBORw0K", "mimeType": "image/png" }, "graph": 2 }))).unwrap();
+        let c = &pic["result"]["content"];
+        assert_eq!((c[0]["type"].as_str(), c[0]["data"].as_str(), c[1]["type"].as_str()), (Some("image"), Some("iVBORw0K"), Some("text")));
+        assert!(!c[1]["text"].as_str().unwrap().contains("_image"));
         let tools = list["result"]["tools"].as_array().unwrap();
         let ann = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap()["annotations"].clone();
         assert_eq!((ann("get_table")["readOnlyHint"].as_bool(), ann("set_cells")["readOnlyHint"].as_bool(), ann("delete_item")["destructiveHint"].as_bool()), (Some(true), Some(false), Some(true)));

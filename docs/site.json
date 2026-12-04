@@ -42,7 +42,8 @@
     "Free and open source (MIT), Windows first, installs in seconds with Python inside, and updates itself.",
     "Read the points of a published graph from its picture into a table.",
     "AI Link: your own AI assistant (Claude Desktop or Claude Code, through MCP) reads and changes the project you have open; every change shows at once and is one Undo step, and only this computer can reach it.",
-    "AI Link: the assistant chooses an analysis that suits your table, runs it with the options you ask for, and reads the results, checks and methods text back to you."
+    "AI Link: the assistant chooses an analysis that suits your table, runs it with the options you ask for, and reads the results, checks and methods text back to you.",
+    "AI Link: the assistant formats graphs the way you ask (size, fonts, axes, colours, legend), looks at the finished graph to check its own work, and saves it as a picture file."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -50,12 +51,11 @@
   ],
   "roadmap": [
     {
-      "v": "0.4.46–0.4.47",
+      "v": "0.4.47",
       "title": "AI Link",
       "when": "Next",
       "items": [
-        "Graphs: format, fit, see, export",
-        "Every command"
+        "Every command: layouts, imports, exports, templates"
       ]
     },
     {

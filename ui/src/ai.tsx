@@ -13,7 +13,7 @@ export const [aiOn, setAiOn] = createSignal(false);
 const DID: Record<string, string> = {
   new_table: "added a table", set_cells: "typed values in a table", paste_rows: "pasted rows into a table", insert_rows: "inserted rows", delete_rows: "deleted rows",
   set_table_fields: "changed a table's titles", rename_item: "renamed an item", duplicate_item: "duplicated an item", delete_item: "deleted an item",
-  add_analysis: "added an analysis", set_analysis: "changed an analysis", set_formula: "set a column formula",
+  add_analysis: "added an analysis", set_analysis: "changed an analysis", set_formula: "set a column formula", add_graph: "added a graph", set_graph: "changed a graph",
   undo: "undid a change", redo: "redid a change", apply_operation: "changed the project", save_project: "saved the project", save_project_as: "saved the project as a new file",
 };
 

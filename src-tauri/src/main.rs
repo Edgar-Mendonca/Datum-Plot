@@ -408,7 +408,7 @@ async fn pick_picture(app: AppHandle) -> R<Option<Value>> {
 // ---------- graphs: drawn by the Python engine ----------
 
 /// The engine's request for a graph: its settings and its table's data.
-fn graph_req(st: &State<St>, id: u32, cmd: &str) -> R<Value> {
+fn graph_req(st: &St, id: u32, cmd: &str) -> R<Value> {
     let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
     let g = a.doc.p.graph(id).ok_or("That graph no longer exists.")?;
     let t = a.doc.p.table(g.table).ok_or("The graph's data table no longer exists.")?;
@@ -499,6 +499,11 @@ fn formula_now(app: &AppHandle, table: u32, k: Option<usize>, text: Option<Strin
     guard(|| if merge { a.doc.merge(op) } else { a.doc.apply(op) })?;
     a.rev += 1;
     Ok(out(&a))
+}
+
+/// A question for the graph engine (pictures), waited for here (0.4.46: the AI Link's see_graph and export_graph).
+fn draw(app: &AppHandle, q: &Value) -> R<Value> {
+    app.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(app, q)
 }
 
 /// A question for the Python calculator (results, formulas, models), waited for here.

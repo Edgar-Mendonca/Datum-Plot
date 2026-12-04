@@ -88,6 +88,12 @@ pub fn tools() -> Value {
         { "name": "get_results", "description": "An analysis's results, worked out by the engine as the Results tab shows them: the answer in words, every results table (rows paged by max_rows, default 60), the checks (assumptions, warnings) and the methods text for a paper.", "inputSchema": obj(json!({ "analysis": id("analysis"), "max_rows": { "type": "integer" } }), &["analysis"]) },
         { "name": "list_fit_models", "description": "The curve-fitting model library for the fit analysis: [model id, name, equation, what it is for].", "inputSchema": none() },
         { "name": "set_formula", "description": "A data set's column formula (Data › Column Formula), worked out for every row and kept up to date when the table changes: e.g. \"A * 2\", \"log10(B)\", \"(A + B) / 2\" (data sets by letter, X, and numpy functions). An empty formula removes it (the values stay). The data set must hold one value per row.", "inputSchema": obj(json!({ "table": id("table"), "data_set": { "type": "integer", "description": "The data set (0 = A)" }, "formula": { "type": "string" } }), &["table", "data_set", "formula"]) },
+        // 0.4.46: graphs.
+        { "name": "get_graph", "description": "A graph: its table, the analyses drawn on it, and every setting (as Format Graph has them). With help true, also what each setting means and its allowed values (read once before set_graph).", "inputSchema": obj(json!({ "graph": id("graph"), "help": { "type": "boolean" } }), &["graph"]) },
+        { "name": "add_graph", "description": "Add another graph of a table, with settings by name (the rest as a new graph of that kind) and an optional name. Returns the graph id.", "inputSchema": obj(json!({ "table": id("table"), "settings": { "type": "object" }, "name": { "type": "string" } }), &["table"]) },
+        { "name": "set_graph", "description": "Change a graph's settings by name, as Format Graph does: only what you give changes, e.g. {\"column\":\"bars\",\"error\":\"sem\",\"width\":85,\"fontSize\":8,\"y\":{\"title\":\"Weight (g)\",\"min\":0},\"legend\":{\"loc\":\"upper left\"},\"sets\":[{},{\"color\":\"#d55e00\"}]}. Names and values are checked (get_graph with help true lists them); one Undo step. Fitted curves and brackets come from analyses (add_analysis).", "inputSchema": obj(json!({ "graph": id("graph"), "settings": { "type": "object" }, "name": { "type": "string" } }), &["graph", "settings"]) },
+        { "name": "see_graph", "description": "The graph as the engine draws it, as a PNG picture: look at it to check your work (labels, overlaps, colours, brackets).", "inputSchema": obj(json!({ "graph": id("graph"), "dpi": { "type": "integer", "description": "50–300 (default 150)" } }), &["graph"]) },
+        { "name": "export_graph", "description": "Save a graph as a picture file (a full path ending .png, .tif, .svg, .pdf or .eps) at a resolution (dpi, default 300; journals often ask 600 for line art). Only to a place the user gives; an existing file is replaced only with overwrite true, after asking the user.", "inputSchema": obj(json!({ "graph": id("graph"), "path": { "type": "string" }, "dpi": { "type": "integer" }, "transparent": { "type": "boolean" }, "overwrite": { "type": "boolean" } }), &["graph", "path"]) },
         // The window's own tools (what it shows, the project's file).
         { "name": "get_view", "description": "What the window shows: the open item (a table, graph, analysis or layout) and the ribbon tab.", "inputSchema": none() },
         { "name": "show_item", "description": "Show a table, graph, analysis's results or layout (by id) in the window.", "inputSchema": obj(json!({ "id": id("item") }), &["id"]) },
@@ -98,19 +104,19 @@ pub fn tools() -> Value {
     for t in &mut all {
         let n = t["name"].as_str().unwrap_or("").to_string();
         t["annotations"] = json!({ "readOnlyHint": !changes(&n) && !WRITES.contains(&n.as_str()) && n != "show_item",
-            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as"), "openWorldHint": false });
+            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as" | "export_graph"), "openWorldHint": false });
     }
     Value::Array(all)
 }
 
 /// The tools the window runs itself (what it shows, files, the Python engine); `call` does not know them.
-pub const WINDOW_TOOLS: [&str; 7] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula"];
+pub const WINDOW_TOOLS: [&str; 9] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula", "see_graph", "export_graph"];
 /// Window tools that write a file.
-pub const WRITES: [&str; 2] = ["save_project", "save_project_as"];
+pub const WRITES: [&str; 3] = ["save_project", "save_project_as", "export_graph"];
 
 /// Does a tool change the project?
 pub fn changes(name: &str) -> bool {
-    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation" | "add_analysis" | "set_analysis" | "set_formula")
+    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation" | "add_analysis" | "set_analysis" | "set_formula" | "add_graph" | "set_graph")
 }
 
 /// What the assistant is told when it connects.
@@ -118,6 +124,7 @@ pub const INSTRUCTIONS: &str = "You are connected to the Datum Plot window the u
 Read before you change: project_summary (ids identify tables, graphs, analyses and layouts), then get_table. Change only with the tools; each change is one Undo step the user sees at once. \
 Cells are addressed by row (0-based) and grid column (0 = X, then each data set's replicate columns, -1 = the row title); values are text as people type them. \
 Analyses: list_analysis_kinds (what suits a table, and the options), add_analysis, then get_results for the numbers; they update by themselves when the data change. Report P values and conclusions as get_results gives them, with its checks. \
+Graphs: get_graph (help true once for the settings), set_graph, then see_graph to look at the result before you say it is done. \
 Ask before deleting and before saving; never save unless asked. \
 Work on Datum Plot only through these tools: do not control its window through the screen, and do not start or install another copy of Datum Plot (a second copy takes over the link). \
 If a tool says the link is off, ask the user to turn the AI Link off and on in Datum Plot (Tools › AI Link), then try again.";
@@ -130,6 +137,7 @@ pub fn prompts() -> Value {
         { "name": "describe_project", "description": "A short description of the open project: its tables, what they hold, and its graphs and analyses.", "arguments": [] },
         { "name": "analyse_table", "description": "Choose and run the analysis that suits a table and the question, then explain the results in plain words.", "arguments": [arg("table", "The table's name or id", true), arg("question", "What you want to know (optional)", false)] },
         { "name": "check_assumptions", "description": "Check whether an analysis's assumptions hold (normality, equal spread, outliers, sample size) and say what to change if not.", "arguments": [arg("analysis", "The analysis's name or id", true)] },
+        { "name": "prepare_figure", "description": "Make a graph ready for a paper or slides: size, fonts, axis titles with units, colours, legend; look at it, then export it if you give a file.", "arguments": [arg("graph", "The graph's name or id", true), arg("target", "Where it goes, e.g. a single journal column, a slide (optional)", false), arg("file", "Where to save the picture (optional)", false)] },
         { "name": "check_table", "description": "Look over a table for mistakes (empty or odd values, titles, units) and propose fixes, without changing it.", "arguments": [arg("table", "The table's name or id", false)] },
     ])
 }
@@ -145,6 +153,8 @@ pub fn prompt(name: &str, a: &Value) -> Result<String, String> {
         "analyse_table" => format!("Analyse the table {} in Datum Plot{}. Read project_summary and get_table, then list_analysis_kinds with that table to see what suits it. Tell me which analysis you choose and why (and its main options), add it with add_analysis, read get_results, and explain the answer in plain words with the P values, effect sizes and the checks it reports.",
             g("table").ok_or("table is needed.")?, g("question").map(|q| format!(" to answer: {q}")).unwrap_or_default()),
         "check_assumptions" => format!("Check the assumptions of the analysis {} in Datum Plot: read list_analyses and get_results (its checks), and get_table for the data. Say for each assumption (normality, equal SDs, independence, outliers, enough values) whether it holds and how you know; if one fails, propose a better choice (for example Welch's correction or a nonparametric test). Change nothing until I agree.", g("analysis").ok_or("analysis is needed.")?),
+        "prepare_figure" => format!("Make the graph {} in Datum Plot ready for {}. Use get_graph (help true) and see_graph first. Then with set_graph: the size for that use (a single journal column is about 85 mm wide, fonts 7–9 pt; a slide 240 × 135 mm, 18 pt), axis titles with units, a colour-blind safe palette (okabe), a legend that does not cover data, error bars that say what they are (SD, SEM or 95% CI: tell me which and why). Look again with see_graph and fix what overlaps. {}Tell me what you changed; each change can be undone.",
+            g("graph").ok_or("graph is needed.")?, g("target").unwrap_or("a paper"), g("file").map(|f| format!("Then export it with export_graph to {f} at 600 dpi. ")).unwrap_or_default()),
         x => return Err(format!("No prompt called {x}.")),
     })
 }
@@ -363,6 +373,146 @@ fn set_analysis(doc: &mut Doc, a: &Value) -> Result<Value, String> {
     Ok(json!({ "analysis": analysis_json(&doc.p, doc.p.analysis(id).ok_or("No such analysis.")?) }))
 }
 
+/// 0.4.46: what each graph setting means and its allowed values (`graph_settings.json`).
+fn gdoc() -> &'static Value {
+    static G: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
+    G.get_or_init(|| serde_json::from_str(include_str!("graph_settings.json")).expect("graph_settings.json"))
+}
+
+/// Settings the graph's analyses and file versions own, not set by name.
+const HIDDEN: [&str; 4] = ["overlays", "colors2", "colors3", "colors4"];
+
+fn settings_help() -> Value {
+    let d = gdoc();
+    let mut out = serde_json::Map::new();
+    for (k, v) in d["help"].as_object().into_iter().flatten() {
+        let vals = d["enums"][k].as_array().map(|l| format!(" One of: {}.", l.iter().map(|x| format!("{x}")).collect::<Vec<_>>().join(", "))).unwrap_or_default();
+        out.insert(k.clone(), json!(format!("{}{vals}", v.as_str().unwrap_or(""))));
+    }
+    out.insert("palette names".into(), d["palettes"].clone());
+    Value::Object(out)
+}
+
+/// font_size → fontSize (the settings' own names are accepted too).
+fn camel(k: &str) -> String {
+    let mut out = String::new();
+    let mut up = false;
+    for ch in k.chars() {
+        if ch == '_' { up = true } else if up { out.extend(ch.to_uppercase()); up = false } else { out.push(ch) }
+    }
+    out
+}
+
+/// Merges settings by name into `cur` (objects key by key; `sets` by data set number); unknown names are refused.
+fn merge(cur: &mut Value, given: &Value, path: &str) -> Result<(), String> {
+    let (Some(c), Some(g)) = (cur.as_object_mut(), given.as_object()) else { return Err(format!("{} is an object of settings.", if path.is_empty() { "settings" } else { path })) };
+    for (k, v) in g {
+        let k = camel(k);
+        let p = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
+        if path.is_empty() && HIDDEN.contains(&k.as_str()) { return Err(format!("{k} is not set by name: analyses are drawn on a graph with add_analysis (graph) or apply_operation Overlay.")) }
+        let slot = c.get_mut(&k).ok_or_else(|| format!("No graph setting {p}; get_graph with help true lists them."))?;
+        if p == "sets" {
+            let list = v.as_array().ok_or("sets is a list, one entry per data set: [{}, {\"color\": \"#d55e00\"}].")?;
+            let have = slot.as_array_mut().ok_or("sets")?;
+            for (i, sv) in list.iter().enumerate() {
+                while have.len() <= i { have.push(serde_json::to_value(SetStyle::default()).map_err(|e| e.to_string())?) }
+                if !sv.is_null() { merge(&mut have[i], sv, "sets")? }
+            }
+        } else if slot.is_object() && v.is_object() && p != "bracketOpts" {
+            merge(slot, v, &p)?;
+        } else {
+            *slot = v.clone();
+        }
+    }
+    Ok(())
+}
+
+/// The graph types of each table kind (`column`).
+fn types_for(kind: &str) -> &'static [&'static str] {
+    match kind {
+        "column" => &["scatter", "bars", "box", "violin", "mean", "paired"],
+        "grouped" | "contingency" => &["bars", "box", "violin", "stacked", "percent", "scatter", "lines", "heatmap", "radar"],
+        "parts" => &["pie", "donut", "percent"],
+        "xy" | "sheet" => &["scatter", "waterfall"],
+        "multi" => &["scatter", "ternary", "bubble", "scatter3d", "vector"],
+        "matrix" => &["contour", "heatmap", "surface", "wireframe"],
+        _ => &[],
+    }
+}
+
+/// Settings by name on top of `base`, checked: names, allowed values, the graph type for the table, types.
+fn graph_settings(base: &GraphSettings, given: &Value, kind: &str) -> Result<GraphSettings, String> {
+    if given.is_null() { return Ok(base.clone()) }
+    let b = serde_json::to_value(base).map_err(|e| e.to_string())?;
+    let mut v = b.clone();
+    merge(&mut v, given, "")?;
+    // Only values that change are checked (a file may hold older values).
+    let d = gdoc();
+    let bad = |p: &str, x: &Value, ok: &[Value]| -> Result<(), String> {
+        if ok.contains(x) { Ok(()) } else { Err(format!("{p} cannot be {x}; one of: {}.", ok.iter().map(|o| o.to_string()).collect::<Vec<_>>().join(", "))) }
+    };
+    for (p, ok) in d["enums"].as_object().into_iter().flatten() {
+        let ok = ok.as_array().map(Vec::as_slice).unwrap_or_default();
+        match p.split_once('.') {
+            Some((list @ ("sets" | "notes"), f)) => for (i, x) in v[list].as_array().into_iter().flatten().enumerate() { if !x[f].is_null() && x[f] != b[list][i][f] { bad(p, &x[f], ok)? } },
+            Some((a, f)) => if v[a][f] != b[a][f] { bad(p, &v[a][f], ok)? },
+            None => if v[p.as_str()] != b[p.as_str()] { bad(p, &v[p.as_str()], ok)? },
+        }
+    }
+    let types = types_for(kind);
+    if given.get("column").is_some() && !types.is_empty() && !types.iter().any(|t| v["column"] == *t) {
+        return Err(format!("A {kind} table's graph type (column) is one of: {}.", types.join(", ")));
+    }
+    let pal = v["palette"].as_str().unwrap_or("");
+    let hex = |c: &str| c.len() == 7 && c.starts_with('#') && c[1..].chars().all(|h| h.is_ascii_hexdigit());
+    if v["palette"] != b["palette"] && !(pal.is_empty() || d["palettes"].as_array().is_some_and(|l| l.iter().any(|x| x == pal)) || pal.split(',').all(|c| hex(c.trim()))) {
+        return Err(format!("palette is a scheme ({}) or colours \"#1b9e77, #d95f02\".", d["palettes"].as_array().map(|l| l.iter().filter_map(Value::as_str).collect::<Vec<_>>().join(", ")).unwrap_or_default()));
+    }
+    serde_json::from_value(v).map_err(|e| format!("A graph setting has the wrong type of value ({e}); get_graph with help true lists them."))
+}
+
+fn graph_json(p: &Project, g: &Graph, help: bool) -> Value {
+    let t = p.table(g.table);
+    let mut set = serde_json::to_value(&g.settings).unwrap_or_default();
+    if let Some(o) = set.as_object_mut() { for h in HIDDEN { o.remove(h); } }
+    let mut v = json!({ "id": g.id, "name": g.name, "table": g.table, "table_name": t.map(|t| &t.name), "table_kind": t.map(|t| &t.kind),
+        "data_sets": t.map(|t| t.sets.iter().map(|s| &s.title).collect::<Vec<_>>()), "graph_types": t.map(|t| types_for(&t.kind)),
+        "analyses_drawn": g.settings.overlays.iter().filter_map(|o| p.analysis(*o)).map(|x| json!({ "id": x.id, "name": x.name, "kind": x.kind })).collect::<Vec<_>>(),
+        "settings": set });
+    if help { v["settings_help"] = settings_help() }
+    v
+}
+
+fn graph_of(doc: &Doc, a: &Value) -> Result<u32, String> {
+    let g = id_of(a, "graph")?;
+    doc.p.graph(g).map(|_| g).ok_or_else(|| format!("No graph with id {g}; see project_summary."))
+}
+
+fn add_graph(doc: &mut Doc, new: &New, a: &Value) -> Result<Value, String> {
+    let table = table_of(doc, a)?;
+    let kind = doc.p.table(table).map(|t| t.kind.clone()).unwrap_or_default();
+    let settings = graph_settings(&graph_for(&kind, new.graph.clone()), &a["settings"], &kind)?;
+    let add = Op::AddGraph { table, settings: Some(Box::new(settings)) };
+    let mut tmp = doc.p.clone();
+    exec(&mut tmp, add.clone())?;
+    let id = *added(&doc.p, &tmp).first().ok_or("The graph was not added.")?;
+    let mut ops = vec![add];
+    if let Some(n) = s(a, "name").filter(|n| !n.is_empty()) { ops.push(Op::Rename { id, name: n }) }
+    doc.apply(Op::Batch(ops))?;
+    Ok(json!({ "graph": graph_json(&doc.p, doc.p.graph(id).ok_or("The graph was not added.")?, false), "next": "see_graph to look at it" }))
+}
+
+fn set_graph(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let id = graph_of(doc, a)?;
+    let g = doc.p.graph(id).ok_or("No such graph.")?;
+    let kind = doc.p.table(g.table).map(|t| t.kind.clone()).unwrap_or_default();
+    let settings = graph_settings(&g.settings, &a["settings"], &kind)?;
+    let mut ops = vec![Op::GraphSet { graph: id, settings: Box::new(settings) }];
+    if let Some(n) = s(a, "name") { if n.is_empty() { return Err("A graph's name cannot be empty.".into()) } ops.push(Op::Rename { id, name: n }) }
+    doc.apply(Op::Batch(ops))?;
+    Ok(json!({ "graph": graph_json(&doc.p, doc.p.graph(id).ok_or("No such graph.")?, false), "next": "see_graph to check it" }))
+}
+
 /// Runs a tool on the project. Window tools are answered by the window, never here.
 pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, String> {
     let a = if a.is_object() { a } else { &Value::Null };
@@ -377,6 +527,9 @@ pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, St
             Ok(Value::Array(doc.p.analyses.iter().filter(|x| t.is_none_or(|t| x.table == t)).map(|x| analysis_json(&doc.p, x)).collect()))
         }
         "add_analysis" => add_analysis(doc, a),
+        "get_graph" => { let g = graph_of(doc, a)?; Ok(graph_json(&doc.p, doc.p.graph(g).ok_or("No such graph.")?, a["help"].as_bool() == Some(true))) }
+        "add_graph" => add_graph(doc, new, a),
+        "set_graph" => set_graph(doc, a),
         "set_analysis" => set_analysis(doc, a),
         "set_cells" => {
             let table = table_of(doc, a)?;
@@ -559,5 +712,37 @@ mod tests {
         run(&mut doc, "undo", json!({})).unwrap();
         assert_eq!(doc.p.analysis(id as u32).unwrap().options["test"], "unpaired", "each change is one Undo step");
         assert!(changes("add_analysis") && !changes("list_analyses") && !changes("get_results") && changes("set_formula"));
+    }
+
+    #[test]
+    fn graphs_are_read_added_and_changed_by_name() {
+        let mut doc = Doc::new(Project::new("P"));
+        let r = run(&mut doc, "new_table", json!({ "kind": "column", "data": [["Control", "Treated"], ["1.5", "2.5"], ["1.7", "2.9"]] })).unwrap();
+        let (t, g) = (r["table"].as_u64().unwrap(), r["graph"].as_u64().unwrap());
+        let v = run(&mut doc, "get_graph", json!({ "graph": g, "help": true })).unwrap();
+        assert!(v["settings"]["error"].is_string() && v["settings"].get("overlays").is_none());
+        assert!(v["settings_help"]["error"].as_str().unwrap().contains("sem"));
+        assert_eq!(v["graph_types"][1], "bars");
+        // Settings by name (either spelling), nested axes and one data set's colour; one Undo step.
+        let c = run(&mut doc, "set_graph", json!({ "graph": g, "name": "Figure 1", "settings": { "column": "bars", "error": "sem", "font_size": 8, "y": { "title": "Weight (g)", "min": 0, "auto": false }, "sets": [null, { "color": "#d55e00" }] } })).unwrap();
+        let s = &doc.p.graph(g as u32).unwrap().settings;
+        assert_eq!((s.column.as_str(), s.error.as_str(), s.font_size, s.y.title.as_str(), s.y.min, s.sets[1].color.as_str()), ("bars", "sem", 8.0, "Weight (g)", Some(0.0), "#d55e00"));
+        assert_eq!(c["graph"]["name"], "Figure 1");
+        doc.undo();
+        assert_eq!(doc.p.graph(g as u32).unwrap().settings.column, "scatter", "settings and name are one Undo step");
+        // Checked: names, values, the graph type for the table, the colours, the sizes, what analyses own.
+        for (bad, says) in [(json!({ "colour": "red" }), "No graph setting colour"), (json!({ "error": "huge" }), "error cannot be"), (json!({ "column": "pie" }), "column table"),
+            (json!({ "palette": "rainbow" }), "palette"), (json!({ "width": 5000 }), "1000 mm"), (json!({ "overlays": [1] }), "add_analysis"), (json!({ "y": { "scale": "ln" } }), "y.scale"), (json!({ "fontSize": "big" }), "wrong type")] {
+            let e = run(&mut doc, "set_graph", json!({ "graph": g, "settings": bad })).unwrap_err();
+            assert!(e.contains(says), "{bad}: {e}");
+        }
+        run(&mut doc, "set_graph", json!({ "graph": g, "settings": { "palette": "#1b9e77, #d95f02" } })).unwrap();
+        // A second graph of the table, named, with its own settings.
+        let n = run(&mut doc, "add_graph", json!({ "table": t, "name": "Box plot", "settings": { "column": "box" } })).unwrap();
+        let id = n["graph"]["id"].as_u64().unwrap() as u32;
+        assert_eq!((doc.p.graph(id).unwrap().name.as_str(), doc.p.graph(id).unwrap().settings.column.as_str()), ("Box plot", "box"));
+        doc.undo();
+        assert!(doc.p.graph(id).is_none(), "a new graph and its name are one Undo step");
+        assert!(changes("set_graph") && !changes("get_graph") && WRITES.contains(&"export_graph"));
     }
 }

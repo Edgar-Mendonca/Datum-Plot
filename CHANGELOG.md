@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.46 — 2026-12-04
+
+AI Link: your AI assistant formats graphs, looks at them and saves them.
+
+**New**
+- The assistant changes any Format Graph setting when you ask, for example "bars with SEM, 85 mm wide, 8 pt Arial, Y axis from 0 titled Weight (g)": graph type, error bars, size, fonts, axes (titles, ranges, log scale, ticks), legend, colours of each data set, annotations. Names and values are checked, so a mistake is refused with the allowed choices instead of changing the graph.
+- It can add another graph of a table, and **look at the finished graph** as a picture to check its own work (labels, overlaps, colours) before it tells you it is done.
+- It saves a graph as a picture file (.png, .tif, .svg, .pdf or .eps, at the resolution you ask) where you tell it to, and never replaces a file without asking.
+- A ready-made request in Claude Desktop, **prepare_figure**, makes a graph ready for a paper or slides.
+- Every change is still one Undo step, with a note saying what was done.
+
 ## 0.4.45 — 2026-12-04
 
 AI Link: your AI assistant analyses your data and reads you the results.

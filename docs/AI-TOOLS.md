@@ -24,15 +24,15 @@ what it shows, files, and from 0.4.45 the Python engine's results and pictures).
 | Data › Transform | Find, Exclude Rows, Check Data | ✅ `get_table`, `apply_operation` `Exclude`, `add_analysis` kind check |
 | Data › Values | Exclude / Include | ✅ `apply_operation` `Exclude` |
 | Data › Values | Format Data Set | ✅ `apply_operation` `SetDef`, `XFormat` |
-| Data › Graph | New Graph, Show Graph | 🔜 0.4.46 `add_graph`; ✅ `show_item` |
+| Data › Graph | New Graph, Show Graph | ✅ `add_graph`, `show_item` |
 | Data › Item | Rename, Duplicate, Delete | ✅ `rename_item`, `duplicate_item`, `delete_item` |
 | Analyze | Analyze…, Test Chooser, every analysis button (41 kinds, `crates/core/src/analyses.json`) | ✅ `list_analysis_kinds`, `add_analysis`, `set_analysis`, `list_analyses`, `get_results`, `list_fit_models` |
 | Analyze | Show an analysis on a graph or not | ✅ `add_analysis` `graph`/`on_graphs`, `apply_operation` `Overlay` |
 | Results | Make a data table from the results | 🔜 0.4.47 |
-| Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | 🔜 0.4.46 `set_graph` |
-| Graph › Add | Fit a Curve, Significance, Annotation | 🔜 0.4.46 `overlay_fit`, `set_graph` |
-| Graph › Style | Styles, Copy Look, Colour Schemes | 🔜 0.4.46 (`apply_operation` `CopyLook` ✅) |
-| Graph › Share | Export, Copy Picture, Print | 🔜 0.4.46 `export_graph`, `see_graph` |
+| Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | ✅ `get_graph` (help: every setting and its values, `crates/core/src/graph_settings.json`), `set_graph` |
+| Graph › Add | Fit a Curve, Significance, Annotation | ✅ `add_analysis` (with `graph`), `set_graph` `notes` |
+| Graph › Style | Styles, Copy Look, Colour Schemes | ✅ `set_graph` (font, size, style, palette), `apply_operation` `CopyLook` |
+| Graph › Share | Export, Copy Picture, Print | ✅ `export_graph`, `see_graph` (Copy Picture and Print: — the user's clipboard and printer) |
 | Layout | New Layout, Poster, Slide, Export Layout | 🔜 0.4.47 `add_layout`, `set_layout`, `export_layout` |
 | Tools › AI | AI Link | — (the user switches it) |
 | Tools › Python | Python Console, My Analyses | — (decided 2026-12-04: no console tool) |
