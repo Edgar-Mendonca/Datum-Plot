@@ -43,7 +43,8 @@
     "Read the points of a published graph from its picture into a table.",
     "AI Link: your own AI assistant (Claude Desktop or Claude Code, through MCP) reads and changes the project you have open; every change shows at once and is one Undo step, and only this computer can reach it.",
     "AI Link: the assistant chooses an analysis that suits your table, runs it with the options you ask for, and reads the results, checks and methods text back to you.",
-    "AI Link: the assistant formats graphs the way you ask (size, fonts, axes, colours, legend), looks at the finished graph to check its own work, and saves it as a picture file."
+    "AI Link: the assistant formats graphs the way you ask (size, fonts, axes, colours, legend), looks at the finished graph to check its own work, and saves it as a picture file.",
+    "AI Link: every ribbon command has a tool, so the assistant can also build figure layouts, import data files, export the project as a workbook, slides, a document or a notebook, and open projects, always asking before it replaces anything."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -51,11 +52,12 @@
   ],
   "roadmap": [
     {
-      "v": "0.4.47",
-      "title": "AI Link",
+      "v": "0.4.x",
+      "title": "Your requests",
       "when": "Next",
       "items": [
-        "Every command: layouts, imports, exports, templates"
+        "Fixes and requests from GitHub issues",
+        "The AI Link without the window, on .dplot files, when asked"
       ]
     },
     {

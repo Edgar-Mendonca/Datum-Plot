@@ -14,6 +14,8 @@ const DID: Record<string, string> = {
   new_table: "added a table", set_cells: "typed values in a table", paste_rows: "pasted rows into a table", insert_rows: "inserted rows", delete_rows: "deleted rows",
   set_table_fields: "changed a table's titles", rename_item: "renamed an item", duplicate_item: "duplicated an item", delete_item: "deleted an item",
   add_analysis: "added an analysis", set_analysis: "changed an analysis", set_formula: "set a column formula", add_graph: "added a graph", set_graph: "changed a graph",
+  apply_template: "repeated analyses on other tables", add_layout: "added a layout", set_layout: "changed a layout", results_to_table: "made a table from results",
+  import_file: "imported a file", import_files: "imported files", new_project: "started a new project", open_project: "opened a project",
   undo: "undid a change", redo: "redid a change", apply_operation: "changed the project", save_project: "saved the project", save_project_as: "saved the project as a new file",
 };
 
@@ -23,6 +25,8 @@ export const initAi = async () => {
   if (i) setAiOn(i.on);
   listen("ai-change", async (p: { out: Out; tool: string; table?: number }) => {
     setOut(p.out);
+    // A project the assistant started or opened is shown as when you open one yourself.
+    if (p.tool === "new_project" || p.tool === "open_project") { setBackstage(null); const g = p.out.project.graphs[0]; if (g) open("graphs", g.id); else open("data"); }
     // Column formulas follow their data, as after the user's own edits (the recalculation joins that Undo step).
     const t = typeof p.table === "number" ? p.out.project.tables.find(x => x.id === p.table) : undefined;
     if (t?.sets.some(s => s.formula)) await invoke<Out>("formula", { table: t.id, k: null, text: null, merge: true }).then(setOut).catch(() => {});

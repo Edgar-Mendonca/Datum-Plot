@@ -9,8 +9,8 @@
 //!
 //! Claude Desktop learns about Datum Plot from an extension file (`Datum Plot.mcpb`, made by `extension`): one
 //! click on Install, no settings to edit. Writing Claude Desktop's settings file (`setup_claude`) is the fallback.
-use super::{calc, clear_recovery, draw, formula_now, graph_req, guard, out, remember, St};
-use datum_core::{assist, doc::write_atomic};
+use super::{calc, calc_ask, clear_recovery, draw, formula_now, graph_req, guard, import_now, new_project_now, out, page_req, remember, App, St};
+use datum_core::{assist, doc::{write_atomic, Doc, Op}, GraphSettings, Table};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -160,12 +160,7 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
                 // The bridge sends `_image` as a picture (MCP image content), the rest as text.
                 return Ok(json!({ "_image": { "data": r["data"], "mimeType": "image/png" }, "graph": id, "dpi": dpi }));
             }
-            let path = PathBuf::from(a["path"].as_str().map(str::trim).filter(|x| !x.is_empty()).ok_or("path is needed (a full path ending .png, .tif, .svg, .pdf or .eps).")?);
-            let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
-            let fmt = match ext.as_str() { "png" | "svg" | "pdf" | "eps" => ext.clone(), "tif" | "tiff" => "tiff".into(), _ => return Err("The path must end in .png, .tif, .svg, .pdf or .eps.".into()) };
-            if !path.is_absolute() { return Err("Give a full path (a folder the user chose), e.g. C:\\Users\\me\\Documents\\figure1.png.".into()) }
-            if !path.parent().is_some_and(Path::is_dir) { return Err("That folder does not exist.".into()) }
-            if path.exists() && a["overwrite"].as_bool() != Some(true) { return Err(format!("{} exists already: ask the user, then use overwrite true.", path.display())) }
+            let (path, fmt) = out_file(a, "path", &["png", "tif", "tiff", "svg", "pdf", "eps"])?;
             let dpi = a["dpi"].as_u64().unwrap_or(300).clamp(72, 2400);
             q["fmt"] = json!(fmt);
             q["dpi"] = json!(dpi);
@@ -188,6 +183,126 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
             let o = formula_now(app, table, Some(k), Some(text.clone()), false)?;
             let _ = app.emit("ai-change", json!({ "out": o, "tool": name, "table": table }));
             return Ok(json!({ "table": table, "data_set": k, "formula": text }));
+        }
+        "see_layout" | "export_layout" => {
+            let id = a["layout"].as_u64().ok_or("layout is needed (an id from project_summary).")? as u32;
+            let mut q = page_req(&app.state::<St>(), id)?;
+            if name == "see_layout" {
+                let dpi = a["dpi"].as_u64().unwrap_or(100).clamp(50, 300);
+                (q["fmt"], q["dpi"]) = (json!("png"), json!(dpi));
+                let r = draw(app, &q)?;
+                return Ok(json!({ "_image": { "data": r["data"], "mimeType": "image/png" }, "layout": id, "dpi": dpi }));
+            }
+            let (path, fmt) = out_file(a, "path", &["pdf", "svg", "eps", "png", "tif", "tiff"])?;
+            let dpi = a["dpi"].as_u64().unwrap_or(300).clamp(72, 2400);
+            (q["fmt"], q["dpi"], q["cmyk"], q["path"]) = (json!(fmt), json!(dpi), json!(false), json!(path.display().to_string()));
+            draw(app, &q)?;
+            return Ok(json!({ "exported": path.display().to_string(), "dpi": dpi }));
+        }
+        "results_to_table" => {
+            let id = a["analysis"].as_u64().ok_or("analysis is needed (an id from list_analyses).")? as u32;
+            let (aname, q) = {
+                let st = app.state::<St>();
+                let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+                let x = ap.doc.p.analysis(id).ok_or_else(|| format!("No analysis with id {id}; see list_analyses."))?;
+                let t = ap.doc.p.table(x.table).ok_or("The analysis's data table no longer exists.")?;
+                (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options }))
+            };
+            let r = calc(app, q).map_err(|e| format!("{aname} cannot be worked out: {e}"))?;
+            if r["table"].is_null() { return Err(format!("{aname}'s results do not make a data table (analyses that give values do: Transform, Frequency distribution, Smooth…).")) }
+            let table: Table = serde_json::from_value(r["table"].clone()).map_err(|e| e.to_string())?;
+            let graph: GraphSettings = serde_json::from_value(r["graph"].clone()).unwrap_or_default();
+            return change(app, name, |ap| {
+                ap.doc.apply(Op::NewTable { table: Box::new(table), graph: Some(Box::new(graph)) })?;
+                Ok(json!({ "table": ap.doc.p.tables.last().map(|t| t.id), "graph": ap.doc.p.graphs.last().map(|g| g.id) }))
+            });
+        }
+        "import_file" => {
+            let path = in_file(a["path"].as_str())?;
+            let r = draw(app, &json!({ "cmd": "read", "path": path.display().to_string() }))?;
+            let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+            let ready = |k: &str| r[k].as_array().filter(|v| !v.is_empty()).map(|v| serde_json::from_value::<Vec<Table>>(Value::Array(v.clone())).map_err(|e| e.to_string()));
+            if let Some(ts) = ready("tables").or_else(|| ready("plates").filter(|_| a["plate"].as_bool() == Some(true))) {
+                let ts = ts?;
+                return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>() })) });
+            }
+            let sheets = r["sheets"].as_array().cloned().unwrap_or_default();
+            let k = match &a["sheet"] {
+                Value::String(n) => sheets.iter().position(|s| s["name"].as_str().is_some_and(|x| x.eq_ignore_ascii_case(n))).ok_or_else(|| format!("No sheet {n}; sheets: {}.", sheets.iter().filter_map(|s| s["name"].as_str()).collect::<Vec<_>>().join(", ")))?,
+                Value::Number(n) => n.as_u64().map(|n| n as usize).filter(|n| *n < sheets.len()).ok_or("No such sheet number.")?,
+                _ => sheets.iter().position(|s| s["rows"].as_array().is_some_and(|r| !r.is_empty())).ok_or("That file has no data.")?,
+            };
+            let mut rows: Vec<Vec<String>> = serde_json::from_value(sheets[k]["rows"].clone()).map_err(|e| e.to_string())?;
+            if rows.is_empty() { return Err("That sheet has no data.".into()) }
+            let x = a["x"].as_u64().unwrap_or(0) as usize;
+            if x > 0 { for r in &mut rows { if x < r.len() { let c = r.remove(x); r.insert(0, c) } } }
+            let words = |l: &[String]| l.iter().any(|c| !c.trim().is_empty()) && l.iter().all(|c| c.trim().is_empty() || c.trim().parse::<f64>().is_err());
+            let header = a["header"].as_bool().unwrap_or_else(|| words(&rows[0]));
+            let dates = a["dates"].as_str().unwrap_or("");
+            if !["", "date", "datetime"].contains(&dates) { return Err("dates is \"\", date or datetime.".into()) }
+            let n = rows.len() - usize::from(header);
+            let op: Op = serde_json::from_value(json!({ "Import": { "name": a["name"].as_str().filter(|x| !x.trim().is_empty()).unwrap_or(&stem), "entry": "rep", "reps": a["reps"].as_u64().unwrap_or(1).clamp(1, 50),
+                "header": header, "rows": rows, "graph": null, "dates": dates } })).map_err(|e| e.to_string())?;
+            return change(app, name, |ap| { ap.doc.apply(op)?; Ok(json!({ "table": ap.doc.p.tables.last().map(|t| t.id), "rows": n, "header": header, "sheets": sheets.iter().map(|s| &s["name"]).collect::<Vec<_>>() })) });
+        }
+        "import_files" => {
+            let paths = a["paths"].as_array().ok_or("paths is a list of full paths.")?.iter().map(|p| in_file(p.as_str()).map(|p| p.display().to_string())).collect::<Result<Vec<_>, _>>()?;
+            let r = draw(app, &json!({ "cmd": "read_many", "paths": paths, "separate": a["separate"].as_bool() == Some(true) }))?;
+            let ts: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;
+            return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>() })) });
+        }
+        "export_project" => {
+            let (path, ext) = out_file(a, "path", &["xlsx", "ods", "pptx", "odp", "docx", "odt", "ipynb"])?;
+            let project = { let st = app.state::<St>(); let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner); serde_json::to_value(&ap.doc.p).map_err(|e| e.to_string())? };
+            let f = path.display().to_string();
+            let q = match ext.as_str() {
+                "xlsx" | "ods" => json!({ "cmd": "workbook", "analyses": project["analyses"], "project": project, "path": f }),
+                "pptx" | "odp" => json!({ "cmd": "report", "kind": "slides", "project": project, "path": f }),
+                "docx" | "odt" => json!({ "cmd": "report", "kind": "word", "project": project, "path": f }),
+                _ => json!({ "cmd": "notebook", "project": project, "path": f }),
+            };
+            calc_ask(app, &q)?;
+            return Ok(json!({ "exported": f }));
+        }
+        "export_all_graphs" => {
+            let dir = PathBuf::from(a["folder"].as_str().map(str::trim).unwrap_or(""));
+            if !dir.is_absolute() || !dir.is_dir() { return Err("folder is a full path of a folder that exists (one the user gives).".into()) }
+            let fmt = match a["format"].as_str().unwrap_or("").to_lowercase().as_str() { f @ ("png" | "svg" | "pdf" | "eps") => f.to_string(), "tif" | "tiff" => "tiff".into(), _ => return Err("format is png, tif, svg, pdf or eps.".into()) };
+            let dpi = a["dpi"].as_u64().unwrap_or(300).clamp(72, 2400);
+            let st = app.state::<St>();
+            let list: Vec<(u32, String)> = st.0.lock().unwrap_or_else(PoisonError::into_inner).doc.p.graphs.iter().map(|g| (g.id, g.name.clone())).collect();
+            let mut used = std::collections::HashSet::new();
+            let mut qs = vec![];
+            for (id, gname) in list {
+                let clean: String = gname.chars().map(|c| if r#"\/:*?"<>|"#.contains(c) { '_' } else { c }).collect();
+                let (mut file, mut k) = (format!("{clean}.{fmt}"), 2);
+                while !used.insert(file.to_lowercase()) { file = format!("{clean} ({k}).{fmt}"); k += 1 }
+                let path = dir.join(&file);
+                if path.exists() && a["overwrite"].as_bool() != Some(true) { return Err(format!("{} exists already: ask the user, then use overwrite true.", path.display())) }
+                let mut q = graph_req(&st, id, "export")?;
+                (q["fmt"], q["dpi"], q["path"]) = (json!(fmt), json!(dpi), json!(path.display().to_string()));
+                qs.push((q, path.display().to_string()));
+            }
+            for (q, _) in &qs { draw(app, q)?; }
+            return Ok(json!({ "saved": qs.into_iter().map(|(_, f)| f).collect::<Vec<_>>() }));
+        }
+        "new_project" | "open_project" => {
+            let discard = a["discard"].as_bool() == Some(true);
+            let opened = if name == "open_project" {
+                let p = in_file(a["path"].as_str())?;
+                if !p.extension().is_some_and(|e| e.eq_ignore_ascii_case("dplot")) { return Err("The path must end in .dplot.".into()) }
+                Some((guard(|| Doc::open(&p))?, p))
+            } else { None };
+            let template = a["template"].as_str().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
+            if let Some(t) = &template { if !["table", "column", "empty"].contains(&t.as_str()) && !datum_core::templates::list().iter().any(|x| x.id == t) { return Err(format!("No template {t}; see list_templates.")) } }
+            return change(app, name, |ap| {
+                if ap.doc.dirty && !discard { return Err("The open project has unsaved changes: ask the user whether to save it first (save_project) or to discard them (discard true).".into()) }
+                match opened {
+                    Some((d, p)) => { ap.doc = d; remember(app, &p); }
+                    None => new_project_now(ap, template)?,
+                }
+                Ok(json!({ "project": ap.doc.p.name, "tables": ap.doc.p.tables.len(), "graphs": ap.doc.p.graphs.len(), "next": "project_summary" }))
+            });
         }
         _ => {}
     }
@@ -235,6 +350,39 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
     };
     if let Some(o) = shown { let _ = app.emit("ai-change", json!({ "out": o, "tool": name, "table": a["table"] })); }
     r
+}
+
+/// A change made by a window tool under the project's lock: counted, and shown in the window at once.
+fn change(app: &AppHandle, name: &str, f: impl FnOnce(&mut App) -> Result<Value, String>) -> Result<Value, String> {
+    let st = app.state::<St>();
+    let (r, o) = {
+        let mut ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let r = guard(|| f(&mut ap))?;
+        ap.rev += 1;
+        (r, out(&ap))
+    };
+    let _ = app.emit("ai-change", json!({ "out": o, "tool": name }));
+    Ok(r)
+}
+
+/// A file the assistant was given to read: a full path that exists.
+fn in_file(p: Option<&str>) -> Result<PathBuf, String> {
+    let p = PathBuf::from(p.map(str::trim).filter(|x| !x.is_empty()).ok_or("path is needed (a full path the user gives).")?);
+    if !p.is_absolute() { return Err("Give a full path, e.g. C:\\Users\\me\\Documents\\data.csv.".into()) }
+    if !p.is_file() { return Err(format!("{} does not exist.", p.display())) }
+    Ok(p)
+}
+
+/// A file the assistant was given to write: a full path in a folder that exists, ending in one of `exts`
+/// (its format: tif becomes tiff); an existing file only with overwrite true.
+fn out_file(a: &Value, key: &str, exts: &[&str]) -> Result<(PathBuf, String), String> {
+    let path = PathBuf::from(a[key].as_str().map(str::trim).filter(|x| !x.is_empty()).ok_or_else(|| format!("{key} is needed (a full path ending .{}).", exts.join(", .")))?);
+    let ext = path.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
+    if !exts.contains(&ext.as_str()) { return Err(format!("The path must end in .{}.", exts.join(", ."))) }
+    if !path.is_absolute() { return Err("Give a full path (a folder the user chose), e.g. C:\\Users\\me\\Documents\\figure1.png.".into()) }
+    if !path.parent().is_some_and(Path::is_dir) { return Err("That folder does not exist.".into()) }
+    if path.exists() && a["overwrite"].as_bool() != Some(true) { return Err(format!("{} exists already: ask the user, then use overwrite true.", path.display())) }
+    Ok((path, if ext == "tif" { "tiff".into() } else { ext }))
 }
 
 /// An analysis's results from the Python engine, as the Results tab shows them, its tables' rows paged.
@@ -434,6 +582,24 @@ mod tests {
         // A wrong key is turned away.
         std::fs::write(&f, json!({ "port": port, "key": "not the key" }).to_string()).unwrap();
         assert!(forward("project_summary", &json!({})).unwrap_err().contains("key does not match"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn files_are_full_paths_and_never_replaced_unasked() {
+        let dir = std::env::temp_dir().join(format!("datum-plot-files-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let f = |p: PathBuf, over: bool| json!({ "path": p.display().to_string(), "overwrite": over });
+        let (ok, fmt) = out_file(&f(dir.join("fig.tif"), false), "path", &["png", "tif"]).unwrap();
+        assert_eq!((ok, fmt.as_str()), (dir.join("fig.tif"), "tiff"));
+        assert!(out_file(&f(dir.join("fig.gif"), false), "path", &["png"]).unwrap_err().contains(".png"));
+        assert!(out_file(&json!({ "path": "fig.png" }), "path", &["png"]).unwrap_err().contains("full path"));
+        assert!(out_file(&f(dir.join("missing").join("fig.png"), false), "path", &["png"]).unwrap_err().contains("folder"));
+        std::fs::write(dir.join("fig.png"), b"x").unwrap();
+        assert!(out_file(&f(dir.join("fig.png"), false), "path", &["png"]).unwrap_err().contains("overwrite"));
+        assert!(out_file(&f(dir.join("fig.png"), true), "path", &["png"]).is_ok());
+        assert_eq!(in_file(Some(&dir.join("fig.png").display().to_string())).unwrap(), dir.join("fig.png"));
+        assert!(in_file(Some("data.csv")).is_err() && in_file(Some(&dir.join("nope.csv").display().to_string())).is_err() && in_file(None).is_err());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

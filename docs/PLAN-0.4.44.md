@@ -2,7 +2,7 @@
 
 Questions first; building starts after the answers.
 
-**Answers (2026-12-04):** the recommendations, all five: the four releases in this order; `set_graph`/`set_analysis` take settings by name, with `apply_operation`; `see_graph` returns the picture; files without the window after 0.4.47; no Python console tool. **0.4.44 done (2026-12-04). 0.4.45 done (2026-12-04). 0.4.46 done (2026-12-04).** Small consecutive releases. This plan follows the hub's
+**Answers (2026-12-04):** the recommendations, all five: the four releases in this order; `set_graph`/`set_analysis` take settings by name, with `apply_operation`; `see_graph` returns the picture; files without the window after 0.4.47; no Python console tool. **0.4.44 done (2026-12-04). 0.4.45 done (2026-12-04). 0.4.46 done (2026-12-04). 0.4.47 done (2026-12-05): every ribbon command has a tool.** Small consecutive releases. This plan follows the hub's
 `briefs/AI-LINK.md` (Datum repo), which describes Datum Plan's AI Link part by part; the code is copied from Datum
 Plan (`crates/core/src/assist.rs`, `src-tauri/src/ai.rs`, `ui/src/ai.tsx`, `docs/AI-TOOLS.md`), not reinvented.
 

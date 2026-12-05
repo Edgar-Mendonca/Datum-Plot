@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.47 — 2026-12-05
+
+AI Link: every command in Datum Plot now has a tool, so your AI assistant never needs the screen.
+
+**New**
+- **Layouts**: the assistant puts graphs on a page as a figure with panels A, B, C (in columns, or stacked sharing the X axis), changes the page size, letters and fonts, looks at the page and saves it as .pdf, .svg, .eps, .png or .tif.
+- **Files**: it imports data files (.csv, .txt, .xlsx and others, one or several), exports the project as a workbook (.xlsx/.ods), slides (.pptx/.odp), a document (.docx/.odt) or a notebook (.ipynb), and saves every graph into a folder.
+- **Projects**: it starts a new project (blank or from a sample) or opens a .dplot file, but only after asking you when the open project has unsaved changes.
+- **Automate**: it repeats one table's analyses on other tables (Analysis Template), which with importing several files is Batch Process, and makes a new table from results such as Transform or Frequency distribution.
+- Files are only read from and written to places you give, and an existing file is never replaced without asking.
+
 ## 0.4.46 — 2026-12-04
 
 AI Link: your AI assistant formats graphs, looks at them and saves them.

@@ -280,7 +280,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J12 | AI Link: the user's own AI assistant (MCP) reads and changes the open project; tables, values, items, undo (PLAN-0.4.44) | ✅ 0.4.44 |
 | J13 | AI Link: analyses and results; column formulas; one catalogue of analyses for the window and the tools | ✅ 0.4.45 |
 | J14 | AI Link: graphs (format by name, see the picture, export) | ✅ 0.4.46 |
-| J15 | AI Link: every command (layouts, import, export, templates) | 0.4.47 |
+| J15 | AI Link: every command (layouts, import, export, templates) | ✅ 0.4.47 |
 | J16 | AI Link without the window (.dplot files) | 0.4.48 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -488,7 +488,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.21** ✅ | The Analyze Data window (J10; #61) |
 | **0.4.23** ✅ | Comparisons from the model's predicted means, first minus second (B42; #67) |
 | **0.4.24** ✅ | Whiskers of box plots (D33; #66) |
-| **0.4.47** | AI Link: every command (J15) |
+| **0.4.47** ✅ | AI Link: every command (J15): `list_templates`, `apply_template`, `add_layout`, `get_layout`, `set_layout`, `see_layout`, `export_layout`, `results_to_table`, `import_file`, `import_files`, `export_project`, `export_all_graphs`, `new_project`, `open_project` (45 tools) |
 | **0.4.46** ✅ | AI Link: graphs (J14): `get_graph`, `add_graph`, `set_graph` (settings by name, checked against `crates/core/src/graph_settings.json`), `see_graph` (a PNG as image content), `export_graph`; prompt prepare_figure |
 | **0.4.45** ✅ | AI Link: analyses and results (J13): `list_analysis_kinds`, `list_analyses`, `add_analysis`, `set_analysis`, `get_results`, `list_fit_models`, `set_formula`; prompts analyse_table, check_assumptions; `crates/core/src/analyses.json` |
 | **0.4.44** ✅ | AI Link (J12): Tools › AI Link, the `--mcp` bridge, Add to Claude Desktop (.mcpb), 19 tools (PLAN-0.4.44, `docs/AI-TOOLS.md`) |

@@ -100,23 +100,42 @@ pub fn tools() -> Value {
         { "name": "save_project", "description": "Save the project to its .dplot file. Only when the user asks; a project never saved needs save_project_as.", "inputSchema": none() },
         { "name": "save_project_as", "description": "Save the project as a new .dplot file (a full path). Only when the user asks; an existing file is replaced only with overwrite true, after asking the user.", "inputSchema": obj(json!({ "path": { "type": "string" }, "overwrite": { "type": "boolean" } }), &["path"]) },
     ]) { Value::Array(v) => v, _ => vec![] };
+    if let Value::Array(v) = json!([
+        // 0.4.47: every other command: templates, layouts, files.
+        { "name": "list_templates", "description": "The ready-made projects for new_project (id, group, name, what it holds).", "inputSchema": none() },
+        { "name": "apply_template", "description": "Analysis Template: give other tables the same analyses (same options, each linked to its own data) as one table, and their graphs that table's graph look (copy_look, default true). One Undo step. With import_files (separate true) this is Batch Process.", "inputSchema": obj(json!({ "from_table": id("table"), "to_tables": { "type": "array", "items": { "type": "integer" } }, "copy_look": { "type": "boolean" } }), &["from_table", "to_tables"]) },
+        { "name": "add_layout", "description": "A page layout of graphs (for a figure with panels A, B, C…), arranged in a grid of columns (default 2 when there are several). width and height in mm (default 174 × 130 for several graphs, 85 × 70 for one); letters A, a, (a) or none. Returns the layout id.", "inputSchema": obj(json!({ "graphs": { "type": "array", "items": { "type": "integer" } }, "name": { "type": "string" }, "columns": { "type": "integer" }, "width": { "type": "number" }, "height": { "type": "number" }, "letters": { "type": "string" } }), &["graphs"]) },
+        { "name": "get_layout", "description": "A page layout: its page size, letters and fonts, and its items (graphs and text, placed in mm from the top left).", "inputSchema": obj(json!({ "layout": id("layout") }), &["layout"]) },
+        { "name": "set_layout", "description": "Change a layout: settings by name (name, width, height, letters, letterSize, font, fontSize, align), items (the whole list: {kind: graph or text, graph, x, y, w, h, text, size, bold, inset, hideX}), then columns (arrange the graphs in a grid) or stack true (one column sharing the X axis). One Undo step.", "inputSchema": obj(json!({ "layout": id("layout"), "settings": { "type": "object" }, "items": { "type": "array", "items": { "type": "object" } }, "columns": { "type": "integer" }, "stack": { "type": "boolean" } }), &["layout"]) },
+        { "name": "see_layout", "description": "The layout as a PNG picture, to check it.", "inputSchema": obj(json!({ "layout": id("layout"), "dpi": { "type": "integer", "description": "50–300 (default 100)" } }), &["layout"]) },
+        { "name": "export_layout", "description": "Save a layout at its real size as a file (a full path ending .pdf, .svg, .eps, .png or .tif; dpi default 300). Only where the user says; overwrite only after asking.", "inputSchema": obj(json!({ "layout": id("layout"), "path": { "type": "string" }, "dpi": { "type": "integer" }, "overwrite": { "type": "boolean" } }), &["layout", "path"]) },
+        { "name": "results_to_table", "description": "Make a new data table (with its graph) from an analysis's results, as the Results tab's button does (Transform, Frequency distribution, Smooth and others that give values).", "inputSchema": obj(json!({ "analysis": id("analysis") }), &["analysis"]) },
+        { "name": "import_file", "description": "Import a data file (a full path: .csv, .tsv, .txt, .dat, .prn, .xlsx, .xlsm, or a .pzfx project) into a new table. sheet: a workbook sheet's name or number; x: the column to use as X (default 0); header: the first row holds titles (default: when it is words); reps: replicate columns per data set (default 1); dates: \"\", date or datetime (the X column); plate: a plate reader's sheet as a grouped table. Returns the new table ids.", "inputSchema": obj(json!({ "path": { "type": "string" }, "name": { "type": "string" }, "sheet": { "type": ["string", "integer"] }, "x": { "type": "integer" }, "header": { "type": "boolean" }, "reps": { "type": "integer" }, "dates": { "type": "string" }, "plate": { "type": "boolean" } }), &["path"]) },
+        { "name": "import_files", "description": "Import Several Files (full paths): one run per file, joined in one table when they share X; with separate true one table per file (for Batch Process with apply_template).", "inputSchema": obj(json!({ "paths": { "type": "array", "items": { "type": "string" } }, "separate": { "type": "boolean" } }), &["paths"]) },
+        { "name": "export_project", "description": "Export the whole project to a file by its extension: .xlsx or .ods (a workbook: every table and result), .pptx or .odp (slides, one graph each), .docx or .odt (a document: graphs, results, methods), .ipynb (a notebook that redoes the analyses in Python). Only where the user says; overwrite only after asking.", "inputSchema": obj(json!({ "path": { "type": "string" }, "overwrite": { "type": "boolean" } }), &["path"]) },
+        { "name": "export_all_graphs", "description": "Save every graph of the project into a folder (a full path the user gives) as png, tif, svg, pdf or eps, named after the graphs.", "inputSchema": obj(json!({ "folder": { "type": "string" }, "format": { "type": "string" }, "dpi": { "type": "integer" }, "overwrite": { "type": "boolean" } }), &["folder", "format"]) },
+        { "name": "new_project", "description": "Start a new project in the window: blank (an XY table and graph), or template: an id from list_templates. The open project is replaced, so if it has unsaved changes this is refused unless discard is true: ask the user first (or save it).", "inputSchema": obj(json!({ "template": { "type": "string" }, "discard": { "type": "boolean" } }), &[]) },
+        { "name": "open_project", "description": "Open a .dplot project (a full path) in the window, replacing the open one; refused when that has unsaved changes unless discard is true (ask the user first).", "inputSchema": obj(json!({ "path": { "type": "string" }, "discard": { "type": "boolean" } }), &["path"]) },
+    ]) { all.extend(v) }
     // How the assistant may treat each tool: reading only, or changing something it cannot easily get back.
     for t in &mut all {
         let n = t["name"].as_str().unwrap_or("").to_string();
         t["annotations"] = json!({ "readOnlyHint": !changes(&n) && !WRITES.contains(&n.as_str()) && n != "show_item",
-            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as" | "export_graph"), "openWorldHint": false });
+            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as" | "export_graph" | "export_layout" | "export_project" | "export_all_graphs" | "new_project" | "open_project"), "openWorldHint": false });
     }
     Value::Array(all)
 }
 
 /// The tools the window runs itself (what it shows, files, the Python engine); `call` does not know them.
-pub const WINDOW_TOOLS: [&str; 9] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula", "see_graph", "export_graph"];
+pub const WINDOW_TOOLS: [&str; 18] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula", "see_graph", "export_graph",
+    "see_layout", "export_layout", "results_to_table", "import_file", "import_files", "export_project", "export_all_graphs", "new_project", "open_project"];
 /// Window tools that write a file.
-pub const WRITES: [&str; 3] = ["save_project", "save_project_as", "export_graph"];
+pub const WRITES: [&str; 6] = ["save_project", "save_project_as", "export_graph", "export_layout", "export_project", "export_all_graphs"];
 
 /// Does a tool change the project?
 pub fn changes(name: &str) -> bool {
-    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation" | "add_analysis" | "set_analysis" | "set_formula" | "add_graph" | "set_graph")
+    matches!(name, "new_table" | "set_cells" | "paste_rows" | "insert_rows" | "delete_rows" | "set_table_fields" | "rename_item" | "duplicate_item" | "delete_item" | "undo" | "redo" | "apply_operation" | "add_analysis" | "set_analysis" | "set_formula" | "add_graph" | "set_graph"
+        | "apply_template" | "add_layout" | "set_layout" | "results_to_table" | "import_file" | "import_files" | "new_project" | "open_project")
 }
 
 /// What the assistant is told when it connects.
@@ -125,6 +144,7 @@ Read before you change: project_summary (ids identify tables, graphs, analyses a
 Cells are addressed by row (0-based) and grid column (0 = X, then each data set's replicate columns, -1 = the row title); values are text as people type them. \
 Analyses: list_analysis_kinds (what suits a table, and the options), add_analysis, then get_results for the numbers; they update by themselves when the data change. Report P values and conclusions as get_results gives them, with its checks. \
 Graphs: get_graph (help true once for the settings), set_graph, then see_graph to look at the result before you say it is done. \
+Files: only paths the user gives, full paths; never replace a file or the open project without asking. \
 Ask before deleting and before saving; never save unless asked. \
 Work on Datum Plot only through these tools: do not control its window through the screen, and do not start or install another copy of Datum Plot (a second copy takes over the link). \
 If a tool says the link is off, ask the user to turn the AI Link off and on in Datum Plot (Tools › AI Link), then try again.";
@@ -410,7 +430,7 @@ fn merge(cur: &mut Value, given: &Value, path: &str) -> Result<(), String> {
         let k = camel(k);
         let p = if path.is_empty() { k.clone() } else { format!("{path}.{k}") };
         if path.is_empty() && HIDDEN.contains(&k.as_str()) { return Err(format!("{k} is not set by name: analyses are drawn on a graph with add_analysis (graph) or apply_operation Overlay.")) }
-        let slot = c.get_mut(&k).ok_or_else(|| format!("No graph setting {p}; get_graph with help true lists them."))?;
+        let slot = c.get_mut(&k).ok_or_else(|| format!("No setting {p}; get_graph with help true (or get_layout) lists them."))?;
         if p == "sets" {
             let list = v.as_array().ok_or("sets is a list, one entry per data set: [{}, {\"color\": \"#d55e00\"}].")?;
             let have = slot.as_array_mut().ok_or("sets")?;
@@ -513,6 +533,123 @@ fn set_graph(doc: &mut Doc, a: &Value) -> Result<Value, String> {
     Ok(json!({ "graph": graph_json(&doc.p, doc.p.graph(id).ok_or("No such graph.")?, false), "next": "see_graph to check it" }))
 }
 
+/// 0.4.47: Layout › Arrange: the graphs in a grid of `cols` columns, text along the bottom (as the window does).
+fn arrange(l: &mut Layout, cols: usize) {
+    const GAP: f64 = 3.0;
+    let n = l.items.iter().filter(|i| i.kind == "graph").count();
+    if n == 0 { return }
+    let cols = cols.clamp(1, n);
+    let cap = if l.items.iter().any(|i| i.kind != "graph") { 12.0 } else { 0.0 };
+    let rows = n.div_ceil(cols);
+    let (w, h) = ((l.width - GAP * (cols - 1) as f64) / cols as f64, (l.height - cap - GAP * (rows - 1) as f64) / rows as f64);
+    let (mut g, mut t) = (0, 0);
+    for it in &mut l.items {
+        if it.kind == "graph" {
+            (it.x, it.y, it.w, it.h, it.inset, it.hide_x) = ((g % cols) as f64 * (w + GAP), (g / cols) as f64 * (h + GAP), w, h, false, false);
+            g += 1;
+        } else {
+            (it.x, it.y, it.w, it.h) = (0.0, l.height - cap + t as f64 * 5.0, l.width, 10.0);
+            t += 1;
+        }
+    }
+}
+
+/// One column with no gaps; only the bottom graph keeps its X axis title and numbers.
+fn stack(l: &mut Layout) -> Result<(), String> {
+    let n = l.items.iter().filter(|i| i.kind == "graph" && !i.inset).count();
+    if n < 2 { return Err("Stacking needs two or more graphs.".into()) }
+    let h = (l.height - if l.items.iter().any(|i| i.kind == "text") { 12.0 } else { 0.0 }) / n as f64;
+    l.align = true;
+    for (k, it) in l.items.iter_mut().filter(|i| i.kind == "graph" && !i.inset).enumerate() { (it.x, it.y, it.w, it.h, it.hide_x) = (0.0, k as f64 * h, l.width, h, k < n - 1) }
+    Ok(())
+}
+
+fn check_layout(p: &Project, l: &Layout) -> Result<(), String> {
+    if !(10.0..=2000.0).contains(&l.width) || !(10.0..=2000.0).contains(&l.height) { return Err("A layout's page is 10 to 2000 mm wide and high.".into()) }
+    if !["A", "a", "(a)", "none"].contains(&l.letters.as_str()) { return Err("letters is A, a, (a) or none.".into()) }
+    for it in &l.items {
+        match it.kind.as_str() {
+            "graph" => if p.graph(it.graph).is_none() { return Err(format!("No graph with id {}; see project_summary.", it.graph)) },
+            "text" => {}
+            k => return Err(format!("A layout item is a graph or text, not {k}.")),
+        }
+    }
+    Ok(())
+}
+
+fn layout_of(doc: &Doc, a: &Value) -> Result<Layout, String> {
+    let id = id_of(a, "layout")?;
+    doc.p.layouts.iter().find(|l| l.id == id).cloned().ok_or_else(|| format!("No layout with id {id}; see project_summary."))
+}
+
+fn layout_json(p: &Project, l: &Layout) -> Value {
+    json!({ "layout": l, "graph_names": l.items.iter().filter(|i| i.kind == "graph").map(|i| json!([i.graph, p.graph(i.graph).map(|g| &g.name)])).collect::<Vec<_>>() })
+}
+
+fn ids(v: &Value, what: &str) -> Result<Vec<u32>, String> {
+    v.as_array().ok_or_else(|| format!("{what} is a list of ids."))?.iter().map(|x| x.as_u64().filter(|k| *k > 0 && *k < u32::MAX as u64).map(|k| k as u32).ok_or_else(|| format!("{what} holds ids from project_summary."))).collect()
+}
+
+fn add_layout(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let gs = ids(&a["graphs"], "graphs")?;
+    let wide = gs.len() > 1;
+    let num = |k: &str| a[k].as_f64();
+    let mut l = Layout { id: 0, name: s(a, "name").unwrap_or_default(), width: num("width").unwrap_or(if wide { 174.0 } else { 85.0 }), height: num("height").unwrap_or(if gs.len() > 2 { 130.0 } else { 70.0 }),
+        letters: s(a, "letters").unwrap_or_else(|| (if wide { "A" } else { "none" }).into()), items: gs.iter().map(|g| LayoutItem { graph: *g, ..LayoutItem::default() }).collect(), ..Layout::default() };
+    arrange(&mut l, n(a, "columns").map(|c| c.clamp(1, 12) as usize).unwrap_or(if wide { 2 } else { 1 }));
+    check_layout(&doc.p, &l)?;
+    let before = doc.p.clone();
+    doc.apply(Op::AddLayout { layout: Box::new(l) })?;
+    let id = *added(&before, &doc.p).first().ok_or("The layout was not added.")?;
+    let l = doc.p.layouts.iter().find(|l| l.id == id).ok_or("The layout was not added.")?;
+    Ok(json!({ "layout": l.id, "name": l.name, "next": "see_layout to look at it" }))
+}
+
+fn set_layout(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let mut l = layout_of(doc, a)?;
+    if !a["settings"].is_null() {
+        let mut v = serde_json::to_value(&l).map_err(|e| e.to_string())?;
+        let o = v.as_object_mut().ok_or("layout")?;
+        let (id, items) = (o.remove("id"), o.remove("items"));
+        merge(&mut v, &a["settings"], "")?;
+        v["id"] = id.unwrap_or_default();
+        v["items"] = items.unwrap_or_default();
+        l = serde_json::from_value(v).map_err(|e| format!("A layout setting has the wrong type of value ({e})."))?;
+    }
+    if !a["items"].is_null() { l.items = serde_json::from_value(a["items"].clone()).map_err(|e| format!("items: {e}"))? }
+    if let Some(c) = n(a, "columns") { arrange(&mut l, c.clamp(1, 12) as usize) }
+    if a["stack"].as_bool() == Some(true) { stack(&mut l)? }
+    check_layout(&doc.p, &l)?;
+    let id = l.id;
+    doc.apply(Op::LayoutSet { layout: Box::new(l) })?;
+    Ok(layout_json(&doc.p, doc.p.layouts.iter().find(|l| l.id == id).ok_or("No such layout.")?))
+}
+
+/// Tools › Analysis Template: one table's analyses (and its graph's look) on other tables, one step.
+fn apply_template(doc: &mut Doc, a: &Value) -> Result<Value, String> {
+    let from = id_of(a, "from_table")?;
+    let src = doc.p.table(from).ok_or_else(|| format!("No table with id {from}; see project_summary."))?;
+    let to = ids(&a["to_tables"], "to_tables")?;
+    let p = &doc.p;
+    let as_: Vec<&Analysis> = p.analyses.iter().filter(|x| x.table == from).collect();
+    if as_.is_empty() { return Err(format!("{} has no analyses to repeat: add them first (add_analysis).", src.name)) }
+    let g0 = p.graphs.iter().find(|g| g.table == from);
+    let mut ops = vec![];
+    for t in &to {
+        let tt = p.table(*t).ok_or_else(|| format!("No table with id {t}; see project_summary."))?;
+        if *t == from { return Err("to_tables are other tables than from_table.".into()) }
+        for x in &as_ {
+            let name = format!("{} · {}", x.name.split(" · ").next().unwrap_or(&x.name), tt.name);
+            ops.push(Op::AddAnalysis { analysis: Box::new(Analysis { id: 0, table: *t, name, ..(*x).clone() }), overlay: g0.is_some_and(|g| g.settings.overlays.contains(&x.id)), graph: None });
+        }
+    }
+    let look: Vec<u32> = p.graphs.iter().filter(|g| to.contains(&g.table)).map(|g| g.id).collect();
+    if let (Some(g), false, true) = (g0, look.is_empty(), a["copy_look"].as_bool() != Some(false)) { ops.push(Op::CopyLook { from: g.id, to: look }) }
+    let before = doc.p.clone();
+    doc.apply(Op::Batch(ops))?;
+    Ok(json!({ "new_analyses": added(&before, &doc.p), "next": "get_results for each" }))
+}
+
 /// Runs a tool on the project. Window tools are answered by the window, never here.
 pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, String> {
     let a = if a.is_object() { a } else { &Value::Null };
@@ -527,6 +664,11 @@ pub fn call(doc: &mut Doc, new: &New, name: &str, a: &Value) -> Result<Value, St
             Ok(Value::Array(doc.p.analyses.iter().filter(|x| t.is_none_or(|t| x.table == t)).map(|x| analysis_json(&doc.p, x)).collect()))
         }
         "add_analysis" => add_analysis(doc, a),
+        "list_templates" => Ok(Value::Array(crate::templates::list().into_iter().map(|t| json!({ "id": t.id, "group": t.group, "name": t.name, "about": t.desc })).collect())),
+        "apply_template" => apply_template(doc, a),
+        "add_layout" => add_layout(doc, a),
+        "get_layout" => { let l = layout_of(doc, a)?; Ok(layout_json(&doc.p, &l)) }
+        "set_layout" => set_layout(doc, a),
         "get_graph" => { let g = graph_of(doc, a)?; Ok(graph_json(&doc.p, doc.p.graph(g).ok_or("No such graph.")?, a["help"].as_bool() == Some(true))) }
         "add_graph" => add_graph(doc, new, a),
         "set_graph" => set_graph(doc, a),
@@ -731,7 +873,7 @@ mod tests {
         doc.undo();
         assert_eq!(doc.p.graph(g as u32).unwrap().settings.column, "scatter", "settings and name are one Undo step");
         // Checked: names, values, the graph type for the table, the colours, the sizes, what analyses own.
-        for (bad, says) in [(json!({ "colour": "red" }), "No graph setting colour"), (json!({ "error": "huge" }), "error cannot be"), (json!({ "column": "pie" }), "column table"),
+        for (bad, says) in [(json!({ "colour": "red" }), "No setting colour"), (json!({ "error": "huge" }), "error cannot be"), (json!({ "column": "pie" }), "column table"),
             (json!({ "palette": "rainbow" }), "palette"), (json!({ "width": 5000 }), "1000 mm"), (json!({ "overlays": [1] }), "add_analysis"), (json!({ "y": { "scale": "ln" } }), "y.scale"), (json!({ "fontSize": "big" }), "wrong type")] {
             let e = run(&mut doc, "set_graph", json!({ "graph": g, "settings": bad })).unwrap_err();
             assert!(e.contains(says), "{bad}: {e}");
@@ -744,5 +886,40 @@ mod tests {
         doc.undo();
         assert!(doc.p.graph(id).is_none(), "a new graph and its name are one Undo step");
         assert!(changes("set_graph") && !changes("get_graph") && WRITES.contains(&"export_graph"));
+    }
+
+    #[test]
+    fn templates_repeat_and_layouts() {
+        let mut doc = Doc::new(Project::new("P"));
+        assert!(run(&mut doc, "list_templates", json!({})).unwrap().as_array().is_some_and(|l| !l.is_empty() && l[0]["id"].is_string()));
+        let mk = |doc: &mut Doc, v: &str| run(doc, "new_table", json!({ "kind": "column", "data": [["A", "B"], ["1", v], ["2", "5"], ["3", "6"]] })).unwrap();
+        let (t1, t2) = (mk(&mut doc, "4")["table"].as_u64().unwrap(), mk(&mut doc, "9")["table"].as_u64().unwrap());
+        // Analysis Template: t1's analyses repeated on t2, linked to t2, in one step.
+        assert!(run(&mut doc, "apply_template", json!({ "from_table": t1, "to_tables": [t2] })).unwrap_err().contains("no analyses"));
+        run(&mut doc, "add_analysis", json!({ "table": t1, "kind": "ttest", "options": { "test": "paired" } })).unwrap();
+        let r = run(&mut doc, "apply_template", json!({ "from_table": t1, "to_tables": [t2] })).unwrap();
+        let x = doc.p.analysis(r["new_analyses"][0].as_u64().unwrap() as u32).unwrap();
+        assert_eq!((x.table as u64, x.kind.as_str(), x.options["test"].as_str()), (t2, "ttest", Some("paired")));
+        assert!(run(&mut doc, "apply_template", json!({ "from_table": t1, "to_tables": [999] })).is_err());
+        // A layout of both graphs, two columns; then one column, stacked, own letters, and checks.
+        let gs: Vec<u32> = doc.p.graphs.iter().map(|g| g.id).collect();
+        let l = run(&mut doc, "add_layout", json!({ "graphs": gs, "name": "Figure 2" })).unwrap()["layout"].as_u64().unwrap();
+        let lay = |doc: &Doc| doc.p.layouts.iter().find(|x| x.id as u64 == l).unwrap().clone();
+        let a = lay(&doc);
+        assert_eq!((a.name.as_str(), a.letters.as_str(), a.items.len()), ("Figure 2", "A", 2));
+        assert!(a.items[1].x > a.items[0].x && a.items[0].y == a.items[1].y, "side by side");
+        run(&mut doc, "set_layout", json!({ "layout": l, "settings": { "letters": "(a)", "font_size": 9 }, "columns": 1 })).unwrap();
+        let b = lay(&doc);
+        assert!(b.items[1].y > b.items[0].y && b.letters == "(a)" && b.font_size == 9.0);
+        run(&mut doc, "set_layout", json!({ "layout": l, "stack": true })).unwrap();
+        assert!(lay(&doc).items[0].hide_x && !lay(&doc).items[1].hide_x);
+        assert!(run(&mut doc, "set_layout", json!({ "layout": l, "settings": { "letters": "I" } })).is_err());
+        assert!(run(&mut doc, "set_layout", json!({ "layout": l, "settings": { "colour": 1 } })).is_err());
+        assert!(run(&mut doc, "set_layout", json!({ "layout": l, "items": [{ "kind": "graph", "graph": 999 }] })).is_err());
+        assert!(run(&mut doc, "add_layout", json!({ "graphs": [999] })).is_err());
+        assert_eq!(run(&mut doc, "get_layout", json!({ "layout": l })).unwrap()["graph_names"].as_array().unwrap().len(), 2);
+        doc.undo();
+        assert!(!lay(&doc).items[0].hide_x, "each layout change is one Undo step");
+        assert!(changes("import_file") && WRITES.contains(&"export_project") && WINDOW_TOOLS.contains(&"open_project"));
     }
 }

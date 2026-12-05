@@ -170,11 +170,17 @@ fn guard<T>(f: impl FnOnce() -> R<T>) -> R<T> {
 #[tauri::command]
 fn import_tables(st: State<St>, tables: Vec<Table>) -> R<Value> {
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+    import_now(&mut a, tables)?;
+    Ok(out(&a))
+}
+
+/// Ready tables added, each with a graph of the options' look (one Undo step); also the AI Link's imports.
+fn import_now(a: &mut App, tables: Vec<Table>) -> R<()> {
     let g = a.opts.graph();
     let ops = tables.into_iter().map(|t| Op::NewTable { graph: Some(Box::new(graph_for(&t.kind, g.clone()))), table: Box::new(t) }).collect();
     guard(|| a.doc.apply(Op::Batch(ops)))?;
     a.rev += 1;
-    Ok(out(&a))
+    Ok(())
 }
 
 /// File › Import Several Files: one run per file, joined when they share X (A14); with `separate`, one table
@@ -292,6 +298,12 @@ fn templates() -> Vec<templates::Tpl> {
 #[tauri::command]
 fn new_project(st: State<St>, template: Option<String>) -> R<Value> {
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+    new_project_now(&mut a, template)?;
+    Ok(out(&a))
+}
+
+/// The work of `new_project`, also for the AI Link (0.4.47).
+fn new_project_now(a: &mut App, template: Option<String>) -> R<()> {
     // 0.3.13: three blank starts on Home: an XY table with its graph, an XY table alone, a column table alone.
     let blank = matches!(template.as_deref(), None | Some("table") | Some("column") | Some("empty"));
     let mut p = if blank {
@@ -315,7 +327,7 @@ fn new_project(st: State<St>, template: Option<String>) -> R<Value> {
     }
     a.doc = Doc::new(p);
     a.rev += 1;
-    Ok(out(&a))
+    Ok(())
 }
 
 fn pick(app: &AppHandle, name: &str, exts: &[&str]) -> Option<PathBuf> {
@@ -418,7 +430,7 @@ fn graph_req(st: &St, id: u32, cmd: &str) -> R<Value> {
 
 /// The engine's request for a page layout: the layout and, for each of its graphs, the graph's
 /// settings, table and fitted curves.
-fn page_req(st: &State<St>, id: u32) -> R<Value> {
+fn page_req(st: &St, id: u32) -> R<Value> {
     let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
     let p = &a.doc.p;
     let l = p.layouts.iter().find(|l| l.id == id).ok_or("That layout no longer exists.")?;
@@ -504,6 +516,11 @@ fn formula_now(app: &AppHandle, table: u32, k: Option<usize>, text: Option<Strin
 /// A question for the graph engine (pictures), waited for here (0.4.46: the AI Link's see_graph and export_graph).
 fn draw(app: &AppHandle, q: &Value) -> R<Value> {
     app.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(app, q)
+}
+
+/// A job for the Python calculator that writes a file (never from the cache).
+fn calc_ask(app: &AppHandle, q: &Value) -> R<Value> {
+    app.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(app, q)
 }
 
 /// A question for the Python calculator (results, formulas, models), waited for here.
