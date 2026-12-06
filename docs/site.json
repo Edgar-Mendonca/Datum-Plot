@@ -52,20 +52,22 @@
   ],
   "roadmap": [
     {
-      "v": "0.4.x",
-      "title": "Your requests",
+      "v": "0.4.48",
+      "title": "Modules",
       "when": "Next",
       "items": [
-        "Fixes and requests from GitHub issues",
-        "The AI Link without the window, on .dplot files, when asked"
+        "Switch on the tools of your field: Life Sciences, Engineering & Materials, Quality, Analytical Chemistry, Astronomy, Paper / Report",
+        "All on at first; choose at the first start or in Options"
       ]
     },
     {
-      "v": "0.5",
-      "title": "Modules",
+      "v": "0.4.49–0.4.51",
+      "title": "3D",
       "when": "Soon",
       "items": [
-        "Science, engineering and quality tools you can switch on"
+        "Shaded surfaces, surfaces from scattered points, shadows on the walls",
+        "3D lines, 3D bars and several surfaces in one plot",
+        "An interactive 3D viewer: rotate and zoom with the mouse"
       ]
     },
     {
