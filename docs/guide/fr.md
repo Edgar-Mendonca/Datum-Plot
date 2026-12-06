@@ -238,6 +238,8 @@ Les graphiques XY peuvent aussi être des graphiques polaires (**Format Graph �
 
 Les surfaces 3D sont éclairées, ce qui rend leur forme lisible (décochez **Format Graph › Graph › Light shading**, ombrage, pour des couleurs plates), et **Shadows on the floor and walls** (ombres au sol et sur les parois) ajoute des contours remplis sous la surface et ses profils sur les parois du fond. Des points mesurés hors grille (X, Y et Z dans un tableau à plusieurs variables) donnent une **3D surface from points** (surface 3D à partir de points) : Datum Plot les relie par des triangles et montre les points sur la surface. **Tilt** et **turn** (inclinaison et rotation) règlent la vue.
 
+Autres graphiques 3D (**Graph › Graph Type**, Graphique › Type) : des **3D bars** (barres 3D) pour les tableaux groupés (une barre par ligne et par série, de la hauteur de la moyenne) et les matrices (une barre par cellule, colorée selon Z) ; une **3D line** (ligne 3D) passant par X, Y et Z dans l’ordre des lignes, pour des trajets et trajectoires, colorée par une quatrième variable s’il y en a une ; et **plusieurs surfaces dans un même graphique** : dans un tableau à plusieurs variables, chaque variable après X et Y devient sa propre surface, chacune de sa couleur, avec une légende.
+
 ## Mises en page et export
 
 ### Mises en page

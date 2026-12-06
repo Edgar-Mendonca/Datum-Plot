@@ -188,38 +188,102 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     return fig, ax, None, []
 
 
-def trisurf_figure(fig, ax, table, graph, colors, size):
-    """D46: a surface through scattered points: the first three variables as X, Y and Z, joined by triangles in the
-    X–Y plane (no grid needed), coloured by Z and lit; the measured points are shown on it."""
+def cmap_of(graph):
     from matplotlib import colormaps
-    from . import three
-    V, names = variables(table, 3)
-    x, y, z = V.T
-    if len(V) < 3 or len({(a, b) for a, b in zip(x, y)}) < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
-        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.")
-    ax = three.axes3d(fig, ax)
     name = (graph.get("palette") or "").strip()
-    cmap = colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
-    try:
-        tri, sm = three.trisurf(ax, x, y, z, cmap, bool(graph.get("flat")))
-    except (RuntimeError, ValueError):  # every point on one line: no triangles
-        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
-    if graph.get("shadows"):
-        lo, hi = float(z.min()), float(z.max())
-        floor = lo - 0.25 * (hi - lo or 1.0)
-        ax.tricontourf(tri, z, levels=10, zdir="z", offset=floor, cmap=cmap, alpha=0.55)
-        three.floor_at(ax, floor, lo, hi)
-    ax.scatter(x, y, z, s=6, color="#1F2A36", depthshade=False)
-    cb = fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.2)
-    cb.set_label(names[2], fontsize=size * 0.85)
-    cb.ax.tick_params(labelsize=size * 0.75)
+    return colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
+
+
+def labels3d(ax, names, size):
     for set_label, nm in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names):
         set_label(nm, fontsize=size * 0.9, labelpad=2)
     ax.tick_params(labelsize=size * 0.7, pad=0)
+
+
+def colorbar3d(fig, ax, sm, name, size):
+    cb = fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.2)
+    cb.set_label(name, fontsize=size * 0.85)
+    cb.ax.tick_params(labelsize=size * 0.75)
+
+
+def trisurf_figure(fig, ax, table, graph, colors, size):
+    """D46, D47: surfaces through scattered points: the first two variables are X and Y, each further one a Z,
+    joined by triangles in the X–Y plane (no grid needed) and lit; the measured points are shown on them. One Z is
+    coloured by its value; several take one colour each, with a legend."""
+    from . import three
+    n = len(table["sets"])
+    V, names = variables(table, max(3, n))
+    x, y = V[:, 0], V[:, 1]
+    Zs = [V[:, k] for k in range(2, V.shape[1])]
+    if len(V) < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.")
+    ax = three.axes3d(fig, ax)
+    cmap = cmap_of(graph)
+    try:
+        tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors)
+    except (RuntimeError, ValueError):  # every point on one line: no triangles
+        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
+    allz = np.concatenate(Zs)
+    if graph.get("shadows"):
+        lo, hi = float(allz.min()), float(allz.max())
+        floor = lo - 0.25 * (hi - lo or 1.0)
+        ax.tricontourf(tri, Zs[0], levels=10, zdir="z", offset=floor, cmap=cmap, alpha=0.55)
+        three.floor_at(ax, floor, lo, hi)
+    for k, z in enumerate(Zs):
+        ax.scatter(x, y, z, s=6, color="#1F2A36", depthshade=False)
+    leg = None
+    if sm is not None:
+        colorbar3d(fig, ax, sm, names[2], size)
+    else:
+        from matplotlib.patches import Patch
+        leg = ax.legend(handles=[Patch(color=colors[k % len(colors)], label=names[2 + k]) for k in range(len(Zs))], loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
+    labels3d(ax, names[:2] + [names[2] if len(Zs) == 1 else "Z"], size)
+    three.view(ax, graph)
+    title(ax, graph, size)
+    return fig, ax, leg, []
+
+
+def line3d_figure(fig, ax, table, graph, colors, size):
+    """D47: a 3D line (a path or trajectory) through the first three variables in row order; a fourth, if any,
+    colours the line, with a colour bar."""
+    from .graph import style_of
+    from . import three
+    n = 4 if len(table["sets"]) >= 4 else 3
+    V, names = variables(table, n)
+    if len(V) < 2:
+        raise ValueError("A 3D line needs at least two rows with X, Y and Z.")
+    ax = three.axes3d(fig, ax)
+    st = style_of(graph, 0, colors)
+    if n == 4:
+        colorbar3d(fig, ax, three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph)), names[3], size)
+        ax.auto_scale_xyz(V[:, 0], V[:, 1], V[:, 2])
+    else:
+        ax.plot(V[:, 0], V[:, 1], V[:, 2], color=st["color"], linewidth=st["width"] * 1.4)
+    if len(V) <= 60:  # the measured points, while they do not crowd the line
+        ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=(st["size"] * 0.5) ** 2, color=st["color"] if n == 3 else "#1F2A36", depthshade=False)
+    labels3d(ax, names[:3], size)
     three.view(ax, graph)
     title(ax, graph, size)
     return fig, ax, None, []
 
+
+def bars3d_figure(fig, ax, table, graph, colors, size):
+    """D47: 3D bars of a grouped table: one bar per row (along X) and data set (along Y), as tall as the mean of its
+    replicates, each data set in its colour."""
+    from .groups import cells
+    from . import three
+    rows, cv = cells(table)
+    sets = range(len(table["sets"]))
+    if not rows:
+        raise ValueError("Enter values in the data table.")
+    H = np.array([[np.mean(cv[(k, r)]) if cv.get((k, r)) else np.nan for k in sets] for r, _ in rows], float)
+    ax = three.axes3d(fig, ax)
+    three.bars(ax, H, [[colors[k % len(colors)] for k in sets] for _ in rows], [lab for _, lab in rows], [s.get("title") or f"Data set {chr(65 + k)}" for k, s in enumerate(table["sets"])], size)
+    ax.set_zlabel(table.get("yTitle") or "Mean", fontsize=size * 0.9, labelpad=2)
+    ax.tick_params(axis="z", labelsize=size * 0.7, pad=0)
+    three.view(ax, graph)
+    title(ax, graph, size)
+    return fig, ax, None, []
 
 def vector_figure(fig, ax, table, graph, colors, size):
     """D20: arrows at (X, Y) with components (U, V) from the first four variables; the colour bar gives their length."""

@@ -96,21 +96,50 @@ def wall(u, z, floor, along, at):
     return Poly3DCollection(verts, facecolor="#8D9AAB", alpha=0.18, edgecolor="none")
 
 
-def trisurf(ax, x, y, z, cmap, flat=False):
-    """A surface through scattered (x, y, z) points (D46): Delaunay triangles in the X–Y plane, each coloured by its
-    mean Z and lit by its normal. Returns the triangulation and a mappable for the colour bar."""
+def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None):
+    """Surfaces through scattered points (D46, D47): Delaunay triangles in the X–Y plane, one surface per Z in Zs.
+    One surface is coloured by its mean Z (a mappable is returned for the colour bar); several take one colour each
+    (colors). All triangles go in one collection, so matplotlib sorts them together where surfaces cross."""
     from matplotlib import cm, colors as mc
     from matplotlib.tri import Triangulation
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     tri = Triangulation(x, y)
     t = tri.triangles
-    norm = mc.Normalize(float(np.min(z)), float(np.max(z)))
-    rgba = cmap(norm(z[t].mean(axis=1)))
-    if not flat:
-        xs, ys, zs = scaled(x, y, z)
-        P = np.dstack([xs[t], ys[t], zs[t]])
-        rgba = shade(rgba, np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
-    verts = np.dstack([x[t], y[t], z[t]])
-    ax.add_collection3d(Poly3DCollection(verts, facecolors=rgba, edgecolor="#FFFFFF33", linewidths=0.15))
-    ax.auto_scale_xyz(x, y, z)
-    return tri, cm.ScalarMappable(norm=norm, cmap=cmap)
+    allz = np.concatenate(Zs)
+    norm = mc.Normalize(float(np.min(allz)), float(np.max(allz)))
+    verts, rgba = [], []
+    for k, z in enumerate(Zs):
+        col = cmap(norm(z[t].mean(axis=1))) if len(Zs) == 1 else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))
+        if not flat:
+            xs, ys, zs = scaled(x, y, z)
+            P = np.dstack([xs[t], ys[t], zs[t]])
+            col = shade(col, np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
+        verts.append(np.dstack([x[t], y[t], z[t]]))
+        rgba.append(col)
+    ax.add_collection3d(Poly3DCollection(np.concatenate(verts), facecolors=np.concatenate(rgba), edgecolor="#FFFFFF33", linewidths=0.15))
+    ax.auto_scale_xyz(x, y, allz)
+    return tri, (cm.ScalarMappable(norm=norm, cmap=cmap) if len(Zs) == 1 else None)
+
+def lines(ax, P, c, cmap):
+    """A 3D line through the points P (n × 3) in row order (D47), each segment coloured by c; returns the mappable
+    for the colour bar."""
+    from matplotlib import colors as mc
+    from mpl_toolkits.mplot3d.art3d import Line3DCollection
+    seg = np.stack([P[:-1], P[1:]], axis=1)
+    lc = Line3DCollection(seg, cmap=cmap, norm=mc.Normalize(float(np.min(c)), float(np.max(c))), linewidths=1.6)
+    lc.set_array((c[:-1] + c[1:]) / 2)
+    ax.add_collection3d(lc)
+    return lc
+
+
+def bars(ax, H, colors, xlabels, ylabels, size):
+    """3D bars (D47): H[i, j] tall at row i (along X) and column j (along Y), each in its colour, lit by matplotlib's
+    own bar shading; missing cells are left out. Labels name the rows and columns."""
+    i, j = np.nonzero(np.isfinite(H))
+    h = H[i, j]
+    base = np.minimum(h, 0)
+    ax.bar3d(i - 0.3, j - 0.3, base, 0.6, 0.6, np.abs(h), color=[colors[a][b] for a, b in zip(i, j)], shade=True, edgecolor="#FFFFFF55", linewidth=0.3)
+    ax.set_xticks(range(H.shape[0]), xlabels, fontsize=size * 0.7)
+    ax.set_yticks(range(H.shape[1]), ylabels, fontsize=size * 0.7)
+    lo, hi = float(min(0.0, np.nanmin(H))), float(max(0.0, np.nanmax(H)))
+    ax.set_zlim(lo, hi + 0.05 * (hi - lo or 1.0))

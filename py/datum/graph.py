@@ -740,11 +740,14 @@ def build(table, graph, overlays=(), fig=None):
         cols = palette(graph, max(len(ys), 1))
         graph = dict(graph, sets=[dict(s, show=False) if k in table["hidden"] else dict(s, color=s.get("color") or cols[ys.index(k) % len(cols)], symbol=s.get("symbol") or SYMBOL_ORDER[ys.index(k) % 8]) for k, s in enumerate(sets)])
     kind = graph.get("column")
-    if table.get("kind") == "multi" and kind in ("ternary", "bubble", "scatter3d", "vector", "trisurf"):  # D19, D20, D46: the variables themselves
+    if table.get("kind") == "multi" and kind in ("ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d"):  # D19, D20, D46: the variables themselves
         from . import special
         cols = palette(graph, len(table["sets"]))
-        draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure, "trisurf": special.trisurf_figure}[kind]
+        draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure, "trisurf": special.trisurf_figure, "line3d": special.line3d_figure}[kind]
         return draw(fig, ax, table, graph, cols, size)
+    if table.get("kind") in ("grouped", "contingency") and kind == "bars3d":  # D47
+        from . import special
+        return special.bars3d_figure(fig, ax, table, graph, palette(graph, len(table["sets"])), size)
     if table.get("kind") in ("grouped", "contingency") and kind == "radar":
         from . import special
         return special.radar_figure(fig, ax, table, graph, palette(graph, len(table["sets"])), size)
@@ -1312,7 +1315,7 @@ def matrix_grid(table):
 def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
     from matplotlib import colormaps
-    kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe") else "contour"
+    kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d") else "contour"
     x, y, Z = matrix_grid(table)
     name = (graph.get("palette") or "").strip()
     cmap = colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
@@ -1332,7 +1335,17 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
             except Exception:
                 pass
     fits = [f for f in fits if f]
-    if kind in ("surface", "wireframe"):
+    if kind == "bars3d":  # D47: a bar per cell, coloured by its Z
+        from . import three
+        from matplotlib import colors as mc
+        ax = three.axes3d(fig, ax)
+        H = Z.T  # rows along X, the Y values across
+        norm = mc.Normalize(float(np.nanmin(Z)), float(np.nanmax(Z)))
+        three.bars(ax, H, cmap(norm(np.nan_to_num(H))), [f"{v:g}" for v in x], [f"{v:g}" for v in y], size)
+        from matplotlib import cm
+        fig.colorbar(cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.6, pad=0.12).set_label(ztitle, fontweight=bold)
+        three.view(ax, graph)
+    elif kind in ("surface", "wireframe"):
         from . import three
         ax = three.axes3d(fig, ax)
         Zm = np.ma.masked_invalid(Z)
@@ -1361,14 +1374,14 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         fig.colorbar(m, ax=ax).set_label(ztitle, fontweight=bold)
         for side in ("top", "right"):
             ax.spines[side].set_visible(True)
-    three = kind in ("surface", "wireframe")  # 3D titles a little smaller and closer, so they fit
-    lab = {"fontweight": bold, **({"fontsize": size * 0.85, "labelpad": -1} if three else {})}
+    in3d = kind in ("surface", "wireframe", "bars3d")  # 3D titles a little smaller and closer, so they fit
+    lab = {"fontweight": bold, **({"fontsize": size * 0.85, "labelpad": -1} if in3d else {})}
     ax.set_xlabel(axis_title(xa, table.get("xTitle") or "X", table.get("xUnits") or ""), **lab)
     ax.set_ylabel(axis_title(ya, "Y", ""), **lab)
-    if three:
+    if in3d:
         ax.tick_params(labelsize=size * 0.8, pad=0)
         ax.set_box_aspect(None, zoom=0.76)
-    for a, lim in ((xa, ax.set_xlim), (ya, ax.set_ylim)):
+    for a, lim in ((xa, ax.set_xlim), (ya, ax.set_ylim)) if kind != "bars3d" else ():
         if not a.get("auto", True) and a.get("min") is not None and a.get("max") is not None and a["max"] > a["min"]:
             lim(a["min"], a["max"])
     if graph.get("title") and graph.get("showTitle", True):

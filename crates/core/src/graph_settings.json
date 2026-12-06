@@ -1,6 +1,6 @@
 {
   "help": {
-    "column": "The graph's type for its table kind. column tables: scatter, bars, box, violin, mean, paired. grouped and contingency: bars, box, violin, stacked, percent, scatter, lines, heatmap, radar. parts: pie, donut, percent. xy and sheet: scatter, waterfall. multi: scatter, ternary, bubble, scatter3d, trisurf (a surface through scattered X, Y, Z points), vector. matrix: contour, heatmap, surface, wireframe.",
+    "column": "The graph's type for its table kind. column tables: scatter, bars, box, violin, mean, paired. grouped and contingency: bars, box, violin, stacked, percent, scatter, lines, heatmap, radar, bars3d. parts: pie, donut, percent. xy and sheet: scatter, waterfall. multi: scatter, ternary, bubble, scatter3d, trisurf (a surface through scattered points: X, Y and one surface per further variable), line3d (a 3D path in row order; a fourth variable colours it), vector. matrix: contour, heatmap, surface, wireframe, bars3d.",
     "error": "Error bars (or the centre and spread of column graphs)",
     "errorDir": "Error bars' direction",
     "errorBand": "XY graphs: the error as a shaded band instead of bars",
@@ -55,7 +55,7 @@
     "bracketOpts": "This graph's own significance brackets per analysis id: {\"5\": {\"brackets\": \"sig | all | none\", \"ptext\": \"stars | stars4 | p\"}}"
   },
   "enums": {
-    "column": ["scatter", "bars", "box", "violin", "mean", "paired", "stacked", "percent", "lines", "heatmap", "radar", "pie", "donut", "waterfall", "ternary", "bubble", "scatter3d", "trisurf", "vector", "contour", "surface", "wireframe"],
+    "column": ["scatter", "bars", "box", "violin", "mean", "paired", "stacked", "percent", "lines", "heatmap", "radar", "pie", "donut", "waterfall", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector", "contour", "surface", "wireframe", "bars3d"],
     "error": ["sd", "sem", "ci", "range", "median_iqr", "median_range", "median_ci", "none"],
     "errorDir": ["both", "up", "down"],
     "points": ["mean", "each"],

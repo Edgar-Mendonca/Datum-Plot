@@ -451,11 +451,11 @@ fn merge(cur: &mut Value, given: &Value, path: &str) -> Result<(), String> {
 fn types_for(kind: &str) -> &'static [&'static str] {
     match kind {
         "column" => &["scatter", "bars", "box", "violin", "mean", "paired"],
-        "grouped" | "contingency" => &["bars", "box", "violin", "stacked", "percent", "scatter", "lines", "heatmap", "radar"],
+        "grouped" | "contingency" => &["bars", "box", "violin", "stacked", "percent", "scatter", "lines", "heatmap", "radar", "bars3d"],
         "parts" => &["pie", "donut", "percent"],
         "xy" | "sheet" => &["scatter", "waterfall"],
-        "multi" => &["scatter", "ternary", "bubble", "scatter3d", "trisurf", "vector"],
-        "matrix" => &["contour", "heatmap", "surface", "wireframe"],
+        "multi" => &["scatter", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector"],
+        "matrix" => &["contour", "heatmap", "surface", "wireframe", "bars3d"],
         _ => &[],
     }
 }

@@ -87,6 +87,37 @@ class Graphs3D(unittest.TestCase):
         with self.assertRaises(ValueError):
             graph.figure(multi([[1, 1, 1], [2, 2, 2], [3, 3, 3]], ["X", "Y", "Z"]), {"column": "trisurf"})
 
+    def test_lines_bars_and_several_surfaces(self):
+        """D47: a 3D line in row order (coloured by a fourth variable); 3D bars as tall as the grouped table's means
+        and the matrix's Z; several Z variables make several surfaces in one collection, with a legend."""
+        from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
+        from test_special import multi
+        s = np.linspace(0, 6, 30)
+        f, ax, _, _ = graph.figure(multi([[np.cos(a), np.sin(a), a, a * 2] for a in s], ["X", "Y", "Z", "T"]), {"column": "line3d"})
+        lc = [c for c in ax.collections if isinstance(c, Line3DCollection)][0]
+        self.assertEqual(len(lc._segments3d), 29)
+        self.assertTrue(np.allclose(lc.get_array(), (s[:-1] + s[1:])))  # the mean of each segment's ends, × 2
+        f, ax, _, _ = graph.figure(multi([[0, 0, 0], [1, 1, 1], [2, 0, 3]], ["X", "Y", "Z"]), {"column": "line3d"})
+        self.assertTrue(np.allclose(ax.get_lines()[0].get_data_3d()[2], [0, 1, 3]))
+        rows = [[1.0, 3.0, 10.0, 12.0], [2.0, 4.0, 20.0, 22.0]]
+        g = {"kind": "grouped", "rows": 2, "rowTitles": ["Low", "High"], "excluded": [], "cols": [[None] * 2] + [[r[q] for r in rows] for q in range(4)], "yTitle": "Y",
+             "sets": [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}]}
+        f, ax, _, _ = graph.figure(g, {"column": "bars3d"})
+        bars = [c for c in ax.collections if isinstance(c, Poly3DCollection)][0]
+        self.assertEqual(len(bars.get_facecolor()), 4 * 6, "four bars of six faces")
+        self.assertEqual([x.get_text() for x in ax.get_xticklabels()], ["Low", "High"])
+        self.assertAlmostEqual(ax.get_zlim()[1], 21 * 1.05, places=6)  # the tallest mean, (20 + 22) / 2
+        t = matrix(lambda x, y: x + y)
+        ax = graph.figure(t, {"column": "bars3d"})[1]
+        self.assertEqual(len([c for c in ax.collections if isinstance(c, Poly3DCollection)][0].get_facecolor()), len(XS) * len(YS) * 6)
+        rng = np.random.default_rng(5)
+        x, y = rng.uniform(0, 1, 30), rng.uniform(0, 1, 30)
+        f, ax, leg, _ = graph.figure(multi([[a, b, a, b, a * b] for a, b in zip(x, y)], ["X", "Y", "P", "Q", "R"]), {"column": "trisurf"})
+        polys = [c for c in ax.collections if isinstance(c, Poly3DCollection)]
+        from matplotlib.tri import Triangulation
+        self.assertEqual((len(polys), len(polys[0].get_facecolor())), (1, 3 * len(Triangulation(x, y).triangles)))
+        self.assertEqual([x.get_text() for x in leg.get_texts()], ["P", "Q", "R"])
+
     def test_polar_and_broken_column_graph(self):
         from test_analysis import xy
         out = graph.render(xy([0, 90, 180, 270], [1, 2, 1, 2]), {"polar": True})

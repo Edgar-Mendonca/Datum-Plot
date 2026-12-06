@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.50 — 2026-12-06
+
+More 3D graphs: lines and trajectories, bars, and several surfaces in one plot.
+
+**New**
+- **3D bars.** Grouped tables draw a bar per row and data set, as tall as the mean, each data set in its colour; matrix tables draw a bar per cell, coloured by Z with a colour bar.
+- **3D line.** A path or trajectory through X, Y and Z in row order, for tables of many variables; a fourth variable colours the line, with a colour bar.
+- **Several surfaces in one plot.** In a table of many variables, every variable after X and Y becomes its own surface through the points, each in its colour, with a legend.
+- Choose them in **Graph › Graph Type** or **Format Graph › Graph**; tilt and turn set the view.
+
 ## 0.4.49 — 2026-12-06
 
 Better 3D pictures: lit surfaces, surfaces from scattered points, shadows on the floor and walls.

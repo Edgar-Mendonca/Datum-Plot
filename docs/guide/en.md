@@ -238,6 +238,8 @@ XY graphs can also be polar graphs (**Format Graph › Graph › Polar**) or wat
 
 3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view.
 
+More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar per row and data set, as tall as the mean) and matrix tables (a bar per cell, coloured by Z); a **3D line** through X, Y and Z in row order, for paths and trajectories, coloured by a fourth variable if there is one; and **several surfaces in one plot**: in a table of many variables, every variable after X and Y becomes its own surface, each in its colour, with a legend.
+
 ## Layouts and export
 
 ### Page layouts
