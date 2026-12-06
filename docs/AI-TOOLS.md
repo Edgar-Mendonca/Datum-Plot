@@ -31,6 +31,7 @@ what it shows, files, and from 0.4.45 the Python engine's results and pictures).
 | Results | Make a data table from the results | ✅ `results_to_table` |
 | Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | ✅ `get_graph` (help: every setting and its values, `crates/core/src/graph_settings.json`), `set_graph` |
 | Graph › Add | Fit a Curve, Significance, Annotation | ✅ `add_analysis` (with `graph`), `set_graph` `notes` |
+| Graph › 3D View | Turn and zoom a 3D graph, Use This View, Copy View (0.4.51) | ✅ `set_graph` `elev`/`azim` (the angle), `see_graph`; turning with the mouse: — (the user's hands) |
 | Graph › Style | Styles, Copy Look, Colour Schemes | ✅ `set_graph` (font, size, style, palette), `apply_operation` `CopyLook` |
 | Graph › Share | Export, Copy Picture, Print | ✅ `export_graph`, `see_graph` (Copy Picture and Print: — the user's clipboard and printer) |
 | Layout | New Layout, Arrange, Stack, Letters, Page Size, Poster, Slide, Export Layout | ✅ `add_layout`, `get_layout`, `set_layout` (columns, stack, page size, letters, text items), `see_layout`, `export_layout` |

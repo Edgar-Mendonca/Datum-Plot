@@ -47,7 +47,8 @@
     "AI Link: every ribbon command has a tool, so the assistant can also build figure layouts, import data files, export the project as a workbook, slides, a document or a notebook, and open projects, always asking before it replaces anything.",
     "Modules: the tools of your field (life sciences, engineering and materials, quality) beside the core; switch off the ones you do not need, and projects that use them keep working.",
     "3D surfaces that are lit, with contour shadows on the floor and walls, and surfaces straight from scattered X, Y, Z points.",
-    "3D bars for grouped and matrix tables, 3D lines for paths and trajectories, and several surfaces in one 3D plot."
+    "3D bars for grouped and matrix tables, 3D lines for paths and trajectories, and several surfaces in one 3D plot.",
+    "Turn and zoom 3D graphs with the mouse in a viewer drawn by the graphics card, then give the printed graph the angle you like."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -55,11 +56,20 @@
   ],
   "roadmap": [
     {
-      "v": "0.4.51",
-      "title": "3D",
+      "v": "0.4.x",
+      "title": "Your requests",
       "when": "Next",
       "items": [
-        "An interactive 3D viewer: rotate and zoom with the mouse"
+        "Fixes and requests from GitHub issues",
+        "What Engineering & Materials adds next, as testers ask"
+      ]
+    },
+    {
+      "v": "0.5",
+      "title": "More modules",
+      "when": "Soon",
+      "items": [
+        "Analytical Chemistry, Astronomy, and Paper / Report: a whole paper from the project"
       ]
     },
     {

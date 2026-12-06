@@ -777,3 +777,12 @@ input.mono { font-family: var(--mono) !important; }
 
 /* 0.4.48 (K1): the first-start module picker */
 .modpick { margin: 8px 0; } .modpick p { margin: 2px 0 0 24px; }
+/* 0.4.51 (D48): the 3D viewer */
+.v3wrap { display: flex; gap: 12px; align-items: stretch; }
+.v3d { flex: 1; height: min(62vh, 560px); min-width: 320px; border: 1px solid var(--line, #d9dde1); color: var(--text); background: var(--bg); position: relative; }
+.v3d canvas { display: block; width: 100% !important; height: 100% !important; cursor: grab; }
+.v3bar { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; width: 70px; }
+.v3bar b { text-align: center; font-size: 11px; }
+.v3bar div { flex: 1; width: 16px; border: 1px solid var(--line, #d9dde1); }
+.v3leg { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.v3leg i { display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -1px; }

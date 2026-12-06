@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.51 — 2026-12-06
+
+An interactive 3D viewer: turn and zoom 3D graphs with the mouse.
+
+**New**
+- **Graph › 3D View** opens a 3D surface, wireframe, 3D bars, 3D line, 3D scatter or surface from points in a viewer drawn by your graphics card. Drag to turn, scroll to zoom, right-drag to move.
+- Depth is worked out for every pixel, so surfaces that cross are always drawn right.
+- **Use This View** gives the graph the angle you see, so exports, layouts and prints draw it the same way. **Copy View** copies what you see as a picture; **Reset** goes back to the graph's view.
+- The numbers, colours and titles still come from Datum Plot's engine, so the viewer shows exactly the graph's data.
+
 ## 0.4.50 — 2026-12-06
 
 More 3D graphs: lines and trajectories, bars, and several surfaces in one plot.

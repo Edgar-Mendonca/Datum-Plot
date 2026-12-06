@@ -35,6 +35,9 @@ def main():
             return {"python": sys.version.split()[0], "numpy": numpy.__version__, "scipy": scipy.__version__, "matplotlib": matplotlib.__version__}
         if cmd == "render":
             return graph.render(q["table"], q["graph"], q.get("overlays", []))
+        if cmd == "mesh":  # D48: the 3D viewer's shapes
+            from datum import viewer
+            return viewer.mesh(q["table"], q["graph"], q.get("overlays", []))
         if cmd == "export":
             return graph.export(q["table"], q["graph"], q.get("fmt", "png"), q.get("path"), q.get("dpi", 300), q.get("transparent", False), q.get("overlays", []), q.get("cmyk", False))
         if cmd == "page":

@@ -118,6 +118,34 @@ class Graphs3D(unittest.TestCase):
         self.assertEqual((len(polys), len(polys[0].get_facecolor())), (1, 3 * len(Triangulation(x, y).triangles)))
         self.assertEqual([x.get_text() for x in leg.get_texts()], ["P", "Q", "R"])
 
+    def test_viewer_mesh(self):
+        """D48: the 3D viewer's shapes: two triangles per grid cell with values, colours per vertex, ticks inside each
+        axis's range; bars as boxes; a legend for several surfaces; other graphs refused."""
+        from datum import viewer
+        from test_special import multi
+        t = matrix(lambda x, y: x * y)
+        t["cols"][1][3] = None  # one missing value: its four cells have no triangles
+        m = viewer.mesh(t, {"column": "surface", "elev": 15, "azim": 40})
+        part = m["parts"][0]
+        self.assertEqual((m["elev"], m["azim"], part["kind"]), (15, 40, "tris"))
+        self.assertEqual(len(part["idx"]), 6 * ((len(XS) - 1) * (len(YS) - 1) - 2))
+        self.assertEqual(len(part["pos"]), len(part["col"]))
+        for k in "xyz":
+            a = m["axes"][k]
+            self.assertTrue(all(a["min"] - 1e-9 <= v <= a["max"] + 1e-9 for v, _ in a["ticks"]), k)
+        self.assertEqual(m["colorbar"]["title"], "Hardness (HV)")
+        self.assertEqual(viewer.mesh(t, {"column": "wireframe"})["parts"][0]["kind"], "wire")
+        b = viewer.mesh(matrix(lambda x, y: x + y), {"column": "bars3d"})
+        self.assertEqual(len(b["parts"][0]["pos"]), len(XS) * len(YS) * 36 * 3, "a box of 12 triangles per cell")
+        self.assertEqual([s for _, s in b["axes"]["y"]["ticks"]], ["0", "2", "4", "6", "8"])
+        rng = np.random.default_rng(2)
+        x, y = rng.uniform(0, 1, 20), rng.uniform(0, 1, 20)
+        s = viewer.mesh(multi([[a, c, a, c] for a, c in zip(x, y)], ["X", "Y", "P", "Q"]), {"column": "trisurf"})
+        self.assertEqual([n for n, _ in s["legend"]], ["P", "Q"])
+        self.assertEqual([p["kind"] for p in viewer.mesh(multi([[0, 0, 0], [1, 1, 1]], ["X", "Y", "Z"]), {"column": "line3d"})["parts"]], ["line", "points"])
+        with self.assertRaises(ValueError):
+            viewer.mesh(t, {"column": "contour"})
+
     def test_polar_and_broken_column_graph(self):
         from test_analysis import xy
         out = graph.render(xy([0, 90, 180, 270], [1, 2, 1, 2]), {"polar": True})

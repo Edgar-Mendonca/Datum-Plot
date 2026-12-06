@@ -477,6 +477,14 @@ async fn render(app: AppHandle, st: State<'_, St>, eng: State<'_, Engine>, id: u
     tauri::async_runtime::spawn_blocking(move || app.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).render(&app, q)).await.map_err(|e| e.to_string())?
 }
 
+/// 0.4.51 (D48): the 3D viewer's shapes for a 3D graph (vertices, colours, axes), worked out by the engine and
+/// cached like pictures; the window only draws them.
+#[tauri::command]
+async fn mesh(app: AppHandle, st: State<'_, St>, id: u32) -> R<Value> {
+    let q = graph_req(&st, id, "mesh")?;
+    tauri::async_runtime::spawn_blocking(move || app.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).render(&app, q)).await.map_err(|e| e.to_string())?
+}
+
 /// An analysis's results, computed by Python (cached while nothing changes).
 #[tauri::command]
 async fn result(app: AppHandle, st: State<'_, St>, id: u32) -> R<Value> {
@@ -958,7 +966,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, render_page, export_page, result, models, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])

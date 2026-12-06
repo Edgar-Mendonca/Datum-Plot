@@ -240,6 +240,8 @@ XY graphs can also be polar graphs (**Format Graph › Graph › Polar**) or wat
 
 More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar per row and data set, as tall as the mean) and matrix tables (a bar per cell, coloured by Z); a **3D line** through X, Y and Z in row order, for paths and trajectories, coloured by a fourth variable if there is one; and **several surfaces in one plot**: in a table of many variables, every variable after X and Y becomes its own surface, each in its colour, with a legend.
 
+**Graph › 3D View** opens any of these 3D graphs in a viewer drawn by your graphics card: drag to turn it, scroll to zoom, right-drag to move it. Surfaces that cross are always drawn right, as each pixel is sorted by depth. **Use This View** gives the graph the angle you see (its tilt and turn), so exports, layouts and prints draw it that way; **Copy View** copies what you see as a picture; **Reset** goes back to the graph's own view.
+
 ## Layouts and export
 
 ### Page layouts

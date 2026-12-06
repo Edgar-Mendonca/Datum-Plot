@@ -4,7 +4,7 @@ Questions first; building starts after the answers.
 
 **Answers so far (2026-12-06):** (1) the module names below are fine; (2) switch them both at the first start and in
 Options; (3) everything on by default; (4) Engineering & Materials grows first, with the 3D work; (5) no reply to the
-Discord thread; the modules follow our own plan. §5 (2026-12-06): the recommendations, all five: exports drawn by the engine at the viewer's angle plus Copy View; three.js; hidden modules open and work, with a note; today's Analyze groups, hidden with their module; then testers' requests decide. Graphs stay in the Core (every module draws), and the AI Link sees every kind whatever is switched on. **0.4.48 done (2026-12-06).** **0.4.49 done (2026-12-06).** **0.4.50 done (2026-12-06).** Small consecutive
+Discord thread; the modules follow our own plan. §5 (2026-12-06): the recommendations, all five: exports drawn by the engine at the viewer's angle plus Copy View; three.js; hidden modules open and work, with a note; today's Analyze groups, hidden with their module; then testers' requests decide. Graphs stay in the Core (every module draws), and the AI Link sees every kind whatever is switched on. **0.4.48 done (2026-12-06).** **0.4.49 done (2026-12-06).** **0.4.50 done (2026-12-06).** **0.4.51 done (2026-12-06): the plan is complete.** Small consecutive
 releases, one to four features each.
 
 Why: testers ask how far Datum Plot is from the high-end packages, naming polar graphs, broken axes and "most

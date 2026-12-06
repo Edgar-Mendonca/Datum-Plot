@@ -14,6 +14,9 @@ render.dots = [[0, render.points.find(Boolean)[1], (render.ylim[0] + render.ylim
 // A real linear regression of the sample's first data set, for the results sheet.
 const pyr = `import json,sys; sys.path.insert(0, sys.argv[1]); from datum import analysis; p = json.load(open(sys.argv[2]))["state"]["project"]; print(json.dumps({"result": analysis.run("linear", p["tables"][0], [], {"xmax": 10}), "models": analysis.model_list()}))`;
 const lin = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pyr, path.join(__dirname, "../py"), path.join(__dirname, "fixture.json")], { maxBuffer: 1 << 26 }).toString());
+// 0.4.51 (D48): a real 3D viewer mesh from the engine (a matrix surface), for the 3D View.
+const pym = `import json,sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests"); from datum import viewer; from test_surface import matrix; print(json.dumps(viewer.mesh(matrix(lambda x, y: x * y), {"column": "surface"})))`;
+const mesh3d = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pym, path.join(__dirname, "../py")], { maxBuffer: 1 << 26 }).toString());
 const types = { ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".woff2": "font/woff2", ".woff": "font/woff", ".html": "text/html" };
 const srv = http.createServer((q, r) => {
   const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
@@ -1201,6 +1204,33 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const pl = (await q.textContent(".pal .pl").catch(() => "")) || "";
     check("…and command search", !/IC50/.test(pl), pl.slice(0, 200));
     await q.keyboard.press("Escape"); await q.close();
+  }
+  // 0.4.51 (D48): the 3D View draws the engine's mesh with the graphics card, and Use This View saves the angle.
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd, ms]) => {
+      window.__calls = [];
+      const st = structuredClone(f.state);
+      st.project.tables[0].kind = "matrix"; st.project.graphs[0].settings.column = "surface"; st.project.graphs[0].settings.elev = 20; st.project.graphs[0].settings.azim = -50;
+      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, mesh: ms, apply: st };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render, mesh3d]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.tabs button:text-is("View")'); await q.waitForTimeout(150); await q.click('.ribbon .rb:has-text("Graphs")'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.waitForTimeout(150);
+    await q.click('.ribbon .rb:has-text("3D View")'); await q.waitForSelector(".v3d canvas", { timeout: 15000 }).catch(() => {});
+    await q.waitForTimeout(600);
+    const drawn = await q.evaluate(() => { const c = document.querySelector(".v3d canvas"); if (!c) return 0; const x = document.createElement("canvas"); x.width = 64; x.height = 64; const g = x.getContext("2d"); g.drawImage(c, 0, 0, 64, 64); const d = g.getImageData(0, 0, 64, 64).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 0) n++; return n; });
+    check("Graph › 3D View draws the engine's mesh", drawn > 200 && (await q.evaluate(() => window.__calls.some(x => x[0] === "mesh"))), String(drawn));
+    check("…with its colour bar", ((await q.textContent(".v3bar").catch(() => "")) || "").includes("Hardness"));
+    if (process.env.SHOT) await q.screenshot({ path: process.env.SHOT });
+    await q.evaluate(() => { window.__calls = []; });
+    await q.click('.dlg button:has-text("Use This View")'); await q.waitForTimeout(200);
+    const gs = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op).find(o => o.GraphSet)?.GraphSet.settings);
+    check("…and Use This View saves its tilt and turn to the graph (the engine's view: the mesh says 28°, −60°)", !!gs && Math.abs(gs.elev - 28) < 0.2 && Math.abs(gs.azim + 60) < 0.2, JSON.stringify(gs && [gs.elev, gs.azim]));
+    await q.close();
   }
   // 0.4.1 (E8): the digitizer sends pixels (in the picture's own size) and the typed values; the core makes the table.
   await p.keyboard.press("Escape"); await p.click('.tabs button:text-is("Data")'); await reset();

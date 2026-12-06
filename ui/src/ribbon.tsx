@@ -4,6 +4,7 @@ import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
 import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import { shown, moduleOn } from "./modules";
+import { is3d, view3d } from "./viewer";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
 import * as F from "./fmt";
@@ -199,7 +200,7 @@ export const Ribbon = () => (
     </Show>
     <Show when={tab() === "graph"}>
       {/* 0.4.8 (#45): Format Graph here too; the look's own buttons (legend, frame, axis break, size) are on the Format tab */}
-      <G l="Graph" h="graphtab"><B big i="graph" l="New Graph" run={C.newGraph} /><B big i="xy" l="Graph Type" run={graphTypes} /><B big i="style" l="Format Graph" title="Every setting of the graph: data sets, axes, text, legend, size" run={() => C.format("sets")} /><B big i="sheet" l="Data Table" run={() => openView("data", graph()?.table ?? table()?.id ?? 0)} /></G>
+      <G l="Graph" h="graphtab"><B big i="graph" l="New Graph" run={C.newGraph} /><B big i="xy" l="Graph Type" run={graphTypes} /><B big i="style" l="Format Graph" title="Every setting of the graph: data sets, axes, text, legend, size" run={() => C.format("sets")} /><B big i="cube" l="3D View" title="Turn, zoom and move a 3D graph with the mouse; Use This View gives the graph that angle" off={!is3d(graph(), curTable())} run={() => { const g = graph(); if (g) view3d(g); }} /><B big i="sheet" l="Data Table" run={() => openView("data", graph()?.table ?? table()?.id ?? 0)} /></G>
       <G l="Data" h="gdata"><B big i="err" l="Error Bars" dd={e => openMenu(e, errorMenu())} /><S><B i="symbol" l="Each Replicate" on={gs()?.points === "each"} run={() => setGS(s => { s.points = s.points === "each" ? "mean" : "each"; })} /><B i="line" l="Connect Points" on={!!gs()?.line} run={() => setGS(s => { s.line = !s.line; })} /></S></G>
       <G l="Axes" h="axes"><S><B i="log" l="Log X Axis" on={gs()?.x.scale === "log"} run={() => setGS(s => { s.x.scale = s.x.scale === "log" ? "lin" : "log"; })} /><B i="log" l="Log Y Axis" on={gs()?.y.scale === "log"} run={() => setGS(s => { s.y.scale = s.y.scale === "log" ? "lin" : "log"; })} /></S>
         <B big i="axis" l="Format Axes" run={() => C.format("x")} /></G>

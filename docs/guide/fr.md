@@ -240,6 +240,8 @@ Les surfaces 3D sont éclairées, ce qui rend leur forme lisible (décochez **Fo
 
 Autres graphiques 3D (**Graph › Graph Type**, Graphique › Type) : des **3D bars** (barres 3D) pour les tableaux groupés (une barre par ligne et par série, de la hauteur de la moyenne) et les matrices (une barre par cellule, colorée selon Z) ; une **3D line** (ligne 3D) passant par X, Y et Z dans l’ordre des lignes, pour des trajets et trajectoires, colorée par une quatrième variable s’il y en a une ; et **plusieurs surfaces dans un même graphique** : dans un tableau à plusieurs variables, chaque variable après X et Y devient sa propre surface, chacune de sa couleur, avec une légende.
 
+**Graph › 3D View** (vue 3D) ouvre ces graphiques 3D dans une visionneuse dessinée par la carte graphique : faites glisser pour tourner, la molette pour zoomer, clic droit glissé pour déplacer. Les surfaces qui se croisent sont toujours bien dessinées, chaque pixel étant trié selon sa profondeur. **Use This View** (utiliser cette vue) donne au graphique l’angle affiché (inclinaison et rotation), repris par les exports, mises en page et impressions ; **Copy View** copie l’image affichée ; **Reset** revient à la vue du graphique.
+
 ## Mises en page et export
 
 ### Mises en page
