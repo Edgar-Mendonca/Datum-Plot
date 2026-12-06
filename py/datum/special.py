@@ -188,6 +188,39 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     return fig, ax, None, []
 
 
+def trisurf_figure(fig, ax, table, graph, colors, size):
+    """D46: a surface through scattered points: the first three variables as X, Y and Z, joined by triangles in the
+    X–Y plane (no grid needed), coloured by Z and lit; the measured points are shown on it."""
+    from matplotlib import colormaps
+    from . import three
+    V, names = variables(table, 3)
+    x, y, z = V.T
+    if len(V) < 3 or len({(a, b) for a, b in zip(x, y)}) < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.")
+    ax = three.axes3d(fig, ax)
+    name = (graph.get("palette") or "").strip()
+    cmap = colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
+    try:
+        tri, sm = three.trisurf(ax, x, y, z, cmap, bool(graph.get("flat")))
+    except (RuntimeError, ValueError):  # every point on one line: no triangles
+        raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
+    if graph.get("shadows"):
+        lo, hi = float(z.min()), float(z.max())
+        floor = lo - 0.25 * (hi - lo or 1.0)
+        ax.tricontourf(tri, z, levels=10, zdir="z", offset=floor, cmap=cmap, alpha=0.55)
+        three.floor_at(ax, floor, lo, hi)
+    ax.scatter(x, y, z, s=6, color="#1F2A36", depthshade=False)
+    cb = fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.2)
+    cb.set_label(names[2], fontsize=size * 0.85)
+    cb.ax.tick_params(labelsize=size * 0.75)
+    for set_label, nm in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names):
+        set_label(nm, fontsize=size * 0.9, labelpad=2)
+    ax.tick_params(labelsize=size * 0.7, pad=0)
+    three.view(ax, graph)
+    title(ax, graph, size)
+    return fig, ax, None, []
+
+
 def vector_figure(fig, ax, table, graph, colors, size):
     """D20: arrows at (X, Y) with components (U, V) from the first four variables; the colour bar gives their length."""
     from .graph import axis_title

@@ -740,10 +740,10 @@ def build(table, graph, overlays=(), fig=None):
         cols = palette(graph, max(len(ys), 1))
         graph = dict(graph, sets=[dict(s, show=False) if k in table["hidden"] else dict(s, color=s.get("color") or cols[ys.index(k) % len(cols)], symbol=s.get("symbol") or SYMBOL_ORDER[ys.index(k) % 8]) for k, s in enumerate(sets)])
     kind = graph.get("column")
-    if table.get("kind") == "multi" and kind in ("ternary", "bubble", "scatter3d", "vector"):  # D19, D20: the variables themselves
+    if table.get("kind") == "multi" and kind in ("ternary", "bubble", "scatter3d", "vector", "trisurf"):  # D19, D20, D46: the variables themselves
         from . import special
         cols = palette(graph, len(table["sets"]))
-        draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure}[kind]
+        draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure, "trisurf": special.trisurf_figure}[kind]
         return draw(fig, ax, table, graph, cols, size)
     if table.get("kind") in ("grouped", "contingency") and kind == "radar":
         from . import special
@@ -1333,22 +1333,21 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
                 pass
     fits = [f for f in fits if f]
     if kind in ("surface", "wireframe"):
-        ax.remove()
-        ax = fig.add_subplot(projection="3d")
-        ax.patch.set_alpha(0)
+        from . import three
+        ax = three.axes3d(fig, ax)
         Zm = np.ma.masked_invalid(Z)
-        if kind == "surface":
-            m = ax.plot_surface(X, Y, Zm, cmap=cmap, linewidth=0.2, edgecolor="#FFFFFF55", antialiased=True)
+        if graph.get("shadows"):  # D46: under the surface, so drawn first
+            three.shadows(ax, X, Y, Z, cmap)
+        if kind == "surface":  # D46: lit unless the graph asks for flat colours
+            m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")))
             fig.colorbar(m, ax=ax, shrink=0.6, pad=0.12).set_label(ztitle, fontweight=bold)
         else:
             ax.plot_wireframe(X, Y, Zm, color=(graph.get("sets") or [{}])[0].get("color") or "#0072B2", linewidth=0.8)
         for f in fits:
             ax.plot_wireframe(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), color="#D55E00", linewidth=0.6, alpha=0.8)
-        ax.view_init(elev=float(graph["elev"]) if graph.get("elev") is not None else 28.0, azim=float(graph["azim"]) if graph.get("azim") is not None else -60.0)
+        three.view(ax, graph)
         if kind == "wireframe":  # the surface's colour bar carries the Z title
             ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
-        for a in (ax.xaxis, ax.yaxis, ax.zaxis):
-            a.pane.set_alpha(0)
     else:
         if kind == "heatmap":
             m = ax.pcolormesh(X, Y, np.ma.masked_invalid(Z), cmap=cmap, shading="nearest")

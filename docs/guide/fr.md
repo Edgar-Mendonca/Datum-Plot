@@ -234,6 +234,10 @@ Vos propres couleurs se saisissent dans la dernière ligne (#hex, séparées par
 
 Les graphiques XY peuvent aussi être des graphiques polaires (**Format Graph › Graph › Polar**, Mettre en forme le graphique › Graphique › Polaire) ou en cascade, chaque courbe décalée au-dessus de la précédente (**Graph › Graph Style › Waterfall**, Graphique › Style de graphique › Cascade). Les tableaux à plusieurs variables peuvent être des diagrammes ternaires (les trois premières variables en parts de 100 %) des graphiques à bulles (X, Y, taille et couleur des bulles), des nuages de points 3D (X, Y, Z et couleur) ou des champs de vecteurs (flèches en X, Y avec leurs deux composantes) ; les tableaux groupés peuvent être des diagrammes en radar (les lignes sont les rayons), et leurs barres, points, boîtes à moustaches et violons peuvent être disposés par ligne ou par série (**Format Graph › Arrange** (Disposition) : par série, chaque série forme un bloc de ses lignes, son nom en dessous) ; les tableaux matrices peuvent être tracés en cartes de contours, cartes de chaleur, surfaces 3D ou maillages filaires.
 
+### Graphiques 3D
+
+Les surfaces 3D sont éclairées, ce qui rend leur forme lisible (décochez **Format Graph › Graph › Light shading**, ombrage, pour des couleurs plates), et **Shadows on the floor and walls** (ombres au sol et sur les parois) ajoute des contours remplis sous la surface et ses profils sur les parois du fond. Des points mesurés hors grille (X, Y et Z dans un tableau à plusieurs variables) donnent une **3D surface from points** (surface 3D à partir de points) : Datum Plot les relie par des triangles et montre les points sur la surface. **Tilt** et **turn** (inclinaison et rotation) règlent la vue.
+
 ## Mises en page et export
 
 ### Mises en page

@@ -1,6 +1,6 @@
 {
   "help": {
-    "column": "The graph's type for its table kind. column tables: scatter, bars, box, violin, mean, paired. grouped and contingency: bars, box, violin, stacked, percent, scatter, lines, heatmap, radar. parts: pie, donut, percent. xy and sheet: scatter, waterfall. multi: scatter, ternary, bubble, scatter3d, vector. matrix: contour, heatmap, surface, wireframe.",
+    "column": "The graph's type for its table kind. column tables: scatter, bars, box, violin, mean, paired. grouped and contingency: bars, box, violin, stacked, percent, scatter, lines, heatmap, radar. parts: pie, donut, percent. xy and sheet: scatter, waterfall. multi: scatter, ternary, bubble, scatter3d, trisurf (a surface through scattered X, Y, Z points), vector. matrix: contour, heatmap, surface, wireframe.",
     "error": "Error bars (or the centre and spread of column graphs)",
     "errorDir": "Error bars' direction",
     "errorBand": "XY graphs: the error as a shaded band instead of bars",
@@ -38,6 +38,8 @@
     "levels": "Matrix graphs: contour levels (0 = automatic)",
     "elev": "3D graphs: elevation in degrees",
     "azim": "3D graphs: azimuth in degrees",
+    "flat": "3D surfaces: flat colours instead of light shading",
+    "shadows": "3D surfaces: filled contours on the floor and the profiles on the back walls",
     "offset": "Waterfall graphs: the lift between curves in Y units (0 = automatic)",
     "legend": "{show, loc, groups (column graphs: a legend of the groups), single (also with one data set)}",
     "legend.loc": "Where the legend goes",
@@ -53,7 +55,7 @@
     "bracketOpts": "This graph's own significance brackets per analysis id: {\"5\": {\"brackets\": \"sig | all | none\", \"ptext\": \"stars | stars4 | p\"}}"
   },
   "enums": {
-    "column": ["scatter", "bars", "box", "violin", "mean", "paired", "stacked", "percent", "lines", "heatmap", "radar", "pie", "donut", "waterfall", "ternary", "bubble", "scatter3d", "vector", "contour", "surface", "wireframe"],
+    "column": ["scatter", "bars", "box", "violin", "mean", "paired", "stacked", "percent", "lines", "heatmap", "radar", "pie", "donut", "waterfall", "ternary", "bubble", "scatter3d", "trisurf", "vector", "contour", "surface", "wireframe"],
     "error": ["sd", "sem", "ci", "range", "median_iqr", "median_range", "median_ci", "none"],
     "errorDir": ["both", "up", "down"],
     "points": ["mean", "each"],

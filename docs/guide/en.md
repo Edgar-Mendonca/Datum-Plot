@@ -234,6 +234,10 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 
 XY graphs can also be polar graphs (**Format Graph › Graph › Polar**) or waterfalls, with each curve lifted above the last (**Graph › Graph Style › Waterfall**). Tables of many variables can be ternary graphs (the first three variables as shares of 100 %) bubble graphs (X, Y, bubble size and colour), 3D scatter graphs (X, Y, Z and colour) or vector fields (arrows at X, Y with their two components); grouped tables can be radar graphs (the rows are the spokes), and their bars, dots, box plots and violins can be arranged by row or by data set (**Format Graph › Arrange**: by data set, each data set is a block of its rows with its name underneath). Matrix tables can be drawn as contour maps, heat maps, 3D surfaces or wireframes.
 
+### 3D graphs
+
+3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view.
+
 ## Layouts and export
 
 ### Page layouts

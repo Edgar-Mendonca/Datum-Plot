@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.49 — 2026-12-06
+
+Better 3D pictures: lit surfaces, surfaces from scattered points, shadows on the floor and walls.
+
+**New**
+- **Light shading.** 3D surfaces are lit from the upper left, so hills and valleys are easy to read. Untick **Format Graph › Graph › Light shading** for flat colours.
+- **Shadows on the floor and walls.** Filled contours under the surface and its profiles on the back walls show where the peaks are; the Z numbers stay within the data.
+- **3D surface from points.** X, Y and Z measured anywhere (not on a grid), in a table of many variables, are joined by triangles into a coloured, lit surface with the points shown on it (**Graph › Graph Type**).
+
 ## 0.4.48 — 2026-12-06
 
 Modules: show the tools of your field, keep the rest out of the way.

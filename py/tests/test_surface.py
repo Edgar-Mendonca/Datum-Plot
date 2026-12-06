@@ -60,6 +60,33 @@ class Graphs3D(unittest.TestCase):
             self.assertIn("<svg", out["svg"], kind)
             self.assertIn("HV", out["svg"], kind)  # the colour bar or Z axis title
 
+    def test_shading_shadows_and_surfaces_from_points(self):
+        """D46: lit facets differ from flat ones; shadows sit on a floor under the data, Z numbers stay in the data;
+        a surface from scattered points is Delaunay triangles through every point."""
+        from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+        from test_special import multi
+        t = matrix(lambda x, y: 50 * np.exp(-((x - 5) ** 2 / 8 + (y - 4) ** 2 / 6)))
+        lit = graph.figure(t, {"column": "surface"})[1]
+        flat = graph.figure(t, {"column": "surface", "flat": True})[1]
+        fc = lambda ax: [c for c in ax.collections if isinstance(c, Poly3DCollection)][0].get_facecolor()
+        self.assertGreater(np.ptp(fc(lit)[:, :3].sum(axis=1)), 0)
+        self.assertFalse(np.allclose(fc(lit), fc(flat)), "light shading changes the colours")
+        ax = graph.figure(t, {"column": "surface", "shadows": True})[1]
+        lo, hi = ax.get_zlim()
+        self.assertLess(lo, 0, "the floor is under the lowest Z")
+        self.assertTrue(all(0 - 1e-9 <= v <= 50 + 1e-6 for v in ax.get_zticks()), list(ax.get_zticks()))
+        self.assertIn("<svg", graph.render(t, {"column": "wireframe", "shadows": True})["svg"])
+        rng = np.random.default_rng(3)
+        x, y = rng.uniform(0, 10, 40), rng.uniform(0, 8, 40)
+        m = multi([[a, b, a + b] for a, b in zip(x, y)], ["X", "Y", "Z"])
+        f, ax, _, _ = graph.figure(m, {"column": "trisurf", "shadows": True, "elev": 20, "azim": 45})
+        self.assertEqual((ax.name, ax.elev, ax.azim), ("3d", 20, 45))
+        from matplotlib.tri import Triangulation
+        tris = [c for c in ax.collections if isinstance(c, Poly3DCollection) and len(c.get_facecolor()) == len(Triangulation(x, y).triangles)]
+        self.assertEqual(len(tris), 1, "one triangle per Delaunay triangle")
+        with self.assertRaises(ValueError):
+            graph.figure(multi([[1, 1, 1], [2, 2, 2], [3, 3, 3]], ["X", "Y", "Z"]), {"column": "trisurf"})
+
     def test_polar_and_broken_column_graph(self):
         from test_analysis import xy
         out = graph.render(xy([0, 90, 180, 270], [1, 2, 1, 2]), {"polar": True})

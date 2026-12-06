@@ -45,7 +45,8 @@
     "AI Link: the assistant chooses an analysis that suits your table, runs it with the options you ask for, and reads the results, checks and methods text back to you.",
     "AI Link: the assistant formats graphs the way you ask (size, fonts, axes, colours, legend), looks at the finished graph to check its own work, and saves it as a picture file.",
     "AI Link: every ribbon command has a tool, so the assistant can also build figure layouts, import data files, export the project as a workbook, slides, a document or a notebook, and open projects, always asking before it replaces anything.",
-    "Modules: the tools of your field (life sciences, engineering and materials, quality) beside the core; switch off the ones you do not need, and projects that use them keep working."
+    "Modules: the tools of your field (life sciences, engineering and materials, quality) beside the core; switch off the ones you do not need, and projects that use them keep working.",
+    "3D surfaces that are lit, with contour shadows on the floor and walls, and surfaces straight from scattered X, Y, Z points."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -53,11 +54,10 @@
   ],
   "roadmap": [
     {
-      "v": "0.4.49–0.4.51",
+      "v": "0.4.50–0.4.51",
       "title": "3D",
       "when": "Next",
       "items": [
-        "Shaded surfaces, surfaces from scattered points, shadows on the walls",
         "3D lines, 3D bars and several surfaces in one plot",
         "An interactive 3D viewer: rotate and zoom with the mouse"
       ]
