@@ -6,6 +6,7 @@ import { openDialog, closeDialog, call, act, out, setOut, open, toast, setBackst
 import { analysisDialog, BY_ID } from "./results";
 import { Dialog, Pick, Check, Icon } from "./ui";
 import { C } from "./cmds";
+import { shown, moduleNames } from "./modules";
 import { num } from "./api";
 import { dateKind } from "./cells";
 
@@ -162,9 +163,9 @@ const KIND_NAME: Record<string, string> = { xy: "XY", column: "column", grouped:
 const AnalyzeData = (p: { first?: string }) => {
   const t = curTable(), keyOf = (c: Choice) => c.key ?? c.id;
   const suits = SUITS[t?.kind ?? ""] ?? [];
-  const [q, setQ] = createSignal(""), [sel, setSel] = createSignal(ANALYSES.find(c => keyOf(c) === p.first || c.id === p.first) ?? ANALYSES.find(c => keyOf(c) === suits.find(id => ANALYSES.some(x => keyOf(x) === id))) ?? ANALYSES[0]);
+  const [q, setQ] = createSignal(""), [sel, setSel] = createSignal(ANALYSES.find(c => keyOf(c) === p.first || c.id === p.first) ?? ANALYSES.find(c => keyOf(c) === suits.find(id => shown(id) && ANALYSES.some(x => keyOf(x) === id))) ?? ANALYSES[0]);
   const [sets, setSets] = createSignal<number[]>(t ? t.sets.map((_, k) => k) : []);
-  const match = (c: Choice) => !q().trim() || `${c.name} ${c.desc} ${c.group}`.toLowerCase().includes(q().trim().toLowerCase());
+  const match = (c: Choice) => shown(keyOf(c)) && (!q().trim() || `${c.name} ${c.desc} ${c.group}`.toLowerCase().includes(q().trim().toLowerCase()));
   const sections = createMemo(() => {
     const sug = ANALYSES.filter(c => suits.includes(keyOf(c)) && match(c)).sort((a, b) => suits.indexOf(keyOf(a)) - suits.indexOf(keyOf(b)));
     const groups = [...new Set(ANALYSES.map(c => c.group))].map(g => [g, ANALYSES.filter(c => c.group === g && match(c))] as [string, Choice[]]).filter(([, cs]) => cs.length);
@@ -219,7 +220,9 @@ const AnalyzeData = (p: { first?: string }) => {
 };
 export const analyze = (first?: string) => openDialog(() => <AnalyzeData first={first} />);
 /** Opens the options of the analysis behind a catalogue id, for the open table (0.4.21: with the data sets chosen). */
-export const runAnalysis = (id: string, sets: number[] = []) => { const [kind, preset] = BY_ID[id] ?? []; if (kind) analysisDialog(kind, curTable(), undefined, preset, sets); else soon(id); };
+export const runAnalysis = (id: string, sets: number[] = []) => {
+  if (!shown(id)) toast(`Part of ${moduleNames(id).join(" and ")}, switched off in File › Options › Modules; it opens all the same.`);
+  const [kind, preset] = BY_ID[id] ?? []; if (kind) analysisDialog(kind, curTable(), undefined, preset, sets); else soon(id); };
 
 const GRAPHS: Choice[] = [
   { id: "D1", name: "XY: points and lines", icon: "xy", group: "XY", desc: "Means with error bars or every replicate, joined or not." },

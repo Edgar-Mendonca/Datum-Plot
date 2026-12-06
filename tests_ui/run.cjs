@@ -43,7 +43,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
       items: [{ kind: "graph", graph: f.state.project.graphs[0].id, x: 0, y: 0, w: 85, h: 70, text: "", size: 0, bold: false }, { kind: "text", graph: 0, x: 90, y: 60, w: 80, h: 8, text: "Caption", size: 0, bold: false }] }];
     f.state.project.ui = { ...(f.state.project.ui ?? {}), nav: { folder: { "98": "Figures" }, color: {} } };  // 0.4.8 (#44): a folder to colour
     f.state.project.graphs.push({ ...f.state.project.graphs[0], id: 97, name: "Growth copy" });  // 0.3.14: Format Graph follows the graph shown
-    const opts = { theme: "light", autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: { "Black bars": { palette: "okabe", setLook: { errColor: "#000000", markerAlpha: 0.35 } } } };
+    const opts = { theme: "light", modulesAsked: true, autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: { "Black bars": { palette: "okabe", setLook: { errColor: "#000000", markerAlpha: 0.35 } } } };
     const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, console: { out: "42", figures: [], tables: [], error: false, state: f.state }, result: ln.result, models: { models: ln.models }, engine: { versions: { python: "3", numpy: "2" }, error: null }, new_project: f.state, new_design: f.state,
       pick_picture: { name: "scan", data: "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='white'/></svg>") },
       import_file: { name: "tensile", sheets: [{ name: "tensile", rows: [["Strain", "Sample 1", "", "Sample 2", ""], ["0", "0", "0.2", "0", "0.1"], ["0.002", "140", "138", "150", "148"]] }] } };
@@ -906,7 +906,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
     await q.addInitScript(([f, rd]) => {
       const st = { ...f.state, embedded: "the test document" };
-      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy" }, templates: f.templates, recent: [], version: "t", render: rd, recovery: null, startup_file: null };
+      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "t", render: rd, recovery: null, startup_file: null };
       try { localStorage.setItem("guide-hint", "1"); } catch {}
       window.__TAURI__ = { core: { invoke: async (c) => (c in m ? m[c] : null) }, event: { listen: async () => () => {} } };
     }, [fix, render]);
@@ -977,7 +977,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
         analyses: [{ id: 92, table: 90, name: "One-way ANOVA · Groups", kind: "anova", sets: [], options: { posthoc: "tukey", brackets: "sig", ptext: "stars" } }],
         graphs: [{ ...p0.graphs[0], id: 91, table: 90, name: "Group means", settings: { ...p0.graphs[0].settings, column: "bars", overlays: [92], palette: "bright" } }] };
       const st = { ...f.state, project, embedded: "a test" };
-      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy" }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
       try { localStorage.setItem("guide-hint", "1"); } catch {}
       window.__calls = [];
       // graph changes are applied, as the engine does, so the window sees its own edits (0.4.15, #57)
@@ -1044,7 +1044,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
       t0.sets = ["A", "B", "C", "D"].map(x => ({ ...t0.sets[0], title: x, entry: "rep", reps: 3 }));
       t0.cols = [t0.cols[0], ...Array.from({ length: 12 }, (_, j) => Array.from({ length: n }, (_, r) => j >= 9 ? null : (r + 1) * (j + 1) * 0.1))];
       st.project.graphs.forEach(g => { if (g.table === t0.id) g.settings.sets = t0.sets.map(() => ({ show: true, color: "", symbol: "", size: 6, filled: true, line: null, width: 1 })); });
-      const m = { options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy" }, templates: f.templates, recent: [], version: "t" };
+      const m = { options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "t" };
       try { localStorage.setItem("guide-hint", "1"); } catch {}
       window.__calls = [];
       window.__TAURI__ = { core: { invoke: async (c, a) => {
@@ -1080,7 +1080,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
         tables: [{ ...t0, id: 80, name: "Tissues", kind: "grouped", rowTitles: Array.from({ length: n }, (_, r) => `Tissue ${r + 1}`) }],
         graphs: [{ ...p0.graphs[0], id: 81, table: 80, name: "Tissues graph", settings: { ...p0.graphs[0].settings, column: "box", overlays: [] } }] };
       const st = { ...f.state, project, embedded: "a test" };
-      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy" }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      const m = { state: st, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
       try { localStorage.setItem("guide-hint", "1"); } catch {}
       window.__calls = [];
       window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? st : null; } }, event: { listen: async () => () => {} } };
@@ -1173,6 +1173,34 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const tw4 = (await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op))).find(o => o.AddAnalysis)?.AddAnalysis.analysis.options;
     check("…and the analysis asks for them", tw4?.rm === "rows" && tw4?.posthoc === "fdr" && tw4?.resplots === true, JSON.stringify(tw4));
     await q.close();
+  }
+  // 0.4.48 (K1): modules. The first start asks once; a module switched off hides its Analyze commands, its samples and
+  // its search results; Options lists every module.
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy" }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(1500);
+    check("the first start asks which modules to show", ((await q.textContent(".dlg header").catch(() => "")) || "").includes("What do you work on?"));
+    await q.click('.dlg label:has-text("Quality")'); await q.click('.dlg label:has-text("Life Sciences")'); await q.click(".dlg .btn.pri"); await q.waitForTimeout(200);
+    const so = await q.evaluate(() => window.__calls.filter(x => x[0] === "set_options").map(x => x[1].opts).pop());
+    check("…and saves the modules switched off", JSON.stringify(so?.modulesOff) === '["quality","life"]' && so?.modulesAsked === true, JSON.stringify(so && [so.modulesOff, so.modulesAsked]));
+    if (await q.$(".bs")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.tabs button:text-is("Analyze")'); await q.waitForTimeout(150);
+    const rb = await q.$$eval(".ribbon .rb", bs => bs.map(x => x.textContent || ""));
+    check("…its commands leave the Analyze tab, the others stay", !rb.some(x => x.includes("Control Chart")) && !rb.some(x => x.includes("IC50")) && rb.some(x => x.includes("Tensile Test")) && rb.some(x => x.includes("Linear Regression")), rb.join("|").slice(0, 300));
+    await q.click('.ribbon .rb:has-text("Analyze…")'); await q.waitForTimeout(200);
+    const an = (await q.textContent(".dlg .anitems")) || "";
+    check("…and Analyze Data", !an.includes("Control chart") && an.includes("Tensile test"), an.slice(0, 200));
+    await q.keyboard.press("Escape"); await q.waitForTimeout(100);
+    await q.keyboard.press("Control+k"); await q.waitForTimeout(150); await q.keyboard.type("IC50"); await q.waitForTimeout(150);
+    const pl = (await q.textContent(".pal .pl").catch(() => "")) || "";
+    check("…and command search", !/IC50/.test(pl), pl.slice(0, 200));
+    await q.keyboard.press("Escape"); await q.close();
   }
   // 0.4.1 (E8): the digitizer sends pixels (in the picture's own size) and the typed values; the core makes the table.
   await p.keyboard.press("Escape"); await p.click('.tabs button:text-is("Data")'); await reset();

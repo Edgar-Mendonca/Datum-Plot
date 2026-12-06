@@ -74,6 +74,8 @@ export const call = async <T = any>(cmd: string, args?: object): Promise<T | und
 export const loadOut = async (cmd: string, args?: object) => {
   const o = await call<Out | null>(cmd, args);
   if (o) { setOut(o); setBackstage(null); const g = o.project.graphs[0]; if (g) open("graphs", g.id); else open("data"); }
+  // 0.4.48 (K1): a project that uses a module that is switched off says so (it works as usual)
+  if (o && cmd === "open") import("./modules").then(m => m.checkProjectModules(o.project.analyses.map(a => a.kind)));
   return o;
 };
 

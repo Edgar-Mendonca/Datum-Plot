@@ -45,6 +45,12 @@ Datum Plot recherche une nouvelle version à chaque démarrage. Lorsqu’une ver
 
 ![Les exemples, sous leurs titres.](img/samples.png)
 
+### Modules
+
+Les outils de chaque domaine sont réunis en modules : **Life Sciences / Bio-chem** (sciences de la vie : IC50 / EC50, survie, courbes ROC, Bland-Altman, kappa, aire sous la courbe), **Engineering & Materials** (ingénierie et matériaux : essais de traction, Weibull, Arrhenius, courbes S–N, DSC / TGA, pics, signaux, lissage, ajustement de surfaces) et **Quality** (qualité : cartes de contrôle, plans d’expériences). Le socle (tableaux, statistiques, comparaison de groupes, régression, graphiques, mises en page, exports et AI Link) est toujours actif.
+
+Tous les modules sont actifs. Au premier démarrage, Datum Plot demande une fois **What do you work on?** (dans quel domaine travaillez-vous ?) : décochez un domaine inutile et ses commandes disparaissent de l’onglet **Analyze**, d’**Analyze Data**, de la recherche de commandes et des exemples. Modifiez ce choix à tout moment dans **File › Options › Modules**. Rien n’est supprimé : un projet qui utilise un module désactivé s’ouvre et se recalcule comme d’habitude.
+
 ## La fenêtre en un coup d’œil
 
 ![La fenêtre de Datum Plot avec un graphique ouvert.](img/window.png)

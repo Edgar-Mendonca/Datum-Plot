@@ -45,6 +45,12 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 ![按标题分组的示例。](img/samples.png)
 
+### 模块
+
+各领域的工具分组为模块：**Life Sciences / Bio-chem**（生命科学：IC50 / EC50、生存分析、ROC 曲线、Bland-Altman、kappa、曲线下面积）、**Engineering & Materials**（工程与材料：拉伸试验、Weibull、Arrhenius、S–N 曲线、DSC / TGA、峰、信号、平滑、曲面拟合）和 **Quality**（质量：控制图、实验设计）。核心部分（数据表、统计、组间比较、回归、图表、版面、导出和 AI Link）始终开启。
+
+所有模块默认开启。首次启动时 Datum Plot 会询问一次 **What do you work on?**（你从事哪个领域？）：取消勾选不需要的领域，其命令就会从 **Analyze** 选项卡、**Analyze Data**、命令搜索和示例中隐藏。随时可在 **File › Options › Modules** 中更改。不会删除任何内容：使用已关闭模块的项目仍可照常打开并重新计算。
+
 ## 软件界面一览
 
 ![打开了一张图表的 Datum Plot 窗口。](img/window.png)

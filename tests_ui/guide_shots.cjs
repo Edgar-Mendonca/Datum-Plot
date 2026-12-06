@@ -36,7 +36,7 @@ const srv = http.createServer((q, r) => {
   const p = await b.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 });
   await p.addInitScript(([f, e]) => {
     try { localStorage.setItem("guide-hint", "1"); } catch { /* none */ }
-    const opts = { theme: "light", autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: {} };
+    const opts = { theme: "light", modulesAsked: true, autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: {} };
     const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [{ path: "C:\\Users\\you\\Documents\\Strain study.dplot", name: "Strain study", saved: "today" }], version: "0.3.2",
       engine: { versions: { python: "3.13", numpy: "2.3", scipy: "1.16", matplotlib: "3.10" }, error: null }, models: { models: e.models }, new_project: f.state,
       console: { ...e.console, state: f.state } };

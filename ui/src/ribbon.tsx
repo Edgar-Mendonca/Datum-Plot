@@ -3,6 +3,7 @@ import { aiOn, aiLink } from "./ai";
 import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
 import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs } from "./store";
 import { C, ALL_CMDS } from "./cmds";
+import { shown, moduleOn } from "./modules";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
 import * as F from "./fmt";
@@ -47,8 +48,9 @@ const an = (id: string, name: string) => ({
   run: () => { if (!fits(id, curTable()?.kind)) toast(needs(id, name), true); runAnalysis(id); },
   get dim() { return !fits(id, curTable()?.kind); },  // getters: the ribbon follows the table that is open
   get note() { return fits(id, curTable()?.kind) ? undefined : needs(id, name); },
+  get hide() { return !shown(id); },  // 0.4.48 (K1): its module is switched off
 });
-const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dim?: boolean; note?: string; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean }) => p.big && p.run && p.dd ? (
+const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dim?: boolean; note?: string; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean; hide?: boolean }) => <Show when={!p.hide}>{p.big && p.run && p.dd ? (
   // Split button: the picture runs the command, the label opens the menu.
   <div class="rbw big splitbig" classList={{ on: p.on }}>
     <button class="rb top" title={p.title ?? p.l} onClick={e => p.run!(e)}><Icon n={p.i} /></button>
@@ -59,7 +61,7 @@ const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boole
     <button class="rb" classList={{ big: p.big, on: p.on, soonb: p.soon, dim: p.dim }} disabled={p.off} title={(p.title ?? p.l) + (p.note ? `\n${p.note}` : "")} onClick={e => (p.run ?? p.dd)?.(e)}><Icon n={p.i} />{p.big ? <span>{p.l}{p.dd && !p.run ? " ▾" : ""}</span> : <span>{p.l}</span>}{!p.big && p.dd && !p.run && <b class="car">▾</b>}</button>
     {p.run && p.dd && <button class="rb split" onClick={e => p.dd!(e)}>▾</button>}
   </div>
-);
+)}</Show>;
 /** A ribbon group. 0.3.17 (#9): on a narrow window it folds into one labelled button that opens its commands,
  *  with their names, below it (the panel is placed with fixed coordinates so the ribbon does not clip it). */
 const [unfolded, setUnfolded] = createSignal<HTMLElement | null>(null);
@@ -84,7 +86,7 @@ const S = (p: { children: JSX.Element }) => <div class="stack">{p.children}</div
 /** Tell Me / command search (Ctrl+K, Alt+Q). */
 export const palette = () => openDialog(() => {
   const [q, setQ] = createSignal(""), [k, setK] = createSignal(0);
-  const list = createMemo(() => { const s = q().toLowerCase(); return ALL_CMDS.filter(c => c[0].toLowerCase().includes(s)).slice(0, 14); });
+  const list = createMemo(() => { const s = q().toLowerCase(); return ALL_CMDS.filter(c => c[0].toLowerCase().includes(s) && shown((c[1] as { key?: string }).key ?? "")).slice(0, 14); });
   const go = (i: number) => { const c = list()[i]; if (c) { closeDialog(); setTimeout(() => c[1]()); } };
   let input!: HTMLInputElement;
   onMount(() => input.focus());
@@ -190,9 +192,9 @@ export const Ribbon = () => (
       <G l="Regression" h="regression"><B big i="line" l="Linear Regression" {...an("B9", "Regression")} /><B big i="curve" l="Curve Fit" {...an("B10", "Curve Fit")} /><B big i="curve" l="IC50 / EC50" title="Dose-response: IC50 or EC50 with its 95% CI, Hill slope, pIC50" {...an("B38", "IC50 / EC50")} />
         <S><B i="xy" l="Interpolate" {...an("B13", "Interpolate")} /><B i="curve" l="Global Fit" title="Shared parameters; compare models" {...an("B12", "Global Fit")} /><B i="graph" l="Area" title="Area under the curve and peaks" {...an("B14", "Area")} /></S>
         <S><B i="curve" l="Smooth" title="Smooth, differentiate or integrate" {...an("B14s", "Smooth")} /><B i="grid" l="Surface Fit" title="Fit Z = f(X, Y): plane, quadratic, cubic or a 2D Gaussian peak" {...an("B26", "Surface Fit")} /><B i="cols" l="Multiple" title="Multiple, logistic or Poisson regression: several predictors at once" {...an("B21", "Multiple")} /></S></G>
-      <G l="Quality" h="quality"><B big i="line" l="Control Chart" title="Individuals, X̄–R, X̄–S or p chart with capability" {...an("B35c", "Quality")} /><S><B i="table" l="New Design" title="A two-level factorial design as a new table" run={T.newDesign} /><B i="sigma" l="Factorial Analysis" title="Effects, Pareto chart and main effects of a factorial design" {...an("B35d", "Factorial Analysis")} /></S></G>
-      <G l="Materials" h="materials"><B big i="line" l="Tensile Test" title="Modulus, yield, UTS, elongation and toughness" {...an("B27", "Materials")} />
-        <S><B i="sigma" l="Weibull" title="Weibull modulus and characteristic strength" {...an("B29", "Weibull")} /><B i="log" l="Arrhenius" title="Activation energy from rates at several temperatures" {...an("B28", "Arrhenius")} /><B i="line" l="S–N Curves" title="Fatigue: Basquin fit of stress against cycles to failure, with run-outs" {...an("B30", "S–N Curves")} /></S></G>
+      <Show when={moduleOn("quality")}><G l="Quality" h="quality"><B big i="line" l="Control Chart" title="Individuals, X̄–R, X̄–S or p chart with capability" {...an("B35c", "Quality")} /><S><B i="table" l="New Design" title="A two-level factorial design as a new table" run={T.newDesign} /><B i="sigma" l="Factorial Analysis" title="Effects, Pareto chart and main effects of a factorial design" {...an("B35d", "Factorial Analysis")} /></S></G></Show>
+      <Show when={moduleOn("eng")}><G l="Materials" h="materials"><B big i="line" l="Tensile Test" title="Modulus, yield, UTS, elongation and toughness" {...an("B27", "Materials")} />
+        <S><B i="sigma" l="Weibull" title="Weibull modulus and characteristic strength" {...an("B29", "Weibull")} /><B i="log" l="Arrhenius" title="Activation energy from rates at several temperatures" {...an("B28", "Arrhenius")} /><B i="line" l="S–N Curves" title="Fatigue: Basquin fit of stress against cycles to failure, with run-outs" {...an("B30", "S–N Curves")} /></S></G></Show>
       <G l="More"><S><B i="table" l="Two-way ANOVA" title="Two factors: a grouped table" {...an("B15", "More")} /><B i="grid" l="Contingency" title="Chi-square and Fisher's exact test on counts" {...an("B17", "Contingency")} /><B i="line" l="Survival" title="Kaplan-Meier curves, median survival, log-rank test and hazard ratios" {...an("B19", "Survival")} /></S><S><B i="group" l="PCA" title="Principal component analysis: the main patterns in many variables" {...an("B22", "PCA")} /><B i="group" l="Clusters" title="Group similar rows: hierarchical or k-means clustering" {...an("B22c", "Clusters")} /><B i="curve" l="Peaks" title="Find peaks above a baseline: positions, widths, areas; fit Gaussian, Lorentzian or Voigt peaks" {...an("B24", "Peaks")} /><B i="graph" l="Signal" title="Fourier spectrum, low-, high- and band-pass filters, resampling" {...an("B25", "Signal")} /><B i="curve" l="DSC / TGA" title="Thermal analysis: DSC onsets, peaks and enthalpies; TGA steps and mass loss" {...an("B31", "DSC / TGA")} /></S></G>
     </Show>
     <Show when={tab() === "graph"}>

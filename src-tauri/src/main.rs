@@ -58,6 +58,9 @@ struct Options {
     new_look: Value,
     /// 0.4.44: the AI Link was on (it comes back on at the next start).
     ai_link: bool,
+    /// 0.4.48 (K1): the modules switched off (empty: all on), and whether the user chose them at the first start.
+    modules_off: Vec<String>,
+    modules_asked: bool,
 }
 
 impl Default for Options {
@@ -65,7 +68,7 @@ impl Default for Options {
         Self {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
-            new_style: String::new(), new_look: json!({}), ai_link: false,
+            new_style: String::new(), new_look: json!({}), ai_link: false, modules_off: Vec::new(), modules_asked: false,
         }
     }
 }

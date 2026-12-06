@@ -10,6 +10,7 @@ import { listen, invoke } from "./api";
 import { ERRORS, FONTS, SIZES } from "./format";
 import { STYLES } from "./tools";
 import { RoadmapPage, importFile, newTable } from "./roadmap";
+import { MODULES, sampleShown } from "./modules";
 
 type Tpl = { id: string; group: string; name: string; desc: string; dots: [number, number][] };
 type Info = { current: string; latest: string | null; beta: boolean; available: boolean; notes: string; published: string; url: string | null; sums: string | null; size: number; page: string };
@@ -52,7 +53,8 @@ const Home = () => {
   const [recent] = createResource(() => call<{ path: string; name: string; modified: string }[]>("recent"));
   const [folder, setFolder] = createSignal(false);
   const neu = (template: string | null) => loadOut("new_project", { template });
-  const groups = () => [...new Set((tpls() ?? []).map(t => t.group))];
+  const shownTpls = () => (tpls() ?? []).filter(t => sampleShown(t.id));  // 0.4.48 (K1): samples of modules that are on
+  const groups = () => [...new Set(shownTpls().map(t => t.group))];
   const Tile = (p: { icon: string; name: string; desc: string; run: () => void }) => <button class="tile" onClick={p.run}><div class="pic"><svg class="ic"><use href={`#i-${p.icon}`} /></svg></div><b>{p.name}</b><span>{p.desc}</span></button>;
   return (
     <div class="home">
@@ -65,7 +67,7 @@ const Home = () => {
             <Tile icon="sheet" name="Blank XY table" desc="An X column and data sets with replicates, without a graph: enter data and analyse it; add a graph later if you want one." run={() => neu("table")} />
             <Tile icon="xy" name="Blank XY table and graph" desc="The same table with its graph." run={() => neu(null)} />
             <Tile icon="cols" name="Blank column table" desc="Groups side by side, one value per row, without a graph: for t-tests, ANOVA and descriptive statistics." run={() => neu("column")} />
-            <Tile icon="folder" name="Samples" desc={`${tpls()?.length ?? ""} ready-made projects to learn from, in ${groups().length || ""} groups.`} run={() => setFolder(true)} />
+            <Tile icon="folder" name="Samples" desc={`${tpls() ? shownTpls().length : ""} ready-made projects to learn from, in ${groups().length || ""} groups.`} run={() => setFolder(true)} />
             <Tile icon="open" name="Open" desc="A Datum Plot project (.dplot)." run={() => C.open()} />
             <Tile icon="import" name="Import data" desc="A CSV, TXT or .xlsx file into a new XY table." run={async () => { if (!out()) await loadOut("new_project", { template: null }); importFile(); }} />
             <Tile icon="pdf" name="Guide" desc="The step-by-step guide (PDF), in English, 中文 or Français." run={() => D.guide()} />
@@ -81,7 +83,7 @@ const Home = () => {
           <p class="muted">Each sample opens as a new project with its data, analyses and graphs, ready to change.</p>
           <For each={groups()}>{g => <>
             <h2>{g}</h2>
-            <div class="tiles"><For each={(tpls() ?? []).filter(t => t.group === g)}>{t => <button class="tile" onClick={() => neu(t.id)}><div class="pic"><Mini t={t} /></div><b>{t.name}</b><span>{t.desc}</span></button>}</For></div>
+            <div class="tiles"><For each={shownTpls().filter(t => t.group === g)}>{t => <button class="tile" onClick={() => neu(t.id)}><div class="pic"><Mini t={t} /></div><b>{t.name}</b><span>{t.desc}</span></button>}</For></div>
           </>}</For>
         </div>
       </Show>
@@ -169,6 +171,11 @@ const OptionsPage = () => {
         <Opt l="Paper" hint="Default paper for printouts."><span class="inline"><Pick value={o().paper || "A4"} set={v => put("paper", v)} options={PAPERS.map(p => p[0])} /><Pick value={o().landscape ? "1" : "0"} set={v => put("landscape", v === "1")} options={[["0", "Portrait"], ["1", "Landscape"]]} /></span></Opt>
         <Opt l="Organisation" hint="Shown in headers and footers with &[Company]."><Text value={o().company} set={v => put("company", v)} /></Opt>
         <Opt l="Logo" hint="PNG or JPG for page headers (&[Logo])."><span class="inline">{o().logo && <img src={o().logo} class="logoprev" />}<button class="btn sm" onClick={async () => { const l = await call<string | null>("pick_logo"); if (l) put("logo", l); }}>Choose picture…</button>{o().logo && <button class="btn sm" onClick={() => put("logo", "")}>Remove</button>}</span></Opt>
+      </Sec>
+      {/* 0.4.48 (K1) */}
+      <Sec t="Modules" about="The tools of each field. Switching a module off only hides its commands and samples; projects that use it still open and work.">
+        <Opt l="Core" hint="Tables, statistics, comparing groups, regression and curve fits, graphs, layouts, exports and the AI Link. Always on."><Check label="Always on" value={true} set={() => {}} /></Opt>
+        <For each={MODULES}>{([id, name, what]) => <Opt l={name} hint={what}><Check label="On" value={!(o().modulesOff ?? []).includes(id)} set={v => setO({ ...o(), modulesAsked: true, modulesOff: v ? (o().modulesOff ?? []).filter(x => x !== id) : [...(o().modulesOff ?? []), id] })} /></Opt>}</For>
       </Sec>
       <Sec t="Updates" about="Datum Plot checks GitHub for new versions when it starts. Updates install from File › Updates.">
         <Opt l="Beta versions" hint="Get new features early. They may have bugs."><Check label="Get beta versions" value={o().beta} set={v => put("beta", v)} /></Opt>

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.48 — 2026-12-06
+
+Modules: show the tools of your field, keep the rest out of the way.
+
+**New**
+- **Modules.** Beside the Core (tables, statistics, comparing groups, regression and curve fits, graphs, layouts, exports and the AI Link), the tools of each field are grouped in modules: **Life Sciences / Bio-chem** (IC50 / EC50, survival, ROC, Bland-Altman, kappa, area under the curve), **Engineering & Materials** (tensile tests, Weibull, Arrhenius, S–N curves, DSC / TGA, peaks, signals, smoothing, surface fits) and **Quality** (control charts, designs of experiments).
+- All modules are on. The first start asks once, **What do you work on?**; untick a field you do not need and its commands leave the Analyze tab, Analyze Data, command search and the samples. Change it any time in **File › Options › Modules**.
+- Nothing is removed: a project that uses a module that is off opens, shows and recomputes as usual, with a note saying how to switch the module back on.
+
 ## 0.4.47 — 2026-12-05
 
 AI Link: every command in Datum Plot now has a tool, so your AI assistant never needs the screen.

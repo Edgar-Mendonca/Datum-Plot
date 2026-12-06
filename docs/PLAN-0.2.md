@@ -282,7 +282,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J14 | AI Link: graphs (format by name, see the picture, export) | ✅ 0.4.46 |
 | J15 | AI Link: every command (layouts, import, export, templates) | ✅ 0.4.47 |
 | J16 | AI Link without the window (.dplot files) | later, when asked |
-| K1 | Modules: switch on the tools of your field, at the first start and in Options (PLAN-0.4.48) | 0.4.48 |
+| K1 | Modules: switch on the tools of your field, at the first start and in Options (PLAN-0.4.48) | ✅ 0.4.48 |
 | D46 | Better 3D: light shading, surfaces from scattered XYZ points, contour shadows on the walls | 0.4.49 |
 | D47 | More 3D: lines and trajectories, 3D bars, several surfaces in one plot | 0.4.50 |
 | D48 | Interactive 3D viewer (WebGL): rotate, zoom, pan; the angle saved to the graph | 0.4.51 |
@@ -516,7 +516,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.26** ✅ | Fix: deleting the selected data set froze the table (#71) |
 | **0.4.25** ✅ | Percentile whiskers fixed (#66), decimal commas (A26; #68), four stars (C14; #69), Ctrl+T (A27; #70) |
 | **0.4.22** ✅ | What will be done, the repeated-measures layout (C13), residual plots and the false discovery rate (B41), recently used (J11); from #61's video |
-| **0.4.48** | Modules (K1; PLAN-0.4.48) |
+| **0.4.48** ✅ | Modules (K1; PLAN-0.4.48) |
 | **0.4.49** | Better 3D pictures (D46) |
 | **0.4.50** | More 3D graphs (D47) |
 | **0.4.51** | Interactive 3D viewer (D48) |

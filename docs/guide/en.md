@@ -45,6 +45,12 @@ Beside them are **Open**, **Import data**, the **Guide** (this guide, in English
 
 ![Samples, under their headings.](img/samples.png)
 
+### Modules
+
+The tools of each field are grouped in modules: **Life Sciences / Bio-chem** (IC50 / EC50, survival, ROC curves, Bland-Altman, kappa, area under the curve), **Engineering & Materials** (tensile tests, Weibull, Arrhenius, S–N curves, DSC / TGA, peaks, signals, smoothing, surface fits) and **Quality** (control charts, designs of experiments). The Core (tables, statistics, comparing groups, regression, graphs, layouts, exports and the AI Link) is always on.
+
+All modules are on. At the first start Datum Plot asks once, **What do you work on?**: untick a field you do not need and its commands leave the **Analyze** tab, **Analyze Data**, command search and the samples. Change it any time in **File › Options › Modules**. Nothing is removed: a project that uses a module that is off still opens and recomputes as usual.
+
 ## The window at a glance
 
 ![The Datum Plot window with a graph open.](img/window.png)

@@ -774,3 +774,6 @@ input.mono { font-family: var(--mono) !important; }
 .ailink pre { background: var(--panel); border: 1px solid var(--line); padding: 6px 8px; font: 11px var(--mono); white-space: pre-wrap; word-break: break-all; margin: 4px 0; }
 .ailink-more summary { cursor: pointer; color: var(--muted); }
 .aion { color: #D97757; font-weight: 600; cursor: pointer; }
+
+/* 0.4.48 (K1): the first-start module picker */
+.modpick { margin: 8px 0; } .modpick p { margin: 2px 0 0 24px; }
