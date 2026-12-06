@@ -633,8 +633,8 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **Plan** (2026-12-06): the user asked what next after the AI Link, passed on a tester's 3D question (with another builder's offer to collaborate, not taken up) and asked to brainstorm modules. Answered (polar, breaks and 3D today; the 3D gaps), then wrote `docs/PLAN-0.4.48.md` with the answers and five small questions left; K1 and D46–D48 added to PLAN-0.2, `features.ts` (planned releases 0.4.48–0.4.51) and site.json. No code changed.
 - **0.4.48** (K1): modules as above; UI test (first start asks, saves the modules off, the Analyze tab, Analyze Data and command search follow); guide section Modules in three languages (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.49** (D46): light shading, shadows on the floor and walls, 3D surface from points (`three.py`, `special.trisurf_figure`, Format Graph › 3D look); tests in `test_surface.py`; guide section 3D graphs in three languages (released after CI green; installer, three guides, SHA256SUMS).
-- **0.4.50** (D47): 3D bars (grouped and matrix), 3D lines, several surfaces from points; tests in `test_surface.py`; the guide's 3D graphs section grows in three languages.
-- **0.4.51** (D48): Graph › 3D View (`viewer.tsx`, `viewer.py`, `mesh`), Use This View, Copy View, Reset; help card `view3d`; tests: `test_surface.py` (the mesh) and a UI test (the canvas draws the engine's mesh, Use This View sends elev/azim); guide text in three languages; AI-TOOLS row.
+- **0.4.50** (D47): 3D bars (grouped and matrix), 3D lines, several surfaces from points; tests in `test_surface.py`; the guide's 3D graphs section grows in three languages (released after CI green; installer, three guides, SHA256SUMS).
+- **0.4.51** (D48): Graph › 3D View (`viewer.tsx`, `viewer.py`, `mesh`), Use This View, Copy View, Reset; help card `view3d`; tests: `test_surface.py` (the mesh) and a UI test (the canvas draws the engine's mesh, Use This View sends elev/azim); guide text in three languages; AI-TOOLS row (released after CI green; installer, three guides, SHA256SUMS).
 ---
 
 ## 5. Known limits and next steps
