@@ -48,7 +48,8 @@
     "Modules: the tools of your field (life sciences, engineering and materials, quality) beside the core; switch off the ones you do not need, and projects that use them keep working.",
     "3D surfaces that are lit, with contour shadows on the floor and walls, and surfaces straight from scattered X, Y, Z points.",
     "3D bars for grouped and matrix tables, 3D lines for paths and trajectories, and several surfaces in one 3D plot.",
-    "Turn and zoom 3D graphs with the mouse in a viewer drawn by the graphics card, then give the printed graph the angle you like."
+    "Turn and zoom 3D graphs with the mouse in a viewer drawn by the graphics card, then give the printed graph the angle you like.",
+    "3D surfaces, surfaces through scattered points, 3D lines, bars, scatter and waterfalls, with eight ready-made 3D examples and a 3D tab in the ribbon."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -60,8 +61,9 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Fixes and requests from GitHub issues",
-        "What Engineering & Materials adds next, as testers ask"
+        "Home with pictures of every example",
+        "A fuller Data tab and a Modules tab in the ribbon",
+        "Fixes and requests from GitHub issues"
       ]
     },
     {

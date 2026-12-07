@@ -146,6 +146,18 @@ class Graphs3D(unittest.TestCase):
         with self.assertRaises(ValueError):
             viewer.mesh(t, {"column": "contour"})
 
+    def test_waterfall3d(self):
+        """D49: a 3D waterfall: one curve per Y value (a line in the viewer, coloured by Y), missing values left out."""
+        from datum import viewer, three
+        t = matrix(lambda x, y: x * y)
+        t["cols"][1][3] = None
+        m = viewer.mesh(t, {"column": "waterfall3d"})
+        self.assertEqual([p["kind"] for p in m["parts"]], ["line"] * len(YS))
+        self.assertEqual(len(m["parts"][0]["pos"]), 3 * (len(XS) - 1), "the missing value is left out")
+        self.assertNotEqual(m["parts"][0]["col"][:3], m["parts"][-1]["col"][:3], "each curve in its colour")
+        self.assertEqual(m["colorbar"]["min"], min(YS))
+        self.assertIn("<svg", graph.render(t, {"column": "waterfall3d"})["svg"])
+
     def test_polar_and_broken_column_graph(self):
         from test_analysis import xy
         out = graph.render(xy([0, 90, 180, 270], [1, 2, 1, 2]), {"polar": True})

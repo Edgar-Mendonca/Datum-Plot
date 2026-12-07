@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.4.51";
+export const VERSION_NOW = "0.4.52";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -193,6 +193,10 @@ export const FEATURES: Feature[] = [
   ["D46", "Better 3D pictures", "0.4.49", "Light shading on 3D surfaces, surfaces from scattered X, Y, Z points, and contour shadows on the floor and walls.", "matplotlib"],
   ["D47", "More 3D graphs", "0.4.50", "3D lines and trajectories, 3D bars, and several surfaces in one plot.", "matplotlib"],
   ["D48", "Interactive 3D viewer", "0.4.51", "Rotate, zoom and pan 3D graphs with the mouse, with true depth; the angle you choose is used by exports and layouts.", ""],
+  ["D49", "3D examples and the 3D tab", "0.4.52", "Eight 3D samples (surfaces, points, lines, bars, scatter, a fitted surface, a waterfall), a 3D waterfall for matrix tables, and Graph Tools › 3D: views, turning, light, shadows and colour maps.", "matplotlib"],
+  ["I9", "Home with pictures", "0.4.53", "Home sorted as in the other Datum apps: New (blank starts with pictures), Examples (each sample with a picture of its graph, chips by field) and Recent.", ""],
+  ["I10", "A fuller Data tab", "0.4.54", "The Data tab shows its tools as buttons (Number, Cells, Editing, Data Set, Create), with Table Tools and Layout Tools tabs and Save As and undo steps in the quick access bar.", ""],
+  ["K2", "Modules tab", "0.4.55", "One Modules tab in the ribbon with a group per module that is on, and a button to switch modules.", ""],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
   ["D28", "Label angles and text sizes", "0.4.13", "The X axis labels' angle (automatic: tilted only if they would overlap; or horizontal, 30°, 45°, 90°) and sizes of their own for the title, axis titles, axis numbers and group names, and the legend.", ""],

@@ -110,12 +110,20 @@ fn all() -> Vec<Tpl> {
         Tpl { id: "ternary", group: "Maps, 3D and special graphs", name: "Composition triangle", desc: "Copper, nickel and zinc shares of 18 alloy samples on a ternary graph; switch Graph Style to Bubble to see hardness as bubble size.", dots: dots("ternary") },
         Tpl { id: "dates", group: "Curves and regression", name: "Readings over time", desc: "Weekly dissolved-oxygen readings at two river sites through a season, on a date axis, with a trend line per day.", dots: dots("dates") },
         Tpl { id: "polar", group: "Maps, 3D and special graphs", name: "Polar pattern", desc: "The radiation pattern of two antennas, gain against angle, on a polar graph.", dots: dots("polar") },
+        Tpl { id: "peaks3d", group: "3D graphs", name: "Two peaks surface", desc: "Heights of a machined part on a grid: a lit 3D surface with its contours shadowed on the floor and walls.", dots: dots("peaks3d") },
+        Tpl { id: "wafer", group: "3D graphs", name: "Wafer thickness", desc: "Thickness measured at 61 scattered points of a silicon wafer: a 3D surface drawn through the points.", dots: dots("wafer") },
+        Tpl { id: "model3d", group: "3D graphs", name: "Model and measurement", desc: "Measured and modelled temperatures over a plate: two surfaces that cross, best seen in Graph › 3D View.", dots: dots("model3d") },
+        Tpl { id: "toolpath", group: "3D graphs", name: "Tool path", desc: "The path of a milling tool spiralling down into a pocket, as a 3D line coloured by time.", dots: dots("toolpath") },
+        Tpl { id: "yield3d", group: "3D graphs", name: "Yield by temperature and catalyst", desc: "Yield of three catalysts at four temperatures, three runs each: 3D bars of the means.", dots: dots("yield3d") },
+        Tpl { id: "comp3d", group: "3D graphs", name: "Composition and hardness", desc: "Carbon, chromium and molybdenum of 40 tool steels in a 3D scatter, coloured by their hardness.", dots: dots("comp3d") },
+        Tpl { id: "fit3d", group: "3D graphs", name: "Fitted response surface", desc: "Weld strength over welding current and speed: a 3D wireframe with the fitted quadratic surface over it.", dots: dots("fit3d") },
+        Tpl { id: "spectra3d", group: "3D graphs", name: "Spectra over time", desc: "Infrared spectra taken every 5 minutes as a reaction runs: a 3D waterfall, one band falling and one rising.", dots: dots("spectra3d") },
     ]
 }
 
 /// A new project: blank (None) or one of the samples.
 /// The headings of Home › Samples, in order.
-pub const GROUPS: [&str; 6] = ["Curves and regression", "Comparing groups", "Survival and reliability", "Medical tests", "Signals, thermal analysis and worksheets", "Maps, 3D and special graphs"];
+pub const GROUPS: [&str; 7] = ["Curves and regression", "Comparing groups", "Survival and reliability", "Medical tests", "Signals, thermal analysis and worksheets", "Maps, 3D and special graphs", "3D graphs"];
 
 pub fn build(id: Option<&str>) -> Option<Project> {
     let mut p = Project::new("Project1");
@@ -587,6 +595,173 @@ pub fn build(id: Option<&str>) -> Option<Project> {
             p.name = "Polar pattern".into();
             p.info = Info { title: "Antenna radiation pattern".into(), experiment: "Relative gain of a dipole and a Yagi antenna measured every 5° around them. On the polar graph the Yagi's narrow main lobe and small back lobe stand out.".into(), ..Default::default() };
             p.add_table(t, Some(GraphSettings { polar: true, line: true, error: "none".into(), sets: vec![SetStyle { symbol: "none".into(), width: 1.6, ..Default::default() }; 2], ..g }));
+        }
+        // 0.4.52 (D49): the 3D examples. Made-up data from formulas, with repeatable noise.
+        Some("peaks3d") => {
+            let mut seed = 61u64;
+            let mut t = Table::matrix(25, 21);
+            (t.name, t.x_title, t.x_units, t.y_title, t.y_units) = ("Heights".into(), "X".into(), "mm".into(), "Height".into(), "µm".into());
+            for (k, s) in t.sets.iter_mut().enumerate() {
+                s.title = format!("{}", k as f64 * 0.5);
+            }
+            for r in 0..25 {
+                let x = r as f64 * 0.5;
+                t.cols[0][r] = Some(x);
+                for k in 0..21 {
+                    let y = k as f64 * 0.5;
+                    let g = |cx: f64, cy: f64, w: f64| (-((x - cx).powi(2) + (y - cy).powi(2)) / (2.0 * w * w)).exp();
+                    t.cols[k + 1][r] = Some(round(12.0 * g(4.0, 6.5, 1.6) + 7.0 * g(8.5, 3.5, 1.3) - 3.0 * g(8.0, 8.0, 1.8) + 0.08 * x + jitter(&mut seed, 0.15), 2));
+                }
+            }
+            p.name = "Two peaks surface".into();
+            p.info = Info { title: "Heights of a machined part".into(), experiment: "Height measured on a 25 × 21 grid (0.5 mm steps) over a part with two bosses and a pocket. The 3D surface is lit so its shape reads at a glance; the shadows on the floor and walls show where the peaks are. Graph › 3D View turns it with the mouse.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "surface".into(), palette: "viridis".into(), shadows: true, width: 110.0, height: 85.0, y: Axis { title: "Y (mm)".into(), ..Axis::default() }, ..g }));
+        }
+        Some("wafer") => {
+            let mut seed = 67u64;
+            let mut t = Table::multi(3, 61);
+            t.name = "Wafer".into();
+            for (k, n) in ["X (mm)", "Y (mm)", "Thickness (µm)"].iter().enumerate() {
+                t.sets[k].title = (*n).into();
+            }
+            // the centre, then rings of 6, 12, 18 and 24 points
+            let mut pts = vec![(0.0, 0.0)];
+            for (ring, n) in [(1, 6), (2, 12), (3, 18), (4, 24)] {
+                for i in 0..n {
+                    let a = std::f64::consts::TAU * (i as f64 + 0.3 * ring as f64) / n as f64;
+                    let r = 23.0 * ring as f64 + jitter(&mut seed, 2.0);
+                    pts.push((r * a.cos(), r * a.sin()));
+                }
+            }
+            for (r, (x, y)) in pts.iter().enumerate() {
+                let q = (x * x + y * y) / 1e4;
+                t.cols[1][r] = Some(round(*x, 1));
+                t.cols[2][r] = Some(round(*y, 1));
+                t.cols[3][r] = Some(round(725.0 + 4.0 * q - 1.6 * x / 100.0 + 0.9 * y / 100.0 + jitter(&mut seed, 0.25), 2));
+                t.row_titles[r] = format!("P{}", r + 1);
+            }
+            p.name = "Wafer thickness".into();
+            p.info = Info { title: "Silicon wafer thickness".into(), experiment: "Thickness of a 200 mm wafer measured at its centre and on four rings, 61 points. A surface from points joins them with triangles (Delaunay): the wafer is thicker at the edge and slightly tilted.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "trisurf".into(), palette: "viridis".into(), width: 110.0, height: 85.0, ..g }));
+        }
+        Some("model3d") => {
+            let mut seed = 71u64;
+            let mut t = Table::multi(4, 49);
+            t.name = "Plate".into();
+            for (k, n) in ["X (cm)", "Y (cm)", "Measured (°C)", "Model (°C)"].iter().enumerate() {
+                t.sets[k].title = (*n).into();
+            }
+            for r in 0..49 {
+                let (x, y) = ((r % 7) as f64 * 5.0 + jitter(&mut seed, 1.2), (r / 7) as f64 * 5.0 + jitter(&mut seed, 1.2));
+                let model = 20.0 + 60.0 * (-((x - 15.0).powi(2) + (y - 15.0).powi(2)) / 200.0).exp();
+                t.cols[1][r] = Some(round(x, 1));
+                t.cols[2][r] = Some(round(y, 1));
+                t.cols[3][r] = Some(round(model + 0.35 * (x - 15.0) - 0.25 * (y - 15.0) + jitter(&mut seed, 1.0), 1));
+                t.cols[4][r] = Some(round(model, 1));
+            }
+            p.name = "Model and measurement".into();
+            p.info = Info { title: "Heated plate".into(), experiment: "Temperatures measured with thermocouples at 49 points of a plate heated at its centre, and a model's prediction at the same points. Two surfaces from the same X and Y cross where the model is right; the measured plate runs warmer on one side.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "trisurf".into(), width: 110.0, height: 85.0, legend: Legend { show: true, ..Default::default() }, ..g }));
+        }
+        Some("toolpath") => {
+            let mut seed = 73u64;
+            let mut t = Table::multi(4, 181);
+            t.name = "Path".into();
+            for (k, n) in ["X (mm)", "Y (mm)", "Z (mm)", "Time (s)"].iter().enumerate() {
+                t.sets[k].title = (*n).into();
+            }
+            for r in 0..181 {
+                let s = r as f64 / 180.0;
+                let a = s * 5.0 * std::f64::consts::TAU;
+                let rad = 20.0 - 14.0 * s;
+                t.cols[1][r] = Some(round(rad * a.cos() + jitter(&mut seed, 0.05), 2));
+                t.cols[2][r] = Some(round(rad * a.sin() + jitter(&mut seed, 0.05), 2));
+                t.cols[3][r] = Some(round(-12.0 * s, 2));
+                t.cols[4][r] = Some(round(90.0 * s, 1));
+            }
+            p.name = "Tool path".into();
+            p.info = Info { title: "Milling a pocket".into(), experiment: "The position of a milling tool every half second as it spirals down into a pocket, five turns from a 20 mm radius to 6 mm and 12 mm deep. The 3D line follows the rows in order; the fourth column (time) colours it.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "line3d".into(), palette: "plasma".into(), width: 110.0, height: 85.0, elev: 22.0, ..g }));
+        }
+        Some("yield3d") => {
+            let mut seed = 79u64;
+            let mut t = Table::grouped(4, 3);
+            t.name = "Yield".into();
+            t.y_title = "Yield".into();
+            t.y_units = "%".into();
+            t.row_titles = vec!["60 °C".into(), "70 °C".into(), "80 °C".into(), "90 °C".into()];
+            t.normalize();
+            let base = [[42.0, 55.0, 38.0], [58.0, 71.0, 49.0], [66.0, 78.0, 63.0], [61.0, 74.0, 70.0]];
+            for (k, name) in ["Catalyst A", "Catalyst B", "Catalyst C"].iter().enumerate() {
+                t.sets[k].title = (*name).into();
+                for j in 0..3 {
+                    t.cols[1 + 3 * k + j] = (0..t.rows).map(|r| base.get(r).map(|b| round(b[k] + jitter(&mut seed, 2.5), 1))).collect();
+                }
+            }
+            p.name = "Yield by temperature and catalyst".into();
+            p.info = Info { title: "Catalyst screening".into(), experiment: "Yield of a reaction with three catalysts at four temperatures, three runs each. The 3D bars show the means: catalyst B leads up to 80 °C, catalyst C keeps rising at 90 °C. Two-way ANOVA (Analyze) tests both factors.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "bars3d".into(), width: 110.0, height: 85.0, ..g }));
+        }
+        Some("comp3d") => {
+            let mut seed = 83u64;
+            let mut t = Table::multi(4, 40);
+            t.name = "Steels".into();
+            for (k, n) in ["Carbon (%)", "Chromium (%)", "Molybdenum (%)", "Hardness (HRC)"].iter().enumerate() {
+                t.sets[k].title = (*n).into();
+            }
+            for r in 0..40 {
+                let (c, cr, mo) = (0.4 + 1.2 * (0.5 + jitter(&mut seed, 0.5)), 1.0 + 11.0 * (0.5 + jitter(&mut seed, 0.5)), 0.2 + 2.6 * (0.5 + jitter(&mut seed, 0.5)));
+                t.cols[1][r] = Some(round(c, 2));
+                t.cols[2][r] = Some(round(cr, 1));
+                t.cols[3][r] = Some(round(mo, 2));
+                t.cols[4][r] = Some(round(44.0 + 9.0 * c + 0.35 * cr + 1.6 * mo + jitter(&mut seed, 1.2), 1));
+                t.row_titles[r] = format!("T{}", r + 1);
+            }
+            p.name = "Composition and hardness".into();
+            p.info = Info { title: "Tool steels".into(), experiment: "Carbon, chromium and molybdenum content of 40 tool steels and their hardness after the same heat treatment. The 3D scatter places each steel by its composition; the colour gives its hardness, highest where carbon is highest. Multiple regression (Analyze) puts numbers on it.".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "scatter3d".into(), palette: "viridis".into(), width: 110.0, height: 85.0, ..g }));
+        }
+        Some("fit3d") => {
+            let mut seed = 89u64;
+            let mut t = Table::matrix(8, 7);
+            (t.name, t.x_title, t.x_units, t.y_title, t.y_units) = ("Strength".into(), "Current".into(), "A".into(), "Strength".into(), "MPa".into());
+            for (k, s) in t.sets.iter_mut().enumerate() {
+                s.title = format!("{}", 4 + 2 * k);
+            }
+            for r in 0..8 {
+                let x = 120.0 + 20.0 * r as f64;
+                t.cols[0][r] = Some(x);
+                for k in 0..7 {
+                    let y = 4.0 + 2.0 * k as f64;
+                    t.cols[k + 1][r] = Some(round(410.0 - 0.012 * (x - 210.0).powi(2) - 1.1 * (y - 9.0).powi(2) - 0.05 * (x - 210.0) * (y - 9.0) + jitter(&mut seed, 4.0), 0));
+                }
+            }
+            p.name = "Fitted response surface".into();
+            p.info = Info { title: "Weld strength".into(), experiment: "Tensile strength of welds made on an 8 × 7 grid of welding currents (X, A) and travel speeds (Y, mm/s). The wireframe shows the measurements; the quadratic surface fit, drawn over it in orange, gives the current and speed of highest strength.".into(), ..Default::default() };
+            let id = p.add_table(t, Some(GraphSettings { column: "wireframe".into(), width: 110.0, height: 85.0, y: Axis { title: "Speed (mm/s)".into(), ..Axis::default() }, ..g }));
+            let aid = p.take_id();
+            p.analyses.push(Analysis { id: aid, table: id, name: "Surface fit".into(), kind: "surface".into(), sets: vec![], options: serde_json::json!({ "model": "quad" }) });
+            p.graphs.last_mut().unwrap().settings.overlays.push(aid);
+        }
+        Some("spectra3d") => {
+            let mut seed = 97u64;
+            let mut t = Table::matrix(121, 9);
+            (t.name, t.x_title, t.x_units, t.y_title, t.y_units) = ("Spectra".into(), "Wavenumber".into(), "1/cm".into(), "Absorbance".into(), "".into());
+            for (k, s) in t.sets.iter_mut().enumerate() {
+                s.title = format!("{}", 5 * k);
+            }
+            for r in 0..121 {
+                let w = 1600.0 + 2.5 * r as f64;
+                t.cols[0][r] = Some(w);
+                for k in 0..9 {
+                    let f = 1.0 - (-(k as f64) / 3.0).exp();  // how far the reaction has run
+                    let band = |c: f64, h: f64, wd: f64| h * (-((w - c) / wd).powi(2)).exp();
+                    t.cols[k + 1][r] = Some(round(0.05 + band(1715.0, 0.9 * (1.0 - f), 9.0) + band(1650.0, 0.75 * f, 11.0) + band(1780.0, 0.25, 8.0) + jitter(&mut seed, 0.006), 4));
+                }
+            }
+            p.name = "Spectra over time".into();
+            p.info = Info { title: "Reaction followed by infrared".into(), experiment: "Infrared spectra taken every 5 minutes for 40 minutes as a reaction runs: the band of the starting material near 1715 1/cm falls, the product's band near 1650 1/cm rises and the band at 1780 1/cm stays. The 3D waterfall puts each spectrum at its time (the column title).".into(), ..Default::default() };
+            p.add_table(t, Some(GraphSettings { column: "waterfall3d".into(), palette: "viridis".into(), width: 120.0, height: 85.0, elev: 22.0, azim: -45.0, y: Axis { title: "Time (min)".into(), ..Axis::default() }, ..g }));
         }
         _ => return None,
     }

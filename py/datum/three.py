@@ -143,3 +143,21 @@ def bars(ax, H, colors, xlabels, ylabels, size):
     ax.set_yticks(range(H.shape[1]), ylabels, fontsize=size * 0.7)
     lo, hi = float(min(0.0, np.nanmin(H))), float(max(0.0, np.nanmax(H)))
     ax.set_zlim(lo, hi + 0.05 * (hi - lo or 1.0))
+
+
+def waterfall(ax, x, y, Z, cmap):
+    """A 3D waterfall (D49): the curve Z[k] along X drawn at depth y[k], each in its colour from the colour map, with
+    a faint fill down to the lowest Z so the curves in front hide those behind; returns the mappable for the colour bar."""
+    from matplotlib import cm, colors as mc
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    norm = mc.Normalize(float(np.min(y)), float(np.max(y)) if np.max(y) > np.min(y) else float(np.min(y)) + 1)
+    base = float(np.nanmin(Z))
+    for k in np.argsort(-y):  # the back first
+        ok = np.isfinite(Z[k])
+        if ok.sum() < 2:
+            continue
+        u, z, c = x[ok], Z[k][ok], cmap(norm(y[k]))
+        ax.add_collection3d(Poly3DCollection([list(zip(u, np.full_like(u, y[k]), z)) + [(u[-1], y[k], base), (u[0], y[k], base)]], facecolor=(*c[:3], 0.18), edgecolor="none"))
+        ax.plot(u, np.full_like(u, y[k]), z, color=c, linewidth=1.3)
+    ax.set_zlim(base, float(np.nanmax(Z)) + 0.05 * (float(np.nanmax(Z)) - base or 1.0))
+    return cm.ScalarMappable(norm=norm, cmap=cmap)

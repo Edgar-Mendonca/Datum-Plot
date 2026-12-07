@@ -1315,7 +1315,7 @@ def matrix_grid(table):
 def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
     from matplotlib import colormaps
-    kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d") else "contour"
+    kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d") else "contour"
     x, y, Z = matrix_grid(table)
     name = (graph.get("palette") or "").strip()
     cmap = colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
@@ -1345,6 +1345,13 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         from matplotlib import cm
         fig.colorbar(cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.6, pad=0.12).set_label(ztitle, fontweight=bold)
         three.view(ax, graph)
+    elif kind == "waterfall3d":  # D49: one curve per Y value (a spectrum per time), set back in depth
+        from . import three
+        ax = three.axes3d(fig, ax)
+        m = three.waterfall(ax, x, y, Z, cmap)
+        fig.colorbar(m, ax=ax, shrink=0.6, pad=0.12).set_label(axis_title(ya, "Y", ""), fontweight=bold)
+        three.view(ax, graph)
+        ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
     elif kind in ("surface", "wireframe"):
         from . import three
         ax = three.axes3d(fig, ax)
@@ -1374,7 +1381,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         fig.colorbar(m, ax=ax).set_label(ztitle, fontweight=bold)
         for side in ("top", "right"):
             ax.spines[side].set_visible(True)
-    in3d = kind in ("surface", "wireframe", "bars3d")  # 3D titles a little smaller and closer, so they fit
+    in3d = kind in ("surface", "wireframe", "bars3d", "waterfall3d")  # 3D titles a little smaller and closer, so they fit
     lab = {"fontweight": bold, **({"fontsize": size * 0.85, "labelpad": -1} if in3d else {})}
     ax.set_xlabel(axis_title(xa, table.get("xTitle") or "X", table.get("xUnits") or ""), **lab)
     ax.set_ylabel(axis_title(ya, "Y", ""), **lab)

@@ -13,8 +13,11 @@ type Part = { kind: "tris" | "flat" | "wire" | "points" | "line"; pos: number[];
 export type Mesh = { parts: Part[]; axes: { x: Ax; y: Ax; z: Ax }; elev: number; azim: number; colorbar?: { title: string; min: number; max: number; colors: string[] } | null; legend?: [string, string][] };
 
 /** The 3D graph types the viewer draws, per table kind (as the engine's `viewer.KINDS`). */
-const KINDS: Record<string, string[]> = { matrix: ["surface", "wireframe", "bars3d"], multi: ["scatter3d", "trisurf", "line3d"], grouped: ["bars3d"], contingency: ["bars3d"] };
+const KINDS: Record<string, string[]> = { matrix: ["surface", "wireframe", "bars3d", "waterfall3d"], multi: ["scatter3d", "trisurf", "line3d"], grouped: ["bars3d"], contingency: ["bars3d"] };
 export const is3d = (g?: Graph, t?: Table) => !!g && !!t && (KINDS[t.kind] ?? []).includes(g.settings.column);
+/** 0.4.52 (D49): the 3D types of a table kind, with their names, for Graph Tools › 3D. */
+const NAMES: Record<string, string> = { surface: "3D surface", wireframe: "3D wireframe", bars3d: "3D bars", waterfall3d: "3D waterfall", scatter3d: "3D scatter", trisurf: "3D surface from points", line3d: "3D line" };
+export const types3d = (t?: Table) => (KINDS[t?.kind ?? ""] ?? []).map(k => [k, NAMES[k]] as [string, string]);
 
 const HALF = [1, 1, 0.75];  // half the box along X, Y and Z (as the printed graph's proportions)
 const DIST = 7;

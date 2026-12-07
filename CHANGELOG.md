@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.52 — 2026-12-07
+
+Eight new 3D examples, a 3D waterfall and a 3D tab in the ribbon.
+
+**New**
+- **Eight 3D samples** under File › Home › Samples › 3D graphs: a lit surface with shadows (Two peaks surface), a surface through scattered points (Wafer thickness), two crossing surfaces (Model and measurement), a 3D line (Tool path), 3D bars (Yield by temperature and catalyst), a 3D scatter coloured by a fourth variable (Composition and hardness), a wireframe with its fitted surface (Fitted response surface) and a 3D waterfall (Spectra over time).
+- **3D waterfall** for matrix tables: one curve per column (a spectrum per time), set back in depth and coloured by its time. It also opens in Graph › 3D View.
+- **Graph Tools › 3D**: a ribbon tab beside Format whenever the graph is 3D, with 3D View, 3D Type, ready views (Corner, Front, Side, Top), Turn Left/Right, Tilt Up/Down, Light Shading, Shadows and Colour Map.
+
 ## 0.4.51 — 2026-12-06
 
 An interactive 3D viewer: turn and zoom 3D graphs with the mouse.

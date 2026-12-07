@@ -455,7 +455,7 @@ fn types_for(kind: &str) -> &'static [&'static str] {
         "parts" => &["pie", "donut", "percent"],
         "xy" | "sheet" => &["scatter", "waterfall"],
         "multi" => &["scatter", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector"],
-        "matrix" => &["contour", "heatmap", "surface", "wireframe", "bars3d"],
+        "matrix" => &["contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d"],
         _ => &[],
     }
 }

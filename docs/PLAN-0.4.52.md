@@ -2,6 +2,8 @@
 
 Questions first; building starts after the answers.
 
+**Answers (2026-12-07):** (1) the first tab stays **Data**; (2) **one Modules tab** with a group per module; (3) **real pictures** of each sample's graph; (4) the 3D examples first; (5) the eight examples of §D as they are. **0.4.52 done (2026-12-07).**
+
 Why (the user, 2026-12-07): the ribbon's tabs hold fewer tools than Datum Plan's and Datum Schema's, so they look thin
 and send people to menus; Home should be sorted the way Datum Schema's is; modules should be reachable from the ribbon,
 not only from File › Options; and testers asked on Discord for more 3D examples.
@@ -74,10 +76,10 @@ Plus the two we have (Hardness map, Response surface). The data are made up from
 
 | Release | Contents |
 |---|---|
-| **0.4.52** | The 3D examples (§D) and the Graph Tools › 3D context tab |
-| **0.4.53** | Home as Datum Schema's (§C): New, Examples with real pictures and field chips, Recent, side bar |
-| **0.4.54** | The fuller Home tab, Table Tools and Layout Tools context tabs, the quick access bar (§A) |
-| **0.4.55** | Module tabs under the Modules header, the Modules button, View › Modules (§B) |
+| **0.4.52** | The 3D examples (§D, with a new 3D waterfall for "Spectra over time") and the Graph Tools › 3D context tab (D49) |
+| **0.4.53** | Home as Datum Schema's (§C): New, Examples with real pictures and field chips, Recent, side bar (I9) |
+| **0.4.54** | The fuller Data tab (named Data, §A otherwise as proposed), Table Tools and Layout Tools context tabs, the quick access bar (I10) |
+| **0.4.55** | One Modules tab with a group per module that is on, its Modules button, View › Modules (K2; §B changed by answer 2) |
 
 ## 4. Questions (small; the recommendation first)
 

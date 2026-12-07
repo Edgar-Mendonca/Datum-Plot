@@ -242,6 +242,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Graph › 3D View**（三维视图）会在由显卡绘制的查看器中打开这些三维图表：拖动可旋转，滚轮可缩放，右键拖动可平移。相交的曲面始终正确绘制，因为每个像素都按深度排序。**Use This View**（使用此视图）将当前角度（倾斜与旋转）保存到图表，导出、版面和打印都会采用该角度；**Copy View**（复制视图）将所见内容复制为图片；**Reset**（重置）回到图表本身的视角。
 
+只要图表是三维的，**Format** 旁边就会出现 **Graph Tools › 3D**（图表工具 › 三维），集中了这些命令：**3D View**、**3D Type**（三维类型）、预设视角（**Corner**、**Front**、**Side**、**Top**：斜角、正面、侧面、顶部）、**Turn Left**、**Turn Right**、**Tilt Up** 和 **Tilt Down**（旋转、俯仰）、**Light Shading**（光照）、**Shadows**（投影）和 **Colour Map**（色图）。**3D waterfall**（三维瀑布图，矩阵表）为每一列画一条曲线（例如每个时刻的一条光谱），沿深度依次排开，并按列标题着色。**File › Home › Samples › 3D graphs** 提供八个现成的三维示例。
+
 ## 版面与导出
 
 ### 页面版面

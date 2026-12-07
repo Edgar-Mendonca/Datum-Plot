@@ -29,6 +29,7 @@ const KIND_OF: Record<string, string[]> = {
 const SAMPLES: Record<string, string[]> = {
   dose: ["life"], trial: ["life"], agreement: ["life"], diagnostic: ["life"],
   modulus: ["eng"], arrhenius: ["eng"], hardness: ["eng"], fatigue: ["eng"], weibull: ["eng"], corrosion: ["eng"], spectrum: ["eng"], dsc: ["eng"], tga: ["eng"], hardmap: ["eng"],
+  peaks3d: ["eng"], wafer: ["eng"], model3d: ["eng"], toolpath: ["eng"], yield3d: ["eng"], comp3d: ["eng"], fit3d: ["eng"], spectra3d: ["eng"],
 };
 
 const off = () => opts().modulesOff ?? [];

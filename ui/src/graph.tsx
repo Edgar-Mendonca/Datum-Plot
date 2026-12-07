@@ -54,7 +54,7 @@ export const GraphView = (p: { g: Graph }) => {
     const tb = out()!.project.tables.find(x => x.id === p.g.table), gs = p.g.settings;
     // No crosshair where the picture has no flat X–Y plane to read (polar, 3D).
     const xt = (v: number) => tb?.xFormat ? dateText(v, tb.xDisplay, tb.xFormat === "datetime", opts().dateOrder === "mdy") : num(v);  // 0.3.11: dates show as dates
-    if (!inside(px, py, R.plot) || gs.polar || (tb?.kind === "matrix" && ["surface", "wireframe"].includes(gs.column))) { setCross(null); setTip(null); return; }
+    if (!inside(px, py, R.plot) || gs.polar || (tb?.kind === "matrix" && ["surface", "wireframe", "bars3d", "waterfall3d"].includes(gs.column))) { setCross(null); setTip(null); return; }
     setCross([px, py]);
     const near = R.points.filter(Boolean).map(q => { const [qx, qy] = toPt(q![1], q![6] ?? q![2]); return { q: q!, d: Math.hypot(qx - px, qy - py) }; }).sort((a, b) => a.d - b.d)[0];
     // 0.4.19 (#65): a single value under the mouse (closer than the mean) says which value it is and where it sits.

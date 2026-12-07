@@ -85,7 +85,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click("button.file"); await p.waitForTimeout(300);
   await p.click('.home .tile:has-text("Samples")'); await p.waitForTimeout(200);
   const sheads = await p.$$eval(".samples h2", hs => hs.map(h => h.textContent));
-  check("Samples lists every sample under its heading", sheads.length === 6 && sheads[0] === "Curves and regression" && (await p.$$(".samples .tile")).length === 26, JSON.stringify(sheads));
+  check("Samples lists every sample under its heading", sheads.length === 7 && sheads[0] === "Curves and regression" && sheads[6] === "3D graphs" && (await p.$$(".samples .tile")).length === 34, JSON.stringify(sheads));
   check("updates card names the app", (await p.textContent(".card .brand")).includes("Datum Plot"));
   await p.click(".samples .tile >> nth=0");
   await p.waitForTimeout(600);
@@ -1230,6 +1230,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.click('.dlg button:has-text("Use This View")'); await q.waitForTimeout(200);
     const gs = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op).find(o => o.GraphSet)?.GraphSet.settings);
     check("…and Use This View saves its tilt and turn to the graph (the engine's view: the mesh says 28°, −60°)", !!gs && Math.abs(gs.elev - 28) < 0.2 && Math.abs(gs.azim + 60) < 0.2, JSON.stringify(gs && [gs.elev, gs.azim]));
+    // 0.4.52 (D49): Graph Tools › 3D: ready views and the look
+    await q.keyboard.press("Escape"); await q.waitForTimeout(150);
+    await q.click('.ctxgrp button:text-is("3D")'); await q.waitForTimeout(150);
+    await q.evaluate(() => { window.__calls = []; });
+    await q.click('.ribbon .rb:has-text("Top")'); await q.waitForTimeout(150);
+    await q.click('.ribbon .rb:has-text("Shadows")'); await q.waitForTimeout(150);
+    const sets = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
+    check("Graph Tools › 3D sets a ready view and the shadows", sets.some(s => s.elev === 90 && s.azim === -90) && sets.some(s => s.shadows), JSON.stringify(sets.map(s => [s.elev, s.azim, s.shadows])));
+    check("…its 3D Type lists the matrix's 3D graphs", await q.evaluate(() => !!document.querySelector('.ribbon .rb[title*="waterfall"]')));
     await q.close();
   }
   // 0.4.1 (E8): the digitizer sends pixels (in the picture's own size) and the typed values; the core makes the table.

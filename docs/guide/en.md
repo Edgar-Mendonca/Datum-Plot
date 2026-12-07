@@ -242,6 +242,8 @@ More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar
 
 **Graph › 3D View** opens any of these 3D graphs in a viewer drawn by your graphics card: drag to turn it, scroll to zoom, right-drag to move it. Surfaces that cross are always drawn right, as each pixel is sorted by depth. **Use This View** gives the graph the angle you see (its tilt and turn), so exports, layouts and prints draw it that way; **Copy View** copies what you see as a picture; **Reset** goes back to the graph's own view.
 
+**Graph Tools › 3D**, beside **Format** whenever the graph is 3D, gathers these: **3D View**, **3D Type**, ready views (**Corner**, **Front**, **Side**, **Top**), **Turn Left**, **Turn Right**, **Tilt Up** and **Tilt Down**, **Light Shading**, **Shadows** and **Colour Map**. A **3D waterfall** (matrix tables) draws one curve per column, such as a spectrum per time, set back in depth and coloured by its column title. **File › Home › Samples › 3D graphs** has eight ready-made 3D examples to start from.
+
 ## Layouts and export
 
 ### Page layouts

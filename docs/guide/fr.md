@@ -242,6 +242,8 @@ Autres graphiques 3D (**Graph › Graph Type**, Graphique › Type) : des **3D b
 
 **Graph › 3D View** (vue 3D) ouvre ces graphiques 3D dans une visionneuse dessinée par la carte graphique : faites glisser pour tourner, la molette pour zoomer, clic droit glissé pour déplacer. Les surfaces qui se croisent sont toujours bien dessinées, chaque pixel étant trié selon sa profondeur. **Use This View** (utiliser cette vue) donne au graphique l’angle affiché (inclinaison et rotation), repris par les exports, mises en page et impressions ; **Copy View** copie l’image affichée ; **Reset** revient à la vue du graphique.
 
+**Graph Tools › 3D** (outils de graphique › 3D), à côté de **Format** dès que le graphique est en 3D, regroupe tout cela : **3D View**, **3D Type** (type 3D), des vues toutes prêtes (**Corner**, **Front**, **Side**, **Top** : coin, face, côté, dessus), **Turn Left**, **Turn Right**, **Tilt Up** et **Tilt Down** (tourner, incliner), **Light Shading** (ombrage), **Shadows** (ombres) et **Colour Map** (palette). Une **3D waterfall** (cascade 3D, tableaux matrice) trace une courbe par colonne, par exemple un spectre par instant, décalée en profondeur et colorée selon le titre de sa colonne. **File › Home › Samples › 3D graphs** propose huit exemples 3D prêts à l’emploi.
+
 ## Mises en page et export
 
 ### Mises en page

@@ -3,7 +3,7 @@ only draws them with the graphics card (true depth, so crossing surfaces are alw
 the view. Coordinates are in data units; each axis gives its range and its ticks."""
 import numpy as np
 
-KINDS = {"matrix": ("surface", "wireframe", "bars3d"), "multi": ("scatter3d", "trisurf", "line3d"), "grouped": ("bars3d",), "contingency": ("bars3d",)}
+KINDS = {"matrix": ("surface", "wireframe", "bars3d", "waterfall3d"), "multi": ("scatter3d", "trisurf", "line3d"), "grouped": ("bars3d",), "contingency": ("bars3d",)}
 
 
 def can_view(table, graph):
@@ -83,7 +83,7 @@ def mesh(table, graph, overlays=()):
     from . import special
     kind, tk = graph.get("column") or "", table.get("kind")
     if not can_view(table, graph):
-        raise ValueError("The 3D viewer shows 3D surfaces, wireframes, bars, lines and 3D scatter graphs.")
+        raise ValueError("The 3D viewer shows 3D surfaces, wireframes, bars, waterfalls, lines and 3D scatter graphs.")
     cmap = special.cmap_of(graph)
     out = {"elev": float(graph["elev"]) if graph.get("elev") is not None else 28.0, "azim": float(graph["azim"]) if graph.get("azim") is not None else -60.0, "parts": []}
     if tk == "matrix":
@@ -98,6 +98,15 @@ def mesh(table, graph, overlays=()):
         if kind == "bars3d":
             out["parts"].append(boxes(Z.T, cmap(norm(np.nan_to_num(Z.T)))))
             out["axes"] = {"x": axis(0, 0, xt, [f"{v:g}" for v in x]), "y": axis(0, 0, yt, [f"{v:g}" for v in y]), "z": axis(min(0.0, lo), max(0.0, hi), ztitle)}
+        elif kind == "waterfall3d":  # D49: a coloured line per Y value
+            ynorm = mc.Normalize(float(y.min()), float(y.max()) if y.max() > y.min() else float(y.min()) + 1)
+            for k in range(len(y)):
+                ok = np.isfinite(Z[k])
+                if ok.sum() >= 2:
+                    out["parts"].append({"kind": "line", "pos": np.c_[x[ok], np.full(ok.sum(), y[k]), Z[k][ok]].ravel().tolist(), "col": list(cmap(ynorm(y[k]))[:3]) * int(ok.sum())})
+            out["axes"] = {"x": axis(x.min(), x.max(), xt), "y": axis(y.min(), y.max(), yt), "z": axis(lo, hi, ztitle)}
+            out["colorbar"] = colorbar(cmap, y.min(), y.max(), yt)
+            return out
         else:
             X, Y = np.meshgrid(x, y)
             if kind == "surface":

@@ -1,10 +1,10 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon (Data, Analyze, Graph, Format, View, Help).
 import { aiOn, aiLink } from "./ai";
-import { For, Show, JSX, createSignal, createMemo, onMount } from "solid-js";
+import { For, Show, JSX, createSignal, createMemo, onMount, createEffect, createRoot } from "solid-js";
 import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import { shown, moduleOn } from "./modules";
-import { is3d, view3d } from "./viewer";
+import { is3d, view3d, types3d } from "./viewer";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
 import * as F from "./fmt";
@@ -120,7 +120,7 @@ export const TitleBar = (p: { update: string | null }) => (
     <nav class="tabs">
       <button class="file" onClick={() => setBackstage("home")}>File</button>
       <For each={[["data", "Data"], ["analyze", "Analyze"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
-      <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button></div></Show>
+      <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></div></Show>
     </nav>
   </header>
 );
@@ -149,6 +149,14 @@ const fitRibbon = (el: HTMLElement) => {
   new MutationObserver(later).observe(el, { childList: true, subtree: false });
 };
 const gs = (): GraphSettings | undefined => graph()?.settings;
+/** 0.4.52 (D49): Graph Tools › 3D: the views (name, tilt, turn), the colour maps, and which 3D graphs are lit or shadowed. */
+const VIEWS: [string, number, number][] = [["Corner", 28, -60], ["Front", 0, -90], ["Side", 0, 0], ["Top", 90, -90]];
+const CMAPS: [string, string][] = [["viridis", "Viridis"], ["cividis", "Cividis (colour-blind safe)"], ["magma", "Magma"], ["plasma", "Plasma"], ["grey", "Greys"]];
+const turn = (a: number) => ((a + 540) % 360) - 180;
+const lit = () => ["surface", "trisurf"].includes(gs()?.column ?? "");
+/** Leaves Graph Tools › 3D when the graph shown is not a 3D graph. */
+createRoot(() => createEffect(() => { if (tab() === "g3d" && !is3d(graph(), curTable())) setTab("graph"); }));
+const shadowed = () => ["surface", "wireframe", "trisurf"].includes(gs()?.column ?? "");
 const setGS = (f: (s: GraphSettings) => void) => { const g = graph(); if (!g) return toast("Open a graph first."); setG(g, s => { f(s); return s; }); };
 /** 0.3.14: choosing error bars keeps Each Replicate on column and grouped graphs, which draw both; XY graphs show
  *  either the replicates or the means with their bars, so there the choice switches back to means. */
@@ -218,6 +226,15 @@ export const Ribbon = () => (
       <G l="Annotate" h="annotate"><S><B i="note" l="Text" run={() => annotate("text")} /><B i="line" l="Arrow" run={() => annotate("arrow")} /><B i="frame" l="Box" run={() => annotate("box")} /></S><S><B i="dash" l="Line" run={() => annotate("line")} /><B i="list" l="Edit Notes" run={() => C.format("notes")} /></S></G>
       <G l="Axes" h="axes"><S><B i="axis" l="Axis Break" title="Leave out a stretch of the Y axis (Format Graph › Y Axis)" run={() => C.format("y")} /><B i="axis" l="Second Y Axis" title="Tick “Right Y” for a data set (Format Graph › Data Sets)" run={() => { C.format("sets"); toast("Tick “Right Y” for the data sets that belong on a second axis.", true); }} /><B i="zin" l="Zoom and Pan" dd={e => openMenu(e, ZOOM())} /></S></G>
       <G l="Layout" h="glayout"><B big i="size" l="Size" dd={e => openMenu(e, sizeMenu())} /><S><B i="legend" l="Legend" on={curTable()?.kind === "column" ? !!gs()?.legend.groups : !!gs()?.legend.show} run={() => setGS(s => { if (curTable()?.kind === "column") { s.legend.groups = !s.legend.groups; s.legend.show = true; return; } s.legend.show = !s.legend.show; })} /><B i="frame" l="Framed Axes" on={gs()?.style === "frame"} run={() => setGS(s => { s.style = s.style === "frame" ? "prism" : "frame"; })} /><B i="opts" l="Graph Options" run={() => C.format("graph")} /></S></G>
+    </Show>
+    {/* 0.4.52 (D49): Graph Tools › 3D, while the graph is a 3D graph */}
+    <Show when={tab() === "g3d" && is3d(graph(), curTable())}>
+      <G l="3D View" h="view3d"><B big i="cube" l="3D View" title="Turn, zoom and move the graph with the mouse; Use This View gives the graph that angle" run={() => { const g = graph(); if (g) view3d(g); }} /><B big i="graph" l="3D Type" title="Surface, wireframe, bars, waterfall, scatter, line… for this kind of table" dd={e => openMenu(e, types3d(curTable()).map(([k, l]) => ({ label: l, on: gs()?.column === k, run: () => setGS(s => { s.column = k; }) })))} /></G>
+      <G l="View" h="g3dview"><S><For each={VIEWS.slice(0, 2)}>{([l, el, az]) => <B i="cube" l={l} on={gs()?.elev === el && gs()?.azim === az} run={() => setGS(s => { s.elev = el; s.azim = az; })} />}</For></S><S><For each={VIEWS.slice(2)}>{([l, el, az]) => <B i="cube" l={l} on={gs()?.elev === el && gs()?.azim === az} run={() => setGS(s => { s.elev = el; s.azim = az; })} />}</For></S>
+        <S><B i="undo" l="Turn Left" title="15° to the left" run={() => setGS(s => { s.azim = turn((s.azim ?? -60) - 15); })} /><B i="redo" l="Turn Right" title="15° to the right" run={() => setGS(s => { s.azim = turn((s.azim ?? -60) + 15); })} /></S><S><B i="up" l="Tilt Up" title="See it more from above" run={() => setGS(s => { s.elev = Math.min(90, (s.elev ?? 28) + 10); })} /><B i="down" l="Tilt Down" title="See it more from the side" run={() => setGS(s => { s.elev = Math.max(-90, (s.elev ?? 28) - 10); })} /></S></G>
+      <G l="Look" h="g3dlook"><S><B i="style" l="Light Shading" title="Shade the surface by its angle to a light, so its shape reads at a glance" off={!lit()} on={lit() && !gs()?.flat} run={() => setGS(s => { s.flat = !s.flat; })} /><B i="grid" l="Shadows" title="Filled contours on the floor and the profiles on the back walls" off={!shadowed()} on={shadowed() && !!gs()?.shadows} run={() => setGS(s => { s.shadows = !s.shadows; })} /></S>
+        <B big i="bucket" l="Colour Map" off={["grouped", "contingency"].includes(curTable()?.kind ?? "")} dd={e => openMenu(e, CMAPS.map(([k, l]) => ({ label: l, on: (gs()?.palette || "viridis") === k, run: () => setGS(s => { s.palette = k; }) })))} /></G>
+      <G l="Format" h="format"><B big i="opts" l="Format Graph" title="Every setting of the graph: data sets, axes, text, legend, size" run={() => C.format("graph")} /></G>
     </Show>
     <Show when={tab() === "layout"}>
       <G l="Layout" h="layouts"><B big i="layout" l="New Layout" title="Arrange graphs on a page" run={() => L.newLayout()} />

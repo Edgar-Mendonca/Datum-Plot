@@ -223,7 +223,7 @@ fn worksheets_and_formulas() {
 #[test]
 fn templates_make_sense() {
     let l = templates::list();
-    assert_eq!(l.len(), 26);
+    assert_eq!(l.len(), 34);
     assert!(l.iter().all(|t| templates::GROUPS.contains(&t.group)), "every sample sits under a heading of Home › Samples");
     assert!(l.windows(2).all(|w| templates::GROUPS.iter().position(|g| *g == w[0].group) <= templates::GROUPS.iter().position(|g| *g == w[1].group)), "listed heading by heading");
     assert!(l.iter().all(|t| t.dots.len() >= 2 && t.dots.iter().all(|d| d.0.is_finite() && d.1.is_finite())), "every tile has a picture");
