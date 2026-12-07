@@ -109,7 +109,7 @@ const srv = http.createServer((q, r) => {
   await p.keyboard.press("Escape"); await wait(200);
   // 2. The data table.
   await nav(1);
-  await tab("Data"); await shot("table", [["grp:Insert", 1], [".dhead", 2], [".dgrid", 3, 0, "in"]], { x: 0, y: 0, width: 1440, height: 640 });
+  await tab("Data"); await shot("table", [["grp:Create", 1], [".dhead", 2], [".dgrid", 3, 0, "in"]], { x: 0, y: 0, width: 1440, height: 640 });
   await p.click('.ribbon .rb:has-text("New Table")'); await wait(400);
   await shot("new-table", [[".dlg .gal nav, .dlg nav", 1], [".galitem", 2, 0]], ".dlg");
   await p.keyboard.press("Escape"); await wait(200);

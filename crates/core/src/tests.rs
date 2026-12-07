@@ -98,6 +98,12 @@ fn undo_redo_and_unchanged_edits() {
     assert_eq!(d.p.tables[0].get(0, 0), None, "a repeated edit adds no undo step");
     d.redo();
     assert_eq!(d.p.tables[0].get(0, 0), Some(5.0));
+    // 0.4.54: the undo list names each change, the next first; undoing moves the name to the redo list
+    d.apply(Op::Rename { id, name: "Run 2".into() }).unwrap();
+    assert_eq!((d.steps(false, 5), d.steps(false, 1)), (vec!["Rename", "Typing"], vec!["Rename"]));
+    d.undo();
+    assert_eq!((d.steps(false, 5), d.steps(true, 5)), (vec!["Typing"], vec!["Rename"]));
+    assert_eq!(Op::Batch(vec![Op::Rows { table: id, at: 0, count: -1 }]).name(), "Remove rows");
 }
 
 #[test]

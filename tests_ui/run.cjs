@@ -41,6 +41,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const errors = [];
   p.on("pageerror", e => errors.push(e.message));
   await p.addInitScript(([f, rd, ln]) => {
+    f.state.undo = true; f.state.undo_steps = ["Typing", "Format graph"];  // 0.4.54 (I10): named undo steps
     f.state.project.analyses = [{ id: 99, table: f.state.project.tables[0].id, name: "Growth fit", kind: "linear", sets: [], options: { xmax: 10 } }];
     f.state.project.layouts = [{ id: 98, name: "Figure 1", width: 174, height: 70, letters: "A", letterSize: 10, font: "Arial", fontSize: 8,
       items: [{ kind: "graph", graph: f.state.project.graphs[0].id, x: 0, y: 0, w: 85, h: 70, text: "", size: 0, bold: false }, { kind: "text", graph: 0, x: 90, y: 60, w: 80, h: 8, text: "Caption", size: 0, bold: false }] }];
@@ -619,7 +620,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.keyboard.press("Escape");
   }
   await reset();
-  await p.click('.ribbon .rb.big:has-text("Import")');
+  await p.click('.ribbon .rb:has-text("Import") >> nth=0');
   await p.waitForTimeout(250);
   check("Import guesses 2 replicates from the headings", (await p.inputValue('.dlg input[type=number]').catch(() => "")) === "2");
   await p.click('.dlg .btn.pri');
@@ -787,6 +788,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(150);
   const ls = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
   check("dragging a panel moves it in whole millimetres", ls && ls.items[0].x > 0 && Number.isInteger(ls.items[0].x) && ls.items[0].y === 0, JSON.stringify(ls?.items?.[0]));
+  // 0.4.54 (I10): Layout Tools › Arrange while a layout is open
+  check("an open layout shows the Layout Tools › Arrange tab", !!(await p.$('.ctxgrp:has-text("Layout Tools") button:text-is("Arrange")')));
+  await p.click('.ctxgrp button:text-is("Arrange")'); await p.waitForTimeout(150);
+  await p.click(".lpaper .litem >> nth=0", { position: { x: 30, y: 30 } }); await p.waitForTimeout(100); await reset();
+  await p.click('.ribbon .rb:has-text("Right")'); await p.waitForTimeout(150);
+  const la = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+  check("…whose Align to Page › Right puts the selected panel at the page's right edge", la && Math.abs(la.items[0].x + la.items[0].w - la.width) < 1.01, JSON.stringify(la && [la.items[0].x, la.items[0].w, la.width]));
   p.once("dialog", d => d.accept());
   await reset();
   await p.click('.nav .nitem:has-text("Figure 1")', { button: "right" }); await p.waitForTimeout(150);
@@ -1251,6 +1259,17 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     check("…its 3D Type lists the matrix's 3D graphs", await q.evaluate(() => !!document.querySelector('.ribbon .rb[title*="waterfall"]')));
     await q.close();
   }
+  // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list
+  await p.keyboard.press("Escape"); await p.click('.tabs button:text-is("Data")'); await reset();
+  await p.click('.ribbon .rb[title^="Show values as they were typed"]'); await p.waitForTimeout(100);
+  await p.click('.ribbon .rb[title^="More decimal places"]'); await p.waitForTimeout(100);
+  const dso = (await calls("set_options")).map(a => a.opts.decimals);
+  check("Data › Number sets the decimal places (As typed, then 3)", JSON.stringify(dso) === "[-1,3]", JSON.stringify(dso));
+  check("no Data group folds at 1440 px", (await p.$$('.ribbon > .grp[data-fit]')).length === 0);
+  await p.click('.qat .qdd >> nth=0'); await p.waitForTimeout(150);
+  const um = (await p.textContent(".menu")) || "";
+  await p.click('.menu button:has-text("2. Format graph")'); await p.waitForTimeout(150);
+  check("Undo ▾ lists the steps by name and undoes two at once", um.includes("1. Typing") && JSON.stringify((await calls("history")).pop()) === JSON.stringify({ redo: false, steps: 2 }), um + JSON.stringify(await calls("history")));
   // 0.4.1 (E8): the digitizer sends pixels (in the picture's own size) and the typed values; the core makes the table.
   await p.keyboard.press("Escape"); await p.click('.tabs button:text-is("Data")'); await reset();
   await p.click('.ribbon .rb:has-text("Digitize Graph")'); await p.waitForSelector(".digipic svg");

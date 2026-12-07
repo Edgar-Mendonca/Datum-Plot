@@ -37,6 +37,8 @@ input:focus, select:focus, textarea:focus { outline: 1px solid var(--blue); bord
 .qat .logo { width: 20px; height: 20px; margin-right: 8px; }
 .qat button { padding: 4px; border-radius: 4px; display: flex; color: var(--navy); }
 .qat button:hover { background: var(--pale); }
+.qat .qdd { padding: 4px 2px; font-size: 9px; color: var(--muted); margin-left: -2px; }
+.qat button:disabled { opacity: .4; }
 .title { flex: 1; text-align: center; font-size: 12px; color: var(--muted); }
 .search { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; color: var(--muted); font-size: 11.5px; background: var(--panel); min-width: 260px; }
 .search:hover { border-color: var(--blue); }
@@ -379,6 +381,12 @@ input, select, textarea { background: var(--bg2); color: var(--text); }
 
 /* Ribbon fitting: 1 = tighter, 2 = small buttons show icons only, 3 = big buttons too */
 .ribbon[data-fit="1"] .grp { padding: 0 2px; }
+/* 0.4.54: when space is short, smaller labels and spacing before any group folds */
+.ribbon[data-fit="1"] .rb { padding: 2px 4px; gap: 4px; font-size: 12px; }
+.ribbon[data-fit="1"] .rb.big { padding: 3px 4px; min-width: 50px; }
+.ribbon[data-fit="1"] .ffam { width: 96px; margin-right: 2px; }
+.ribbon[data-fit="1"] .fsize { width: 50px; margin-right: 2px; }
+.ribbon[data-fit="1"] .grp .items { gap: 0; }
 /* 0.3.17 (#9): a folded group is one labelled button; its commands open below it with their names. */
 .grp .gfold { display: none; }
 .ribbon .grp[data-fit="fold"] .gfold { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 8px; min-width: 54px; border: 1px solid transparent; border-radius: 3px; line-height: 1.15; white-space: nowrap; }

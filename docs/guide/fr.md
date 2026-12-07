@@ -100,13 +100,13 @@ Choisissez le type de tableau qui correspond à votre expérience : **Data › 
 
 ![Un tableau de données (onglet Data).](img/table.png)
 
-1. **Data › Insert** (Données › Insérer). **New Table** (Nouveau tableau), **Import** (Importer), **Several Files** (Plusieurs fichiers), **Digitize Graph** (Numériser un graphique), **Add Data Set** (Ajouter une série), **Remove Data Set** (Supprimer une série) et les lignes.
+1. **Data › Create, Data Sets, Editing, Number** (Données › Créer, Séries, Édition, Nombre). **Create** : **New Table** (Nouveau tableau), **New Graph** (Nouveau graphique), **Import** (Importer), **Several Files** (Plusieurs fichiers), **Digitize Graph** (Numériser un graphique). **Data Sets** : ajouter, supprimer et mettre en forme les séries, **Add 10 Rows** (Ajouter 10 lignes), **Fill Down** (Recopier vers le bas). **Editing** : **Find** (Rechercher), **Sort** (Trier), **Exclude** (Exclure), **Check Data** (Vérifier les données), **Column Formula** (Formule de colonne), **Transform** (Transformer). **Number** : plus ou moins de décimales, ou **As typed** (Tel que saisi). Dans une fenêtre étroite, les groupes les moins utilisés se replient d’abord.
 2. **En-têtes.** Le titre et les unités de X, et le titre de chaque série de données. Double-cliquez sur un en-tête pour le modifier, ainsi que les réplicats ou le mode de saisie des valeurs. Les titres longs passent à la ligne, sur trois lignes au plus. Faites glisser le bord droit d’un en-tête pour élargir sa colonne ; double-cliquez sur ce bord pour l’ajuster au titre et aux valeurs.
 3. **Cellules.** Tapez une valeur et appuyez sur [[Enter]]. Le copier-coller fonctionne avec les tableurs ([[Ctrl+C]], [[Ctrl+V]]) ; [[Ctrl+D]] recopie vers le bas. Les virgules décimales (1,5) sont comprises ; [[Ctrl+T]] colle en transposant (les lignes deviennent des colonnes).
 
 Une série de données peut être saisie sous forme de réplicats (chaque valeur dans sa propre colonne) ou sous forme de **mean, SD and N** (moyenne, écart-type et N) ou de **mean, SEM and N** (moyenne, erreur-type de la moyenne et N) tirés d’un article ou d’un autre logiciel : choisissez-le dans l’en-tête de la série.
 
-Pour exclure une valeur des graphiques et des analyses sans la supprimer, sélectionnez-la et appuyez sur [[Ctrl+E]] (**Exclude / Include**, Exclure / Inclure). Les valeurs exclues apparaissent en italique bleu, barrées.
+Pour exclure une valeur des graphiques et des analyses sans la supprimer, sélectionnez-la et appuyez sur [[Ctrl+E]] (**Data › Exclude**, Exclure). Les valeurs exclues apparaissent en italique bleu, barrées.
 
 ### Formules et transformations
 
@@ -255,6 +255,8 @@ Une mise en page dispose plusieurs graphiques et du texte sur une même page : 
 
 Le groupe **Templates** (Modèles) crée un **Poster** (Poster) ou une **Slide** (Diapositive). Le groupe **Export** (Exporter) enregistre la page.
 
+Quand une mise en page est ouverte, l’onglet coloré **Layout Tools › Arrange** (Outils de mise en page › Disposer) ajoute **Add Graph** (Ajouter un graphique), **Add Text** (Ajouter du texte), **Grid** (Grille), **Bring to Front** (Mettre au premier plan), **Send to Back** (Mettre à l’arrière-plan), **Delete Item** (Supprimer l’élément), les boutons **Align to Page** (Aligner sur la page : gauche, centre, droite, haut, milieu, bas) pour le panneau sélectionné, **Journal Figure**, **Panel Letters** et les boutons d’export.
+
 ### Export
 
 ![File › Export : les formats.](img/export.png)
@@ -326,7 +328,7 @@ Chaque modification de l’assistant s’affiche aussitôt, compte pour une éta
 - **Save** (Enregistrer, [[Ctrl+S]]) conserve tout le projet dans un seul fichier `.dplot` : tableaux, analyses, graphiques et mises en page. L’enregistrement est atomique : un plantage ou un disque plein ne laisse jamais un fichier à moitié écrit.
 - **Open** (Ouvrir, [[Ctrl+O]]) ouvre un fichier `.dplot` ; vous pouvez aussi double-cliquer dessus dans Windows.
 - Datum Plot enregistre une copie de récupération toutes les quelques minutes (**File › Options**, Fichier › Options). S’il se ferme de façon inattendue, il propose de récupérer votre travail au démarrage suivant.
-- **Undo** (Annuler) et **Redo** (Rétablir), [[Ctrl+Z]] et [[Ctrl+Y]], permettent de revenir sur chaque modification.
+- **Undo** (Annuler) et **Redo** (Rétablir), [[Ctrl+Z]] et [[Ctrl+Y]], permettent de revenir sur chaque modification. Le **▾** à côté d’eux dans la barre d’accès rapide liste les dernières étapes par leur nom (comme *Typing*, saisie, ou *Format graph*, mise en forme du graphique) ; choisissez-en une pour revenir de plusieurs étapes d’un coup. **Save As** (Enregistrer sous) s’y trouve aussi.
 
 ## L’aide dans l’application
 

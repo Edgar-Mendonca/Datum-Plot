@@ -1,7 +1,7 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon (Data, Analyze, Graph, Format, View, Help).
 import { aiOn, aiLink } from "./ai";
 import { For, Show, JSX, createSignal, createMemo, onMount, createEffect, createRoot } from "solid-js";
-import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs } from "./store";
+import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs, opts, setOpts, setOut } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import { shown, moduleOn } from "./modules";
 import { is3d, view3d, types3d } from "./viewer";
@@ -9,7 +9,7 @@ import * as D from "./dialogs";
 import { Icon } from "./ui";
 import * as F from "./fmt";
 import { setG, ERRORS, SIZES, MATRIX, FONTS as GFONTS } from "./format";
-import { GraphSettings } from "./api";
+import { GraphSettings, Out, invoke } from "./api";
 import { formulaDialog } from "./datatable";
 import { openConsole, myAnalyses } from "./console";
 import { newTable, analyze, graphTypes, importFile, importFiles, runAnalysis, fits, needs } from "./roadmap";
@@ -66,7 +66,7 @@ const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boole
 /** A ribbon group. 0.3.17 (#9): on a narrow window it folds into one labelled button that opens its commands,
  *  with their names, below it (the panel is placed with fixed coordinates so the ribbon does not clip it). */
 const [unfolded, setUnfolded] = createSignal<HTMLElement | null>(null);
-const G = (p: { l: string; h?: string; children: JSX.Element }) => {
+const G = (p: { l: string; h?: string; p?: number; children: JSX.Element }) => {
   let el!: HTMLDivElement;
   const toggle = (e: MouseEvent) => {
     e.stopPropagation();
@@ -76,7 +76,7 @@ const G = (p: { l: string; h?: string; children: JSX.Element }) => {
     items.style.left = `${Math.max(4, Math.min(r.left, innerWidth - 420))}px`; items.style.top = `${el.getBoundingClientRect().bottom + 1}px`;
     setUnfolded(el);
   };
-  return <div class="grp" ref={el} classList={{ open: unfolded() === el }} onClick={e => { if (unfolded() === el && (e.target as HTMLElement).closest(".items button")) setTimeout(() => setUnfolded(null)); }}>
+  return <div class="grp" ref={el} data-p={p.p ?? 9} classList={{ open: unfolded() === el }} onClick={e => { if (unfolded() === el && (e.target as HTMLElement).closest(".items button")) setTimeout(() => setUnfolded(null)); }}>
     <button class="gfold" title={`${p.l}: click for its commands`} onClick={toggle}><svg class="ic"><use href="#i-list" /></svg><span>{p.l} ▾</span></button>
     <div class="items">{p.children}</div><div class="cap">{p.l}{p.h && <Help k={p.h} />}</div></div>;
 };
@@ -102,14 +102,20 @@ export const palette = () => openDialog(() => {
   );
 });
 
+/** The undo (or redo) list: picking a change takes it back with every change after it. */
+const steps = (e: MouseEvent, redo: boolean) => openMenu(e, ((redo ? out()?.redo_steps : out()?.undo_steps) ?? []).map((n, i) => ({ label: `${i + 1}. ${n}`, run: async () => setOut(await call<Out>("history", { redo, steps: i + 1 })) })));
 export const TitleBar = (p: { update: string | null }) => (
   <header class="top">
     <div class="bar">
       <div class="qat">
         <img src="logo.svg" alt="" class="logo" />
         <button title="Save (Ctrl+S)" onClick={() => C.save()}><Icon n="save" /></button>
-        <button title="Undo (Ctrl+Z)" disabled={!out()?.undo} onClick={C.undo}><Icon n="undo" /></button>
-        <button title="Redo (Ctrl+Y)" disabled={!out()?.redo} onClick={C.redo}><Icon n="redo" /></button>
+        <button title="Save As (Ctrl+Shift+S)" onClick={() => C.save(true)}><Icon n="saveas" /></button>
+        {/* 0.4.54 (I10): Undo and Redo with the list of the changes they take back, as in Datum Plan */}
+        <button title={`Undo${out()?.undo_steps?.[0] ? `: ${out()!.undo_steps![0]}` : ""} (Ctrl+Z)`} disabled={!out()?.undo} onClick={C.undo}><Icon n="undo" /></button>
+        <button class="qdd" title="Undo several changes" disabled={!out()?.undo} onClick={e => steps(e, false)}>▾</button>
+        <button title={`Redo${out()?.redo_steps?.[0] ? `: ${out()!.redo_steps![0]}` : ""} (Ctrl+Y)`} disabled={!out()?.redo} onClick={C.redo}><Icon n="redo" /></button>
+        <button class="qdd" title="Redo several changes" disabled={!out()?.redo} onClick={e => steps(e, true)}>▾</button>
         <button title="Print (Ctrl+P)" onClick={C.print}><Icon n="print" /></button>
       </div>
       <div class="title">{out() ? `${out()!.project.name}${out()!.dirty ? " •" : ""} — Datum Plot` : "Datum Plot"}</div>
@@ -121,6 +127,7 @@ export const TitleBar = (p: { update: string | null }) => (
       <button class="file" onClick={() => setBackstage("home")}>File</button>
       <For each={[["data", "Data"], ["analyze", "Analyze"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
       <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></div></Show>
+      <Show when={item().s === "layouts" && L.openLayout()}><div class="ctxgrp"><small>Layout Tools</small><button classList={{ on: tab() === "larr" }} onClick={() => setTab("larr")}>Arrange</button></div></Show>
     </nav>
   </header>
 );
@@ -134,8 +141,11 @@ const fitRibbon = (el: HTMLElement) => {
     const over = () => el.scrollWidth > el.clientWidth + 1;
     if (!over()) return;
     el.dataset.fit = "1";
-    for (let i = gs.length - 1; i > 0 && over(); i--) {
-      const g = gs[i], icon = g.querySelector(".items use")?.getAttribute("href");
+    // 0.4.54: the least used groups fold first (data-p, low first), the rightmost first among equals; never the first
+    const order = gs.slice(1).map((g, i) => [g, +(g.dataset.p ?? 9), i] as const).sort((a, b) => a[1] - b[1] || b[2] - a[2]).map(x => x[0]);
+    for (const g of order) {
+      if (!over()) break;
+      const icon = g.querySelector(".items use")?.getAttribute("href");
       if (icon) g.querySelector(".gfold use")?.setAttribute("href", icon);
       g.dataset.fit = "fold";
     }
@@ -149,13 +159,19 @@ const fitRibbon = (el: HTMLElement) => {
   new MutationObserver(later).observe(el, { childList: true, subtree: false });
 };
 const gs = (): GraphSettings | undefined => graph()?.settings;
+/** 0.4.54: a key press on the data grid (Ctrl+D fills down, Ctrl+E excludes). */
+const grid = (k: string) => document.querySelector(".dgrid")?.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: true, bubbles: true }));
+/** 0.4.54 (I10): Data › Number: the decimals data tables show (File › Options › Decimals; −1 = as typed). */
+const dec = () => opts().decimals ?? -1;
+const setDec = (d: number) => { setOpts({ ...opts(), decimals: d }); invoke("set_options", { opts: opts() }).catch(() => {}); toast(d < 0 ? "Data tables show values as typed." : `Data tables show ${d} decimal place${d === 1 ? "" : "s"}.`, true); };
+const decTitle = () => `Decimal places shown in data tables (now: ${dec() < 0 ? "as typed" : dec()}); values are stored exactly`;
 /** 0.4.52 (D49): Graph Tools › 3D: the views (name, tilt, turn), the colour maps, and which 3D graphs are lit or shadowed. */
 const VIEWS: [string, number, number][] = [["Corner", 28, -60], ["Front", 0, -90], ["Side", 0, 0], ["Top", 90, -90]];
 const CMAPS: [string, string][] = [["viridis", "Viridis"], ["cividis", "Cividis (colour-blind safe)"], ["magma", "Magma"], ["plasma", "Plasma"], ["grey", "Greys"]];
 const turn = (a: number) => ((a + 540) % 360) - 180;
 const lit = () => ["surface", "trisurf"].includes(gs()?.column ?? "");
 /** Leaves Graph Tools › 3D when the graph shown is not a 3D graph. */
-createRoot(() => createEffect(() => { if (tab() === "g3d" && !is3d(graph(), curTable())) setTab("graph"); }));
+createRoot(() => createEffect(() => { if (tab() === "g3d" && !is3d(graph(), curTable())) setTab("graph"); if (tab() === "larr" && !L.openLayout()) setTab("layout"); }));
 const shadowed = () => ["surface", "wireframe", "trisurf"].includes(gs()?.column ?? "");
 const setGS = (f: (s: GraphSettings) => void) => { const g = graph(); if (!g) return toast("Open a graph first."); setG(g, s => { f(s); return s; }); };
 /** 0.3.14: choosing error bars keeps Each Replicate on column and grouped graphs, which draw both; XY graphs show
@@ -185,12 +201,16 @@ export const Ribbon = () => (
       <G l="Clipboard" h="clipboard"><B big i="paste" l="Paste" run={() => document.execCommand("paste")} dd={e => openMenu(e, [{ label: "Paste", icon: "paste", run: () => document.execCommand("paste"), keys: "Ctrl+V" }, { label: "Paste Special…", icon: "paste", run: () => D.pasteSpecial(), keys: "Ctrl+Alt+V" }, "-", { label: "Paste Values", run: () => F.target()?.paste?.("values", false) }, { label: "Paste Formatting", icon: "paint", run: () => F.target()?.paste?.("formats", false) }, { label: "Paste Transposed", run: () => F.target()?.paste?.("all", true), keys: "Ctrl+T" }])} />
         <S><B i="cut" l="Cut" run={() => document.execCommand("cut")} /><B i="copy" l="Copy" run={() => document.execCommand("copy")} /><B i="paint" l="Format Painter" run={F.paint} on={F.painter() !== null} /></S></G>
       <Font />
-      <G l="Insert" h="insert"><B big i="sheet" l="New Table" title="Choose a kind of data table" run={newTable} /><B big i="import" l="Import" title="A CSV, TXT, .xlsx or .pzfx file; plate-reader sheets become plates" run={importFile} /><B big i="folder" l="Several Files" title="Several runs at once: one data set per file" run={importFiles} /><B big i="image" l="Digitize Graph" title="Read the points of a graph from its picture into a table" run={T.digitize} /><S><B i="addset" l="Add Data Set" run={C.addSet} /><B i="del" l="Remove Data Set" title="Delete data sets (columns) and their values" run={C.removeSets} /></S><S><B i="addrow" l="Add 10 Rows" run={() => C.rows(10)} /><B i="delrow" l="Remove Last Row" run={() => C.rows(-1)} /></S></G>
-      <G l="Transform" h="transform"><S><B i="fx" l="Transform" title="A new table of log, 1/X, normalised… values" {...an("A15", "Transform")} /><B i="fx" l="Column Formula" title="Fill a data set from the others: log10(A), (B - mean(B)) / sd(B)…" run={() => { const t = curTable(); if (t) formulaDialog(t); else toast("Open a data table first."); }} /><B i="sort" l="Sort" run={T.sortDialog} /></S>
-        <S><B i="find" l="Find" title="Ctrl+F" run={T.findDialog} /><B i="filter" l="Exclude Rows" title="Exclude rows by a rule" run={T.excludeRows} /><B i="check" l="Check Data" {...an("A18", "Check Data")} /></S><S><B i="exclude" l="Find Outliers" {...an("A16", "Find Outliers")} /></S></G>
-      <G l="Values" h="values"><S><B i="exclude" l="Exclude / Include" title="Leave the selected values out of graphs (Ctrl+E)" run={() => document.querySelector(".dgrid")?.dispatchEvent(new KeyboardEvent("keydown", { key: "e", ctrlKey: true, bubbles: true }))} /><B i="opts" l="Format Data Set" run={() => C.formatSet()} /><B i="filldown" l="Fill Down" title="Ctrl+D" run={() => document.querySelector(".dgrid")?.dispatchEvent(new KeyboardEvent("keydown", { key: "d", ctrlKey: true, bubbles: true }))} /></S></G>
-      <G l="Graph" h="graph"><B big i="graph" l="New Graph" run={C.newGraph} /><B big i="xy" l="Show Graph" run={() => openView("graphs")} /></G>
-      <G l="Item" h="item"><S><B i="rename" l="Rename" run={C.rename} /><B i="copy" l="Duplicate" run={C.duplicate} /><B i="del" l="Delete" run={C.del} /></S></G>
+      {/* 0.4.54 (I10): every tool shown as a button, in compact stacks, so the tab fits a 1440-pixel window */}
+      <G l="Create" h="insert" p={6}><B big i="sheet" l="New Table" title="Choose a kind of data table" run={newTable} /><B big i="graph" l="New Graph" title="A graph of the open table" run={C.newGraph} /><S><B i="import" l="Import" title="A CSV, TXT, .xlsx or .pzfx file; plate-reader sheets become plates" run={importFile} /><B i="folder" l="Several Files" title="Several runs at once: one data set per file" run={importFiles} /><B i="image" l="Digitize Graph" title="Read the points of a graph from its picture into a table" run={T.digitize} /></S></G>
+      <G l="Data Sets" h="values" p={4}><S><B i="addset" l="Add Data Set" run={C.addSet} /><B i="del" l="Remove Data Set" title="Delete data sets (columns) and their values" run={C.removeSets} /><B i="opts" l="Format Data Set" title="Its title, how values are entered and how many replicates" run={() => C.formatSet()} /></S>
+        <S><B i="addrow" l="Add 10 Rows" run={() => C.rows(10)} /><B i="delrow" l="Remove Last Row" run={() => C.rows(-1)} /><B i="filldown" l="Fill Down" title="Ctrl+D" run={() => grid("d")} /></S></G>
+      <G l="Editing" h="transform" p={5}><S><B i="find" l="Find" title="Ctrl+F" run={T.findDialog} /><B i="sort" l="Sort" run={T.sortDialog} /><B i="exclude" l="Exclude" title="Exclude / Include: leave the selected values out of graphs and analyses, or take them back (Ctrl+E)" run={() => grid("e")} /></S>
+        <S><B i="filter" l="Exclude Rows" title="Exclude rows by a rule" run={T.excludeRows} /><B i="check" l="Check Data" {...an("A18", "Check Data")} /><B i="exclude" l="Find Outliers" {...an("A16", "Find Outliers")} /></S>
+        <S><B i="fx" l="Column Formula" title="Fill a data set from the others: log10(A), (B - mean(B)) / sd(B)…" run={() => { const t = curTable(); if (t) formulaDialog(t); else toast("Open a data table first."); }} /><B i="fx" l="Transform" title="A new table of log, 1/X, normalised… values" {...an("A15", "Transform")} /></S></G>
+      <G l="Number" h="number" p={1}><div class="fontg"><div><button class="rb fb" title={`More decimal places. ${decTitle()}`} onClick={() => setDec(dec() < 0 ? 3 : Math.min(10, dec() + 1))}><span>.0<sup>+</sup></span></button><button class="rb fb" title={`Fewer decimal places. ${decTitle()}`} onClick={() => setDec(dec() < 0 ? 2 : Math.max(0, dec() - 1))}><span>.0<sup>−</sup></span></button></div>
+        <div><button class="rb fb" classList={{ on: dec() < 0 }} title="Show values as they were typed" onClick={() => setDec(-1)}><span class="small">As typed</span></button></div></div></G>
+      <G l="Item" h="item" p={1}><S><B i="rename" l="Rename" run={C.rename} /><B i="copy" l="Duplicate" run={C.duplicate} /><B i="del" l="Delete" run={C.del} /></S></G>
     </Show>
     <Show when={tab() === "analyze"}>
       <G l="Analyze" h="analyze"><B big i="sigma" l="Analyze…" title="Choose an analysis" run={() => analyze()} /><B big i="search" l="Test Chooser" title="A few questions open the right analysis" run={T.testChooser} /></G>
@@ -235,6 +255,16 @@ export const Ribbon = () => (
       <G l="Look" h="g3dlook"><S><B i="style" l="Light Shading" title="Shade the surface by its angle to a light, so its shape reads at a glance" off={!lit()} on={lit() && !gs()?.flat} run={() => setGS(s => { s.flat = !s.flat; })} /><B i="grid" l="Shadows" title="Filled contours on the floor and the profiles on the back walls" off={!shadowed()} on={shadowed() && !!gs()?.shadows} run={() => setGS(s => { s.shadows = !s.shadows; })} /></S>
         <B big i="bucket" l="Colour Map" off={["grouped", "contingency"].includes(curTable()?.kind ?? "")} dd={e => openMenu(e, CMAPS.map(([k, l]) => ({ label: l, on: (gs()?.palette || "viridis") === k, run: () => setGS(s => { s.palette = k; }) })))} /></G>
       <G l="Format" h="format"><B big i="opts" l="Format Graph" title="Every setting of the graph: data sets, axes, text, legend, size" run={() => C.format("graph")} /></G>
+    </Show>
+    {/* 0.4.54 (I10): Layout Tools › Arrange, while a layout is open */}
+    <Show when={tab() === "larr" && L.openLayout()}>
+      <G l="Insert" h="layouts"><S><B i="graph" l="Add Graph" dd={e => lay(l => openMenu(e, L.graphMenu(l)))} /><B i="note" l="Add Text" title="A caption or a label" run={() => lay(l => L.addText(l))} /></S></G>
+      <G l="Arrange" h="larrange"><B big i="cols" l="Grid" title="All graphs in a grid of 1–4 columns; stack them; line up their axes" dd={e => lay(l => openMenu(e, L.arrangeMenu(l)))} />
+        <S><B i="up" l="Bring to Front" run={() => L.placeSel("front")} /><B i="down" l="Send to Back" run={() => L.placeSel("back")} /><B i="del" l="Delete Item" title="The selected graph or text (Del)" run={L.deleteSel} /></S></G>
+      <G l="Align to Page" h="larrange"><S><B i="al" l="Left" run={() => L.placeSel("left")} /><B i="ac" l="Center" run={() => L.placeSel("center")} /><B i="ar" l="Right" run={() => L.placeSel("right")} /></S>
+        <S><B i="up" l="Top" run={() => L.placeSel("top")} /><B i="fit" l="Middle" run={() => L.placeSel("middle")} /><B i="down" l="Bottom" run={() => L.placeSel("bottom")} /></S></G>
+      <G l="Page" h="layouts"><S><B i="size" l="Journal Figure" dd={e => lay(l => openMenu(e, L.sizeMenu(l)))} /><B i="list" l="Panel Letters" dd={e => lay(l => openMenu(e, L.letterMenu(l)))} /></S></G>
+      <G l="Export" h="exportall"><B big i="export" l="Export Layout" title="PDF, TIFF, PNG, SVG or EPS at the page's real size" run={() => lay(l => L.exportLayout(l))} /><B i="copy" l="Copy Page" title="Copy the page as a picture" run={() => lay(l => L.copyPage(l.id))} /></G>
     </Show>
     <Show when={tab() === "layout"}>
       <G l="Layout" h="layouts"><B big i="layout" l="New Layout" title="Arrange graphs on a page" run={() => L.newLayout()} />

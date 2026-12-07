@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.54 — 2026-12-07
+
+A fuller Data tab, a list of undo steps and tools for page layouts.
+
+**New**
+- **Data tab**: its tools are now buttons in clear groups: **Create** (New Table, New Graph, Import, Several Files, Digitize Graph), **Data Sets** (add, remove and format data sets, Add 10 Rows, Fill Down), **Editing** (Find, Sort, Exclude, Check Data, Find Outliers, Column Formula, Transform) and **Number** (more or fewer decimal places, or values as typed).
+- **Undo ▾ and Redo ▾** in the quick access bar list the last steps by name (such as Typing or Format graph); pick one to go back several steps at once. **Save As** is there too.
+- **Layout Tools › Arrange**: a coloured tab while a page layout is open, with Add Graph, Add Text, Grid, Bring to Front, Send to Back, Delete Item, Align to Page (left, centre, right, top, middle, bottom), Journal Figure, Panel Letters and the export buttons.
+
+**Better**
+- On a narrow window the least-used ribbon groups fold first, and the ribbon packs its buttons a little tighter before folding any.
+
 ## 0.4.53 — 2026-12-07
 
 Home sorted as in the other Datum apps, with a picture of every example.

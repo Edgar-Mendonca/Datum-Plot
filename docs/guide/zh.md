@@ -100,13 +100,13 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 ![一张数据表（Data 选项卡）。](img/table.png)
 
-1. **Data › Insert**（数据 › 插入）。**New Table**（新建表）、**Import**（导入）、**Several Files**（多个文件）、**Digitize Graph**（图表数字化）、**Add Data Set**（添加数据集）、**Remove Data Set**（删除数据集）以及行操作。
+1. **Data › Create, Data Sets, Editing, Number**（数据 › 创建、数据集、编辑、数字）。**Create**：**New Table**（新建表）、**New Graph**（新建图表）、**Import**（导入）、**Several Files**（多个文件）、**Digitize Graph**（图表数字化）。**Data Sets**：添加、删除和设置数据集格式，**Add 10 Rows**（添加 10 行）、**Fill Down**（向下填充）。**Editing**：**Find**（查找）、**Sort**（排序）、**Exclude**（排除）、**Check Data**（检查数据）、**Column Formula**（列公式）、**Transform**（变换）。**Number**：增加或减少小数位数，或 **As typed**（按输入显示）。窗口较窄时，最少用的组先折叠。
 2. **表头。** X 的标题和单位，以及各数据集的标题。双击表头可以修改标题、重复值个数或数值的输入方式。较长的标题会自动换行，最多三行。拖动表头的右边缘可以加宽该列；双击右边缘则按标题和数值自动调整宽度。
 3. **单元格。** 输入数值后按 [[Enter]]。可以与电子表格软件互相复制粘贴（[[Ctrl+C]]、[[Ctrl+V]]）；[[Ctrl+D]] 向下填充。也可以使用小数逗号（1,5）；[[Ctrl+T]] 转置粘贴（行变为列）。
 
 数据集可以按重复值输入（每个数值占一列），也可以按论文或其他软件给出的 **mean, SD and N**（均值、标准差和样本量 N）或 **mean, SEM and N**（均值、标准误和样本量 N）输入：在数据集的表头中选择。
 
-如果想让某个数值不参与图表和分析，但又不删除它，选中它后按 [[Ctrl+E]]（**Exclude / Include**，排除 / 包含）。被排除的数值显示为蓝色斜体并带删除线。
+如果想让某个数值不参与图表和分析，但又不删除它，选中它后按 [[Ctrl+E]]（**Data › Exclude**，排除）。被排除的数值显示为蓝色斜体并带删除线。
 
 ### 公式与变换
 
@@ -255,6 +255,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Templates**（模板）组用于新建 **Poster**（海报）或 **Slide**（幻灯片）。**Export**（导出）组用于保存页面。
 
+打开版面时，彩色的 **Layout Tools › Arrange**（版面工具 › 排列）选项卡提供 **Add Graph**（添加图表）、**Add Text**（添加文本）、**Grid**（网格）、**Bring to Front**（置于顶层）、**Send to Back**（置于底层）、**Delete Item**（删除项目）、针对所选面板的 **Align to Page**（与页面对齐：左、中、右、上、中、下）按钮，以及 **Journal Figure**、**Panel Letters** 和导出按钮。
+
 ### 导出
 
 ![File › Export：导出格式。](img/export.png)
@@ -326,7 +328,7 @@ Python 控制台可以在项目数据上运行您自己编写的 Python 代码�
 - **Save**（保存，[[Ctrl+S]]）把整个项目保存在一个 `.dplot` 文件中：表格、分析、图表和版面。保存是原子操作：即使程序崩溃或磁盘已满，也不会留下写了一半的文件。
 - **Open**（打开，[[Ctrl+O]]）打开 `.dplot` 文件；也可以在 Windows 中双击该文件打开。
 - Datum Plot 每隔几分钟保存一份恢复副本（**File › Options**，文件 › 选项）。如果程序意外关闭，下次启动时会提示恢复您的工作。
-- **Undo**（撤销）和 **Redo**（重做）（[[Ctrl+Z]]、[[Ctrl+Y]]）可以逐步回退或重做每一次修改。
+- **Undo**（撤销）和 **Redo**（重做）（[[Ctrl+Z]]、[[Ctrl+Y]]）可以逐步回退或重做每一次修改。快速访问栏中它们旁边的 **▾** 按名称列出最近的步骤（如 *Typing*（输入）或 *Format graph*（设置图表格式））；选择其中一步即可一次回退多步。**Save As**（另存为）也在那里。
 
 ## 软件内帮助
 

@@ -123,13 +123,16 @@ struct Out<'a> {
     dirty: bool,
     undo: bool,
     redo: bool,
+    /// 0.4.54: the names of the next changes Undo and Redo take back (the title bar's lists).
+    undo_steps: Vec<&'static str>,
+    redo_steps: Vec<&'static str>,
     rev: u64,
     embedded: Option<&'a str>,
 }
 
 fn out(a: &App) -> Value {
     let d = &a.doc;
-    serde_json::to_value(Out { project: &d.p, path: d.path.as_ref().map(|p| p.display().to_string()), dirty: d.dirty, undo: d.can_undo(), redo: d.can_redo(), rev: a.rev, embedded: a.embedded.as_deref() }).unwrap_or_default()
+    serde_json::to_value(Out { project: &d.p, path: d.path.as_ref().map(|p| p.display().to_string()), dirty: d.dirty, undo: d.can_undo(), redo: d.can_redo(), undo_steps: d.steps(false, 20), redo_steps: d.steps(true, 20), rev: a.rev, embedded: a.embedded.as_deref() }).unwrap_or_default()
 }
 
 fn dir(app: &AppHandle, data: bool) -> Option<PathBuf> {
@@ -286,9 +289,11 @@ fn new_table(st: State<St>, kind: Option<String>) -> R<Value> {
 }
 
 #[tauri::command]
-fn history(st: State<St>, redo: bool) -> Value {
+fn history(st: State<St>, redo: bool, steps: Option<usize>) -> Value {
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
-    if redo { a.doc.redo() } else { a.doc.undo() }
+    for _ in 0..steps.unwrap_or(1).clamp(1, 100) {  // 0.4.54: several at once, from the title bar's list
+        if redo { a.doc.redo() } else { a.doc.undo() }
+    }
     a.rev += 1;
     out(&a)
 }

@@ -50,7 +50,8 @@
     "3D bars for grouped and matrix tables, 3D lines for paths and trajectories, and several surfaces in one 3D plot.",
     "Turn and zoom 3D graphs with the mouse in a viewer drawn by the graphics card, then give the printed graph the angle you like.",
     "3D surfaces, surfaces through scattered points, 3D lines, bars, scatter and waterfalls, with eight ready-made 3D examples and a 3D tab in the ribbon.",
-    "A Home page with a picture of every one of the 34 ready-made examples, sorted by field."
+    "A Home page with a picture of every one of the 34 ready-made examples, sorted by field.",
+    "A ribbon with its tools in plain sight, a list of undo steps by name, and tools to arrange page layouts."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -62,7 +63,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "A fuller Data tab and a Modules tab in the ribbon",
+        "A Modules tab in the ribbon",
         "Fixes and requests from GitHub issues"
       ]
     },

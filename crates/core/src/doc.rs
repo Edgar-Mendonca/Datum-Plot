@@ -73,8 +73,47 @@ pub struct Doc {
     pub p: Project,
     pub path: Option<PathBuf>,
     pub dirty: bool,
-    undo: Vec<Project>,
-    redo: Vec<Project>,
+    /// Earlier states with the name of the change that left them (0.4.54: the undo list in the title bar).
+    undo: Vec<(Project, &'static str)>,
+    redo: Vec<(Project, &'static str)>,
+}
+
+impl Op {
+    /// The change in a few words, for the undo list (0.4.54).
+    pub fn name(&self) -> &'static str {
+        match self {
+            Op::NewTable { .. } => "New table",
+            Op::Delete { .. } => "Delete",
+            Op::Rename { .. } => "Rename",
+            Op::XFormat { .. } => "Date format",
+            Op::Duplicate { .. } => "Duplicate",
+            Op::Cells { .. } => "Typing",
+            Op::Paste { .. } => "Paste",
+            Op::Import { .. } => "Import",
+            Op::Digitize { .. } => "Digitize",
+            Op::Exclude { on: true, .. } => "Exclude values",
+            Op::Exclude { .. } => "Include values",
+            Op::TableSet { .. } => "Table titles",
+            Op::SetDef { .. } => "Data sets",
+            Op::Sort { .. } => "Sort",
+            Op::CopyLook { .. } => "Copy look",
+            Op::Rows { count, .. } if *count < 0 => "Remove rows",
+            Op::Rows { .. } => "Insert rows",
+            Op::Style { .. } => "Format cells",
+            Op::AddGraph { .. } => "New graph",
+            Op::AddAnalysis { .. } => "New analysis",
+            Op::SetAnalysis { .. } => "Analysis options",
+            Op::Overlay { .. } => "Show on graph",
+            Op::GraphSet { .. } => "Format graph",
+            Op::AddLayout { .. } => "New layout",
+            Op::LayoutSet { .. } => "Layout",
+            Op::Info { .. } => "Project info",
+            Op::ProjectName { .. } => "Project name",
+            Op::Ui { .. } => "View",
+            Op::Formula { .. } => "Column formula",
+            Op::Batch(v) => v.first().map_or("Changes", Op::name),
+        }
+    }
 }
 
 impl Doc {
@@ -83,16 +122,21 @@ impl Doc {
     }
     pub fn can_undo(&self) -> bool { !self.undo.is_empty() }
     pub fn can_redo(&self) -> bool { !self.redo.is_empty() }
+    /// The names of the changes that Undo (or Redo) would take back, the next first, at most `n`.
+    pub fn steps(&self, redo: bool, n: usize) -> Vec<&'static str> {
+        (if redo { &self.redo } else { &self.undo }).iter().rev().take(n).map(|s| s.1).collect()
+    }
 
     /// Applies `op` to a copy and keeps it only if it worked and changed something.
     pub fn apply(&mut self, op: Op) -> Result<(), String> {
+        let name = op.name();
         let mut q = self.p.clone();
         exec(&mut q, op)?;
         q.normalize();
         if q == self.p {
             return Ok(());
         }
-        self.undo.push(std::mem::replace(&mut self.p, q));
+        self.undo.push((std::mem::replace(&mut self.p, q), name));
         // Each undo step is a whole copy: big projects keep fewer (at least 10), so memory stays bounded.
         let keep = (UNDO_CELLS / self.p.cells().max(1)).clamp(10, UNDO_LIMIT);
         if self.undo.len() > keep {
@@ -114,14 +158,14 @@ impl Doc {
         Ok(())
     }
     pub fn undo(&mut self) {
-        if let Some(p) = self.undo.pop() {
-            self.redo.push(std::mem::replace(&mut self.p, p));
+        if let Some((p, name)) = self.undo.pop() {
+            self.redo.push((std::mem::replace(&mut self.p, p), name));
             self.dirty = true;
         }
     }
     pub fn redo(&mut self) {
-        if let Some(p) = self.redo.pop() {
-            self.undo.push(std::mem::replace(&mut self.p, p));
+        if let Some((p, name)) = self.redo.pop() {
+            self.undo.push((std::mem::replace(&mut self.p, p), name));
             self.dirty = true;
         }
     }

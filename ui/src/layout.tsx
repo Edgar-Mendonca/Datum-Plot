@@ -15,6 +15,20 @@ export const PAGES: [string, number, number][] = [["Single column (85 mm)", 85, 
 const GAP = 3;
 const layout = () => P().layouts?.find(l => l.id === item().id);
 const set = (l: Layout) => act({ LayoutSet: { layout: l } });
+/** 0.4.54 (I10): the selected item of the open layout, shared with Layout Tools › Arrange in the ribbon. */
+export const [lsel, setLsel] = createSignal<number | null>(null);
+/** The open layout, if a layout is shown. */
+export const openLayout = () => (item().s === "layouts" ? layout() : undefined);
+/** Layout Tools › Arrange: moves the selected item on the page (to an edge or the middle) or in the stacking order. */
+export const placeSel = (how: "left" | "center" | "right" | "top" | "middle" | "bottom" | "front" | "back") => {
+  const l = openLayout(), i = lsel(), it = i === null ? undefined : l?.items[i];
+  if (!l || i === null || !it) return toast("Select a graph or text on the page first (click it).");
+  if (how === "front" || how === "back") { const rest = l.items.filter((_, j) => j !== i); setLsel(how === "front" ? rest.length : 0); return set({ ...l, items: how === "front" ? [...rest, it] : [it, ...rest] }); }
+  const x = how === "left" ? 0 : how === "center" ? (l.width - it.w) / 2 : how === "right" ? l.width - it.w : it.x;
+  const y = how === "top" ? 0 : how === "middle" ? (l.height - it.h) / 2 : how === "bottom" ? l.height - it.h : it.y;
+  set({ ...l, items: l.items.map((v, j) => (j === i ? { ...it, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : v)) });
+};
+export const deleteSel = () => { const l = openLayout(), i = lsel(); if (!l || i === null) return toast("Select a graph or text on the page first (click it)."); setLsel(null); set({ ...l, items: l.items.filter((_, j) => j !== i) }); };
 
 /** Places the graph items in a grid of `cols` columns (rows follow), filling the page. */
 export const arrange = (l: Layout, cols: number) => {
@@ -59,7 +73,7 @@ export const newLayout = async (graphs?: number[]) => {
 };
 
 const addGraph = (l: Layout, g: number) => set({ ...l, items: [...l.items, { kind: "graph", graph: g, x: 0, y: 0, w: Math.min(80, l.width), h: Math.min(60, l.height), text: "", size: 0, bold: false }] });
-const addText = (l: Layout) => { const t = prompt("Text (a caption or a label)", "Figure 1. "); if (t) set({ ...l, items: [...l.items, { kind: "text", graph: 0, x: 2, y: Math.max(0, l.height - 10), w: l.width - 4, h: 8, text: t, size: 0, bold: false }] }); };
+export const addText = (l: Layout) => { const t = prompt("Text (a caption or a label)", "Figure 1. "); if (t) set({ ...l, items: [...l.items, { kind: "text", graph: 0, x: 2, y: Math.max(0, l.height - 10), w: l.width - 4, h: 8, text: t, size: 0, bold: false }] }); };
 export const graphMenu = (l: Layout): Item[] => P().graphs.length ? P().graphs.map(g => ({ label: g.name, run: () => addGraph(l, g.id) })) : [{ label: "No graphs yet", off: true }];
 export const arrangeMenu = (l: Layout): Item[] => [...[[1, "One column"], [2, "Two columns"], [3, "Three columns"], [4, "Four columns"]].map(([c, t]) => ({ label: t as string, run: () => arrange(l, c as number) })),
   "-", { label: "Stack, sharing the X axis", run: () => stack(l) }, { label: "Line Up the Axes", on: l.align !== false, run: () => set({ ...l, align: l.align === false }) }];
@@ -106,7 +120,7 @@ export const LayoutsPage = () => (
 
 const LayoutView = () => {
   const l = () => layout()!;
-  const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal(""), [sel, setSel] = createSignal<number | null>(null);
+  const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal(""), [sel, setSel] = [lsel, setLsel];
   const [zoom, setZoom] = createSignal(1);
   const [live, setLive] = createSignal<LayoutItem | null>(null);
   let n = 0;

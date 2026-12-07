@@ -100,13 +100,13 @@ Choose the kind of table that matches your experiment: **Data › New Table**.
 
 ![A data table (Data tab).](img/table.png)
 
-1. **Data › Insert.** **New Table**, **Import**, **Several Files**, **Digitize Graph**, **Add Data Set**, **Remove Data Set** and rows.
+1. **Data › Create, Data Sets, Editing, Number.** **Create**: **New Table**, **New Graph**, **Import**, **Several Files**, **Digitize Graph**. **Data Sets**: add, remove and format data sets, **Add 10 Rows**, **Fill Down**. **Editing**: **Find**, **Sort**, **Exclude**, **Check Data**, **Column Formula**, **Transform**. **Number**: more or fewer decimal places, or **As typed**. On a narrow window the least-used groups fold first.
 2. **Headings.** The X title and units, and each data set's title. Double-click a heading to change it, the replicates or the way values are entered. Long titles wrap onto up to three lines. Drag the right edge of a heading to widen its column; double-click the edge to fit the title and values.
 3. **Cells.** Type a value and press [[Enter]]. Copy and paste work with spreadsheets ([[Ctrl+C]], [[Ctrl+V]]); [[Ctrl+D]] fills down. Decimal commas (1,5) are understood; [[Ctrl+T]] pastes transposed (rows become columns).
 
 A data set can be entered as replicates (each value in its own column) or as **mean, SD and N** or **mean, SEM and N** from a paper or another program: choose it in the data set's heading.
 
-To leave a value out of graphs and analyses without deleting it, select it and press [[Ctrl+E]] (**Exclude / Include**). Excluded values are shown in blue italics, struck through.
+To leave a value out of graphs and analyses without deleting it, select it and press [[Ctrl+E]] (**Data › Exclude**). Excluded values are shown in blue italics, struck through.
 
 ### Formulas and transforms
 
@@ -255,6 +255,8 @@ A layout places several graphs and text on one page: a multi-panel figure for a 
 
 The **Templates** group starts a **Poster** or a **Slide**. The **Export** group saves the page.
 
+While a layout is open, the coloured **Layout Tools › Arrange** tab adds **Add Graph**, **Add Text**, **Grid**, **Bring to Front**, **Send to Back**, **Delete Item**, the **Align to Page** buttons (Left, Center, Right, Top, Middle, Bottom) for the selected panel, **Journal Figure**, **Panel Letters** and the export buttons.
+
 ### Export
 
 ![File › Export: the formats.](img/export.png)
@@ -326,7 +328,7 @@ Every change the assistant makes shows at once, is one step of **Undo**, and a n
 - **Save** ([[Ctrl+S]]) keeps the whole project in one `.dplot` file: tables, analyses, graphs and layouts. Saving is atomic: a crash or a full disk never leaves a half-written file.
 - **Open** ([[Ctrl+O]]) opens a `.dplot` file; you can also double-click it in Windows.
 - Datum Plot saves a recovery copy every few minutes (**File › Options**). If it closes unexpectedly, it offers to recover your work at the next start.
-- **Undo** and **Redo** ([[Ctrl+Z]], [[Ctrl+Y]]) go back through every change.
+- **Undo** and **Redo** ([[Ctrl+Z]], [[Ctrl+Y]]) go back through every change. The **▾** beside them in the quick access bar lists the last steps by name (such as *Typing* or *Format graph*); pick one to go back several steps at once. **Save As** sits there too.
 
 ## Help in the app
 
