@@ -290,6 +290,20 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | I9 | Home with pictures: New, Examples (pictures of each sample's graph, chips by field), Recent (PLAN-0.4.52) | ✅ 0.4.53 |
 | I10 | A fuller Data tab, Layout Tools tab, Save As and undo steps (PLAN-0.4.52; a Table Tools tab was left out: the fuller Data tab already holds its tools) | ✅ 0.4.54 |
 | K2 | One Modules tab in the ribbon (PLAN-0.4.52) | ✅ 0.4.55 |
+| B44 | Curve fits with limits on parameters (at least, at most), weights 1/Y (Poisson) and 1/SD², and the prediction band. (PLAN-0.4.56) | ✅ 0.4.56 |
+| B45 | About 60 fitting models in categories, a picker with each formula and picture, and your own functions saved for reuse. (PLAN-0.4.56) | 0.4.57 |
+| B46 | Orthogonal distance fits when X has errors too, and implicit equations f(X, Y) = 0 such as circles and ellipses. (PLAN-0.4.56) | 0.4.58 |
+| B47 | Baselines by asymmetric least squares, rolling ball, or anchor points found automatically and dragged on the graph; subtract into a new table. (PLAN-0.4.56) | 0.4.59 |
+| B48 | Fit several peaks at once, each with its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, EMG, Pearson VII…), with fixed, shared and limited parameters. (PLAN-0.4.56) | 0.4.60 |
+| E12 | A region you move and resize on the graph with live statistics, integral, quick fit, quick peaks and FFT; Keep makes it an analysis. (PLAN-0.4.56) | 0.4.61 |
+| B49 | Envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall time, more filters. (PLAN-0.4.56) | 0.4.62 |
+| A28 | Stack and unstack (wide and long), split by a group, reduce rows, remove duplicates, fill gaps. (PLAN-0.4.56) | 0.4.63 |
+| A29 | Row and column statistics, pivot tables, joining tables by a key column, filters by conditions. (PLAN-0.4.56) | 0.4.64 |
+| A30 | Gridding scattered XYZ points, transpose, flip, rotate, expand, shrink, crop, and profiles along a line. (PLAN-0.4.56) | 0.4.65 |
+| B50 | Fit normal, log-normal, Weibull, gamma and other distributions, with probability and Q–Q plots and goodness-of-fit tests; partial correlation. (PLAN-0.4.56) | 0.4.66 |
+| B51 | MANOVA, discriminant analysis, factor analysis and stepwise regression. (PLAN-0.4.56) | 0.4.67 |
+| D50 | Scatter plots with histograms or box plots on the edges, a scatter matrix, ridgeline and 2D density plots. (PLAN-0.4.56) | later |
+| D51 | Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram. (PLAN-0.4.56) | later |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -528,5 +542,17 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.53** ✅ | Home with pictures (I9) |
 | **0.4.54** ✅ | A fuller Data tab and context tabs (I10) |
 | **0.4.55** ✅ | The Modules tab (K2) |
+| **0.4.56** ✅ | Curve fits: limits, weights and the prediction band (B44) |
+| **0.4.57** | About 60 fitting models (B45) |
+| **0.4.58** | Fits with errors in X and Y, and implicit equations (B46) |
+| **0.4.59** | Baselines for peaks (B47) |
+| **0.4.60** | Fitting several peaks at once (B48) |
+| **0.4.61** | Tools on the graph (E12) |
+| **0.4.62** | More signal tools (B49) |
+| **0.4.63** | Reshaping tables (A28) |
+| **0.4.64** | Pivot tables, joins and row statistics (A29) |
+| **0.4.65** | Matrix tools (A30) |
+| **0.4.66** | Distribution fitting (B50) |
+| **0.4.67** | MANOVA, discriminant and factor analysis (B51) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

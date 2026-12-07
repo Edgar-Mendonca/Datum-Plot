@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.56 — 2026-12-07
+
+Curve fits with limits, more kinds of weighting and a working prediction band.
+
+**New**
+- **Limits** in Curve Fit: keep a parameter at least or at most a value (for example k=0, A=100). A fit that stops on a limit is flagged, as its error and CI are then not reliable.
+- **Weighting** in Curve Fit: 1/Y (Poisson, for counts) and 1/SD² (fits the means, weighted by the SD of the replicates at each X or the SD typed in), beside none and 1/Y². The Methods text names the weighting and the limits.
+
+**Fixed**
+- Curve fits now draw the **95% prediction band** when it is chosen in **On the graph** (only straight lines drew it before).
+
+**Security**
+- A library that reads JSON is updated to its fixed version (a newly published advisory).
+
+Checked against R's nls(): Poisson and 1/SD² weights, an upper limit and the prediction band.
+
 ## 0.4.55 — 2026-12-07
 
 The tools of each field get their own ribbon tab.

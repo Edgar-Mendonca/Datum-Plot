@@ -287,11 +287,13 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             </Show>
             <label>Starting values</label><input placeholder="optional, e.g. A=100, k=0.01" value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
             <label>Fixed parameters</label><input placeholder="optional, e.g. C=0" value={unpair(o().fixed)} onChange={e => put("fixed", pairs(e.currentTarget.value))} />
+            {/* 0.4.56 (B44) */}
+            <label>Limits</label><span class="inline"><span class="muted">at least</span><input placeholder="e.g. k=0" style={{ width: "140px" }} value={unpair(o().min)} onChange={e => put("min", pairs(e.currentTarget.value))} /><span class="muted">at most</span><input placeholder="e.g. A=100" style={{ width: "140px" }} value={unpair(o().max)} onChange={e => put("max", pairs(e.currentTarget.value))} /></span>
             <label>Global fit</label><span class="inline"><input placeholder="shared parameters, e.g. k" value={o().shared ?? ""} onChange={e => put("shared", e.currentTarget.value)} /><span class="muted">one value for every data set, and an F test of whether it differs</span></span>
             <label>Compare with</label><span class="inline"><Pick value={o().model2 ?? ""} set={v => put("model2", v)} options={[["", "No second model"], ...(models() ?? []).filter(m => m[0] !== o().model).map(m => [m[0], m[1]] as [string, string]), ["custom", "Your own second equation…"]]} />
               <Show when={o().model2 === "custom"}><input class="mono" placeholder="Y = …" value={o().equation2 ?? ""} onChange={e => put("equation2", e.currentTarget.value)} /></Show></span>
             <Range /><Points />
-            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None"], ["1/y2", "Relative (1/Y)"]]} />
+            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors: the scatter grows with Y)"], ["1/y", "1/Y (Poisson: counts)"], ["sd", "1/SD² (the SD at each X; fits the means)"]]} />
             <Show_ /><Unknowns />
           </Show>
           <Show when={kind === "arrhenius"}>

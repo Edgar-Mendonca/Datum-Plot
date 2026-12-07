@@ -294,13 +294,30 @@ def deming(x, y, ratio=1.0):
     return b, a, se[0], se[1]
 
 
-def weights(y, o):
-    return 1 / np.maximum(y * y, 1e-300) if o.get("weight") == "1/y2" else None
+def weights(y, o, sd=None):
+    """The weight of each point's squared residual: 1/Y² (relative errors), 1/Y (Poisson, counts; 0.4.56) or 1/SD²
+    (0.4.56: the SD of each X's replicates or the SD typed in; `sd` given), or None (ordinary least squares)."""
+    w = o.get("weight")
+    if w == "1/y2":
+        return 1 / np.maximum(y * y, 1e-300)
+    if w == "1/y":
+        return 1 / np.maximum(np.abs(y), 1e-300)
+    if w == "sd" and sd is not None:
+        return 1 / np.maximum(np.asarray(sd, float) ** 2, 1e-300)
+    return None
 
 
-def wss(y, fit, o):
-    """0.4.32: the sum of squares a fit minimises (weighted by 1/Y² when chosen), as R's deviance() reports it."""
-    w = weights(np.asarray(y, float), o)
+def points_sd(table, k, o):
+    """0.4.56: (x, mean, SD) at each X of data set k inside the fit range, for 1/SD² weights: the SD of the replicates
+    or the SD typed in (mean, SD, N entry)."""
+    lo, hi = o.get("xmin"), o.get("xmax")
+    pts = [p for p in stats.summarize(table)[k] if not ((lo is not None and p["x"] < lo) or (hi is not None and p["x"] > hi))]
+    return tuple(np.asarray([p[f] for p in pts], float) for f in ("x", "mean", "sd"))
+
+
+def wss(y, fit, o, sd=None):
+    """0.4.32: the sum of squares a fit minimises (weighted when chosen), as R's deviance() reports it."""
+    w = weights(np.asarray(y, float), o, sd)
     return float(np.sum((w if w is not None else 1.0) * (np.asarray(y, float) - fit) ** 2))
 
 
@@ -489,11 +506,22 @@ def start(model, guess, x, y, o):
     for n, v in (o.get("fixed") or {}).items():
         if n in p and v not in (None, ""):
             p[n].set(value=float(v), vary=False)
+    # 0.4.56 (B44): limits; a start outside them moves inside
+    for key, side in (("min", "min"), ("max", "max")):
+        for n, v in (o.get(key) or {}).items():
+            if n in p and v not in (None, "") and p[n].vary:
+                p[n].set(**{side: float(v)})
+                if (side == "min" and p[n].value < float(v)) or (side == "max" and p[n].value > float(v)):
+                    p[n].set(value=float(v))
+    for n in p:
+        if p[n].vary and math.isfinite(p[n].min) and math.isfinite(p[n].max) and p[n].min >= p[n].max:
+            raise ValueError(f"the lower limit of {n} is not below its upper limit")
     return p
 
 
-def fit_one(model, guess, x, y, o):
-    w = None if o.get("weight") != "1/y2" else 1 / np.maximum(np.abs(y), 1e-300)
+def fit_one(model, guess, x, y, o, sd=None):
+    w = weights(y, o, sd)
+    w = None if w is None else np.sqrt(w)  # lmfit weighs the residual itself
     # 0.4.32: "propagate", not "omit": while searching, a curve such as A*exp(-B*X) can overflow at
     # a trial value, and omitting those points made every such fit of your own equation fail.
     r = model.fit(y, start(model, guess, x, y, o), x=x, weights=w, nan_policy="propagate")
@@ -509,18 +537,28 @@ def aicc_of(ss, n, k):
     return n * math.log(ss / n) + 2 * k + (2 * k * (k + 1) / (n - k - 1) if n - k - 1 > 0 else float("inf")) if ss > 0 else float("nan")
 
 
+WEIGHTED = {"1/y2": ", weighted by 1/Y²", "1/y": ", weighted by 1/Y (Poisson)", "sd": " to the means at each X, weighted by 1/SD²"}
+BANDS = {"ci": "shaded bands the 95% confidence band", "pi": "dashed lines the 95% prediction band", "both": "shaded bands the 95% confidence band and dashed lines the 95% prediction band", "none": "no bands"}
+
+
 def nonlinear(table, ks, o):
     eq, guess, mname = expression(o)
     model, py = make_model(eq)
     tabs_rows, checks, plots, curves, answers, fits, details, done, start1 = [], [], [], [], [], [], [], [], {}
     for k in ks:
-        x, y, _ = points(table, k, o)
         name, c = name_of(table, k), COLORS[k % 8]
+        sd = None
+        if o.get("weight") == "sd":  # 0.4.56: the means at each X, weighted by 1/SD²
+            x, y, sd = points_sd(table, k, o)
+            if not len(sd) or np.any(~np.isfinite(sd)) or np.any(sd <= 0):
+                checks.append((False, f"{name}: weighting by 1/SD² needs an SD above 0 at every X (replicates, or a mean, SD, N table).")); continue
+        else:
+            x, y, _ = points(table, k, o)
         npar = len(model.param_names)
         if len(x) <= npar:
             checks.append((False, f"{name}: {len(x)} points cannot fit {npar} parameters.")); continue
         try:
-            r = fit_one(model, guess, x, y, o)
+            r = fit_one(model, guess, x, y, o, sd)
         except Exception as e:
             checks.append((False, f"{name}: the fit failed ({e}).")); continue
         n, nv = len(x), r.nvarys
@@ -533,20 +571,23 @@ def nonlinear(table, ks, o):
             ci = f"{g(par.value - t * se)} to {g(par.value + t * se)}" if se is not None and par.vary else ""
             rows.append([pn, g(par.value), g(se) if se is not None and par.vary else ("fixed" if not par.vary else "—"), ci])
         res = y - r.best_fit
-        ss = wss(y, r.best_fit, o)  # 0.4.32: weighted when 1/Y² is chosen, as R's nls reports
-        ww = weights(y, o)
+        ss = wss(y, r.best_fit, o, sd)  # 0.4.32: weighted when chosen, as R's nls reports
+        ww = weights(y, o, sd)
         ww = np.ones_like(y) if ww is None else ww
         ybar = float(np.sum(ww * y) / np.sum(ww))
         r2 = 1 - ss / float(np.sum(ww * (y - ybar) ** 2)) if np.ptp(y) else float("nan")
         aicc = aicc_of(ss, n, nv)
-        done.append((k, x, y, ss, nv))
+        done.append((k, x, y, ss, nv, sd))
         start1[k] = {pn: float(r.params[pn].value) for pn in model.param_names}
-        wtag = " (weighted)" if o.get("weight") == "1/y2" else ""
+        wtag = " (weighted)" if o.get("weight") in ("1/y2", "1/y", "sd") else ""
         rows += [["R squared" + wtag, g(r2, 4), "", ""], ["Sy.x" + wtag, g(math.sqrt(ss / df)), "", ""], ["Sum of squares" + wtag, g(ss), "", ""], ["Degrees of freedom", g(df), "", ""], ["AICc", g(aicc), "", ""],
                  ["Number of points", g(n), "", ""], ["Converged", "Yes" if r.success else "No", "", ""]]
         if not r.success:
             checks.append((False, f"{name}: the fit did not converge; give better starting values or fix a parameter."))
-        if any(r.params[pn].stderr is None for pn in model.param_names if r.params[pn].vary):
+        at = [pn for pn in model.param_names if r.params[pn].vary and any(math.isfinite(b) and abs(r.params[pn].value - b) <= 1e-9 * max(1.0, abs(b)) for b in (r.params[pn].min, r.params[pn].max))]
+        if at:  # 0.4.56: a best fit on a limit is not a free estimate
+            checks.append((False, f"{name}: {', '.join(at)} stopped at {'its limit' if len(at) == 1 else 'their limits'}; the best fit may lie beyond it, and its error and CI are not reliable."))
+        elif any(r.params[pn].stderr is None for pn in model.param_names if r.params[pn].vary):
             checks.append((False, f"{name}: some parameters could not be estimated (ambiguous fit); fix one or use a simpler model."))
         runs, prun = runs_test(res[np.argsort(x)])
         checks.append((prun is None or prun >= ALPHA, f"{name}: {'residuals scatter randomly around the curve' if prun is None or prun >= ALPHA else 'the curve misses a trend in the data (runs test P = ' + pv(prun) + ')'}."))
@@ -558,7 +599,13 @@ def nonlinear(table, ks, o):
             band = r.eval_uncertainty(x=xs, sigma=float(t))
             cur["lo"], cur["hi"] = (fit_y - band).tolist(), (fit_y + band).tolist()
         except Exception:
-            pass
+            band = np.zeros_like(fit_y)
+        # 0.4.56 (B44): the 95% prediction band: where a new point is expected, the curve's uncertainty plus the scatter
+        # (s² = weighted SS / df, divided by the weight a point would have at that X)
+        fy = np.asarray(fit_y, float)
+        wx = weights(fy, o, np.interp(xs, x[np.argsort(x)], sd[np.argsort(x)]) if sd is not None else None)
+        pb = np.sqrt(np.asarray(band, float) ** 2 + t * t * (ss / df) / (1.0 if wx is None else wx))
+        cur["plo"], cur["phi"] = (fy - pb).tolist(), (fy + pb).tolist()
         curves.append(cur)
         fits.append((k, x, y, lambda v, r=r: r.eval(x=np.atleast_1d(np.asarray(v, float))), None))
         plots.append(residual_plot(f"Residuals · {name}", x, res, c))
@@ -579,8 +626,8 @@ def nonlinear(table, ks, o):
     if o.get("unknowns") and fits:
         tabs.append({"name": "Interpolated", "tables": [interpolate(table, fits, o["unknowns"])]})
     return result("Nonlinear regression", " ".join(answers) or "No fit.", tabs, checks, plots=plots, curves=curves,
-                  methods=f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}) with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt); 95% confidence intervals are asymptotic.",
-                  legend="Curves show the best fit; shaded bands the 95% confidence band.",
+                  methods=f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')}{' with limits on ' + ', '.join(sorted(set(o.get('min') or {}) | set(o.get('max') or {}))) if o.get('min') or o.get('max') else ''} with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt); 95% confidence intervals are asymptotic.",
+                  legend=f"Curves show the best fit; {BANDS.get(o.get('bands', 'ci'), BANDS['ci'])}.",
                   code=f"import numpy as np\nfrom lmfit.models import ExpressionModel\nm = ExpressionModel('{py}')\nr = m.fit(y, m.make_params(...), x=x)\nprint(r.fit_report())")
 
 
@@ -588,7 +635,7 @@ def global_fit(table, model, guess, done, o, shared):
     """One fit of every data set with `shared` parameters in common (B12), and the F test of
     whether those parameters differ between the data sets (global against separate fits)."""
     from lmfit import Parameters, minimize
-    starts = [start(model, guess, x, y, o) for _, x, y, _, _ in done]
+    starts = [start(model, guess, x, y, o) for _, x, y, _, _, _ in done]
     P = Parameters()
     for n in model.param_names:
         if n in shared:
@@ -597,8 +644,8 @@ def global_fit(table, model, guess, done, o, shared):
             for i, s_ in enumerate(starts):
                 P.add(f"{n}_{i}", value=s_[n].value, vary=s_[n].vary)
     vals = lambda P, i: {n: P[n].value if n in shared else P[f"{n}_{i}"].value for n in model.param_names}
-    wy = [1 / np.maximum(np.abs(y), 1e-300) if o.get("weight") == "1/y2" else 1.0 for _, x, y, _, _ in done]  # 0.4.32: weighted as the separate fits
-    r = minimize(lambda P: np.concatenate([(model.eval(x=x, **vals(P, i)) - y) * wy[i] for i, (_, x, y, _, _) in enumerate(done)]), P)
+    wy = [1.0 if (w := weights(y, o, sd)) is None else np.sqrt(w) for _, x, y, _, _, sd in done]  # 0.4.32: weighted as the separate fits
+    r = minimize(lambda P: np.concatenate([(model.eval(x=x, **vals(P, i)) - y) * wy[i] for i, (_, x, y, _, _, _) in enumerate(done)]), P)
     ssg, N = float(np.sum(r.residual ** 2)), sum(len(d[1]) for d in done)
     dfg = N - r.nvarys
     sss, dfs = sum(d[3] for d in done), sum(len(d[1]) - d[4] for d in done)
@@ -616,7 +663,7 @@ def global_fit(table, model, guess, done, o, shared):
                     ["F (DFn, DFd)", f"{g(F, 4)} ({dfg - dfs}, {dfs})"], ["P value", pv(p)], ["Answer", f"{'Yes, it differs' if p < ALPHA else 'No evidence it differs'} (P {'<' if p < 1e-4 else '='} {pv(p).lstrip('< ')})"]]})
         ans += f" {'The shared parameter differs' if p < ALPHA else 'No evidence the shared parameter differs'} between data sets (extra sum-of-squares F test, P {'<' if p < 1e-4 else '='} {pv(p).lstrip('< ')})."
     curves = []
-    for i, (k, x, y, _, _) in enumerate(done):
+    for i, (k, x, y, _, _, _) in enumerate(done):
         xs = grid(x)
         curves.append({"set": k, "x": xs.tolist(), "y": np.asarray(model.eval(x=xs, **vals(r.params, i)), float).tolist(), "label": f"{name_of(table, k)} (global)"})
     return out, curves, ans
@@ -633,15 +680,15 @@ def compare_models(table, model, done, o, start1=None):
     m2, _ = make_model(eq2)
     name1 = expression(o)[2]
     rows, prefer = [], []
-    for k, x, y, ss1, k1 in done:
+    for k, x, y, ss1, k1, sd in done:
         try:
             # 0.4.32: the second model starts from the first's best-fit values where the names match
             init2 = {pn: v for pn, v in (start1 or {}).get(k, {}).items() if pn in m2.param_names} if guess2 is None else {}
-            r2 = fit_one(m2, guess2, x, y, {**o, "init": init2, "fixed": {}})
+            r2 = fit_one(m2, guess2, x, y, {**o, "init": init2, "fixed": {}}, sd)
         except Exception:
             rows.append([name_of(table, k), "the second model did not fit", "", "", "", ""]); continue
         n, k2 = len(x), r2.nvarys
-        ss2 = wss(y, r2.best_fit, o)
+        ss2 = wss(y, r2.best_fit, o, sd)
         a1, a2 = aicc_of(ss1, n, k1), aicc_of(ss2, n, k2)
         d = a2 - a1
         p1 = 1 / (1 + math.exp(-0.5 * d)) if math.isfinite(d) and abs(d) < 700 else (1.0 if d > 0 else 0.0)

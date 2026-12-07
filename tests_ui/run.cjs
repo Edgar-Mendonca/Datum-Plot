@@ -420,6 +420,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   check("Curve Fit lists the model library", (await p.$$eval(".dlg select option", os => os.map(o => o.textContent))).some(t => t.includes("Exponential decay")));
   check("Curve Fit offers a global fit and a second model", ((await p.textContent(".dlg")) || "").includes("Global fit") && ((await p.textContent(".dlg")) || "").includes("Compare with"));
+  check("…limits and Poisson and 1/SD² weights (0.4.56)", ((await p.textContent(".dlg")) || "").includes("Limits") && (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => v === "1/y" || v === "sd").length === 2);
   await p.keyboard.press("Escape");
   await reset();
   await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb.big:has-text("Tensile Test")');

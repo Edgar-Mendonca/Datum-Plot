@@ -113,6 +113,48 @@ class Nonlinear(unittest.TestCase):
             A.run("fit", xy([1, 2, 3], [1, 2, 3]), [], {"model": "custom", "equation": ""})
 
 
+class FittingOptions(unittest.TestCase):
+    """0.4.56 (B44): weights, limits and the prediction band, against R's nls() (weights=, algorithm="port", and the
+    delta-method prediction interval); three made-up replicates of a decay."""
+    X = list(range(11))
+    Y = ([101.2, 72.9, 55.8, 41.0, 29.9, 22.8, 16.1, 12.9, 8.7, 6.9, 4.6], [98.4, 76.1, 54.0, 39.2, 31.4, 21.5, 17.2, 11.6, 9.5, 6.2, 5.3],
+         [100.7, 73.8, 55.1, 41.9, 30.2, 22.0, 16.6, 12.1, 9.1, 6.6, 4.9])
+    E = {"model": "custom", "equation": "Y = A*exp(-k*X)", "init": {"A": 100, "k": 0.3}}
+
+    def fit(self, **o):
+        return A.run("fit", xy(self.X, *self.Y, reps=3), [0], {**self.E, **o})
+
+    def test_poisson_weights(self):  # nls(Y ~ A*exp(-k*X), weights = 1/Y)
+        r = self.fit(weight="1/y")
+        self.assertAlmostEqual(num(cell(r, "A", None)), 100.28096, places=2)
+        self.assertAlmostEqual(num(cell(r, "k", None, 2)), 0.0016471866, places=6)
+
+    def test_sd_weights_on_the_means(self):  # nls(mean ~ A*exp(-k*x), weights = 1/SD^2)
+        r = self.fit(weight="sd")
+        self.assertAlmostEqual(num(cell(r, "k", None)), 0.30064907, places=4)
+        self.assertAlmostEqual(num(cell(r, "A", None, 2)), 0.27649974, places=4)
+        self.assertIn("1/SD²", r["methods"])
+
+    def test_sd_weights_need_an_sd(self):
+        r = A.run("fit", xy(self.X, self.Y[0]), [0], {**self.E, "weight": "sd"})
+        self.assertTrue(any("SD above 0" in c[1] for c in r["checks"]))
+
+    def test_upper_limit(self):  # nls(..., algorithm = "port", upper = c(Inf, 0.25))
+        r = self.fit(max={"k": 0.25}, init={"A": 100, "k": 0.2})
+        self.assertAlmostEqual(num(cell(r, "A", None)), 93.324903, places=2)
+        self.assertEqual(cell(r, "k", None), "0.25")
+        self.assertTrue(any("stopped at its limit" in c[1] for c in r["checks"]))
+
+    def test_limits_that_cross_fail_plainly(self):
+        r = self.fit(min={"k": 1}, max={"k": 0.5})
+        self.assertTrue(any("not below its upper limit" in c[1] for c in r["checks"]))
+
+    def test_prediction_band(self):  # fit ± t·sqrt(se.fit² + s²) at X = 5
+        c = self.fit()["curves"][0]
+        self.assertAlmostEqual(float(np.interp(5, c["x"], c["plo"])), 20.659166, places=2)
+        self.assertAlmostEqual(float(np.interp(5, c["x"], c["phi"])), 24.049905, places=2)
+
+
 class Arrhenius(unittest.TestCase):
     def test_activation_energy(self):
         Ea, A0 = 75000.0, 1e9

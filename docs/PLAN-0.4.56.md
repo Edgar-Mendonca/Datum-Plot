@@ -7,6 +7,8 @@ gap. **Answers so far:** (1) for every field, not one; (2) **the tools first** (
 theirs), new graph types after; (3) no tester has named a missing feature yet; (4) files: our own `.dplot`, CSV/TXT and
 spreadsheets (.xlsx/.ods), nothing else (no other program's project files); (5) small consecutive releases.
 
+**Small questions (2026-12-07): "go with your recommendations"**: fitting first; ~60 models plus your own; gadgets live while dragging; Peaks and Signal move to the Core (with 0.4.59); graph types after 0.4.67. **0.4.56 done (2026-12-07)** (the correlation matrix of the parameters was already in the fit report; the prediction band was offered but not drawn for curve fits, now fixed).
+
 Public text never names that package (FAMILY §13); here it is "the reference package".
 
 ## 1. What we have, checked in the code

@@ -52,7 +52,8 @@
     "3D surfaces, surfaces through scattered points, 3D lines, bars, scatter and waterfalls, with eight ready-made 3D examples and a 3D tab in the ribbon.",
     "A Home page with a picture of every one of the 34 ready-made examples, sorted by field.",
     "A ribbon with its tools in plain sight, a list of undo steps by name, and tools to arrange page layouts.",
-    "A Modules tab with the tools of each field you work in: life sciences, engineering and materials, quality."
+    "A Modules tab with the tools of each field you work in: life sciences, engineering and materials, quality.",
+    "Curve fits with limits on parameters, Poisson and 1/SD\u00b2 weights, and prediction bands."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -64,6 +65,8 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
+        "Deeper tools: fitting with ~60 models and errors in X and Y, a peak tool with baselines and multi-peak fits, tools that work on a region of the graph",
+        "Reshaping tables, pivot tables, matrix gridding, distribution fitting and multivariate statistics",
         "Fixes and requests from GitHub issues"
       ]
     },
