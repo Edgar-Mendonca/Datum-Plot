@@ -2,7 +2,7 @@
 
 Questions first; building starts after the answers.
 
-**Answers (2026-12-07):** (1) the first tab stays **Data**; (2) **one Modules tab** with a group per module; (3) **real pictures** of each sample's graph; (4) the 3D examples first; (5) the eight examples of §D as they are. **0.4.52 done (2026-12-07).**
+**Answers (2026-12-07):** (1) the first tab stays **Data**; (2) **one Modules tab** with a group per module; (3) **real pictures** of each sample's graph; (4) the 3D examples first; (5) the eight examples of §D as they are. **0.4.52 done (2026-12-07).** **0.4.53 done (2026-12-07).**
 
 Why (the user, 2026-12-07): the ribbon's tabs hold fewer tools than Datum Plan's and Datum Schema's, so they look thin
 and send people to menus; Home should be sorted the way Datum Schema's is; modules should be reachable from the ribbon,

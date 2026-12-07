@@ -1,6 +1,7 @@
 //! Writes the JSON the window gets for a sample project, for the UI tests:
 //! cargo run -p datum-core --example dump > tests_ui/fixture.json
 //! `dump all` writes every template's project instead, for the engine smoke test (py/tests/smoke.py);
+//! `dump samples` every template's id and project, for the pictures on Home (scripts/sample_pics.py);
 //! `dump guide` a project with several samples and a figure, for the guide's screenshots (tests_ui/guide_shots.cjs).
 use datum_core::model::*;
 
@@ -51,6 +52,10 @@ fn main() {
             "templates": datum_core::templates::list(),
         });
         return println!("{}", serde_json::to_string(&out).unwrap());
+    }
+    if id == "samples" {
+        let all: Vec<_> = datum_core::templates::list().iter().map(|t| serde_json::json!({ "id": t.id, "project": datum_core::templates::build(Some(t.id)).unwrap() })).collect();
+        return println!("{}", serde_json::to_string(&all).unwrap());
     }
     if id == "all" {
         let all: Vec<_> = datum_core::templates::list().iter().map(|t| datum_core::templates::build(Some(t.id)).unwrap()).collect();

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.53 — 2026-12-07
+
+Home sorted as in the other Datum apps, with a picture of every example.
+
+**New**
+- **Home › New**: the blank starts, each with a picture of the table it makes: Empty project, XY table, XY table and graph, Column table, and two new ones, **Grouped table** and **Matrix (3D) table** (with its 3D surface), plus Import data.
+- **Home › Examples**: all 34 samples right on Home, each with a picture of its graph as Datum Plot's engine draws it, under their headings. Buttons above them show one field at a time: Core, Life Sciences, Engineering, Quality or 3D (modules that are off are left out).
+- **User guide** and **Roadmap** now sit in the File page's side bar.
+
 ## 0.4.52 — 2026-12-07
 
 Eight new 3D examples, a 3D waterfall and a 3D tab in the ribbon.

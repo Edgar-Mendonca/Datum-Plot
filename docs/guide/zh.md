@@ -37,13 +37,11 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 ![主页（File › Home）。](img/home.png)
 
-1. **起点。** Datum Plot 启动时打开此页。**Empty project**（空项目）：什么都没有。**Blank XY table**（空白 XY 表）：没有图表的表，只用于输入和分析数据。**Blank XY table and graph**（空白 XY 表和图表）：同样的表及其图表。**Blank column table**（空白列表）：各组并排，没有图表，用于 t 检验和方差分析。以后可以用 **Graph › New Graph**（图表 › 新建图表）添加图表。
-2. **Samples**（示例）。一个文件夹，里面是带有逼真数据、一项分析和一张图表的小型完整项目。它在主页内打开，示例按标题分组：曲线和回归、组间比较、生存和可靠性、医学检验、信号和热分析、图谱和特殊图表。打开一个示例看看完成的项目是什么样子，再把数据换成您自己的；**← Home**（← 主页）返回。
-3. **文件页面。** **New**（新建）、**Open**（打开）、**Import**（导入）、**Save**（保存）、**Save As**（另存为）、**Export**（导出）和 **Print**（打印），下面是 **Roadmap**（路线图）、**Options**（选项）和 **Updates**（更新）。顶部的箭头返回到项目。
+1. **New**（新建）。Datum Plot 启动时打开此页。**Empty project**（空项目）：什么都没有。**XY table**（XY 表）：没有图表的表，只用于输入和分析数据。**XY table and graph**（XY 表和图表）：同样的表及其图表。**Column table**（列表）：各组并排，用于 t 检验和方差分析。**Grouped table**（分组表）：行 × 数据集，重复值并排，用于双因素方差分析。**Matrix (3D) table**（矩阵三维表）：X–Y 网格上的 Z 值，附带三维曲面。**Import data**（导入数据）：CSV、TXT 或 .xlsx 文件。以后可以用 **Graph › New Graph**（图表 › 新建图表）添加图表。
+2. **Examples**（示例）。带有逼真数据、分析和图表的小型完整项目，每个都附有其图表的图片，按标题分组：曲线和回归、组间比较、生存和可靠性、医学检验、信号和热分析、图谱和特殊图表、三维图表。上方的按钮一次只显示一个领域：**Core**（核心）、某个模块或 **3D**。打开一个示例看看完成的项目是什么样子，再把数据换成您自己的。最近使用的项目列在下面。
+3. **文件页面。** **New**（新建）、**Open**（打开）、**Import**（导入）、**Save**（保存）、**Save As**（另存为）、**Export**（导出）、**Print**（打印）、**User guide**（用户指南，即本指南，有英文、中文和法文版）和 **Roadmap**（路线图）；最下面是 **Options**（选项）和 **Updates**（更新）。顶部的箭头返回到项目。
 
-旁边还有 **Open**（打开）、**Import data**（导入数据）、**Guide**（指南，即本指南，有英文、中文和法文版）和 **Roadmap**（路线图）；再往下是最近使用的项目。
-
-![按标题分组的示例。](img/samples.png)
+![三维示例（3D 按钮）。](img/samples.png)
 
 ### 模块
 
@@ -242,7 +240,7 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Graph › 3D View**（三维视图）会在由显卡绘制的查看器中打开这些三维图表：拖动可旋转，滚轮可缩放，右键拖动可平移。相交的曲面始终正确绘制，因为每个像素都按深度排序。**Use This View**（使用此视图）将当前角度（倾斜与旋转）保存到图表，导出、版面和打印都会采用该角度；**Copy View**（复制视图）将所见内容复制为图片；**Reset**（重置）回到图表本身的视角。
 
-只要图表是三维的，**Format** 旁边就会出现 **Graph Tools › 3D**（图表工具 › 三维），集中了这些命令：**3D View**、**3D Type**（三维类型）、预设视角（**Corner**、**Front**、**Side**、**Top**：斜角、正面、侧面、顶部）、**Turn Left**、**Turn Right**、**Tilt Up** 和 **Tilt Down**（旋转、俯仰）、**Light Shading**（光照）、**Shadows**（投影）和 **Colour Map**（色图）。**3D waterfall**（三维瀑布图，矩阵表）为每一列画一条曲线（例如每个时刻的一条光谱），沿深度依次排开，并按列标题着色。**File › Home › Samples › 3D graphs** 提供八个现成的三维示例。
+只要图表是三维的，**Format** 旁边就会出现 **Graph Tools › 3D**（图表工具 › 三维），集中了这些命令：**3D View**、**3D Type**（三维类型）、预设视角（**Corner**、**Front**、**Side**、**Top**：斜角、正面、侧面、顶部）、**Turn Left**、**Turn Right**、**Tilt Up** 和 **Tilt Down**（旋转、俯仰）、**Light Shading**（光照）、**Shadows**（投影）和 **Colour Map**（色图）。**3D waterfall**（三维瀑布图，矩阵表）为每一列画一条曲线（例如每个时刻的一条光谱），沿深度依次排开，并按列标题着色。**File › Home › Examples**（示例）提供八个现成的三维示例（**3D** 按钮）。
 
 ## 版面与导出
 

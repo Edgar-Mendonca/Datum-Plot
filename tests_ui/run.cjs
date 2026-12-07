@@ -75,19 +75,29 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(700);
 
   // 1. Home: the samples from the engine, and the updates card.
-  check("Home shows four starts (empty, table, table and graph, column table), Samples, open, import, guide and roadmap", (await p.$$(".home .tile")).length === 9, String((await p.$$(".home .tile")).length));
+  // 0.4.53 (I9): Home as in the other Datum apps: New (seven starts), Examples (every sample with its picture, under
+  // its heading, with chips by field), Recent; the guide and the roadmap in the side bar.
+  const newTiles = await p.$$eval(".home > div > .tiles:first-of-type .tile b", bs => bs.map(b => b.textContent));
+  check("Home › New: empty, XY table, XY table and graph, column, grouped, matrix and import", newTiles.length === 7 && newTiles[4] === "Grouped table", JSON.stringify(newTiles));
   await reset();
   await p.click('.home .tile:has-text("Empty project")'); await p.waitForTimeout(300);
   check("Empty project starts a project with nothing in it", JSON.stringify(await calls("new_project")) === JSON.stringify([{ template: "empty" }]), JSON.stringify(await calls("new_project")));
   await reset(); await p.click("button.file"); await p.waitForTimeout(300);
-  await p.click('.home .tile:has-text("Blank XY table") >> nth=0'); await p.waitForTimeout(300);
-  check("Blank XY table starts a project without a graph", JSON.stringify(await calls("new_project")) === JSON.stringify([{ template: "table" }]), JSON.stringify(await calls("new_project")));
+  await p.click('.home .tile:has(b:text-is("XY table"))'); await p.waitForTimeout(300);
+  check("XY table starts a project without a graph", JSON.stringify(await calls("new_project")) === JSON.stringify([{ template: "table" }]), JSON.stringify(await calls("new_project")));
+  await reset(); await p.click("button.file"); await p.waitForTimeout(300);
+  await p.click('.home .tile:has(b:text-is("Matrix (3D) table"))'); await p.waitForTimeout(300);
+  check("Matrix (3D) table starts a matrix", JSON.stringify(await calls("new_project")) === JSON.stringify([{ template: "matrix" }]), JSON.stringify(await calls("new_project")));
   await p.click("button.file"); await p.waitForTimeout(300);
-  await p.click('.home .tile:has-text("Samples")'); await p.waitForTimeout(200);
-  const sheads = await p.$$eval(".samples h2", hs => hs.map(h => h.textContent));
-  check("Samples lists every sample under its heading", sheads.length === 7 && sheads[0] === "Curves and regression" && sheads[6] === "3D graphs" && (await p.$$(".samples .tile")).length === 34, JSON.stringify(sheads));
+  const sheads = await p.$$eval(".examples h3", hs => hs.map(h => h.textContent));
+  check("Examples lists every sample under its heading", sheads.length === 7 && sheads[0] === "Curves and regression" && sheads[6] === "3D graphs" && (await p.$$(".examples .tile")).length === 34, JSON.stringify(sheads));
+  check("…each with the engine's picture of its graph", await p.$eval(".examples .tile img.spic", i => i.getAttribute("src") === "samples/growth.png"));
+  await p.click('.chips button:text-is("3D")'); await p.waitForTimeout(150);
+  check("…and the 3D chip shows the 3D examples only", (await p.$$(".examples .tile")).length === 8 && (await p.$$eval(".examples h3", hs => hs.map(h => h.textContent))).join() === "3D graphs");
+  await p.click('.chips button:text-is("All")'); await p.waitForTimeout(150);
+  check("the side bar has the user guide and the roadmap", (await p.textContent(".bs aside")).includes("User guide") && (await p.textContent(".bs aside")).includes("Roadmap"));
   check("updates card names the app", (await p.textContent(".card .brand")).includes("Datum Plot"));
-  await p.click(".samples .tile >> nth=0");
+  await p.click(".examples .tile >> nth=0");
   await p.waitForTimeout(600);
   check("a sample opens on its graph", !!(await p.$(".gpaper img.gimg")) && !(await p.$(".bs")));
   check("the graph image is the engine's SVG at its size", await p.evaluate(() => { const i = document.querySelector(".gpaper .gimg"); return i.src.startsWith("data:image/svg+xml") && i.width > 200; }));

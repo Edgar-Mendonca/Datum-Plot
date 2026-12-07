@@ -10,7 +10,7 @@ import { listen, invoke } from "./api";
 import { ERRORS, FONTS, SIZES } from "./format";
 import { STYLES } from "./tools";
 import { RoadmapPage, importFile, newTable } from "./roadmap";
-import { MODULES, sampleShown } from "./modules";
+import { MODULES, sampleShown, sampleModules, moduleOn } from "./modules";
 
 type Tpl = { id: string; group: string; name: string; desc: string; dots: [number, number][] };
 type Info = { current: string; latest: string | null; beta: boolean; available: boolean; notes: string; published: string; url: string | null; sums: string | null; size: number; page: string };
@@ -46,50 +46,73 @@ const Mini = (p: { t: Tpl }) => (
   </svg>
 );
 
-/** 0.3.13 (a user's request): Home keeps the blank starts, the Samples folder, open, import, guide and roadmap;
- *  the samples open inside Home, listed under headings. */
+/** A small drawing of the table a blank start makes (0.4.53, I9): its columns, the X column shaded, and a graph. */
+const TablePic = (p: { cols: number; x?: boolean; sub?: number; heat?: boolean; graph?: boolean; empty?: boolean }) => {
+  const w = p.graph ? 52 : 84, x0 = p.graph ? 6 : 8, cw = w / p.cols;
+  return (
+    <svg viewBox="0 0 100 60">
+      <Show when={!p.empty} fallback={<rect x="30" y="6" width="40" height="48" fill="none" stroke="currentColor" stroke-dasharray="3 2" />}>
+        <rect x={x0} y="6" width={w} height="8" fill="currentColor" opacity=".25" />
+        <For each={Array.from({ length: p.cols * 5 }, (_, k) => k)}>{k => {
+          const c = k % p.cols, r = Math.floor(k / p.cols);
+          return <rect x={x0 + c * cw} y={14 + r * 8} width={cw} height="8" fill={p.heat ? `hsl(${200 - 25 * ((c + r) % 6)} 55% ${70 - 5 * ((c * r) % 5)}%)` : p.x && c === 0 ? "currentColor" : "none"} fill-opacity={p.heat ? 1 : 0.12} stroke="currentColor" stroke-width=".4" />;
+        }}</For>
+        <Show when={p.sub}><For each={Array.from({ length: Math.floor(p.cols / p.sub!) }, (_, k) => k)}>{k => <rect x={x0 + cw + k * cw * p.sub!} y="6" width={cw * p.sub!} height="48" fill="none" stroke="currentColor" stroke-width="1" />}</For></Show>
+        <Show when={p.graph}><path d="M64 10v42h32" fill="none" stroke="currentColor" stroke-width="1" /><polyline points="68,46 74,38 80,30 86,22 92,18" fill="none" stroke="#0072B2" stroke-width="1.4" /></Show>
+      </Show>
+    </svg>
+  );
+};
+
+/** 0.4.53 (I9): Home sorted as in the other Datum apps: New (the blank starts, each with a picture of its table),
+ *  Examples (every sample with a picture of its graph, drawn by the engine when the app was built, and chips by
+ *  field; samples of modules that are off are left out) and Recent. The guide and the roadmap are in the side bar. */
 const Home = () => {
   const [tpls] = createResource(() => call<Tpl[]>("templates"));
   const [recent] = createResource(() => call<{ path: string; name: string; modified: string }[]>("recent"));
-  const [folder, setFolder] = createSignal(false);
+  const [field, setField] = createSignal("all");
   const neu = (template: string | null) => loadOut("new_project", { template });
-  const shownTpls = () => (tpls() ?? []).filter(t => sampleShown(t.id));  // 0.4.48 (K1): samples of modules that are on
-  const groups = () => [...new Set(shownTpls().map(t => t.group))];
-  const Tile = (p: { icon: string; name: string; desc: string; run: () => void }) => <button class="tile" onClick={p.run}><div class="pic"><svg class="ic"><use href={`#i-${p.icon}`} /></svg></div><b>{p.name}</b><span>{p.desc}</span></button>;
+  const shownTpls = () => (tpls() ?? []).filter(t => sampleShown(t.id));
+  const fieldOf = (t: Tpl) => t.group === "3D graphs" ? ["3d", ...sampleModules(t.id)] : sampleModules(t.id).length ? sampleModules(t.id) : ["core"];
+  const fields = () => [["all", "All"], ["core", "Core"], ...MODULES.filter(([k]) => moduleOn(k)).map(([k, l]) => [k, l.split(" /")[0].split(" &")[0]]), ["3d", "3D"]].filter(([k]) => k === "all" || shownTpls().some(t => fieldOf(t).includes(k)));
+  const picked = () => shownTpls().filter(t => field() === "all" || fieldOf(t).includes(field()));
+  const groups = () => [...new Set(picked().map(t => t.group))];
+  const Tile = (p: { pic: JSX.Element; name: string; desc: string; run: () => void }) => <button class="tile" onClick={p.run}><div class="pic">{p.pic}</div><b>{p.name}</b><span>{p.desc}</span></button>;
   return (
     <div class="home">
-      <Show when={folder()} fallback={
-        <div>
-          <h1>Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}</h1>
-          <h2>Start</h2>
-          <div class="tiles">
-            <Tile icon="new" name="Empty project" desc="Nothing in it yet: add tables, import data or open a sample when you are ready." run={() => neu("empty")} />
-            <Tile icon="sheet" name="Blank XY table" desc="An X column and data sets with replicates, without a graph: enter data and analyse it; add a graph later if you want one." run={() => neu("table")} />
-            <Tile icon="xy" name="Blank XY table and graph" desc="The same table with its graph." run={() => neu(null)} />
-            <Tile icon="cols" name="Blank column table" desc="Groups side by side, one value per row, without a graph: for t-tests, ANOVA and descriptive statistics." run={() => neu("column")} />
-            <Tile icon="folder" name="Samples" desc={`${tpls() ? shownTpls().length : ""} ready-made projects to learn from, in ${groups().length || ""} groups.`} run={() => setFolder(true)} />
-            <Tile icon="open" name="Open" desc="A Datum Plot project (.dplot)." run={() => C.open()} />
-            <Tile icon="import" name="Import data" desc="A CSV, TXT or .xlsx file into a new XY table." run={async () => { if (!out()) await loadOut("new_project", { template: null }); importFile(); }} />
-            <Tile icon="pdf" name="Guide" desc="The step-by-step guide (PDF), in English, 中文 or Français." run={() => D.guide()} />
-            <Tile icon="list" name="Roadmap" desc="Everything Datum Plot will do, and when." run={() => setBackstage("roadmap")} />
-          </div>
-          <h2>Recent</h2>
-          <table class="recent"><tbody>
-            <For each={recent() ?? []} fallback={<tr><td class="muted">Projects you open or save appear here.</td></tr>}>{r => <tr class="f" onClick={() => loadOut("open", { path: r.path })}><td><b>{r.name}</b><div class="p">{r.path}</div></td><td class="p">{r.modified}</td></tr>}</For>
-          </tbody></table>
-        </div>}>
-        <div class="samples">
-          <h1><button class="btn sm" onClick={() => setFolder(false)}>← Home</button> Samples</h1>
-          <p class="muted">Each sample opens as a new project with its data, analyses and graphs, ready to change.</p>
+      <div>
+        <h1>Good {new Date().getHours() < 12 ? "morning" : new Date().getHours() < 18 ? "afternoon" : "evening"}</h1>
+        <h2>New</h2>
+        <div class="tiles">
+          <Tile pic={<TablePic cols={4} empty />} name="Empty project" desc="Nothing in it yet: add tables, import data or open an example when you are ready." run={() => neu("empty")} />
+          <Tile pic={<TablePic cols={4} x />} name="XY table" desc="An X column and data sets with replicates: enter data and analyse it; add a graph later." run={() => neu("table")} />
+          <Tile pic={<TablePic cols={3} x graph />} name="XY table and graph" desc="The same table with its graph." run={() => neu(null)} />
+          <Tile pic={<TablePic cols={4} />} name="Column table" desc="Groups side by side, one value per row: t-tests, ANOVA, descriptive statistics." run={() => neu("column")} />
+          <Tile pic={<TablePic cols={7} x sub={3} />} name="Grouped table" desc="Rows × data sets with replicates side by side: two-way ANOVA and grouped bars." run={() => neu("grouped")} />
+          <Tile pic={<TablePic cols={6} heat />} name="Matrix (3D) table" desc="Z on an X–Y grid, with its 3D surface: contour maps, heat maps and 3D graphs." run={() => neu("matrix")} />
+          <Tile pic={<svg class="ic"><use href="#i-import" /></svg>} name="Import data" desc="A CSV, TXT or .xlsx file into a new XY table." run={async () => { if (!out()) await loadOut("new_project", { template: null }); importFile(); }} />
+        </div>
+        <h2 class="exh">Examples <span class="muted small">{shownTpls().length} ready-made projects with data, analyses and graphs</span></h2>
+        <div class="chips"><For each={fields()}>{([k, l]) => <button classList={{ on: field() === k }} onClick={() => setField(k)}>{l}</button>}</For></div>
+        <div class="examples">
           <For each={groups()}>{g => <>
-            <h2>{g}</h2>
-            <div class="tiles"><For each={shownTpls().filter(t => t.group === g)}>{t => <button class="tile" onClick={() => neu(t.id)}><div class="pic"><Mini t={t} /></div><b>{t.name}</b><span>{t.desc}</span></button>}</For></div>
+            <h3>{g}</h3>
+            <div class="tiles"><For each={picked().filter(t => t.group === g)}>{t => <Tile pic={<SamplePic t={t} />} name={t.name} desc={t.desc} run={() => neu(t.id)} />}</For></div>
           </>}</For>
         </div>
-      </Show>
+        <h2>Recent</h2>
+        <table class="recent"><tbody>
+          <For each={recent() ?? []} fallback={<tr><td class="muted">Projects you open or save appear here.</td></tr>}>{r => <tr class="f" onClick={() => loadOut("open", { path: r.path })}><td><b>{r.name}</b><div class="p">{r.path}</div></td><td class="p">{r.modified}</td></tr>}</For>
+        </tbody></table>
+      </div>
       <UpdateCard />
     </div>
   );
+};
+/** A sample's graph as the engine draws it (ui/public/samples, made by scripts/sample_pics.py); its data as a line if the picture is missing. */
+const SamplePic = (p: { t: Tpl }) => {
+  const [bad, setBad] = createSignal(false);
+  return <Show when={!bad()} fallback={<Mini t={p.t} />}><img class="spic" src={`samples/${p.t.id}.png`} alt="" loading="lazy" onError={() => setBad(true)} /></Show>;
 };
 
 const UpdateCard = () => {
@@ -194,8 +217,10 @@ export const Backstage = () => (
           if (k === "open") C.open(); else if (k === "import") importFile(); else if (k === "new") newTable(); else if (k === "save") C.save(); else if (k === "saveas") C.save(true);
           else setBackstage(k);
         }}><Icon n={i} size={22} />{l}</button>}</For>
-      <span class="grow" />
+      {/* 0.4.53 (I9): the guide and the roadmap here, as in the other Datum apps */}
+      <button onClick={() => D.guide()}><Icon n="help" size={22} />User guide</button>
       <button classList={{ on: backstage() === "roadmap" }} onClick={() => setBackstage("roadmap")}><Icon n="list" size={22} />Roadmap</button>
+      <span class="grow" />
       <button classList={{ on: backstage() === "options" }} onClick={() => setBackstage("options")}><Icon n="opts" size={22} />Options</button>
       <button classList={{ on: backstage() === "about" }} onClick={() => setBackstage("about")}><Icon n="upd" size={22} />Updates</button>
     </aside>

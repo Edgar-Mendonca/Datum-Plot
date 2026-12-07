@@ -308,12 +308,15 @@ fn new_project(st: State<St>, template: Option<String>) -> R<Value> {
 /// The work of `new_project`, also for the AI Link (0.4.47).
 fn new_project_now(a: &mut App, template: Option<String>) -> R<()> {
     // 0.3.13: three blank starts on Home: an XY table with its graph, an XY table alone, a column table alone.
-    let blank = matches!(template.as_deref(), None | Some("table") | Some("column") | Some("empty"));
+    let blank = matches!(template.as_deref(), None | Some("table") | Some("column") | Some("grouped") | Some("matrix") | Some("empty"));
     let mut p = if blank {
         let mut p = Project::new("Project1");
         match template.as_deref() {
             Some("table") => p.add_table(a.opts.table(), None),
             Some("column") => p.add_table(Table::column(3), None),
+            // 0.4.53 (I9): two more blank starts on Home: a grouped table, and a matrix with its 3D surface
+            Some("grouped") => p.add_table(Table::grouped(3, 2), None),
+            Some("matrix") => p.add_table(Table::matrix(5, 5), Some(GraphSettings { column: "surface".into(), palette: "viridis".into(), ..a.opts.graph() })),
             Some("empty") => 0,
             _ => p.add_table(a.opts.table(), Some(a.opts.graph())),
         };

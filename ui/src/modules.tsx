@@ -37,6 +37,8 @@ const off = () => opts().modulesOff ?? [];
 export const moduleOn = (m: string) => !off().includes(m);
 /** Is this analysis (Analyze key) or command shown? It is while any of its modules is on. */
 export const shown = (key: string) => !OF[key] || OF[key].some(moduleOn);
+/** The modules a sample belongs to (none: the Core). */
+export const sampleModules = (id: string) => SAMPLES[id] ?? [];
 export const sampleShown = (id: string) => !SAMPLES[id] || SAMPLES[id].some(moduleOn);
 /** The names of the modules an analysis belongs to, for messages. */
 export const moduleNames = (key: string) => (OF[key] ?? []).map(m => MODULES.find(x => x[0] === m)?.[1] ?? m);

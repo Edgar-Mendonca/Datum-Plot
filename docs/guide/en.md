@@ -37,13 +37,11 @@ Datum Plot checks for a new version when it starts. When one is ready, an **Upda
 
 ![The Home page (File › Home).](img/home.png)
 
-1. **Starts.** Datum Plot opens here. **Empty project**: nothing in it yet. **Blank XY table**: a table without a graph, to enter and analyse data only. **Blank XY table and graph**: the same with its graph. **Blank column table**: groups side by side, without a graph, for t-tests and ANOVA. A graph can be added later with **Graph › New Graph**.
-2. **Samples.** A folder of small, complete projects with real-looking data, an analysis and a graph. It opens inside Home, with the samples under headings: curves and regression, comparing groups, survival and reliability, medical tests, signals and thermal analysis, maps and special graphs. Open one to see how a finished project looks, then replace the data with yours; **← Home** goes back.
-3. **The File page.** **New**, **Open**, **Import**, **Save**, **Save As**, **Export** and **Print**, and below them **Roadmap**, **Options** and **Updates**. The arrow at the top goes back to the project.
+1. **New.** Datum Plot opens here. **Empty project**: nothing in it yet. **XY table**: a table without a graph, to enter and analyse data only. **XY table and graph**: the same with its graph. **Column table**: groups side by side, for t-tests and ANOVA. **Grouped table**: rows × data sets with replicates side by side, for two-way ANOVA. **Matrix (3D) table**: Z on an X–Y grid, with its 3D surface. **Import data**: a CSV, TXT or .xlsx file. A graph can be added later with **Graph › New Graph**.
+2. **Examples.** Small, complete projects with real-looking data, analyses and graphs, each with a picture of its graph, under headings: curves and regression, comparing groups, survival and reliability, medical tests, signals and thermal analysis, maps and special graphs, 3D graphs. The chips above them show one field at a time: **Core**, a module, or **3D**. Open one to see how a finished project looks, then replace the data with yours. Your recent projects are listed below.
+3. **The File page.** **New**, **Open**, **Import**, **Save**, **Save As**, **Export**, **Print**, the **User guide** (this guide, in English, Chinese or French) and the **Roadmap**; at the bottom **Options** and **Updates**. The arrow at the top goes back to the project.
 
-Beside them are **Open**, **Import data**, the **Guide** (this guide, in English, Chinese or French) and the **Roadmap**; further down, your recent projects.
-
-![Samples, under their headings.](img/samples.png)
+![The 3D examples (the 3D chip).](img/samples.png)
 
 ### Modules
 
@@ -242,7 +240,7 @@ More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar
 
 **Graph › 3D View** opens any of these 3D graphs in a viewer drawn by your graphics card: drag to turn it, scroll to zoom, right-drag to move it. Surfaces that cross are always drawn right, as each pixel is sorted by depth. **Use This View** gives the graph the angle you see (its tilt and turn), so exports, layouts and prints draw it that way; **Copy View** copies what you see as a picture; **Reset** goes back to the graph's own view.
 
-**Graph Tools › 3D**, beside **Format** whenever the graph is 3D, gathers these: **3D View**, **3D Type**, ready views (**Corner**, **Front**, **Side**, **Top**), **Turn Left**, **Turn Right**, **Tilt Up** and **Tilt Down**, **Light Shading**, **Shadows** and **Colour Map**. A **3D waterfall** (matrix tables) draws one curve per column, such as a spectrum per time, set back in depth and coloured by its column title. **File › Home › Samples › 3D graphs** has eight ready-made 3D examples to start from.
+**Graph Tools › 3D**, beside **Format** whenever the graph is 3D, gathers these: **3D View**, **3D Type**, ready views (**Corner**, **Front**, **Side**, **Top**), **Turn Left**, **Turn Right**, **Tilt Up** and **Tilt Down**, **Light Shading**, **Shadows** and **Colour Map**. A **3D waterfall** (matrix tables) draws one curve per column, such as a spectrum per time, set back in depth and coloured by its column title. **File › Home › Examples** has eight ready-made 3D examples (the **3D** chip) to start from.
 
 ## Layouts and export
 
