@@ -657,7 +657,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 
 ## 5. Known limits and next steps
 
-**Next:** (2026-12-07) PLAN-0.4.52 (answered): 0.4.52 (3D examples), 0.4.53 (Home with pictures), 0.4.54 (fuller Data tab) and 0.4.55 (Modules tab) done: the plan is complete. Next: requests from GitHub issues and Discord.
+**Next:** (2026-12-07) PLAN-0.4.52 (answered): 0.4.52 (3D examples), 0.4.53 (Home with pictures), 0.4.54 (fuller Data tab) and 0.4.55 (Modules tab) done: the plan is complete. Next: [PLAN-0.4.56.md](PLAN-0.4.56.md) (closing the gap with the full analysis packages, tools first; answers 1–5 given, small questions 1–5 open), then requests from GitHub issues and Discord.
 
 **0.2.23 limits:** the console runs in the results engine, so a long console run delays results (stopped after 60 s, which clears its variables); console code has the user's rights (by design, like any script); My Analyses are console code, not new menu entries with options; plate maps and convolution are still to come.
 
