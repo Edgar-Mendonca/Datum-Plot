@@ -47,13 +47,15 @@ Datum Plot checks for a new version when it starts. When one is ready, an **Upda
 
 The tools of each field are grouped in modules: **Life Sciences / Bio-chem** (IC50 / EC50, survival, ROC curves, Bland-Altman, kappa, area under the curve), **Engineering & Materials** (tensile tests, Weibull, Arrhenius, S–N curves, DSC / TGA, peaks, signals, smoothing, surface fits) and **Quality** (control charts, designs of experiments). The Core (tables, statistics, comparing groups, regression, graphs, layouts, exports and the AI Link) is always on.
 
-All modules are on. At the first start Datum Plot asks once, **What do you work on?**: untick a field you do not need and its commands leave the **Analyze** tab, **Analyze Data**, command search and the samples. Change it any time in **File › Options › Modules**. Nothing is removed: a project that uses a module that is off still opens and recomputes as usual.
+The **Modules** tab, after **Analyze**, holds a group for each module that is on: **Life Sciences** (IC50 / EC50, Survival, Bland-Altman, ROC Curve, Agreement, Area), **Engineering & Materials** (Tensile Test, Weibull, Arrhenius, S–N Curves, DSC / TGA, Peaks, Signal, Smooth, Surface Fit) and **Quality** (Control Chart, New Design, Factorial Analysis). **Examples ▾** in a group opens one of that field's example projects. The **Analyze** tab keeps the Core analyses.
+
+All modules are on. At the first start Datum Plot asks once, **What do you work on?**: untick a field you do not need and its commands leave the **Modules** tab, **Analyze Data**, command search and the samples. Change it any time with the **Modules** button (on the **Modules** tab and in **View**) or in **File › Options › Modules**. Nothing is removed: a project that uses a module that is off still opens and recomputes as usual.
 
 ## The window at a glance
 
 ![The Datum Plot window with a graph open.](img/window.png)
 
-1. **Tabs.** **File** opens the File page. **Data**, **Analyze**, **Graph**, **Layout**, **Tools**, **View** and **Help** each show their own ribbon.
+1. **Tabs.** **File** opens the File page. **Data**, **Analyze**, **Modules**, **Graph**, **Layout**, **Tools**, **View** and **Help** each show their own ribbon.
 2. **Ribbon.** The tools of the current tab, in named groups. When the window is narrow (a laptop screen), groups fold from the right into one button each with the group's name, such as **Style ▾**: click it for its commands. On short screens the File page lists its commands in a compact column.
 3. **Sidebar.** Jumps between the project's **Info** sheet, **Data**, **Results**, **Graphs** and **Layouts**.
 4. **Navigator.** Every data table, result, graph and layout in the project, with small pictures of the graphs. Right-click an item to rename, duplicate or delete it; **Show Only This Family** (on a table, a result or a graph) shows one table with everything made from it. Renaming a table also renames its graphs and results that carry its name.
@@ -140,7 +142,7 @@ The X column of an XY table can hold dates. Right-click its heading (or choose *
 
 1. **Analyze… and Test Chooser.** **Analyze…** lists every analysis; **Test Chooser** asks three questions about your data and suggests the right test.
 
-The other groups of the Analyze tab start an analysis directly: **Statistics**, **Compare Groups**, **Regression**, **Materials** and more. Analyses meant for another kind of table are greyed out; point at one, or click it, to see which table it is meant for.
+The other groups of the Analyze tab start an analysis directly: **Statistics**, **Compare Groups**, **Regression** and **More**; the analyses of each field are on the **Modules** tab. Analyses meant for another kind of table are greyed out; point at one, or click it, to see which table it is meant for.
 
 ![Analyze…: search, every analysis, the data sets.](img/analyze.png)
 

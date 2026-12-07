@@ -289,7 +289,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D49 | 3D examples (eight samples), the 3D waterfall and Graph Tools › 3D (PLAN-0.4.52) | ✅ 0.4.52 |
 | I9 | Home with pictures: New, Examples (pictures of each sample's graph, chips by field), Recent (PLAN-0.4.52) | ✅ 0.4.53 |
 | I10 | A fuller Data tab, Layout Tools tab, Save As and undo steps (PLAN-0.4.52; a Table Tools tab was left out: the fuller Data tab already holds its tools) | ✅ 0.4.54 |
-| K2 | One Modules tab in the ribbon (PLAN-0.4.52) | 0.4.55 |
+| K2 | One Modules tab in the ribbon (PLAN-0.4.52) | ✅ 0.4.55 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -527,6 +527,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.52** ✅ | 3D examples, 3D waterfall, Graph Tools › 3D (D49) |
 | **0.4.53** ✅ | Home with pictures (I9) |
 | **0.4.54** ✅ | A fuller Data tab and context tabs (I10) |
-| **0.4.55** | The Modules tab (K2) |
+| **0.4.55** ✅ | The Modules tab (K2) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

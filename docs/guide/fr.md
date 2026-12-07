@@ -47,13 +47,15 @@ Datum Plot recherche une nouvelle version à chaque démarrage. Lorsqu’une ver
 
 Les outils de chaque domaine sont réunis en modules : **Life Sciences / Bio-chem** (sciences de la vie : IC50 / EC50, survie, courbes ROC, Bland-Altman, kappa, aire sous la courbe), **Engineering & Materials** (ingénierie et matériaux : essais de traction, Weibull, Arrhenius, courbes S–N, DSC / TGA, pics, signaux, lissage, ajustement de surfaces) et **Quality** (qualité : cartes de contrôle, plans d’expériences). Le socle (tableaux, statistiques, comparaison de groupes, régression, graphiques, mises en page, exports et AI Link) est toujours actif.
 
-Tous les modules sont actifs. Au premier démarrage, Datum Plot demande une fois **What do you work on?** (dans quel domaine travaillez-vous ?) : décochez un domaine inutile et ses commandes disparaissent de l’onglet **Analyze**, d’**Analyze Data**, de la recherche de commandes et des exemples. Modifiez ce choix à tout moment dans **File › Options › Modules**. Rien n’est supprimé : un projet qui utilise un module désactivé s’ouvre et se recalcule comme d’habitude.
+L’onglet **Modules**, après **Analyze**, présente un groupe par module actif : **Life Sciences** (IC50 / EC50, Survival : survie, Bland-Altman, ROC Curve : courbe ROC, Agreement : concordance, Area : aire), **Engineering & Materials** (Tensile Test : essai de traction, Weibull, Arrhenius, S–N Curves, DSC / TGA, Peaks : pics, Signal, Smooth : lissage, Surface Fit : ajustement de surface) et **Quality** (Control Chart : carte de contrôle, New Design : nouveau plan, Factorial Analysis : analyse factorielle). **Examples ▾** (Exemples) dans un groupe ouvre un projet d’exemple du domaine. L’onglet **Analyze** garde les analyses du socle.
+
+Tous les modules sont actifs. Au premier démarrage, Datum Plot demande une fois **What do you work on?** (dans quel domaine travaillez-vous ?) : décochez un domaine inutile et ses commandes disparaissent de l’onglet **Modules**, d’**Analyze Data**, de la recherche de commandes et des exemples. Modifiez ce choix à tout moment avec le bouton **Modules** (sur l’onglet **Modules** et dans **View**, Affichage) ou dans **File › Options › Modules**. Rien n’est supprimé : un projet qui utilise un module désactivé s’ouvre et se recalcule comme d’habitude.
 
 ## La fenêtre en un coup d’œil
 
 ![La fenêtre de Datum Plot avec un graphique ouvert.](img/window.png)
 
-1. **Onglets.** **File** (Fichier) ouvre la page Fichier. **Data** (Données), **Analyze** (Analyser), **Graph** (Graphique), **Layout** (Mise en page), **Tools** (Outils), **View** (Affichage) et **Help** (Aide) affichent chacun leur propre ruban.
+1. **Onglets.** **File** (Fichier) ouvre la page Fichier. **Data** (Données), **Analyze** (Analyser), **Modules** (Modules), **Graph** (Graphique), **Layout** (Mise en page), **Tools** (Outils), **View** (Affichage) et **Help** (Aide) affichent chacun leur propre ruban.
 2. **Ruban.** Les outils de l’onglet actif, rangés en groupes nommés. Quand la fenêtre est étroite (un écran de portable), les groupes se replient depuis la droite en un bouton portant leur nom, par exemple **Style ▾** : cliquez dessus pour ses commandes. Sur un écran peu haut, la page Fichier présente ses commandes en une colonne compacte.
 3. **Barre latérale.** Permet de passer de la feuille **Info** (Informations) du projet aux **Data** (Données), **Results** (Résultats), **Graphs** (Graphiques) et **Layouts** (Mises en page).
 4. **Navigator** (Navigateur). Tous les tableaux de données, résultats, graphiques et mises en page du projet, avec des miniatures des graphiques. Faites un clic droit sur un élément pour le renommer, le dupliquer ou le supprimer ; **Show Only This Family** (N’afficher que cette famille, sur un tableau, un résultat ou un graphique) montre un seul tableau avec tout ce qui en découle. Renommer un tableau renomme aussi ses graphiques et résultats qui portent son nom.
@@ -140,7 +142,7 @@ La colonne X d’un tableau XY peut contenir des dates. Cliquez avec le bouton d
 
 1. **Analyze… et Test Chooser.** **Analyze…** (Analyser…) liste toutes les analyses ; **Test Chooser** (Choix du test) vous pose trois questions sur vos données et propose le test adapté.
 
-Les autres groupes de l’onglet **Analyze** (Analyser) lancent directement une analyse : **Statistics** (Statistiques), **Compare Groups** (Comparer des groupes), **Regression** (Régression), **Materials** (Matériaux) et d’autres. Les analyses prévues pour un autre type de tableau sont grisées ; survolez-en une, ou cliquez dessus, pour voir à quel tableau elle est destinée.
+Les autres groupes de l’onglet **Analyze** (Analyser) lancent directement une analyse : **Statistics** (Statistiques), **Compare Groups** (Comparer des groupes), **Regression** (Régression) et **More** (Plus) ; les analyses de chaque domaine sont sur l’onglet **Modules**. Les analyses prévues pour un autre type de tableau sont grisées ; survolez-en une, ou cliquez dessus, pour voir à quel tableau elle est destinée.
 
 ![Analyze… : recherche, toutes les analyses, les séries.](img/analyze.png)
 

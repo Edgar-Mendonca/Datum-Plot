@@ -1,5 +1,5 @@
 // 0.4.48 (K1): modules. One installer holds them all; a module that is switched off only hides its commands
-// (Analyze tab, Analyze Data, samples). Projects that use it still open, show and recompute as usual.
+// (the Modules tab, Analyze Data, samples). Projects that use it still open, show and recompute as usual.
 import { For, createSignal } from "solid-js";
 import { opts, setOpts, toast, openDialog } from "./store";
 import { invoke } from "./api";
@@ -57,13 +57,15 @@ export const checkProjectModules = (kinds: string[]) => {
 };
 
 /** The first start: "What do you work on?", every module ticked; Skip keeps them all. */
-export const askModules = () => { setModulesOff(opts().modulesOff ?? []); openDialog(() => {  // asked once, even if closed
-  const [offList, setOffList] = createSignal<string[]>([]);
+export const askModules = () => { setModulesOff(opts().modulesOff ?? []); pickModules(true); };
+/** 0.4.55 (K2): the module picker (Modules tab › Modules, View › Modules), ticked as they are now. */
+export const pickModules = (first = false) => openDialog(() => {
+  const [offList, setOffList] = createSignal<string[]>(first ? [] : off());
   return (
-    <Dialog title="What do you work on?" help="modules" okText="Done" ok={() => setModulesOff(offList())} cancel="Skip">
-      <p>Datum Plot has tools for several fields. All are on; untick the ones you do not need to keep the Analyze tab short. You can change this any time in File › Options › Modules.</p>
+    <Dialog title={first ? "What do you work on?" : "Modules"} help="modules" okText="Done" ok={() => setModulesOff(offList())} cancel={first ? "Skip" : "Cancel"}>
+      <p>{first ? "Datum Plot has tools for several fields. All are on; untick the ones you do not need to keep the ribbon short." : "Tick the fields you work in; their tools show on the Modules tab."} You can change this any time on the Modules tab or in File › Options › Modules.</p>
       <p class="muted small">Core (always on): tables, statistics, comparing groups, regression and curve fits, graphs, layouts, exports, the AI Link.</p>
       <For each={MODULES}>{([id, name, what]) => <div class="modpick"><Check label={name} value={!offList().includes(id)} set={v => setOffList(v ? offList().filter(x => x !== id) : [...offList(), id])} /><p class="muted small">{what}</p></div>}</For>
     </Dialog>
   );
-}); };
+});

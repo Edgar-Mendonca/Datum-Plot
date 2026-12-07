@@ -47,13 +47,15 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 各领域的工具分组为模块：**Life Sciences / Bio-chem**（生命科学：IC50 / EC50、生存分析、ROC 曲线、Bland-Altman、kappa、曲线下面积）、**Engineering & Materials**（工程与材料：拉伸试验、Weibull、Arrhenius、S–N 曲线、DSC / TGA、峰、信号、平滑、曲面拟合）和 **Quality**（质量：控制图、实验设计）。核心部分（数据表、统计、组间比较、回归、图表、版面、导出和 AI Link）始终开启。
 
-所有模块默认开启。首次启动时 Datum Plot 会询问一次 **What do you work on?**（你从事哪个领域？）：取消勾选不需要的领域，其命令就会从 **Analyze** 选项卡、**Analyze Data**、命令搜索和示例中隐藏。随时可在 **File › Options › Modules** 中更改。不会删除任何内容：使用已关闭模块的项目仍可照常打开并重新计算。
+**Analyze** 之后的 **Modules**（模块）选项卡为每个已开启的模块提供一组工具：**Life Sciences**（IC50 / EC50、Survival 生存分析、Bland-Altman、ROC Curve、Agreement 一致性、Area 面积）、**Engineering & Materials**（Tensile Test 拉伸试验、Weibull、Arrhenius、S–N Curves、DSC / TGA、Peaks 峰、Signal 信号、Smooth 平滑、Surface Fit 曲面拟合）和 **Quality**（Control Chart 控制图、New Design 新建设计、Factorial Analysis 因子分析）。组中的 **Examples ▾**（示例）可打开该领域的示例项目。**Analyze** 选项卡保留核心分析。
+
+所有模块默认开启。首次启动时 Datum Plot 会询问一次 **What do you work on?**（你从事哪个领域？）：取消勾选不需要的领域，其命令就会从 **Modules** 选项卡、**Analyze Data**、命令搜索和示例中隐藏。随时可用 **Modules** 按钮（在 **Modules** 选项卡和 **View**（视图）中）或在 **File › Options › Modules** 中更改。不会删除任何内容：使用已关闭模块的项目仍可照常打开并重新计算。
 
 ## 软件界面一览
 
 ![打开了一张图表的 Datum Plot 窗口。](img/window.png)
 
-1. **选项卡。** **File**（文件）打开文件页面。**Data**（数据）、**Analyze**（分析）、**Graph**（图表）、**Layout**（版面）、**Tools**（工具）、**View**（视图）和 **Help**（帮助）各自显示自己的功能区。
+1. **选项卡。** **File**（文件）打开文件页面。**Data**（数据）、**Analyze**（分析）、**Modules**（模块）、**Graph**（图表）、**Layout**（版面）、**Tools**（工具）、**View**（视图）和 **Help**（帮助）各自显示自己的功能区。
 2. **功能区。** 当前选项卡的工具，按有名称的组排列。窗口较窄时（如笔记本电脑屏幕），各组会从右侧起各折叠成一个带组名的按钮，例如 **Style ▾**（样式）：单击即可看到其中的命令。在较矮的屏幕上，文件页面以紧凑的一列列出各命令。
 3. **侧边栏。** 在项目的 **Info**（信息）页、**Data**（数据）、**Results**（结果）、**Graphs**（图表）和 **Layouts**（版面）之间跳转。
 4. **Navigator**（导航器）。项目中的每张数据表、每个结果、每张图表和每个版面，图表还带有缩略图。在某一项上点右键可以重命名、复制或删除它；**Show Only This Family**（仅显示此系列，可在数据表、结果或图表上使用）只显示一张数据表及由它生成的全部内容。重命名数据表时，带有其名称的图表和结果也会随之改名。
@@ -140,7 +142,7 @@ XY 表的 X 列可以存放日期。右键单击其列标题（或在单元格�
 
 1. **Analyze… 和 Test Chooser**（分析… 和检验选择器）。**Analyze…** 列出全部分析方法；**Test Chooser** 会就您的数据提出三个问题，然后推荐合适的检验方法。
 
-Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（统计）、**Compare Groups**（组间比较）、**Regression**（回归）、**Materials**（材料）等。适用于其他类型表格的分析会显示为灰色；将鼠标指向或点击它，即可看到它适用于哪种表格。
+Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（统计）、**Compare Groups**（组间比较）、**Regression**（回归）和 **More**（更多）；各领域的分析在 **Modules** 选项卡上。适用于其他类型表格的分析会显示为灰色；将鼠标指向或点击它，即可看到它适用于哪种表格。
 
 ![Analyze…：搜索、全部分析方法和数据集。](img/analyze.png)
 

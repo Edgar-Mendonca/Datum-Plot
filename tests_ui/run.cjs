@@ -407,7 +407,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   check("OK adds the analysis with its fit range, drawn on the graph", add && add.AddAnalysis.analysis.kind === "linear" && add.AddAnalysis.analysis.options.xmax === 10 && add.AddAnalysis.overlay === true, JSON.stringify(add));
   // 0.4.11 (B38): IC50 / EC50 offers its options and adds an analysis drawn on the graph
   await reset();
-  await p.click('.ribbon .rb.big:has-text("IC50 / EC50")'); await p.waitForTimeout(200);
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb.big:has-text("IC50 / EC50")'); await p.waitForTimeout(200);
   if ((await p.textContent(".dlg").catch(() => "")).includes("Make Another")) { await p.click('.dlg button:has-text("Make Another")'); await p.waitForTimeout(200); }
   const icTxt = (await p.textContent(".dlg")) || "";
   check("IC50 / EC50 offers inhibition or stimulation, log10 X, units and normalising", ["Inhibition", "X is log10 of the concentration", "Normalise"].every(w => icTxt.includes(w)) || icTxt.includes("From the data"), icTxt.slice(0, 200));
@@ -416,19 +416,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   check("…and adds it, drawn on the graph", !!ic && ic.AddAnalysis.analysis.kind === "ic50" && ic.AddAnalysis.analysis.options.xlog === true && ic.AddAnalysis.overlay === true, JSON.stringify(ic));
   check("…comparing the data sets' IC50s by default (0.4.12)", !!ic && ic.AddAnalysis.analysis.options.compare === true && icTxt.includes("Do the IC50s"), JSON.stringify(ic?.AddAnalysis.analysis.options));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  await p.click('.ribbon .rb.big:has-text("Curve Fit")');
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb.big:has-text("Curve Fit")');
   await p.waitForTimeout(200);
   check("Curve Fit lists the model library", (await p.$$eval(".dlg select option", os => os.map(o => o.textContent))).some(t => t.includes("Exponential decay")));
   check("Curve Fit offers a global fit and a second model", ((await p.textContent(".dlg")) || "").includes("Global fit") && ((await p.textContent(".dlg")) || "").includes("Compare with"));
   await p.keyboard.press("Escape");
   await reset();
-  await p.click('.ribbon .rb.big:has-text("Tensile Test")');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb.big:has-text("Tensile Test")');
   await p.waitForTimeout(200);
   await p.click(".dlg .btn.pri");
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
-  await p.click('.ribbon .rb.big:has-text("Test Chooser")');
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb.big:has-text("Test Chooser")');
   await p.waitForTimeout(150);
   await p.click('.chooser label:has-text("Whether groups differ")');
   await p.click('.chooser label:has-text("Three or more")');
@@ -468,21 +468,21 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const cl = (await ops()).find(o => o.AddAnalysis);
   check("Clusters adds a k-means cluster analysis with four clusters", cl && cl.AddAnalysis.analysis.kind === "cluster" && cl.AddAnalysis.analysis.options.method === "kmeans" && cl.AddAnalysis.analysis.options.k === 4, JSON.stringify(cl));
   await reset();
-  await p.click('.ribbon .rb[title^="Kaplan-Meier curves"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Kaplan-Meier curves"]');
   await p.waitForTimeout(200);
   await p.click(".dlg .btn.pri");
   await p.waitForTimeout(200);
   const sv = (await ops()).find(o => o.AddAnalysis);
   check("Survival adds a survival analysis", sv && sv.AddAnalysis.analysis.kind === "survival" && sv.AddAnalysis.overlay === false, JSON.stringify(sv));
   await reset();
-  await p.click('.ribbon .rb[title^="Nested t-test"]');
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb[title^="Nested t-test"]');
   await p.waitForTimeout(200);
   await p.click(".dlg .btn.pri");
   await p.waitForTimeout(200);
   const ne = (await ops()).find(o => o.AddAnalysis);
   check("Nested adds a nested t-test or ANOVA", ne && ne.AddAnalysis.analysis.kind === "nested" && ne.AddAnalysis.overlay === false, JSON.stringify(ne));
   await reset();
-  await p.click('.ribbon .rb[title^="Find peaks"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Find peaks"]');
   await p.waitForTimeout(200);
   await p.selectOption('.dlg select:has(option[value="voigt"])', "gauss");
   await p.click(".dlg .btn.pri");
@@ -490,7 +490,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const pk = (await ops()).find(o => o.AddAnalysis);
   check("Peaks adds a peak analysis with a Gaussian fit, drawn on the graph", pk && pk.AddAnalysis.analysis.kind === "peaks" && pk.AddAnalysis.analysis.options.fit === "gauss" && pk.AddAnalysis.overlay === true, JSON.stringify(pk));
   await reset();
-  await p.click('.ribbon .rb[title^="Fourier spectrum"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Fourier spectrum"]');
   await p.waitForTimeout(200);
   await p.selectOption('.dlg select:has(option[value="lowpass"])', "lowpass");
   await p.fill('.dlg input[type="number"]', "2");
@@ -499,7 +499,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const sg = (await ops()).find(o => o.AddAnalysis);
   check("Signal adds a low-pass filter with its cut-off", sg && sg.AddAnalysis.analysis.kind === "signal" && sg.AddAnalysis.analysis.options.op === "lowpass" && sg.AddAnalysis.analysis.options.high === 2, JSON.stringify(sg));
   await reset();
-  await p.click('.ribbon .rb[title^="Thermal analysis"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Thermal analysis"]');
   await p.waitForTimeout(200);
   await p.selectOption('.dlg select:has(option[value="tga"])', "tga");
   await p.click(".dlg .btn.pri");
@@ -507,7 +507,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const th = (await ops()).find(o => o.AddAnalysis);
   check("DSC / TGA adds a TGA analysis drawn on the graph", th && th.AddAnalysis.analysis.kind === "thermal" && th.AddAnalysis.analysis.options.mode === "tga" && th.AddAnalysis.overlay === true, JSON.stringify(th));
   await reset();
-  await p.click('.ribbon .rb[title^="Fatigue: Basquin"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Fatigue: Basquin"]');
   await p.waitForTimeout(200);
   await p.fill('.dlg input[placeholder="none"]', "10000000");
   await p.click(".dlg .btn.pri");
@@ -515,7 +515,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const sn = (await ops()).find(o => o.AddAnalysis);
   check("S–N Curves adds a Basquin fit with run-outs", sn && sn.AddAnalysis.analysis.kind === "sn" && sn.AddAnalysis.analysis.options.runout === 10000000, JSON.stringify(sn));
   await reset();
-  await p.click('.ribbon .rb[title^="Fit Z = f(X, Y)"]');
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Fit Z = f(X, Y)"]');
   await p.waitForTimeout(200);
   await p.selectOption('.dlg select:has(option[value="gauss"])', "gauss");
   await p.click(".dlg .btn.pri");
@@ -885,7 +885,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   for (let i = 0; i < 4 && (await p.$$(".dlg")).length; i++) { await p.evaluate(() => document.querySelector(".dlg header button.x")?.click()); await p.waitForTimeout(150); }
   // 0.3.10: New Design asks the shell for the factorial table.
   await reset();
-  await p.click('.ribbon .rb:has-text("New Design")'); await p.waitForTimeout(200);
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb:has-text("New Design")'); await p.waitForTimeout(200);
   check("New Design counts the runs", ((await p.textContent(".dlg").catch(() => "")) || "").includes("8 runs"));
   await p.click('.dlg .btn.pri'); await p.waitForTimeout(300);
   check("New Design asks the shell for a 3-factor full factorial", JSON.stringify(await calls("new_design")) === JSON.stringify([{ factors: 3, half: false, reps: 1, centers: 0 }]), JSON.stringify(await calls("new_design")));
@@ -1213,7 +1213,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     if (await q.$(".bs")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
     await q.click('.tabs button:text-is("Analyze")'); await q.waitForTimeout(150);
     const rb = await q.$$eval(".ribbon .rb", bs => bs.map(x => x.textContent || ""));
-    check("…its commands leave the Analyze tab, the others stay", !rb.some(x => x.includes("Control Chart")) && !rb.some(x => x.includes("IC50")) && rb.some(x => x.includes("Tensile Test")) && rb.some(x => x.includes("Linear Regression")), rb.join("|").slice(0, 300));
+    check("…the Analyze tab keeps the Core analyses", !rb.some(x => x.includes("Tensile Test")) && rb.some(x => x.includes("Linear Regression")), rb.join("|").slice(0, 300));
     await q.click('.ribbon .rb:has-text("Analyze…")'); await q.waitForTimeout(200);
     const an = (await q.textContent(".dlg .anitems")) || "";
     check("…and Analyze Data", !an.includes("Control chart") && an.includes("Tensile test"), an.slice(0, 200));
@@ -1221,6 +1221,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.keyboard.press("Control+k"); await q.waitForTimeout(150); await q.keyboard.type("IC50"); await q.waitForTimeout(150);
     const pl = (await q.textContent(".pal .pl").catch(() => "")) || "";
     check("…and command search", !/IC50/.test(pl), pl.slice(0, 200));
+    await q.keyboard.press("Escape"); await q.waitForTimeout(100);
+    // 0.4.55 (K2): the Modules tab has a group per module that is on, and the picker
+    await q.click('.tabs button:text-is("Modules")'); await q.waitForTimeout(150);
+    const mg = await q.$$eval(".ribbon > .grp", gs => gs.map(g => g.querySelector(".glabel, .gl, small")?.textContent || g.textContent?.slice(-30) || ""));
+    const mrb = await q.$$eval(".ribbon .rb", bs => bs.map(x => x.textContent || ""));
+    check("…its commands leave the Modules tab, the others stay", !mrb.some(x => x.includes("Control Chart")) && !mrb.some(x => x.includes("IC50")) && mrb.some(x => x.includes("Tensile Test")), mrb.join("|").slice(0, 300) + JSON.stringify(mg));
+    await q.click('.ribbon .rb.big:has-text("Modules")'); await q.waitForTimeout(150);
+    check("…whose Modules button opens the picker as it is now", ((await q.textContent(".dlg header").catch(() => "")) || "").includes("Modules") && !(await q.isChecked('.dlg label:has-text("Quality") input')) && (await q.isChecked('.dlg label:has-text("Engineering") input')));
+    await q.click('.dlg label:has-text("Quality")'); await q.click(".dlg .btn.pri"); await q.waitForTimeout(200);
+    check("…and switches a module back on", (await q.$$eval(".ribbon .rb", bs => bs.map(x => x.textContent || ""))).some(x => x.includes("Control Chart")));
+    await q.click('.ribbon .rb:has-text("Examples")'); await q.waitForTimeout(200);
+    const ex = (await q.textContent(".menu").catch(() => "")) || "";
+    check("…and Examples ▾ lists the module's example projects", ex.length > 0 && !ex.includes("Dose"), ex.slice(0, 200));
     await q.keyboard.press("Escape"); await q.close();
   }
   // 0.4.51 (D48): the 3D View draws the engine's mesh with the graphics card, and Use This View saves the angle.

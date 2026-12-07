@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.55 — 2026-12-07
+
+The tools of each field get their own ribbon tab.
+
+**New**
+- **Modules tab** (after Analyze): a group for each module that is on. **Life Sciences**: IC50 / EC50, Survival, Bland-Altman, ROC Curve, Agreement, Area. **Engineering & Materials**: Tensile Test, Weibull, Arrhenius, S–N Curves, DSC / TGA, Peaks, Signal, Smooth, Surface Fit. **Quality**: Control Chart, New Design, Factorial Analysis.
+- **Examples ▾** in a module's group opens one of that field's example projects.
+- The **Modules** button (on the Modules tab and in View) switches modules on or off, as File › Options › Modules does.
+
+**Better**
+- The Analyze tab is shorter: it keeps the analyses every field uses (statistics, comparing groups, regression, curve fits and more).
+
 ## 0.4.54 — 2026-12-07
 
 A fuller Data tab, a list of undo steps and tools for page layouts.

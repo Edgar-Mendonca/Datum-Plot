@@ -1,9 +1,9 @@
 // Title bar, quick access toolbar, Tell Me and the ribbon (Data, Analyze, Graph, Format, View, Help).
 import { aiOn, aiLink } from "./ai";
 import { For, Show, JSX, createSignal, createMemo, onMount, createEffect, createRoot } from "solid-js";
-import { call, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs, opts, setOpts, setOut } from "./store";
+import { call, loadOut, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs, opts, setOpts, setOut } from "./store";
 import { C, ALL_CMDS } from "./cmds";
-import { shown, moduleOn } from "./modules";
+import { shown, moduleOn, sampleModules, pickModules, MODULES } from "./modules";
 import { is3d, view3d, types3d } from "./viewer";
 import * as D from "./dialogs";
 import { Icon } from "./ui";
@@ -125,7 +125,7 @@ export const TitleBar = (p: { update: string | null }) => (
     </div>
     <nav class="tabs">
       <button class="file" onClick={() => setBackstage("home")}>File</button>
-      <For each={[["data", "Data"], ["analyze", "Analyze"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
+      <For each={[["data", "Data"], ["analyze", "Analyze"], ["mods", "Modules"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
       <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></div></Show>
       <Show when={item().s === "layouts" && L.openLayout()}><div class="ctxgrp"><small>Layout Tools</small><button classList={{ on: tab() === "larr" }} onClick={() => setTab("larr")}>Arrange</button></div></Show>
     </nav>
@@ -163,6 +163,9 @@ const gs = (): GraphSettings | undefined => graph()?.settings;
 const grid = (k: string) => document.querySelector(".dgrid")?.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: true, bubbles: true }));
 /** 0.4.54 (I10): Data › Number: the decimals data tables show (File › Options › Decimals; −1 = as typed). */
 const dec = () => opts().decimals ?? -1;
+/** 0.4.55 (K2): a module's example projects (as on Home), opened as a new project. */
+const examples = async (e: MouseEvent, m: string) => { const at = { x: (e.currentTarget as HTMLElement).getBoundingClientRect().left, y: (e.currentTarget as HTMLElement).getBoundingClientRect().bottom + 2 };
+  const ts = await call<{ id: string; name: string }[]>("templates"); openMenu(at, (ts ?? []).filter(x => sampleModules(x.id).includes(m)).map(x => ({ label: x.name, run: () => loadOut("new_project", { template: x.id }) }))); };
 const setDec = (d: number) => { setOpts({ ...opts(), decimals: d }); invoke("set_options", { opts: opts() }).catch(() => {}); toast(d < 0 ? "Data tables show values as typed." : `Data tables show ${d} decimal place${d === 1 ? "" : "s"}.`, true); };
 const decTitle = () => `Decimal places shown in data tables (now: ${dec() < 0 ? "as typed" : dec()}); values are stored exactly`;
 /** 0.4.52 (D49): Graph Tools › 3D: the views (name, tilt, turn), the colour maps, and which 3D graphs are lit or shadowed. */
@@ -215,16 +218,26 @@ export const Ribbon = () => (
     <Show when={tab() === "analyze"}>
       <G l="Analyze" h="analyze"><B big i="sigma" l="Analyze…" title="Choose an analysis" run={() => analyze()} /><B big i="search" l="Test Chooser" title="A few questions open the right analysis" run={T.testChooser} /></G>
       <G l="Statistics" h="statistics"><S><B i="sigma" l="Descriptive" {...an("B1", "Statistics")} /><B i="check" l="Normality" {...an("B2", "Normality")} /><B i="exclude" l="Outliers" {...an("B3", "Outliers")} /></S>
-        <S><B i="table" l="Frequency" title="Histogram and cumulative distribution" {...an("D4", "Frequency")} /><B i="dash" l="Fractions" title="Parts as a percentage of the whole" {...an("A6", "Fractions")} /><B i="xy" l="Correlation" {...an("B16", "Correlation")} /></S><S><B i="sigma" l="Power" title="Power and sample size" {...an("B23", "Power")} /><B i="err" l="Bland-Altman" title="Agreement of two methods" {...an("B18", "Bland-Altman")} /><B i="curve" l="ROC Curve" title="How well a test separates two groups" {...an("B18r", "ROC Curve")} /></S></G>
+        <S><B i="table" l="Frequency" title="Histogram and cumulative distribution" {...an("D4", "Frequency")} /><B i="dash" l="Fractions" title="Parts as a percentage of the whole" {...an("A6", "Fractions")} /><B i="xy" l="Correlation" {...an("B16", "Correlation")} /></S><S><B i="sigma" l="Power" title="Power and sample size" {...an("B23", "Power")} /></S></G>
       <G l="Compare Groups" h="compare"><B big i="err" l="t-test" {...an("B4", "Compare Groups")} /><B big i="table" l="One-way ANOVA" {...an("B6", "One-way ANOVA")} />
         <S><B i="err" l="Nonparametric" {...an("B5", "Nonparametric")} /><B i="list" l="Multiple Comparisons" {...an("B7", "Multiple Comparisons")} /><B i="sigma" l="Effect Sizes" {...an("B8", "Effect Sizes")} /></S><S><B i="group" l="Nested" title="Nested t-test or one-way ANOVA: subgroups (batches, animals) within groups" {...an("B20", "Nested")} /><B i="list" l="Multiple t-tests" title="One t-test per row (genes, proteins), with false discovery rate and a volcano plot" {...an("B33", "Multiple t-tests")} /></S></G>
-      <G l="Regression" h="regression"><B big i="line" l="Linear Regression" {...an("B9", "Regression")} /><B big i="curve" l="Curve Fit" {...an("B10", "Curve Fit")} /><B big i="curve" l="IC50 / EC50" title="Dose-response: IC50 or EC50 with its 95% CI, Hill slope, pIC50" {...an("B38", "IC50 / EC50")} />
-        <S><B i="xy" l="Interpolate" {...an("B13", "Interpolate")} /><B i="curve" l="Global Fit" title="Shared parameters; compare models" {...an("B12", "Global Fit")} /><B i="graph" l="Area" title="Area under the curve and peaks" {...an("B14", "Area")} /></S>
-        <S><B i="curve" l="Smooth" title="Smooth, differentiate or integrate" {...an("B14s", "Smooth")} /><B i="grid" l="Surface Fit" title="Fit Z = f(X, Y): plane, quadratic, cubic or a 2D Gaussian peak" {...an("B26", "Surface Fit")} /><B i="cols" l="Multiple" title="Multiple, logistic or Poisson regression: several predictors at once" {...an("B21", "Multiple")} /></S></G>
+      <G l="Regression" h="regression"><B big i="line" l="Linear Regression" {...an("B9", "Regression")} /><B big i="curve" l="Curve Fit" {...an("B10", "Curve Fit")} />
+        <S><B i="xy" l="Interpolate" {...an("B13", "Interpolate")} /><B i="curve" l="Global Fit" title="Shared parameters; compare models" {...an("B12", "Global Fit")} /><B i="cols" l="Multiple" title="Multiple, logistic or Poisson regression: several predictors at once" {...an("B21", "Multiple")} /></S></G>
+      <G l="More"><S><B i="table" l="Two-way ANOVA" title="Two factors: a grouped table" {...an("B15", "More")} /><B i="grid" l="Contingency" title="Chi-square and Fisher's exact test on counts" {...an("B17", "Contingency")} /></S><S><B i="group" l="PCA" title="Principal component analysis: the main patterns in many variables" {...an("B22", "PCA")} /><B i="group" l="Clusters" title="Group similar rows: hierarchical or k-means clustering" {...an("B22c", "Clusters")} /></S></G>
+      <G l="Modules" h="modules" p={1}><B big i="cube" l="Modules Tab" title="The tools of each field (Life Sciences, Engineering, Quality) are on the Modules tab" run={() => setTab("mods")} /></G>
+    </Show>
+    {/* 0.4.55 (K2): one Modules tab, a group per module that is on, and the module picker */}
+    <Show when={tab() === "mods"}>
+      <Show when={moduleOn("life")}><G l="Life Sciences" h="lifesci"><B big i="curve" l="IC50 / EC50" title="Dose-response: IC50 or EC50 with its 95% CI, Hill slope, pIC50" {...an("B38", "IC50 / EC50")} /><B big i="line" l="Survival" title="Kaplan-Meier curves, median survival, log-rank test and hazard ratios" {...an("B19", "Survival")} />
+        <S><B i="err" l="Bland-Altman" title="Agreement of two methods" {...an("B18", "Bland-Altman")} /><B i="curve" l="ROC Curve" title="How well a test separates two groups" {...an("B18r", "ROC Curve")} /><B i="grid" l="Agreement" title="Two ratings of the same items: Cohen's kappa and McNemar's test" {...an("B34c", "Agreement")} /></S>
+        <S><B i="graph" l="Area" title="Area under the curve and peaks" {...an("B14", "Area")} /><B i="open" l="Examples" title="Open an example project of this field" dd={e => examples(e, "life")} /></S></G></Show>
+      <Show when={moduleOn("eng")}><G l="Engineering & Materials" h="materials"><B big i="line" l="Tensile Test" title="Modulus, yield, UTS, elongation and toughness" {...an("B27", "Materials")} />
+        <S><B i="sigma" l="Weibull" title="Weibull modulus and characteristic strength" {...an("B29", "Weibull")} /><B i="log" l="Arrhenius" title="Activation energy from rates at several temperatures" {...an("B28", "Arrhenius")} /><B i="line" l="S–N Curves" title="Fatigue: Basquin fit of stress against cycles to failure, with run-outs" {...an("B30", "S–N Curves")} /></S>
+        <S><B i="curve" l="DSC / TGA" title="Thermal analysis: DSC onsets, peaks and enthalpies; TGA steps and mass loss" {...an("B31", "DSC / TGA")} /><B i="curve" l="Peaks" title="Find peaks above a baseline: positions, widths, areas; fit Gaussian, Lorentzian or Voigt peaks" {...an("B24", "Peaks")} /><B i="graph" l="Signal" title="Fourier spectrum, low-, high- and band-pass filters, resampling" {...an("B25", "Signal")} /></S>
+        <S><B i="curve" l="Smooth" title="Smooth, differentiate or integrate" {...an("B14s", "Smooth")} /><B i="grid" l="Surface Fit" title="Fit Z = f(X, Y): plane, quadratic, cubic or a 2D Gaussian peak" {...an("B26", "Surface Fit")} />{moduleOn("life") ? <B i="open" l="Examples" title="Open an example project of this field" dd={e => examples(e, "eng")} /> : <B i="graph" l="Area" title="Area under the curve and peaks" {...an("B14", "Area")} />}</S>
+        <Show when={!moduleOn("life")}><S><B i="open" l="Examples" title="Open an example project of this field" dd={e => examples(e, "eng")} /></S></Show></G></Show>
       <Show when={moduleOn("quality")}><G l="Quality" h="quality"><B big i="line" l="Control Chart" title="Individuals, X̄–R, X̄–S or p chart with capability" {...an("B35c", "Quality")} /><S><B i="table" l="New Design" title="A two-level factorial design as a new table" run={T.newDesign} /><B i="sigma" l="Factorial Analysis" title="Effects, Pareto chart and main effects of a factorial design" {...an("B35d", "Factorial Analysis")} /></S></G></Show>
-      <Show when={moduleOn("eng")}><G l="Materials" h="materials"><B big i="line" l="Tensile Test" title="Modulus, yield, UTS, elongation and toughness" {...an("B27", "Materials")} />
-        <S><B i="sigma" l="Weibull" title="Weibull modulus and characteristic strength" {...an("B29", "Weibull")} /><B i="log" l="Arrhenius" title="Activation energy from rates at several temperatures" {...an("B28", "Arrhenius")} /><B i="line" l="S–N Curves" title="Fatigue: Basquin fit of stress against cycles to failure, with run-outs" {...an("B30", "S–N Curves")} /></S></G></Show>
-      <G l="More"><S><B i="table" l="Two-way ANOVA" title="Two factors: a grouped table" {...an("B15", "More")} /><B i="grid" l="Contingency" title="Chi-square and Fisher's exact test on counts" {...an("B17", "Contingency")} /><B i="line" l="Survival" title="Kaplan-Meier curves, median survival, log-rank test and hazard ratios" {...an("B19", "Survival")} /></S><S><B i="group" l="PCA" title="Principal component analysis: the main patterns in many variables" {...an("B22", "PCA")} /><B i="group" l="Clusters" title="Group similar rows: hierarchical or k-means clustering" {...an("B22c", "Clusters")} /><B i="curve" l="Peaks" title="Find peaks above a baseline: positions, widths, areas; fit Gaussian, Lorentzian or Voigt peaks" {...an("B24", "Peaks")} /><B i="graph" l="Signal" title="Fourier spectrum, low-, high- and band-pass filters, resampling" {...an("B25", "Signal")} /><B i="curve" l="DSC / TGA" title="Thermal analysis: DSC onsets, peaks and enthalpies; TGA steps and mass loss" {...an("B31", "DSC / TGA")} /></S></G>
+      <G l="Modules" h="modules"><B big i="cube" l="Modules" title="Choose the fields you work in" run={() => pickModules()} /><Show when={MODULES.every(m => !moduleOn(m[0]))}><p class="muted small rnote">All modules are off: click Modules to switch some on.</p></Show></G>
     </Show>
     <Show when={tab() === "graph"}>
       {/* 0.4.8 (#45): Format Graph here too; the look's own buttons (legend, frame, axis break, size) are on the Format tab */}
@@ -283,6 +296,7 @@ export const Ribbon = () => (
     <Show when={tab() === "view"}>
       <G l="Show" h="show"><B big i="infosheet" l="Info" run={() => openView("info")} /><B big i="sheet" l="Data" run={() => openView("data")} /><B big i="graph" l="Graphs" run={() => openView("graphs")} /><S><B i="list" l="Navigator" on={navOpen()} run={() => setNavOpen(!navOpen())} /><B i="image" l="Thumbnails" title="Small pictures of the graphs in the navigator" on={thumbs()} run={() => setThumbs(!thumbs())} /></S></G>
       <G l="Zoom" h="zoom"><S><B i="zin" l="Zoom In" run={() => C.zoom(1.15)} /><B i="zout" l="Zoom Out" run={() => C.zoom(1 / 1.15)} /><B i="fit" l="Normal Size" run={() => C.zoom(0)} /></S></G>
+      <G l="Modules" h="modules"><B big i="cube" l="Modules" title="Choose the fields you work in; their tools are on the Modules tab" run={() => pickModules()} /></G>
       <G l="Theme" h="theme"><S><For each={[["auto", "Auto (Windows)"], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
     </Show>
     <Show when={tab() === "help"}>
