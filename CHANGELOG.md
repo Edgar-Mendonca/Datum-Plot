@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.57 — 2026-12-07
+
+Four times as many curve-fitting models, sorted by field, and your own saved functions.
+
+**New**
+- **60 fitting models** (from 15) in nine categories: Exponential (one to three phases, association, stretched), Kinetics (first and second order, Michaelis-Menten, substrate inhibition, Hill, Avrami, Arrhenius, Eyring, Vogel-Fulcher-Tammann), Growth and sigmoidal (logistic, Gompertz, Richards, Verhulst, von Bertalanffy, Chapman-Richards, Weibull, tanh), Pharmacology (dose-response with concentration or log, 5-parameter asymmetric, binding to one or two sites, competitive binding), Peaks (Gaussian, by area, Lorentzian, pseudo-Voigt, Pearson VII, log-normal, Gumbel, two peaks), Power and rational (Hall-Petch, Curie-Weiss), Adsorption (Langmuir, Freundlich, Sips, BET), Waveforms (sine, damped sine, sine on a line) and Baselines.
+- The chosen model shows its **equation and a small picture** of its curve.
+- **Save as My Function** keeps an equation you typed under **My functions**, for every project.
+
+Every model is tested: it fits data made from its own curve from its automatic starting values.
+
 ## 0.4.56 — 2026-12-07
 
 Curve fits with limits, more kinds of weighting and a working prediction band.

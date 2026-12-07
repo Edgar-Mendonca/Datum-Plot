@@ -420,6 +420,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   check("Curve Fit lists the model library", (await p.$$eval(".dlg select option", os => os.map(o => o.textContent))).some(t => t.includes("Exponential decay")));
   check("Curve Fit offers a global fit and a second model", ((await p.textContent(".dlg")) || "").includes("Global fit") && ((await p.textContent(".dlg")) || "").includes("Compare with"));
+  check("Curve Fit groups ~60 models by category, with a picture of the chosen one (0.4.57)", (await p.$$(".dlg optgroup")).length >= 8 && (await p.$$(".dlg option")).length >= 60 && !!(await p.$(".dlg .mshape polyline")));
+  await p.selectOption('.dlg select:has(optgroup[label="Peaks"]) >> nth=0', "custom"); await p.waitForTimeout(100);
+  await p.fill('.dlg input.mono', "Y = A*X/(B + X)"); await p.press('.dlg input.mono', "Tab");
+  p.once("dialog", d => d.accept("Saturation")); await reset();
+  await p.click('.dlg button:has-text("Save as My Function")'); await p.waitForTimeout(150);
+  const ff = (await calls("set_options")).pop()?.opts?.fitFuncs;
+  check("…and Save as My Function keeps your equation under My functions", JSON.stringify(ff) === JSON.stringify([{ name: "Saturation", equation: "Y = A*X/(B + X)" }]) && !!(await p.$('.dlg optgroup[label="My functions"]')), JSON.stringify(ff));
   check("…limits and Poisson and 1/SD² weights (0.4.56)", ((await p.textContent(".dlg")) || "").includes("Limits") && (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => v === "1/y" || v === "sd").length === 2);
   await p.keyboard.press("Escape");
   await reset();

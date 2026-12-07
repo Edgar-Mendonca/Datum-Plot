@@ -791,4 +791,6 @@ def run(kind, table, sets, options):
 
 
 def model_list():
-    return [[k, v[0], v[1], v[3]] for k, v in MODELS.items()]
+    """[id, name, equation, what it means, category, small picture (0.4.57)] of every library model."""
+    from .models import CATEGORY, shape
+    return [[k, v[0], v[1], v[3], CATEGORY[k], shape(k)] for k, v in MODELS.items()]

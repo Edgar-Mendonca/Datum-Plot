@@ -59,6 +59,7 @@ export interface Options {
   /** 0.4.9 (#46): the style every new graph starts with (its name, and its settings). */ newStyle?: string; newLook?: Record<string, unknown>;
   /** 0.4.44: the AI Link was on. */ aiLink?: boolean;
   /** 0.4.48 (K1): the modules switched off (none: all on), and whether the user has chosen at the first start. */ modulesOff?: string[]; modulesAsked?: boolean;
+  /** 0.4.57 (B45): curve-fit equations saved as My functions. */ fitFuncs?: { name: string; equation: string }[];
 }
 
 /** Spreadsheet-style column letters: A, B, … Z, AA. */

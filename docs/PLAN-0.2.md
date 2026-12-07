@@ -291,7 +291,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | I10 | A fuller Data tab, Layout Tools tab, Save As and undo steps (PLAN-0.4.52; a Table Tools tab was left out: the fuller Data tab already holds its tools) | ✅ 0.4.54 |
 | K2 | One Modules tab in the ribbon (PLAN-0.4.52) | ✅ 0.4.55 |
 | B44 | Curve fits with limits on parameters (at least, at most), weights 1/Y (Poisson) and 1/SD², and the prediction band. (PLAN-0.4.56) | ✅ 0.4.56 |
-| B45 | About 60 fitting models in categories, a picker with each formula and picture, and your own functions saved for reuse. (PLAN-0.4.56) | 0.4.57 |
+| B45 | About 60 fitting models in categories, a picker with each formula and picture, and your own functions saved for reuse. (PLAN-0.4.56) | ✅ 0.4.57 |
 | B46 | Orthogonal distance fits when X has errors too, and implicit equations f(X, Y) = 0 such as circles and ellipses. (PLAN-0.4.56) | 0.4.58 |
 | B47 | Baselines by asymmetric least squares, rolling ball, or anchor points found automatically and dragged on the graph; subtract into a new table. (PLAN-0.4.56) | 0.4.59 |
 | B48 | Fit several peaks at once, each with its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, EMG, Pearson VII…), with fixed, shared and limited parameters. (PLAN-0.4.56) | 0.4.60 |
@@ -543,7 +543,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.54** ✅ | A fuller Data tab and context tabs (I10) |
 | **0.4.55** ✅ | The Modules tab (K2) |
 | **0.4.56** ✅ | Curve fits: limits, weights and the prediction band (B44) |
-| **0.4.57** | About 60 fitting models (B45) |
+| **0.4.57** ✅ | About 60 fitting models (B45) |
 | **0.4.58** | Fits with errors in X and Y, and implicit equations (B46) |
 | **0.4.59** | Baselines for peaks (B47) |
 | **0.4.60** | Fitting several peaks at once (B48) |

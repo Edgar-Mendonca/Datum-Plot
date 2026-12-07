@@ -2,7 +2,7 @@
 // plots, and the Explain panel with the answer, checks, methods text and Python code).
 import { For, Show, createSignal, createEffect, on, createResource } from "solid-js";
 import { Analysis, Result, Table, invoke, letter, isEmpty } from "./api";
-import { act, call, out, P, open, openDialog, closeDialog, toast, item } from "./store";
+import { act, call, out, P, open, openDialog, closeDialog, toast, item, opts, setOpts } from "./store";
 import { Comparisons, Plan, Layout } from "./compare";
 import { Dialog, Pick, Check, Tabs, Icon } from "./ui";
 import { Empty } from "./nav";
@@ -26,7 +26,27 @@ export const BY_ID: Record<string, [string, Record<string, any>]> = {
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
 const FUNCS: [string, string][] = [["none", "No change"], ["log10", "log10"], ["ln", "ln (natural log)"], ["recip", "1 / value"], ["sqrt", "Square root"], ["square", "Square"], ["exp10", "10 ^ value"], ["exp", "e ^ value"],
   ["mul", "Multiply by k"], ["add", "Add k"], ["c2k", "°C → kelvin"], ["k2c", "kelvin → °C"], ["pct", "Fraction → %"], ["frac", "% → fraction"]];
-const [models] = createResource(() => invoke<{ models: [string, string, string, string][] }>("models").then(r => r.models).catch(() => [] as [string, string, string, string][]));
+type Model = [string, string, string, string, string, number[]];  // id, name, equation, what, category, picture (0.4.57)
+const [models] = createResource(() => invoke<{ models: Model[] }>("models").then(r => r.models).catch(() => [] as Model[]));
+/** 0.4.57 (B45): the library by category, then your own saved functions, then a new equation. */
+const ModelPick = (p: { value: string; set: (v: string) => void; mine?: boolean; none?: string }) => {
+  const cats = () => [...new Set((models() ?? []).map(m => m[4]))];
+  return <select value={p.value} onChange={e => p.set(e.currentTarget.value)}>
+    <Show when={p.none !== undefined}><option value="" selected={p.value === ""}>{p.none}</option></Show>
+    <For each={cats()}>{c => <optgroup label={c}><For each={(models() ?? []).filter(m => m[4] === c)}>{m => <option value={m[0]} selected={m[0] === p.value}>{m[1]}</option>}</For></optgroup>}</For>
+    <Show when={p.mine && (opts().fitFuncs ?? []).length}><optgroup label="My functions"><For each={opts().fitFuncs ?? []}>{(f, i) => <option value={`my:${i()}`}>{f.name}</option>}</For></optgroup></Show>
+    <option value="custom" selected={p.value === "custom"}>Your own equation…</option>
+  </select>;
+};
+/** The model's curve as a small picture. */
+const Shape = (p: { y?: number[] }) => <Show when={p.y?.length}><svg class="mshape" viewBox="0 0 64 32"><polyline points={p.y!.map((v, i) => `${(i * 64 / (p.y!.length - 1)).toFixed(1)},${(30 - v * 28).toFixed(1)}`).join(" ")} /></svg></Show>;
+/** 0.4.57: saves the equation typed as one of My functions (File › Options keeps them). */
+const saveFunc = (eq: string) => {
+  const name = prompt("Save this equation as one of My functions. Name:", "");
+  if (!name?.trim() || !eq?.trim()) return;
+  const o = { ...opts(), fitFuncs: [...(opts().fitFuncs ?? []).filter(f => f.name !== name.trim()), { name: name.trim(), equation: eq.trim() }] };
+  setOpts(o); invoke("set_options", { opts: o }).catch(() => {}); toast(`Saved as “${name.trim()}” under My functions.`, true);
+};
 
 /** "A=1, k=0.5" ↔ {A: 1, k: 0.5}. */
 const pairs = (s: string) => Object.fromEntries(s.split(/[,;]/).map(x => x.split("=").map(y => y.trim())).filter(x => x.length === 2 && x[0] && x[1] !== "").map(([k, v]) => [k, +v]));
@@ -280,9 +300,9 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Compare</label><Check label="Do the IC50s / EC50s of the data sets differ? (F test, and each one's ratio to the first)" value={!!o().compare} set={v => put("compare", v)} />
           </Show>
           <Show when={kind === "fit"}>
-            <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[...(models() ?? []).map(m => [m[0], m[1]] as [string, string]), ["custom", "Your own equation…"]]} />
-            <Show when={o().model === "custom"} fallback={<><label /><p class="muted eq">Y = {model()?.[2]}<br />{model()?.[3]}</p></>}>
-              <label>Equation</label><input class="mono" value={o().equation} onChange={e => put("equation", e.currentTarget.value)} />
+            <label>Model</label><ModelPick mine value={o().model} set={v => { const m = /^my:(\d+)$/.exec(v), f = m && (opts().fitFuncs ?? [])[+m[1]]; if (f) { put("model", "custom"); put("equation", `Y = ${f.equation.replace(/^\s*Y\s*=\s*/, "")}`); } else put("model", v); }} />
+            <Show when={o().model === "custom"} fallback={<><label /><div class="inline"><Shape y={model()?.[5]} /><p class="muted eq">Y = {model()?.[2]}<br />{model()?.[3]}</p></div></>}>
+              <label>Equation</label><span class="inline"><input class="mono" style={{ flex: "1" }} value={o().equation} onChange={e => put("equation", e.currentTarget.value)} /><button class="btn sm" title="Keep this equation under My functions, for any project" onClick={() => saveFunc(o().equation)}>Save as My Function…</button></span>
               <label /><p class="muted">Use X and any parameter names; exp, log (natural), log10, sqrt, sin, cos and ^ work. Example: Y = Ymax*(1 - exp(-k*X)).</p>
             </Show>
             <label>Starting values</label><input placeholder="optional, e.g. A=100, k=0.01" value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
@@ -290,7 +310,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             {/* 0.4.56 (B44) */}
             <label>Limits</label><span class="inline"><span class="muted">at least</span><input placeholder="e.g. k=0" style={{ width: "140px" }} value={unpair(o().min)} onChange={e => put("min", pairs(e.currentTarget.value))} /><span class="muted">at most</span><input placeholder="e.g. A=100" style={{ width: "140px" }} value={unpair(o().max)} onChange={e => put("max", pairs(e.currentTarget.value))} /></span>
             <label>Global fit</label><span class="inline"><input placeholder="shared parameters, e.g. k" value={o().shared ?? ""} onChange={e => put("shared", e.currentTarget.value)} /><span class="muted">one value for every data set, and an F test of whether it differs</span></span>
-            <label>Compare with</label><span class="inline"><Pick value={o().model2 ?? ""} set={v => put("model2", v)} options={[["", "No second model"], ...(models() ?? []).filter(m => m[0] !== o().model).map(m => [m[0], m[1]] as [string, string]), ["custom", "Your own second equation…"]]} />
+            <label>Compare with</label><span class="inline"><ModelPick none="No second model" value={o().model2 ?? ""} set={v => put("model2", v)} />
               <Show when={o().model2 === "custom"}><input class="mono" placeholder="Y = …" value={o().equation2 ?? ""} onChange={e => put("equation2", e.currentTarget.value)} /></Show></span>
             <Range /><Points />
             <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors: the scatter grows with Y)"], ["1/y", "1/Y (Poisson: counts)"], ["sd", "1/SD² (the SD at each X; fits the means)"]]} />

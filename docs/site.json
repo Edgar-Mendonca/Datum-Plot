@@ -53,7 +53,8 @@
     "A Home page with a picture of every one of the 34 ready-made examples, sorted by field.",
     "A ribbon with its tools in plain sight, a list of undo steps by name, and tools to arrange page layouts.",
     "A Modules tab with the tools of each field you work in: life sciences, engineering and materials, quality.",
-    "Curve fits with limits on parameters, Poisson and 1/SD\u00b2 weights, and prediction bands."
+    "Curve fits with limits on parameters, Poisson and 1/SD\u00b2 weights, and prediction bands.",
+    "Sixty curve-fitting models in nine categories, each with its equation and a picture, and your own saved functions."
   ],
   "screenshots": [
     "docs/images/graph.png",
