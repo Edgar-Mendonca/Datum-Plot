@@ -1797,10 +1797,16 @@ def place_blocks(ax):
     try:
         r = fig.get_figure(root=True).canvas.get_renderer() if hasattr(fig, "get_figure") else fig.canvas.get_renderer()
         side = getattr(fig.get_figure(root=True) if hasattr(fig, "get_figure") else fig, "datum_turned", False)
-        h = max(((t.get_window_extent(r).width if side else t.get_window_extent(r).height) for t in (ax.get_yticklabels() if side else ax.get_xticklabels()) if t.get_text()), default=0.0)
+        size = lambda ts: max(((t.get_window_extent(r).width if side else t.get_window_extent(r).height) for t in ts if t.get_text()), default=0.0) * 72 / fig.dpi
+        h = size(ax.get_yticklabels() if side else ax.get_xticklabels())
+        hb = size(sec.get_yticklabels() if side else sec.get_xticklabels())
     except Exception:
         return
-    sec.tick_params(pad=3.5 + h * 72 / fig.dpi + 2)
+    sec.tick_params(pad=3.5 + h + 2)
+    # 0.4.63 (#77): the axis title goes below the data sets' names, not on their line
+    real = getattr(ax, "_ax", ax)
+    lab = real.yaxis if side else real.xaxis
+    lab.labelpad = lab.labelpad + 2 + hb
 
 
 class Slots:

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.63 — 2026-12-08
+
+A tester's fix: the axis title of a grouped graph no longer sits on the line of the data sets' names.
+
+**Fixed**
+- On a grouped graph arranged by data set (Format Graph › Data Sets › Arrange), the X axis title was drawn on the same line as the data sets' names under the blocks, and on a small graph they overlapped. The title now goes on its own line below them, whatever the size of the graph or the angle of the labels; horizontal bars too.
+
 ## 0.4.62 — 2026-12-08
 
 Fits with errors in X and Y, and implicit equations such as circles and ellipses.

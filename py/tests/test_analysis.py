@@ -499,6 +499,24 @@ class GroupedByDataSet(unittest.TestCase):
             self.assertEqual(sorted({round(p[1], 3) for p in by_set["points"]}), [0, 1, 2, 4, 5, 6], kind)  # a block per data set, a gap between
             self.assertIn(">Treated</text>", by_set["svg"].replace("\n", ""), kind)  # the data set named under its block
 
+    def test_axis_title_below_the_data_sets_names(self):
+        """0.4.63 (#77): the X axis title had the data sets' names on its line; now it is below them (upright and sideways)."""
+        import matplotlib
+        from datum import graph
+        for extra in ({}, {"horizontal": True}):
+            g = {"column": "bars", "arrange": "sets", "width": 80, "height": 60, "x": {"title": "Glioma type"}, **extra}
+            with matplotlib.rc_context(graph.rc_for(g)):
+                fig, ax, *_ = graph.figure(self.table(), g)
+                fig.canvas.draw()
+                r = fig.canvas.get_renderer()
+                a, side = getattr(ax, "_ax", ax), bool(extra)
+                title = (a.yaxis if side else a.xaxis).label.get_window_extent(r)
+                names = [t.get_window_extent(r) for t in (a._blocks.get_yticklabels() if side else a._blocks.get_xticklabels()) if t.get_text()]
+                if side:
+                    self.assertLess(title.x1, min(b.x0 for b in names), extra)
+                else:
+                    self.assertLess(title.y1, min(b.y0 for b in names), extra)
+
     def test_brackets_follow_the_blocks(self):
         from datum import graph
         A.more_kinds()
