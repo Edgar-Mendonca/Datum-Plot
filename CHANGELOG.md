@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.58 — 2026-12-08
+
+Fixes from a tester: no more lost changes when opening an example, cleaner framed breaks, minor ticks in 3D, and zoom keys for layouts.
+
+**Fixed**
+- Opening an example, a new project or a recent one no longer discards unsaved changes: Datum Plot asks first whether to save them.
+- With the framed axis style, an axis break no longer draws ticks on the hidden axis lines between the pieces.
+- Minor ticks now show on 3D axes (X follows the X axis, Y and Z follow the Y axis).
+
+**New**
+- Zoom a page layout with Ctrl+= and Ctrl+−, or Ctrl and the mouse wheel; Ctrl+0 goes back to 100 %.
+
 ## 0.4.57 — 2026-12-07
 
 Four times as many curve-fitting models, sorted by field, and your own saved functions.

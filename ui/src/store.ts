@@ -71,8 +71,16 @@ export const call = async <T = any>(cmd: string, args?: object): Promise<T | und
   try { return await invoke<T>(cmd, args); } catch (e) { toast(String(e)); return undefined; }
 };
 /** Loads a project (new, opened, recovered) and shows its first graph. */
-export const loadOut = async (cmd: string, args?: object) => {
-  const o = await call<Out | null>(cmd, args);
+export const loadOut = async (cmd: string, args?: object): Promise<Out | null> => {
+  // 0.4.58 (tester): a new, opened or example project replaces this one: ask to save its changes first
+  if ((cmd === "new_project" || cmd === "open") && out()?.dirty && !out()?.embedded) {
+    const D = await import("./dialogs");
+    return new Promise(res => D.confirmClose(() => replace(cmd, args).then(res)));
+  }
+  return replace(cmd, args);
+};
+const replace = async (cmd: string, args?: object): Promise<Out | null> => {
+  const o = (await call<Out | null>(cmd, args)) ?? null;
   if (o) { setOut(o); setBackstage(null); const g = o.project.graphs[0]; if (g) open("graphs", g.id); else open("data"); }
   // 0.4.48 (K1): a project that uses a module that is switched off says so (it works as usual)
   if (o && cmd === "open") import("./modules").then(m => m.checkProjectModules(o.project.analyses.map(a => a.kind)));

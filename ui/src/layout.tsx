@@ -118,10 +118,12 @@ export const LayoutsPage = () => (
   </Empty>}>{l => <For each={[l().id]}>{() => <LayoutView />}</For>}</Show>
 );
 
+/** 0.4.58 (tester): the page's zoom, shared with the keys (Ctrl+= / Ctrl+− / Ctrl+0) and Ctrl+scroll. */
+const [zoom, setZoom] = createSignal(1);
+export const zoomLayout = (f: number) => setZoom(z => (f ? Math.min(3, Math.max(0.4, z * f)) : 1));
 const LayoutView = () => {
   const l = () => layout()!;
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal(""), [sel, setSel] = [lsel, setLsel];
-  const [zoom, setZoom] = createSignal(1);
   const [live, setLive] = createSignal<LayoutItem | null>(null);
   let n = 0;
   createEffect(on([() => l().id, () => out()?.rev], ([id]) => { const k = ++n; invoke<Render>("render_page", { id }).then(x => { if (k === n) { setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); }); }));
@@ -164,9 +166,9 @@ const LayoutView = () => {
         <button class="btn sm" onClick={e => openMenu(e, sizeMenu(l()))}>Page size ▾</button>
         <span class="inline"><input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().width} onChange={e => set({ ...l(), width: +e.currentTarget.value })} /><span class="muted">×</span>
           <input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().height} onChange={e => set({ ...l(), height: +e.currentTarget.value })} /><span class="muted">mm</span></span>
-        <span class="grow" /><button class="btn sm" onClick={() => setZoom(z => Math.max(0.4, z / 1.2))}>−</button><span class="muted">{Math.round(zoom() * 100)}%</span><button class="btn sm" onClick={() => setZoom(z => Math.min(3, z * 1.2))}>＋</button>
+        <span class="grow" /><button class="btn sm" title="Zoom out (Ctrl+−, Ctrl+scroll)" onClick={() => zoomLayout(1 / 1.2)}>−</button><span class="muted">{Math.round(zoom() * 100)}%</span><button class="btn sm" title="Zoom in (Ctrl+=, Ctrl+scroll); Ctrl+0: 100 %" onClick={() => zoomLayout(1.2)}>＋</button>
         <button class="btn sm pri" onClick={() => exportLayout(l())}>Export…</button></div>
-      <div class="lpage">
+      <div class="lpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); zoomLayout(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }}>
         <div class="lpaper" style={{ width: `${l().width * s()}px`, height: `${l().height * s()}px` }}>
           <Show when={r()} fallback={<div class="gwait">{err() || "Drawing the page…"}</div>}>{R => <img class="gimg" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(R().svg)}`} width={l().width * s()} height={l().height * s()} alt="" draggable={false} />}</Show>
           <For each={l().items}>{(it0, i) => { const it = () => (live() && sel() === i() ? live()! : it0); return (

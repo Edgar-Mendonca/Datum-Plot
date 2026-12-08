@@ -38,7 +38,7 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 ![主页（File › Home）。](img/home.png)
 
 1. **New**（新建）。Datum Plot 启动时打开此页。**Empty project**（空项目）：什么都没有。**XY table**（XY 表）：没有图表的表，只用于输入和分析数据。**XY table and graph**（XY 表和图表）：同样的表及其图表。**Column table**（列表）：各组并排，用于 t 检验和方差分析。**Grouped table**（分组表）：行 × 数据集，重复值并排，用于双因素方差分析。**Matrix (3D) table**（矩阵三维表）：X–Y 网格上的 Z 值，附带三维曲面。**Import data**（导入数据）：CSV、TXT 或 .xlsx 文件。以后可以用 **Graph › New Graph**（图表 › 新建图表）添加图表。
-2. **Examples**（示例）。带有逼真数据、分析和图表的小型完整项目，每个都附有其图表的图片，按标题分组：曲线和回归、组间比较、生存和可靠性、医学检验、信号和热分析、图谱和特殊图表、三维图表。上方的按钮一次只显示一个领域：**Core**（核心）、某个模块或 **3D**。打开一个示例看看完成的项目是什么样子，再把数据换成您自己的。最近使用的项目列在下面。
+2. **Examples**（示例）。带有逼真数据、分析和图表的小型完整项目，每个都附有其图表的图片，按标题分组：曲线和回归、组间比较、生存和可靠性、医学检验、信号和热分析、图谱和特殊图表、三维图表。上方的按钮一次只显示一个领域：**Core**（核心）、某个模块或 **3D**。打开一个示例看看完成的项目是什么样子，再把数据换成您自己的。最近使用的项目列在下面。如果当前项目有未保存的更改，Datum Plot 会先询问是否保存（**New** 新建和 **Open** 打开也一样）。
 3. **文件页面。** **New**（新建）、**Open**（打开）、**Import**（导入）、**Save**（保存）、**Save As**（另存为）、**Export**（导出）、**Print**（打印）、**User guide**（用户指南，即本指南，有英文、中文和法文版）和 **Roadmap**（路线图）；最下面是 **Options**（选项）和 **Updates**（更新）。顶部的箭头返回到项目。
 
 ![三维示例（3D 按钮）。](img/samples.png)
@@ -236,7 +236,7 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 ### 三维图表
 
-三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。
+三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴：X 跟随 X 轴，Y 和 Z 跟随 Y 轴。
 
 更多三维图表（**Graph › Graph Type**，图表类型）：分组表和矩阵表的 **3D bars**（三维柱状图：分组表每行每个数据组一根柱，高度为均值；矩阵表每个单元格一根柱，按 Z 着色）；按行顺序穿过 X、Y、Z 的 **3D line**（三维线，用于路径和轨迹，如有第四个变量则按其着色）；以及**同一图中的多个曲面**：在多变量表中，X 和 Y 之后的每个变量各成一个曲面，各有颜色并带图例。
 
@@ -257,7 +257,7 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Templates**（模板）组用于新建 **Poster**（海报）或 **Slide**（幻灯片）。**Export**（导出）组用于保存页面。
 
-打开版面时，彩色的 **Layout Tools › Arrange**（版面工具 › 排列）选项卡提供 **Add Graph**（添加图表）、**Add Text**（添加文本）、**Grid**（网格）、**Bring to Front**（置于顶层）、**Send to Back**（置于底层）、**Delete Item**（删除项目）、针对所选面板的 **Align to Page**（与页面对齐：左、中、右、上、中、下）按钮，以及 **Journal Figure**、**Panel Letters** 和导出按钮。
+打开版面时，彩色的 **Layout Tools › Arrange**（版面工具 › 排列）选项卡提供 **Add Graph**（添加图表）、**Add Text**（添加文本）、**Grid**（网格）、**Bring to Front**（置于顶层）、**Send to Back**（置于底层）、**Delete Item**（删除项目）、针对所选面板的 **Align to Page**（与页面对齐：左、中、右、上、中、下）按钮，以及 **Journal Figure**、**Panel Letters** 和导出按钮。缩放页面可用 **−** 和 **＋** 按钮、[[Ctrl+=]] 和 [[Ctrl+−]]，或按住 [[Ctrl]] 滚动鼠标滚轮；[[Ctrl+0]] 恢复到 100 %。
 
 ### 导出
 

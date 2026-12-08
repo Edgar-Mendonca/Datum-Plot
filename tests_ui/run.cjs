@@ -803,6 +803,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.ribbon .rb:has-text("Right")'); await p.waitForTimeout(150);
   const la = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
   check("…whose Align to Page › Right puts the selected panel at the page's right edge", la && Math.abs(la.items[0].x + la.items[0].w - la.width) < 1.01, JSON.stringify(la && [la.items[0].x, la.items[0].w, la.width]));
+  // 0.4.58 (tester): Ctrl+= and Ctrl+0 zoom the layout page
+  await p.click(".lpage", { position: { x: 5, y: 5 } }); await p.keyboard.press("Control+="); await p.waitForTimeout(100);
+  const lz = (await p.textContent(".lbar")) || "";
+  await p.keyboard.press("Control+0"); await p.waitForTimeout(100);
+  check("Ctrl+= zooms the layout page, Ctrl+0 goes back to 100 %", lz.includes("115%") && ((await p.textContent(".lbar")) || "").includes("100%"), lz.slice(-60));
   p.once("dialog", d => d.accept());
   await reset();
   await p.click('.nav .nitem:has-text("Figure 1")', { button: "right" }); await p.waitForTimeout(150);
@@ -1243,6 +1248,27 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const ex = (await q.textContent(".menu").catch(() => "")) || "";
     check("…and Examples ▾ lists the module's example projects", ex.length > 0 && !ex.includes("Dose"), ex.slice(0, 200));
     await q.keyboard.press("Escape"); await q.close();
+  }
+  // 0.4.58 (tester): an example, a new or an opened project asks to save the changes of the one that is open
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: { ...f.state, dirty: true }, new_project: { ...f.state, dirty: false }, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(1500);
+    const np = () => q.evaluate(() => window.__calls.filter(x => x[0] === "new_project").length);
+    if (!(await q.$(".bs"))) { await q.click("button.file"); await q.waitForTimeout(300); }
+    await q.click(".examples .tile >> nth=0"); await q.waitForTimeout(300);
+    check("an example asks to save the open project's changes first", ((await q.textContent(".dlg header").catch(() => "")) || "").includes("Save changes?") && (await np()) === 0);
+    await q.click('.dlg button:has-text("Cancel")'); await q.waitForTimeout(200);
+    check("…Cancel keeps the project", (await np()) === 0 && !(await q.$(".dlg")));
+    await q.click(".examples .tile >> nth=0"); await q.waitForTimeout(300);
+    await q.click(".dlg button:has-text(\"Don't save\")"); await q.waitForTimeout(300);
+    check("…Don't save opens the example", (await np()) === 1);
+    await q.close();
   }
   // 0.4.51 (D48): the 3D View draws the engine's mesh with the graphics card, and Use This View saves the angle.
   {

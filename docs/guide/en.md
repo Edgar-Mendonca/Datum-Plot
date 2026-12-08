@@ -38,7 +38,7 @@ Datum Plot checks for a new version when it starts. When one is ready, an **Upda
 ![The Home page (File › Home).](img/home.png)
 
 1. **New.** Datum Plot opens here. **Empty project**: nothing in it yet. **XY table**: a table without a graph, to enter and analyse data only. **XY table and graph**: the same with its graph. **Column table**: groups side by side, for t-tests and ANOVA. **Grouped table**: rows × data sets with replicates side by side, for two-way ANOVA. **Matrix (3D) table**: Z on an X–Y grid, with its 3D surface. **Import data**: a CSV, TXT or .xlsx file. A graph can be added later with **Graph › New Graph**.
-2. **Examples.** Small, complete projects with real-looking data, analyses and graphs, each with a picture of its graph, under headings: curves and regression, comparing groups, survival and reliability, medical tests, signals and thermal analysis, maps and special graphs, 3D graphs. The chips above them show one field at a time: **Core**, a module, or **3D**. Open one to see how a finished project looks, then replace the data with yours. Your recent projects are listed below.
+2. **Examples.** Small, complete projects with real-looking data, analyses and graphs, each with a picture of its graph, under headings: curves and regression, comparing groups, survival and reliability, medical tests, signals and thermal analysis, maps and special graphs, 3D graphs. The chips above them show one field at a time: **Core**, a module, or **3D**. Open one to see how a finished project looks, then replace the data with yours. Your recent projects are listed below. If the open project has unsaved changes, Datum Plot asks first whether to save them (also for **New** and **Open**).
 3. **The File page.** **New**, **Open**, **Import**, **Save**, **Save As**, **Export**, **Print**, the **User guide** (this guide, in English, Chinese or French) and the **Roadmap**; at the bottom **Options** and **Updates**. The arrow at the top goes back to the project.
 
 ![The 3D examples (the 3D chip).](img/samples.png)
@@ -236,7 +236,7 @@ XY graphs can also be polar graphs (**Format Graph › Graph › Polar**) or wat
 
 ### 3D graphs
 
-3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view.
+3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view. Minor ticks (**Format Axes › Minor ticks**) work on 3D axes too: X follows the X axis, Y and Z follow the Y axis.
 
 More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar per row and data set, as tall as the mean) and matrix tables (a bar per cell, coloured by Z); a **3D line** through X, Y and Z in row order, for paths and trajectories, coloured by a fourth variable if there is one; and **several surfaces in one plot**: in a table of many variables, every variable after X and Y becomes its own surface, each in its colour, with a legend.
 
@@ -257,7 +257,7 @@ A layout places several graphs and text on one page: a multi-panel figure for a 
 
 The **Templates** group starts a **Poster** or a **Slide**. The **Export** group saves the page.
 
-While a layout is open, the coloured **Layout Tools › Arrange** tab adds **Add Graph**, **Add Text**, **Grid**, **Bring to Front**, **Send to Back**, **Delete Item**, the **Align to Page** buttons (Left, Center, Right, Top, Middle, Bottom) for the selected panel, **Journal Figure**, **Panel Letters** and the export buttons.
+While a layout is open, the coloured **Layout Tools › Arrange** tab adds **Add Graph**, **Add Text**, **Grid**, **Bring to Front**, **Send to Back**, **Delete Item**, the **Align to Page** buttons (Left, Center, Right, Top, Middle, Bottom) for the selected panel, **Journal Figure**, **Panel Letters** and the export buttons. To zoom the page, use the **−** and **＋** buttons, [[Ctrl+=]] and [[Ctrl+−]], or [[Ctrl]] and the mouse wheel; [[Ctrl+0]] goes back to 100 %.
 
 ### Export
 

@@ -9,8 +9,40 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 
 
 def view(ax, graph):
-    """The graph's view: tilt (elevation) and turn (azimuth) in degrees."""
+    """The graph's view: tilt (elevation) and turn (azimuth) in degrees; and its minor ticks."""
     ax.view_init(elev=float(graph["elev"]) if graph.get("elev") is not None else 28.0, azim=float(graph["azim"]) if graph.get("azim") is not None else -60.0)
+    x, y = (graph.get("x") or {}).get("minor"), (graph.get("y") or {}).get("minor")
+    for axis, on in ((ax.xaxis, x), (ax.yaxis, y), (ax.zaxis, y)):  # Z has no tab of its own: it follows Y
+        if on:
+            minor(axis)
+
+
+def minor(axis):
+    """0.4.58 (tester): minor ticks on a 3D axis. matplotlib draws them as long as the major ticks and adds a gridline
+    for each; here they are half as long and the grid stays on the major ticks."""
+    from matplotlib.ticker import AutoMinorLocator
+    axis.set_minor_locator(AutoMinorLocator())
+    upd, grid, ticks = axis._update_ticks, axis.draw_grid, axis._get_updated_ticks
+
+    def major_only():
+        return [t for t in upd() if t in axis.majorTicks]
+
+    def draw_grid(renderer):
+        axis._update_ticks = major_only
+        try:
+            grid(renderer)
+        finally:
+            del axis._update_ticks
+
+    def updated(*a, **k):
+        out = ticks(*a, **k)
+        for t in out:
+            if t in axis.minorTicks:
+                xs, ys = t.tick1line.get_data()
+                if len(xs) == 2:  # outer end, inner end: the outer half kept
+                    t.tick1line.set_data([xs[0], (xs[0] + xs[1]) / 2], [ys[0], (ys[0] + ys[1]) / 2])
+        return out
+    axis.draw_grid, axis._get_updated_ticks = draw_grid, updated
 
 
 def axes3d(fig, ax):

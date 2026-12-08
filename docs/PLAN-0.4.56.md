@@ -7,7 +7,7 @@ gap. **Answers so far:** (1) for every field, not one; (2) **the tools first** (
 theirs), new graph types after; (3) no tester has named a missing feature yet; (4) files: our own `.dplot`, CSV/TXT and
 spreadsheets (.xlsx/.ods), nothing else (no other program's project files); (5) small consecutive releases.
 
-**Small questions (2026-12-07): "go with your recommendations"**: fitting first; ~60 models plus your own; gadgets live while dragging; Peaks and Signal move to the Core (with 0.4.59); graph types after 0.4.67. **0.4.56 done (2026-12-07)**, **0.4.57 done (2026-12-07)** (the correlation matrix of the parameters was already in the fit report; the prediction band was offered but not drawn for curve fits, now fixed).
+**Small questions (2026-12-07): "go with your recommendations"**: fitting first; ~60 models plus your own; gadgets live while dragging; Peaks and Signal move to the Core (with 0.4.63); graph types after 0.4.71. **0.4.56 done (2026-12-07)**, **0.4.57 done (2026-12-07)** (the correlation matrix of the parameters was already in the fit report; the prediction band was offered but not drawn for curve fits, now fixed).
 
 Public text never names that package (FAMILY §13); here it is "the reference package".
 
@@ -24,22 +24,26 @@ Public text never names that package (FAMILY §13); here it is "the reference pa
 | Statistics | broad (see PLAN-0.5 validation): tests, ANOVAs, mixed models, regression, PCA, clusters, survival, ROC, power, Bayesian | also **distribution fitting** with probability plots and goodness-of-fit tests, **partial correlation**, **MANOVA**, **discriminant analysis**, **factor analysis**, **stepwise regression** |
 | Graph types | about 60 kinds, 2D and 3D | also marginal histograms and box plots, scatter matrix, ridgeline, 2D density, parallel coordinates, heat map with a dendrogram, wind rose, more Y axes (Y3, Y4 …) and linked axes |
 
+**Testers first (2026-12-08):** a tester's list came in; the user chose to ship it first as 0.4.58–0.4.61 (D52–D55),
+so the releases below moved up by four (0.4.62–0.4.71). Rasterized layers stay off unless the user turns them on, and
+an imported .mplstyle file wins over every other setting (the user's answers).
+
 ## 2. The releases (tools first; one to four features each)
 
 | Release | Contents | ID |
 |---|---|---|
 | **0.4.56** | Fitting I: parameter **limits** (min, max); weights from an **SD/error column** (1/σ²) and Poisson (1/Y); **prediction bands** and the parameter correlation matrix in the fit report | B44 |
 | **0.4.57** | Fitting II: the **model library to ~60** functions in categories (exponential, growth and sigmoidal, peaks, power and rational, waveforms, kinetics, pharmacology, baselines), a picker with each formula and a small picture, your own functions saved for reuse | B45 |
-| **0.4.58** | Fitting III: **errors in X and Y** (orthogonal distance regression) and **implicit** equations f(X, Y) = 0 (circles, ellipses) | B46 |
-| **0.4.59** | Peaks I: **baselines**: asymmetric least squares, rolling ball, anchor points found automatically and **dragged on the graph**; subtract into a new table | B47 |
-| **0.4.60** | Peaks II: **multi-peak fitting**, each peak its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, exponentially modified Gaussian, Pearson VII, log-normal, asymmetric), fix, share and limit, peak finding by derivatives, overlapping peaks, the sum curve and each peak drawn, a report (centre, FWHM, height, area, % area) | B48 |
-| **0.4.61** | **Graph gadgets**: a region you move and resize on the graph, with a live panel: Statistics, Integrate, Quick Fit (any model), Quick Peaks, FFT; **Keep** turns it into a linked analysis | E12 |
-| **0.4.62** | Signal: Hilbert transform and **envelope**, correlation, convolution, deconvolution, **power spectral density**, signal-to-noise, **rise and fall time**, decimation, median/percentile and adjacent-average filters, LOWESS | B49 |
-| **0.4.63** | Worksheet I: **stack and unstack** (wide ↔ long), split by a group, **reduce rows**, remove duplicates, fill gaps by interpolation | A28 |
-| **0.4.64** | Worksheet II: **row and column statistics** into a new table, **pivot tables**, **join tables** by a key column, a filter by conditions | A29 |
-| **0.4.65** | Matrix tools: **gridding** scattered XYZ (linear, cubic, radial basis), transpose, flip, rotate, expand, shrink, crop, **profiles** along a line | A30 |
-| **0.4.66** | Statistics I: **distribution fitting** (normal, log-normal, Weibull, gamma, exponential, …) with probability and Q–Q plots and Kolmogorov–Smirnov and Anderson–Darling tests; **partial correlation** | B50 |
-| **0.4.67** | Statistics II: **MANOVA**, **discriminant analysis**, **factor analysis**, **stepwise regression** | B51 |
+| **0.4.62** | Fitting III: **errors in X and Y** (orthogonal distance regression) and **implicit** equations f(X, Y) = 0 (circles, ellipses) | B46 |
+| **0.4.63** | Peaks I: **baselines**: asymmetric least squares, rolling ball, anchor points found automatically and **dragged on the graph**; subtract into a new table | B47 |
+| **0.4.64** | Peaks II: **multi-peak fitting**, each peak its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, exponentially modified Gaussian, Pearson VII, log-normal, asymmetric), fix, share and limit, peak finding by derivatives, overlapping peaks, the sum curve and each peak drawn, a report (centre, FWHM, height, area, % area) | B48 |
+| **0.4.65** | **Graph gadgets**: a region you move and resize on the graph, with a live panel: Statistics, Integrate, Quick Fit (any model), Quick Peaks, FFT; **Keep** turns it into a linked analysis | E12 |
+| **0.4.66** | Signal: Hilbert transform and **envelope**, correlation, convolution, deconvolution, **power spectral density**, signal-to-noise, **rise and fall time**, decimation, median/percentile and adjacent-average filters, LOWESS | B49 |
+| **0.4.67** | Worksheet I: **stack and unstack** (wide ↔ long), split by a group, **reduce rows**, remove duplicates, fill gaps by interpolation | A28 |
+| **0.4.68** | Worksheet II: **row and column statistics** into a new table, **pivot tables**, **join tables** by a key column, a filter by conditions | A29 |
+| **0.4.69** | Matrix tools: **gridding** scattered XYZ (linear, cubic, radial basis), transpose, flip, rotate, expand, shrink, crop, **profiles** along a line | A30 |
+| **0.4.70** | Statistics I: **distribution fitting** (normal, log-normal, Weibull, gamma, exponential, …) with probability and Q–Q plots and Kolmogorov–Smirnov and Anderson–Darling tests; **partial correlation** | B50 |
+| **0.4.71** | Statistics II: **MANOVA**, **discriminant analysis**, **factor analysis**, **stepwise regression** | B51 |
 | later | Graph types (answer 2: after the tools): marginal plots, scatter matrix, ridgeline, 2D density, parallel coordinates, heat map with dendrogram, wind rose, Y3/Y4 axes, linked axes | D50, D51 |
 
 Every new analysis is checked against R or NIST as in PLAN-0.5 (values only in the scratch area), gets a sample, a ?
@@ -56,5 +60,5 @@ spreadsheet.
 4. **Where the new tools sit:** fitting, gadgets, worksheet, matrix and statistics in the Core (Analyze and Data tabs);
    peaks and signal move from Engineering to the **Core** too, as every field uses them (recommended), or stay in the
    Engineering module?
-5. **Graph types:** after 0.4.67 as planned (recommended), or slip one graph release in between (e.g. marginal plots and
-   scatter matrix after 0.4.61)?
+5. **Graph types:** after 0.4.71 as planned (recommended), or slip one graph release in between (e.g. marginal plots and
+   scatter matrix after 0.4.65)?

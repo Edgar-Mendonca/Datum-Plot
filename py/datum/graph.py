@@ -562,7 +562,9 @@ def with_break(fig, ax, graph, frame, size, draw):
     break_ticks(top, ya, "yaxis")
     top.set_xlabel(""); top.set_ylabel("")
     top.spines["bottom"].set_visible(False); ax.spines["top"].set_visible(False)
-    top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=False)
+    # 0.4.58 (tester): no ticks on the hidden sides inside the gap; the frame keeps its outer top and right ticks
+    top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame)
+    ax.tick_params(axis="x", which="both", top=False)
     d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
     top.plot([0], [0], transform=top.transAxes, **d)
     ax.plot([0], [1], transform=ax.transAxes, **d)
@@ -862,7 +864,8 @@ def build(table, graph, overlays=(), fig=None):
         break_ticks(top, ya, "yaxis")
         top.set_xlabel(""); top.set_ylabel("")
         top.spines["bottom"].set_visible(False); ax.spines["top"].set_visible(False)
-        top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=False)
+        top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame)  # 0.4.58, as in with_break
+        ax.tick_params(axis="x", which="both", top=False)
         d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
         top.plot([0], [0], transform=top.transAxes, **d)
         ax.plot([0], [1], transform=ax.transAxes, **d)
@@ -895,7 +898,8 @@ def build(table, graph, overlays=(), fig=None):
         break_ticks(rt, xa, "xaxis")
         rt.set_xlabel(""); rt.set_ylabel("")
         rt.spines["left"].set_visible(False); ax.spines["right"].set_visible(False)
-        rt.tick_params(axis="y", which="both", left=False, labelleft=False, right=False)
+        rt.tick_params(axis="y", which="both", left=False, labelleft=False, right=frame)  # 0.4.58, as in with_break
+        ax.tick_params(axis="y", which="both", right=False)
         d = dict(marker=[(-0.6, -1), (0.6, 1)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
         ax.plot([1], [0], transform=ax.transAxes, **d)
         rt.plot([0], [0], transform=rt.transAxes, **d)

@@ -119,7 +119,7 @@ export const shortcuts = () => openDialog(() => (
   <Dialog title="Keyboard Shortcuts">
     <table class="keys"><tbody><For each={[["F2 / Enter", "Edit the cell"], ["Ctrl+C / X / V", "Copy, cut, paste (TSV, works with spreadsheets)"], ["Ctrl+Alt+V", "Paste Special"], ["Ctrl+E", "Exclude or include values"],
       ["Ctrl+D / Ctrl+R", "Fill down / right"], ["Ctrl+B / I / U", "Bold, italic, underline"], ["Ctrl+A", "Select all"], ["Ctrl+C on a graph", "Copy the graph as a picture"], ["Ctrl+wheel", "Zoom the graph"],
-      ["Ctrl+Z / Y", "Undo, redo"], ["Ctrl+S", "Save"], ["Ctrl+Shift+S", "Save As"], ["Ctrl+O", "Open"], ["Ctrl+N", "New (File › Home)"], ["Ctrl+P", "Print"], ["Ctrl+K or Alt+Q", "Tell me what you want to do"], ["F1", "This list"]]}>{([k, d]) => <tr><td>{k}</td><td>{d}</td></tr>}</For></tbody></table>
+      ["Ctrl+Z / Y", "Undo, redo"], ["Ctrl+S", "Save"], ["Ctrl+Shift+S", "Save As"], ["Ctrl+O", "Open"], ["Ctrl+N", "New (File › Home)"], ["Ctrl+P", "Print"], ["Ctrl+= / − / 0", "Zoom the graph or the layout page in, out, back"], ["Ctrl+scroll", "Zoom"], ["Ctrl+K or Alt+Q", "Tell me what you want to do"], ["F1", "This list"]]}>{([k, d]) => <tr><td>{k}</td><td>{d}</td></tr>}</For></tbody></table>
   </Dialog>
 ));
 

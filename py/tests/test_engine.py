@@ -199,6 +199,52 @@ class LegendAndBreak(unittest.TestCase):
         self.assertTrue(all(abs(t % 5) < 1e-9 for t in top.get_yticks()), "ticks every 5 above the break")
 
 
+class FrameAndBreaks(unittest.TestCase):
+    """0.4.58 (tester): with the Frame style, a broken axis draws no ticks on the sides hidden inside the gap, and
+    keeps the frame's ticks on the outer sides."""
+
+    def ticks_on(self, ax, side):
+        axis, k = (ax.xaxis, "tick2line") if side == "top" else (ax.yaxis, "tick2line") if side == "right" else (ax.xaxis, "tick1line") if side == "bottom" else (ax.yaxis, "tick1line")
+        return any(getattr(t, k).get_visible() for t in axis.get_major_ticks())
+
+    def check(self, tbl, g):
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, *_ = graph.figure(tbl, g)
+        for ax in fig.axes:
+            for side in ("top", "right", "bottom", "left"):
+                if not ax.spines[side].get_visible():
+                    self.assertFalse(self.ticks_on(ax, side), f"ticks on the hidden {side} side")
+        return fig
+
+    def test_y_break_xy(self):
+        T = table([[1, 2, 3, 4], [1, 2, 30, 40]], [{"title": "A", "entry": "rep", "reps": 1}])
+        fig = self.check(T, {"style": "frame", "y": {"breakFrom": 5, "breakTo": 25}})
+        top = max(fig.axes, key=lambda a: a.get_position().y0)
+        self.assertTrue(self.ticks_on(top, "top"), "the frame's top ticks stay")
+
+    def test_x_break_xy(self):
+        T = table([[1, 2, 30, 40], [1, 2, 3, 4]], [{"title": "A", "entry": "rep", "reps": 1}])
+        fig = self.check(T, {"style": "frame", "x": {"breakFrom": 5, "breakTo": 25}})
+        rt = max(fig.axes, key=lambda a: a.get_position().x0)
+        self.assertTrue(self.ticks_on(rt, "right"), "the frame's right ticks stay")
+
+    def test_y_break_column(self):
+        self.check(LegendAndBreak.T, {"style": "frame", "column": "bars", "y": {"breakFrom": 5, "breakTo": 15}})
+
+
+class ThreeDMinor(unittest.TestCase):
+    def test_minor_ticks_in_3d(self):  # 0.4.58 (tester)
+        from matplotlib.figure import Figure
+        from datum import three
+        f = Figure()
+        ax = f.add_subplot(projection="3d")
+        ax.plot([0, 10], [0, 10], [0, 10])
+        three.view(ax, {"x": {"minor": True}, "y": {"minor": False}})
+        f.savefig(__import__("io").BytesIO(), format="png")
+        self.assertGreater(len(ax.xaxis.get_minorticklocs()), 0)
+        self.assertEqual(len(ax.yaxis.get_minorticklocs()), 0)
+
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

@@ -16,7 +16,7 @@ import { TitleBar, Ribbon, palette } from "./ribbon";
 import { DataTable } from "./datatable";
 import { GraphView, zoomG, setZoomG } from "./graph";
 import { Side, Navigator, InfoPage, EmptyProject } from "./nav";
-import { LayoutsPage } from "./layout";
+import { LayoutsPage, zoomLayout } from "./layout";
 import { ResultsPage } from "./results";
 import { Backstage, update, checkUpdate } from "./backstage";
 import { Menu, Toast, Dialog, DialogOf } from "./ui";
@@ -88,6 +88,8 @@ const App = () => {
     else if (ctrl && k === "p") { e.preventDefault(); C.print(); }
     else if (ctrl && k === "z" && !typing) { e.preventDefault(); C.undo(); }
     else if (ctrl && k === "y" && !typing) { e.preventDefault(); C.redo(); }
+    // 0.4.58 (tester): zoom the open layout page, or the graph
+    else if (ctrl && ["=", "+", "-", "_", "0"].includes(e.key) && !typing) { e.preventDefault(); const f = e.key === "0" ? 0 : ["=", "+"].includes(e.key) ? 1.15 : 1 / 1.15; if (item().s === "layouts") zoomLayout(f); else C.zoom(f); }
     else if (e.key === "F1") { e.preventDefault(); D.shortcuts(); }
     else if (e.key === "Escape" && backstage() && out()) setBackstage(null);
   };
