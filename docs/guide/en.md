@@ -192,7 +192,7 @@ Below them are the **Methods** text, ready to paste into a paper (**Copy methods
 
 1. **Graph.** **New Graph**, **Graph Type** (scatter, bars, box, violin, before–after, lines and more), **Format Graph** (every setting of the graph) and **Data Table** (back to the data).
 2. **Axes.** Logarithmic axes and **Format Axes**.
-3. **Style.** Ready-made **Styles** for journals and presentations (**Save This Graph's Style** keeps yours, data sets' look included, and **File › Options › Style for new graphs** makes every new graph start with one), **Copy Look** to other graphs, and **Colour Schemes** (including colour-blind-safe ones).
+3. **Style.** Ready-made **Styles** for journals and presentations (**Save This Graph's Style** keeps yours, data sets' look included, and **File › Options › Style for new graphs** makes every new graph start with one; **Import .mplstyle File** turns a style file into a style: it wins over every other setting of the graph, its colours, fonts, sizes, lines, ticks and grid included, and **Format Graph › Graph › Style file › Remove** takes it off again), **Copy Look** to other graphs, and **Colour Schemes** (including colour-blind-safe ones).
 4. **Share.** **Export**, **Copy Picture** (paste straight into a document or slides), **Copy Embedded** (a graph the document can open again in Datum Plot) and **Print**.
 
 The other groups set the **Error Bars** (the mean with SD, SEM, 95% CI or range, or the median with its interquartile range, range or 95% CI), show **Each Replicate**, connect points, and add a curve fit, significance stars or annotations. The look of the graph (text, notes, **Axis Break**, **Size**, the legend, framed axes) is on the **Format** tab beside it; on a column graph the legend names each group by its colour. With an **Axis Break**, **Format Graph › Y Axis** also sets how much of the axis each part takes and the ticks beyond the break. XY graphs of a table of many variables take X axis breaks too.
@@ -264,7 +264,7 @@ While a layout is open, the coloured **Layout Tools › Arrange** tab adds **Add
 ![File › Export: the formats.](img/export.png)
 
 1. **File › Export** exports the open graph.
-2. **Formats.** **PNG** for slides and the web; **TIFF** (300–1200 dpi, CMYK if asked) for journals; **SVG**, **PDF** and **EPS** vectors that stay sharp at any size. **Copy picture** puts the graph on the clipboard.
+2. **Formats.** **PNG** for slides and the web; **TIFF** (300–1200 dpi, CMYK if asked) for journals; **SVG**, **PDF** and **EPS** vectors that stay sharp at any size. A heat map or a surface of thousands of cells makes a large vector file: tick **Format Graph › Graph › Vector files** to draw those layers as pixels at the export's dpi, while the axes, lines and text stay vector (off unless you tick it). **Copy picture** puts the graph on the clipboard.
 
 Other ways to share, under **Tools**:
 

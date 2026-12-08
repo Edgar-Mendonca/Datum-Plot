@@ -466,6 +466,12 @@ pub struct GraphSettings {
     pub cbar_length: f64,
     pub cbar_width: f64,
     pub cbar_title: String,
+    /// 0.4.61 (tester): heavy layers (heat maps, contours, surfaces, dense scatters) drawn as pixels at the export
+    /// DPI inside vector files (off unless asked); and a style file (.mplstyle text, up to 64 KB) that wins over every
+    /// other setting, with its name.
+    pub rasterize: bool,
+    pub mplstyle: String,
+    pub mplstyle_name: String,
     /// 0.4.14 (#56): the title is the graph's name (new graphs: on, but hidden until shown), and a smaller subtitle.
     pub title_from_name: bool,
     pub subtitle: String,
@@ -513,7 +519,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false,
         }
     }
@@ -851,20 +857,22 @@ impl Project {
             }
             s.cbar_length = fit(s.cbar_length, 0.0, 100.0, 0.0);
             s.cbar_width = fit(s.cbar_width, 0.0, 50.0, 0.0);
-            s.cbar_title.truncate(200);
+            clip(&mut s.cbar_title, 200);
+            clip(&mut s.mplstyle, 65536);
+            clip(&mut s.mplstyle_name, 200);
             {
                 let l = &mut s.set_look;
                 for a in [&mut l.alpha, &mut l.edge_alpha, &mut l.marker_alpha, &mut l.marker_edge_alpha] {
                     *a = a.filter(|a| a.is_finite()).map(|a| a.clamp(0.0, 1.0));
                 }
-                l.err_color.truncate(32);
+                clip(&mut l.err_color, 32);
             }
             for st in &mut s.sets {
                 (st.size, st.width) = (fit(st.size, 0.0, 60.0, 6.0), fit(st.width, 0.0, 20.0, 1.0));
                 if !st.pattern.is_empty() && !PATTERNS.contains(&st.pattern.as_str()) {
                     st.pattern.clear();
                 }
-                st.pattern_color.truncate(32);
+                clip(&mut st.pattern_color, 32);
                 st.pattern_width = st.pattern_width.filter(|w| w.is_finite()).map(|w| w.clamp(0.1, 5.0));
                 for a in [&mut st.alpha, &mut st.edge_alpha, &mut st.marker_alpha, &mut st.marker_edge_alpha, &mut st.pattern_alpha] {
                     *a = a.filter(|a| a.is_finite()).map(|a| a.clamp(0.0, 1.0));
@@ -913,5 +921,16 @@ impl Project {
         p.format = FORMAT;
         p.normalize();
         Ok(p)
+    }
+}
+
+/// Shortens text to at most `n` bytes without cutting a letter in two (`String::truncate` panics there).
+pub(crate) fn clip(s: &mut String, n: usize) {
+    if s.len() > n {
+        let mut i = n;
+        while !s.is_char_boundary(i) {
+            i -= 1;
+        }
+        s.truncate(i);
     }
 }

@@ -307,7 +307,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D52 | An example, New or Open asks to save the open project's changes; framed axes with breaks draw no ticks on hidden spines; minor ticks on 3D axes; Ctrl+= / − / 0 and Ctrl+scroll zoom a layout. (testers, 2026-12-08) | ✅ 0.4.58 |
 | D53 | Tick length and width (major and minor), minor ticks as a number between majors or every step, axis line width; X axis breaks on tables of many variables. (testers, 2026-12-08) | ✅ 0.4.59 |
 | D54 | Reverse any colour map, more colour maps, and the colour bar's place (right, left, top, bottom or none), length, thickness and title. (testers, 2026-12-08) | ✅ 0.4.60 |
-| D55 | Heat maps and other heavy layers drawn as pixels at the export DPI inside vector files (off unless turned on); import a .mplstyle file as a graph style that wins over every other setting. (testers, 2026-12-08) | 0.4.61 |
+| D55 | Heat maps and other heavy layers drawn as pixels at the export DPI inside vector files (off unless turned on); import a .mplstyle file as a graph style that wins over every other setting. (testers, 2026-12-08) | ✅ 0.4.61 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -551,7 +551,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.58** ✅ | Testers' fixes: saving before an example, framed breaks, 3D minor ticks, layout zoom keys (D52) |
 | **0.4.59** ✅ | Ticks and spines: length, width, minor ticks by number or step; X breaks on more tables (D53) |
 | **0.4.60** ✅ | Colour maps reversed and more; colour bar position and size (D54) |
-| **0.4.61** | Rasterized layers for small vector files; your own .mplstyle style (D55) |
+| **0.4.61** ✅ | Rasterized layers for small vector files; your own .mplstyle style (D55) |
 | **0.4.62** | Fits with errors in X and Y, and implicit equations (B46) |
 | **0.4.63** | Baselines for peaks (B47) |
 | **0.4.64** | Fitting several peaks at once (B48) |

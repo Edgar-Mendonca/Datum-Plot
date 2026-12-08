@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.61 — 2026-12-08
+
+Small vector files for heat maps and surfaces, and your own .mplstyle style files.
+
+**New**
+- **Format Graph › Graph › Vector files**: heat maps, contour maps, surfaces and dense layers can be drawn as pixels at the export's dpi inside SVG, PDF and EPS files, while the axes, lines and text stay vector. A large heat map's PDF becomes several times smaller. Off unless you tick it.
+- **Graph › Styles › Import .mplstyle File**: a style file becomes one of your styles. It wins over every other setting of the graph: colours, fonts, sizes, lines, ticks and gridlines. Settings that would break drawing or saving (the figure size, the dpi, LaTeX) are left out. **Format Graph › Graph › Style file › Remove** takes it off; choosing another style does too.
+
+**Fixed**
+- A colour-bar title (0.4.60) or a colour name longer than its limit could stop a project from opening when the cut fell inside an accented or non-Latin letter; it is now cut between letters.
+
 ## 0.4.60 — 2026-12-08
 
 More colour maps, any of them reversed, and a colour bar you can place and size.

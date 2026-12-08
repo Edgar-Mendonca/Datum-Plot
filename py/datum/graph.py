@@ -5,7 +5,9 @@
 part of Format Graph on a double-click.
 """
 import base64
+import functools
 import io
+import logging
 import math
 
 import matplotlib
@@ -38,7 +40,12 @@ PALETTES = {"okabe": OKABE_ITO, "tableau": ["#4E79A7", "#F28E2B", "#E15759", "#7
 
 
 def palette(graph, n):
-    """The colours of a graph's data sets: a named scheme, a colour map spread over the data sets, or a list of #hex."""
+    """The colours of a graph's data sets: a named scheme, a colour map spread over the data sets, or a list of #hex;
+    a style file's colour cycle wins over all of them (0.4.61)."""
+    cycle = style_rc(graph.get("mplstyle") or "").get("axes.prop_cycle")
+    if cycle is not None and cycle.by_key().get("color"):
+        import matplotlib.colors as mc
+        return [mc.to_hex(c) for c in cycle.by_key()["color"]]
     name = (graph.get("palette") or "okabe").strip()
     if "#" in name:
         cols = [c.strip() for c in name.split(",") if c.strip().startswith("#")]
@@ -95,7 +102,8 @@ def style_of(graph, k, colors=OKABE_ITO):
     s = {**s, **{k_: v for k_, v in look.items() if k_ in ("errColor", "alpha", "edgeAlpha", "markerAlpha", "markerEdgeAlpha", "markerFilled")
                  and v not in (None, "") and s.get(k_) in (None, "")}}
     return {"show": s.get("show", True), "color": s.get("color") or colors[k % len(colors)], "symbol": s.get("symbol") or SYMBOL_ORDER[k % 8],
-            "size": s.get("size") or 6, "filled": s.get("filled", True), "line": s.get("line"), "width": s.get("width") or 1.0,
+            # 0.4.61: a style file's line width and symbol size win over each data set's
+            "size": graph.get("_ms") or s.get("size") or 6, "filled": s.get("filled", True), "line": s.get("line"), "width": graph.get("_lw") or s.get("width") or 1.0,
             # 0.3.21 (#38): bars, boxes and violins, and the symbols, each take their colour from the scheme unless set,
             # so changing one leaves the others (older graphs are converted on loading so they look as before).
             "fill": s.get("fill") or colors[k % len(colors)], "edge": s.get("edge") or colors[k % len(colors)],
@@ -254,7 +262,81 @@ def rc_for(graph):
         rc["xtick.labelsize"] = rc["ytick.labelsize"] = tick
     if leg > 0:
         rc["legend.fontsize"] = leg
+    rc.update(style_rc(graph.get("mplstyle") or ""))  # 0.4.61: a style file wins over all of the above
     return rc
+
+
+# 0.4.61 (tester): settings of a style file that would break drawing, saving or the window are left out
+STYLE_SKIP = ("backend", "interactive", "toolbar", "timezone", "webagg", "tk.", "macosx", "figure.figsize", "figure.dpi", "figure.autolayout",
+              "figure.constrained_layout", "figure.max_open_warning", "figure.raise_window", "savefig.", "svg.", "pdf.", "ps.", "text.usetex",
+              "text.latex", "pgf.", "date.epoch", "animation.", "keymap.", "docstring.")
+
+
+@functools.lru_cache(maxsize=16)
+def style_rc(text):
+    """A .mplstyle file's settings (read as matplotlib reads one; lines it cannot read are skipped), less the ones
+    `STYLE_SKIP` leaves out (it includes what matplotlib itself ignores in style files)."""
+    if not text.strip():
+        return {}
+    import os
+    import tempfile
+    import warnings
+    with tempfile.NamedTemporaryFile("w", suffix=".mplstyle", delete=False, encoding="utf-8") as f:
+        f.write(text)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            logging.getLogger("matplotlib").disabled, was = True, logging.getLogger("matplotlib").disabled
+            try:
+                rc = matplotlib.rc_params_from_file(f.name, fail_on_error=False, use_default_template=False)
+            finally:
+                logging.getLogger("matplotlib").disabled = was
+    finally:
+        os.unlink(f.name)
+    return {k: v for k, v in rc.items() if not k.startswith(STYLE_SKIP)}
+
+
+def styled(graph):
+    """0.4.61 (tester): a style file wins over everything: besides matplotlib's own settings (in `rc_for`), the ones the
+    graph draws with by hand follow it too: text size, framed or open axes, bold titles, gridlines, minor ticks, the
+    data sets' colours (`palette`), line width and symbol size."""
+    st = style_rc(graph.get("mplstyle") or "")
+    if not st:
+        return graph
+    g = dict(graph)
+    if "font.size" in st:
+        g["fontSize"] = float(st["font.size"])
+    if "axes.spines.top" in st or "axes.spines.right" in st:
+        g["style"] = "frame" if st.get("axes.spines.top", True) and st.get("axes.spines.right", True) else "prism"
+    if "axes.labelweight" in st:
+        g["boldTitles"] = str(st["axes.labelweight"]) in ("bold", "heavy", "black", "semibold", "demibold", "600", "700", "800", "900")
+    for a in "xy":
+        ax = dict(g.get(a) or {})
+        if f"{a}tick.minor.visible" in st:
+            ax["minor"] = bool(st[f"{a}tick.minor.visible"])
+        if "axes.grid" in st:
+            ax["grid"] = bool(st["axes.grid"]) and st.get("axes.grid.axis", "both") in ("both", a)
+        g[a] = ax
+    cycle = st.get("axes.prop_cycle")
+    if cycle is not None and cycle.by_key().get("color"):
+        g["sets"] = [dict(v or {}, color="", fill="", edge="") for v in g.get("sets") or []]
+    if "lines.linewidth" in st:
+        g["_lw"] = float(st["lines.linewidth"])
+    if "lines.markersize" in st:
+        g["_ms"] = float(st["lines.markersize"])
+    return g
+
+
+def rasterize(fig, graph):
+    """0.4.61 (tester): heavy layers as pixels (at the file's DPI) in vector files, so heat maps and dense plots stay
+    small while axes, lines and text stay sharp: images, meshes, filled contours, 3D polygons and any collection of
+    more than 500 shapes (dense scatters). Off unless the graph asks."""
+    if not graph.get("rasterize"):
+        return
+    from matplotlib.collections import Collection, QuadMesh
+    from matplotlib.image import AxesImage
+    for o in fig.findobj(lambda o: isinstance(o, (AxesImage, QuadMesh)) or (isinstance(o, Collection) and (len(o.get_paths()) > 500 or type(o).__name__ in ("Poly3DCollection", "TriMesh", "ContourSet")))):
+        o.set_rasterized(True)
 
 
 def draw_brackets(ax, brackets, pos, tops, size, o):
@@ -406,6 +488,7 @@ def draw_notes(ax, graph, size):
 def figure(table, graph, overlays=(), fig=None):
     """Builds the matplotlib figure (call inside `rc_context(rc_for(graph))`), or draws into `fig` (a
     panel of a page layout); returns (fig, ax, legend, points)."""
+    graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
     texts(ax, graph)
     place_blocks(ax)
@@ -1021,7 +1104,7 @@ def axes(ax, table, graph, points, only_y=False, x=True):
         if not x and a.get("reverse"):  # the right Y axis (its own axes, no brackets on it)
             ax.invert_yaxis()
         if a.get("grid"):
-            ax.grid(True, axis=which, color="#D9DDE1", linewidth=0.6)
+            ax.grid(True, axis=which, **({} if graph.get("mplstyle") else {"color": "#D9DDE1", "linewidth": 0.6}))  # a style file's own grid
             ax.set_axisbelow(True)
 
 
@@ -1820,7 +1903,7 @@ def render(table, graph, overlays=()):
     cols = palette(graph, n)  # each data set's colour as drawn, for Format Graph
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
-    return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(graph, k, cols)["color"] for k in range(n)], "dots": dts, **g}
+    return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts, **g}
 
 
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}
@@ -1900,6 +1983,8 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             sf = fig.add_subfigure(GridSpec(1, 1, figure=fig)[0])
             sf.bbox_relative.set_points(np.array([[x / W, 1 - (y + h) / H], [(x + w) / W, 1 - y / H]]))  # its place on the page
             figure(p["table"], g, p.get("overlays", []), fig=sf)
+            if fmt in ("svg", "pdf", "eps") and path:  # exports only: the window's page stays as drawn
+                rasterize(sf, g)
             if it.get("inset"):  # a white card over the graph below
                 sf.patch.set_alpha(1); sf.patch.set_facecolor("white"); sf.patch.set_edgecolor("#3A4655"); sf.patch.set_linewidth(0.6)
             else:
@@ -1940,6 +2025,8 @@ def export(table, graph, fmt, path=None, dpi=300, transparent=False, overlays=()
     """Writes the graph as png, svg, pdf, eps or tiff; without a path returns base64 (for the clipboard)."""
     with matplotlib.rc_context(rc_for(graph)):
         fig, *_ = figure(table, graph, overlays)
+        if fmt in ("svg", "pdf", "eps"):
+            rasterize(fig, graph)
         if not transparent:
             fig.patch.set_alpha(1)
             fig.patch.set_facecolor("white")

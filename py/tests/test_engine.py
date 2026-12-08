@@ -332,6 +332,47 @@ class ColourMapsAndBars(unittest.TestCase):
             self.assertEqual(cols, ["white", "black", "black"][::-1] if rev else ["white", "black", "black"], rev)
 
 
+class RasterAndStyleFile(unittest.TestCase):
+    """0.4.61 (tester): heavy layers as pixels inside vector files (only when asked), and a .mplstyle file that wins."""
+    M = {"name": "M", "kind": "matrix", "rows": 60, "xTitle": "X", "yTitle": "Z", "excluded": [], "sets": [{"title": str(j), "entry": "rep", "reps": 1} for j in range(60)],
+         "cols": [list(range(60))] + [[float((i * j) % 17) for i in range(60)] for j in range(60)]}
+    XY = table([[1, 2, 3], [1, 4, 9]], [{"title": "A", "entry": "rep", "reps": 1}])
+    STYLE = "# a journal's style\nfont.size : 13\naxes.prop_cycle : cycler('color', ['E24A33', '348ABD'])\naxes.linewidth: 2.5\nxtick.minor.visible: True\n" \
+            "lines.linewidth: 3\ntext.usetex : True\nsavefig.dpi: 50\nfigure.figsize: 20, 20\nnot.a.setting: 4\naxes.grid: True\n"
+
+    def export(self, g, fmt):
+        import base64
+        return base64.b64decode(graph.export(self.M, {"column": "heatmap", **g}, fmt, dpi=150)["data"])
+
+    def test_rasterize_only_when_asked(self):
+        vec, ras = self.export({}, "pdf"), self.export({"rasterize": True}, "pdf")
+        n = lambda pdf: pdf.count(b"/Subtype /Image")  # the colour bar's strip is always pixels (matplotlib's own choice)
+        self.assertEqual((n(vec), n(ras)), (1, 2))
+        self.assertLess(len(ras), len(vec) / 3, "much smaller")
+        self.assertEqual(self.export({"rasterize": True}, "svg").count(b"<image"), 2)
+        self.assertEqual(graph.render(self.M, {"column": "heatmap", "rasterize": True})["svg"].count("<image"), 1, "the window stays as drawn")
+        self.assertGreater(self.export({"rasterize": True, "column": "surface"}, "svg").count(b"<image"), self.export({"column": "surface"}, "svg").count(b"<image"), "3D surfaces too")
+
+    def test_style_file_is_read_safely(self):
+        st = graph.style_rc(self.STYLE)
+        self.assertEqual(sorted(st), ["axes.grid", "axes.linewidth", "axes.prop_cycle", "font.size", "lines.linewidth", "xtick.minor.visible"])
+        self.assertEqual(graph.style_rc(""), {})
+        self.assertEqual(graph.style_rc("this is not a style file\n\x00"), {})
+
+    def test_style_file_wins_over_everything(self):
+        g = {"mplstyle": self.STYLE, "fontSize": 8, "axisWidth": 1, "sets": [{"color": "#00ff00", "width": 1}], "x": {"minor": False}, "y": {"grid": False}}
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(self.XY, g)
+            fig.canvas.draw()
+        self.assertEqual(ax.spines["left"].get_linewidth(), 2.5)
+        self.assertEqual(ax.xaxis.label.get_fontsize(), 13)
+        self.assertGreater(len(ax.xaxis.get_minorticklocs()), 0)
+        self.assertTrue(ax.yaxis.get_gridlines()[0].get_visible())
+        line = [l for l in ax.lines if len(l.get_xdata()) == 3][0]
+        self.assertEqual((matplotlib.colors.to_hex(line.get_color()), line.get_linewidth()), ("#e24a33", 3))
+        self.assertEqual(graph.render(self.XY, g)["colors"], ["#e24a33"])
+
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

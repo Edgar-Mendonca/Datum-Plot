@@ -154,13 +154,14 @@ export const STYLES: [string, Look][] = [
   ["Presentation", { font: "Arial", fontSize: 18, width: 240, height: 135, style: "prism", boldTitles: true, palette: "tableau", cap: 6 }],
   ["Greyscale", { palette: "grey" }],
 ];
-const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", "height", "style", "boldTitles", "palette", "cap", "error", "column", "axisWidth", "tickLength", "tickWidth", "minorLength", "minorWidth"];
+const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", "height", "style", "boldTitles", "palette", "cap", "error", "column", "axisWidth", "tickLength", "tickWidth", "minorLength", "minorWidth", "mplstyle", "mplstyleName"];
 export const applyStyle = (g: Graph, l: Look) => setG(g, s => {
   const { xa, ya, ...rest } = l;
   // 0.4.9 (#46): a style's look for all data sets replaces what each data set had for those settings
   const keys = Object.entries(l.setLook ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k]) => k);
   const sets = keys.length ? s.sets.map(v => ({ ...v, ...Object.fromEntries(keys.map(k => [k, k === "errColor" ? "" : null])) })) : s.sets;
-  return { ...s, ...rest, sets, setLook: { ...(s.setLook ?? {}), ...(l.setLook ?? {}) }, x: { ...s.x, ...(xa ?? {}) }, y: { ...s.y, ...(ya ?? {}) } };
+  // 0.4.61: a style file belongs to the style that brought it; any other style takes it away
+  return { ...s, ...rest, mplstyle: l.mplstyle ?? "", mplstyleName: l.mplstyleName ?? "", sets, setLook: { ...(s.setLook ?? {}), ...(l.setLook ?? {}) }, x: { ...s.x, ...(xa ?? {}) }, y: { ...s.y, ...(ya ?? {}) } };
 });
 /** 0.4.9 (#46): the data sets' look worth keeping in a style: the graph's own look for all data sets, and any value
  *  every data set shares (error-bar colour, strengths, symbols filled). */
@@ -184,11 +185,32 @@ export const saveStyle = () => {
   setOpts(o);
   invoke("set_options", { opts: o }).then(() => toast(`Style “${name}” saved. It is in Graph › Styles.`, true)).catch(e => toast(String(e)));
 };
+/** 0.4.61 (tester): a .mplstyle file becomes a saved style (Graph › Styles) and is given to the open graph; it wins
+ *  over the graph's own settings (the engine reads it as matplotlib does and leaves out what would break drawing). */
+export const importStyle = () => {
+  const inp = document.createElement("input");
+  inp.type = "file"; inp.accept = ".mplstyle,.txt,.rc";
+  inp.onchange = async () => {
+    const f = inp.files?.[0];
+    if (!f) return;
+    if (f.size > 65536) return toast("This style file is larger than 64 KB.");
+    const text = await f.text(), name = prompt("Name of the style", f.name.replace(/\.[^.]*$/, ""))?.trim();
+    if (!name) return;
+    const look: Look = { mplstyle: text, mplstyleName: name };
+    const o = { ...opts(), styles: { ...(opts().styles ?? {}), [name]: look } };
+    setOpts(o);
+    await invoke("set_options", { opts: o }).catch(e => toast(String(e)));
+    const g = graph();
+    if (g) applyStyle(g, look);
+    toast(`Style “${name}” imported${g ? " and given to this graph" : ""}. It is in Graph › Styles.`, true);
+  };
+  inp.click();
+};
 export const styleMenu = () => {
   const g = graph();
   const saved = Object.entries(opts().styles ?? {}) as [string, Look][];
   return [...STYLES, ...saved].map(([l, v]) => ({ label: l, run: () => g ? applyStyle(g, v) : toast("Open a graph first.") }) as const)
-    .concat([{ label: "Save This Graph's Style…", run: saveStyle } as any, ...(saved.length ? [{ label: "Delete Saved Styles", run: () => { const o = { ...opts(), styles: {}, ...(opts().newStyle && !STYLES.some(x => x[0] === opts().newStyle) ? { newStyle: "", newLook: {} } : {}) }; setOpts(o); invoke("set_options", { opts: o }); } } as any] : [])]);
+    .concat([{ label: "Save This Graph's Style…", run: saveStyle } as any, { label: "Import .mplstyle File…", run: importStyle } as any, ...(saved.length ? [{ label: "Delete Saved Styles", run: () => { const o = { ...opts(), styles: {}, ...(opts().newStyle && !STYLES.some(x => x[0] === opts().newStyle) ? { newStyle: "", newLook: {} } : {}) }; setOpts(o); invoke("set_options", { opts: o }); } } as any] : [])]);
 };
 
 /** Colour schemes: key, name, colours, and whether colour-blind readers can tell the colours apart (checked with

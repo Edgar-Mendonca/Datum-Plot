@@ -614,6 +614,10 @@ fn colour_bar_settings_are_kept_clean() {
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"cmapReverse":true,"cbarLoc":"middle","cbarLength":150,"cbarWidth":4,"cbarTitle":"Z"}}],"nextId":3}"##).unwrap();
     let s = &p.graphs[0].settings;
     assert_eq!((s.cmap_reverse, s.cbar_loc.as_str(), s.cbar_length, s.cbar_width, s.cbar_title.as_str()), (true, "", 100.0, 4.0, "Z"));
+    // a long title in letters of two bytes is cut between letters, never inside one
+    let t = "é".repeat(150);
+    let q = Project::from_json(&format!(r##"{{"name":"a","tables":[{{"id":1,"name":"T"}}],"graphs":[{{"id":2,"table":1,"name":"G","settings":{{"cbarTitle":"x{t}"}}}}],"nextId":3}}"##)).unwrap();
+    assert_eq!(q.graphs[0].settings.cbar_title.len(), 199);
 }
 
 #[test]

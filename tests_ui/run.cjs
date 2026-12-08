@@ -651,6 +651,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(150);
   const sty = (await ops()).find(o => o.GraphSet);
   check("Styles › Nature sets 7 pt Arial at 89 mm", sty && sty.GraphSet.settings.fontSize === 7 && sty.GraphSet.settings.width === 89, JSON.stringify(sty?.GraphSet?.settings));
+  // 0.4.61 (tester): a .mplstyle file becomes a saved style and goes to the open graph
+  await reset();
+  await p.click('.ribbon .rb:has-text("Styles")');
+  const sfc = p.waitForEvent("filechooser");
+  p.once("dialog", d => d.accept("Journal"));
+  await p.click('.menu button:has-text("Import .mplstyle File")');
+  await (await sfc).setFiles({ name: "journal.mplstyle", mimeType: "text/plain", buffer: Buffer.from("font.size: 9\naxes.linewidth: 0.8\n") });
+  await p.waitForTimeout(400);
+  const ims = (await ops()).find(o => o.GraphSet)?.GraphSet.settings, imo = (await calls("set_options")).pop()?.opts;
+  check("Styles › Import .mplstyle File saves the style and gives it to the graph", ims?.mplstyle?.includes("font.size: 9") && ims?.mplstyleName === "Journal" && imo?.styles?.Journal?.mplstyle?.includes("axes.linewidth"), JSON.stringify([ims?.mplstyleName, Object.keys(imo?.styles ?? {})]));
   await p.click('.ribbon .rb:has-text("Colour Schemes")');
   await p.waitForTimeout(150);
   check("Colour Schemes shows each scheme as colour-blind people see it", (await p.$$(".paltbl tbody tr")).length >= 10 && (await p.$$(".paltbl .swatches i")).length > 100);
@@ -983,6 +993,10 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.fill(lt, "2.5"); await p.press(lt, "Tab"); await p.waitForTimeout(150);
     const lw = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
     check("Format Graph › Graph sets the axis lines' width", lw?.axisWidth === 2.5 && ((await p.textContent(".dlg")) || "").includes("tick length"), JSON.stringify(lw?.axisWidth));
+    // 0.4.61 (tester): heavy layers as pixels in vector files, off unless ticked
+    await reset();
+    await p.click('.dlg label:has-text("as pixels")'); await p.waitForTimeout(150);
+    check("Format Graph › Graph › Vector files turns on rasterizing", (await ops()).find(o => o.GraphSet)?.GraphSet.settings.rasterize === true);
     await p.click('.dlg .dtabs button:text-is("X Axis")'); await p.waitForTimeout(100);
     await reset();
     await p.selectOption('.dlg .fmtpage .form > select >> nth=1', "45").catch(() => {});
