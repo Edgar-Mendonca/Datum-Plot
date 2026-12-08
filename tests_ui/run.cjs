@@ -428,6 +428,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const ff = (await calls("set_options")).pop()?.opts?.fitFuncs;
   check("…and Save as My Function keeps your equation under My functions", JSON.stringify(ff) === JSON.stringify([{ name: "Saturation", equation: "Y = A*X/(B + X)" }]) && !!(await p.$('.dlg optgroup[label="My functions"]')), JSON.stringify(ff));
   check("…limits and Poisson and 1/SD² weights (0.4.56)", ((await p.textContent(".dlg")) || "").includes("Limits") && (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => v === "1/y" || v === "sd").length === 2);
+  // 0.4.62 (B46): errors in X and Y, and implicit fits
+  await p.selectOption('.dlg select:has(option[value="odr"])', "odr"); await p.waitForTimeout(100);
+  check("Curve Fit › Errors in X asks for the ratio of the SDs (0.4.62)", ((await p.textContent(".dlg")) || "").includes("SD of X ÷ SD of Y"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb:has-text("Implicit Fit")'); await p.waitForTimeout(200);
+  check("…and Implicit Fit offers a circle, an ellipse or your own f(X, Y) = 0", (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => ["circle", "ellipse", "custom"].includes(v)).length === 3);
+  await reset(); await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const imp = (await ops()).find(o => o.AddAnalysis);
+  check("…and adds an implicit fit drawn on the graph", !!imp && imp.AddAnalysis.analysis.kind === "implicit" && imp.AddAnalysis.analysis.options.model === "circle", JSON.stringify(imp));
   await p.keyboard.press("Escape");
   await reset();
   await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb.big:has-text("Tensile Test")');

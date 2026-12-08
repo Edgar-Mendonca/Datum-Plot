@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -314,7 +314,18 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
               <Show when={o().model2 === "custom"}><input class="mono" placeholder="Y = …" value={o().equation2 ?? ""} onChange={e => put("equation2", e.currentTarget.value)} /></Show></span>
             <Range /><Points />
             <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors: the scatter grows with Y)"], ["1/y", "1/Y (Poisson: counts)"], ["sd", "1/SD² (the SD at each X; fits the means)"]]} />
+            {/* 0.4.62 (B46) */}
+            <label>Errors in X</label><span class="inline"><Pick value={o().xerr ?? ""} set={v => put("xerr", v)} options={[["", "No: X is exact (ordinary least squares)"], ["odr", "Yes: X and Y both have errors (orthogonal distance)"]]} />
+              <Show when={o().xerr === "odr"}><span class="muted">SD of X ÷ SD of Y</span><N k="xyratio" w={70} /></Show></span>
             <Show_ /><Unknowns />
+          </Show>
+          <Show when={kind === "implicit"}>
+            <label>Curve</label><Pick value={o().model} set={v => put("model", v)} options={[["circle", "Circle: (X − x0)² + (Y − y0)² = r²"], ["ellipse", "Ellipse: centre x0, y0; half-axes a, b; angle theta"], ["custom", "Your own equation in X and Y…"]]} />
+            <Show when={o().model === "custom"}>
+              <label>Equation</label><input class="mono" value={o().equation} onChange={e => put("equation", e.currentTarget.value)} />
+              <label /><p class="muted">Any equation in X and Y, with parameters: X^2/a^2 + Y^2/b^2 = 1, or Y^2 = a*X^3 + b*X. Each point counts by its distance from the curve.</p>
+            </Show>
+            <label>Starting values</label><input placeholder="optional, e.g. a=2, b=1" value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
           </Show>
           <Show when={kind === "arrhenius"}>
             <label>X is temperature in</label><Pick value={o().tunit} set={v => put("tunit", v)} options={[["C", "°C"], ["K", "kelvin"]]} />

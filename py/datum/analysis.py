@@ -530,6 +530,49 @@ def fit_one(model, guess, x, y, o, sd=None):
     return r
 
 
+def odr(r, model, x, y, o, sd=None):
+    """0.4.62 (B46): errors in X and Y: orthogonal distance regression. Each point may move along X by δ as well as
+    along Y; the fit minimises Σ (Y − f(X + δ))²/σy² + δ²/σx², with σx = `xyratio` × σy (σy from the weighting, else 1),
+    as ODRPACK does. The ordinary fit `r` is the start; `r` is updated in place (values, standard errors from the
+    β block of the full problem's covariance, scaled by the residual variance over n − p, and its correlations),
+    so the rest of the report, the curve and its band work as for any fit. Returns (sum of squares, the X shifts)."""
+    from scipy import sparse
+    from scipy.optimize import least_squares
+    names = [n for n in model.param_names if r.params[n].vary]
+    fixed = {n: r.params[n].value for n in model.param_names if not r.params[n].vary}
+    ratio = float(o.get("xyratio") or 1)
+    if not math.isfinite(ratio) or ratio <= 0:
+        raise ValueError("the ratio of the SD of X to the SD of Y must be above 0")
+    w = weights(y, o, sd)
+    sy = np.ones_like(y) if w is None else 1 / np.sqrt(w)
+    sx = ratio * sy
+    n, p = len(x), len(names)
+    f = lambda xv, b: np.asarray(model.eval(x=xv, **fixed, **dict(zip(names, b))), float)
+    res = lambda z: np.concatenate([(y - f(x + z[p:], z[:p])) / sy, z[p:] / sx])
+    I = sparse.identity(n, format="csr")
+    S = sparse.vstack([sparse.hstack([sparse.csr_matrix(np.ones((n, p))), I]), sparse.hstack([sparse.csr_matrix((n, p)), I])])
+    lo = [r.params[m].min for m in names] + [-np.inf] * n
+    hi = [r.params[m].max for m in names] + [np.inf] * n
+    z0 = np.concatenate([[r.params[m].value for m in names], np.zeros(n)])
+    sol = least_squares(res, z0, jac_sparsity=S, bounds=(lo, hi), x_scale="jac", method="trf", max_nfev=200 * (p + n))
+    J = sol.jac.tocsr() if sparse.issparse(sol.jac) else sparse.csr_matrix(sol.jac)
+    A, d1, d2 = J[:n, :p].toarray(), J[:n, p:].diagonal(), J[n:, p:].diagonal()
+    ss = float(2 * sol.cost)
+    s2 = ss / max(n - p, 1)
+    try:  # the β block of (JᵀJ)⁻¹: the X shifts eliminated (Schur complement)
+        cov = np.linalg.inv(A.T @ (A * (d2 ** 2 / (d1 ** 2 + d2 ** 2))[:, None])) * s2
+    except np.linalg.LinAlgError:
+        cov = np.full((p, p), np.nan)
+    for i, m in enumerate(names):
+        par = r.params[m]
+        par.value = float(sol.x[i])
+        par.stderr = float(math.sqrt(cov[i, i])) if cov[i, i] >= 0 else None
+        par.correl = {m2: float(cov[i, j] / math.sqrt(cov[i, i] * cov[j, j])) for j, m2 in enumerate(names) if j != i and cov[i, i] > 0 and cov[j, j] > 0}
+    r.covar, r.var_names, r.success = cov, names, bool(sol.success)
+    r.best_fit = f(x, sol.x[:p])
+    return ss, sol.x[p:]
+
+
 def aicc_of(ss, n, k):
     """AICc of a least-squares fit with k fitted parameters. 0.4.28 (validation against R): the residual variance counts
     as a parameter too (K = k + 1), as R's AIC and other programs count it; before, K was k."""
@@ -559,6 +602,7 @@ def nonlinear(table, ks, o):
             checks.append((False, f"{name}: {len(x)} points cannot fit {npar} parameters.")); continue
         try:
             r = fit_one(model, guess, x, y, o, sd)
+            ortho = odr(r, model, x, y, o, sd) if o.get("xerr") == "odr" else None
         except Exception as e:
             checks.append((False, f"{name}: the fit failed ({e}).")); continue
         n, nv = len(x), r.nvarys
@@ -580,8 +624,12 @@ def nonlinear(table, ks, o):
         done.append((k, x, y, ss, nv, sd))
         start1[k] = {pn: float(r.params[pn].value) for pn in model.param_names}
         wtag = " (weighted)" if o.get("weight") in ("1/y2", "1/y", "sd") else ""
-        rows += [["R squared" + wtag, g(r2, 4), "", ""], ["Sy.x" + wtag, g(math.sqrt(ss / df)), "", ""], ["Sum of squares" + wtag, g(ss), "", ""], ["Degrees of freedom", g(df), "", ""], ["AICc", g(aicc), "", ""],
-                 ["Number of points", g(n), "", ""], ["Converged", "Yes" if r.success else "No", "", ""]]
+        if ortho:  # 0.4.62: errors in X and Y: what the fit minimised, and how far X moved
+            rows += [["R squared (vertical)" + wtag, g(r2, 4), "", ""], ["Orthogonal sum of squares", g(ortho[0]), "", ""], ["Residual SD", g(math.sqrt(ortho[0] / df)), "", ""],
+                     ["X shifts (RMS)", g(float(np.sqrt(np.mean(ortho[1] ** 2)))), "", ""], ["Degrees of freedom", g(df), "", ""], ["Number of points", g(n), "", ""], ["Converged", "Yes" if r.success else "No", "", ""]]
+        else:
+            rows += [["R squared" + wtag, g(r2, 4), "", ""], ["Sy.x" + wtag, g(math.sqrt(ss / df)), "", ""], ["Sum of squares" + wtag, g(ss), "", ""], ["Degrees of freedom", g(df), "", ""], ["AICc", g(aicc), "", ""],
+                     ["Number of points", g(n), "", ""], ["Converged", "Yes" if r.success else "No", "", ""]]
         if not r.success:
             checks.append((False, f"{name}: the fit did not converge; give better starting values or fix a parameter."))
         at = [pn for pn in model.param_names if r.params[pn].vary and any(math.isfinite(b) and abs(r.params[pn].value - b) <= 1e-9 * max(1.0, abs(b)) for b in (r.params[pn].min, r.params[pn].max))]
@@ -605,7 +653,8 @@ def nonlinear(table, ks, o):
         fy = np.asarray(fit_y, float)
         wx = weights(fy, o, np.interp(xs, x[np.argsort(x)], sd[np.argsort(x)]) if sd is not None else None)
         pb = np.sqrt(np.asarray(band, float) ** 2 + t * t * (ss / df) / (1.0 if wx is None else wx))
-        cur["plo"], cur["phi"] = (fy - pb).tolist(), (fy + pb).tolist()
+        if not ortho:  # with errors in X a new point's band is not a vertical one: none is drawn
+            cur["plo"], cur["phi"] = (fy - pb).tolist(), (fy + pb).tolist()
         curves.append(cur)
         fits.append((k, x, y, lambda v, r=r: r.eval(x=np.atleast_1d(np.asarray(v, float))), None))
         plots.append(residual_plot(f"Residuals · {name}", x, res, c))
@@ -615,6 +664,9 @@ def nonlinear(table, ks, o):
                         "rows": [[a] + [g((r.params[a].correl or {}).get(b, 1.0 if a == b else float("nan")), 3) for b in model.param_names if r.params[b].vary] for a in model.param_names if r.params[a].vary]})
     tabs = [{"name": "Summary", "tables": tabs_rows}, {"name": "Details", "tables": details}]
     shared = [n.strip() for n in str(o.get("shared", "")).replace(";", ",").split(",") if n.strip() in model.param_names]
+    if o.get("xerr") == "odr" and (shared or o.get("model2")):  # 0.4.62: those tests assume errors in Y only
+        checks.append((None, "With errors in X and Y, the global fit and the model comparison are not done (they assume errors in Y only)."))
+        shared, o = [], {**o, "model2": ""}
     if shared and len(done) > 1:
         gt, gc, ga = global_fit(table, model, guess, done, o, shared)
         tabs.insert(1, {"name": "Global fit", "tables": gt})
@@ -626,7 +678,8 @@ def nonlinear(table, ks, o):
     if o.get("unknowns") and fits:
         tabs.append({"name": "Interpolated", "tables": [interpolate(table, fits, o["unknowns"])]})
     return result("Nonlinear regression", " ".join(answers) or "No fit.", tabs, checks, plots=plots, curves=curves,
-                  methods=f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')}{' with limits on ' + ', '.join(sorted(set(o.get('min') or {}) | set(o.get('max') or {}))) if o.get('min') or o.get('max') else ''} with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt); 95% confidence intervals are asymptotic.",
+                  methods=(f"Data were fitted by orthogonal distance regression (errors in X and Y, SD of X = {g(float(o.get('xyratio') or 1))} × SD of Y; {mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')} with Datum Plot (Python, SciPy least squares, as ODRPACK); standard errors from the linearised covariance; 95% confidence intervals are asymptotic." if o.get("xerr") == "odr" else
+                  f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')}{' with limits on ' + ', '.join(sorted(set(o.get('min') or {}) | set(o.get('max') or {}))) if o.get('min') or o.get('max') else ''} with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt); 95% confidence intervals are asymptotic."),
                   legend=f"Curves show the best fit; {BANDS.get(o.get('bands', 'ci'), BANDS['ci'])}.",
                   code=f"import numpy as np\nfrom lmfit.models import ExpressionModel\nm = ExpressionModel('{py}')\nr = m.fit(y, m.make_params(...), x=x)\nprint(r.fit_report())")
 
@@ -747,8 +800,8 @@ KINDS = {"describe": describe, "normality": normality, "outliers": outliers, "li
 
 def more_kinds():
     """The analyses in groups.py and tools.py (imported here, as they use the helpers above)."""
-    from . import dose, groups, many, more, nested, quality, regress, signal, surface, survival, thermal, tools
-    KINDS.update({"control": quality.control, "doe": quality.doe, "multit": many.multit, "threeway": more.threeway, "ancova": more.ancova, "agreement": more.agreement, "bootstrap": more.bootstrap, "surface": surface.surface, "thermal": thermal.thermal, "sn": thermal.sn, "peaks": signal.peaks, "signal": signal.signal, "nested": nested.nested, "survival": survival.survival, "multireg": regress.multireg, "pca": regress.pca, "cluster": regress.cluster, "ttest": groups.ttest, "ic50": dose.ic50, "nonparam": groups.nonparam, "anova": groups.anova, "correlation": groups.correlation, "power": groups.power, "twoway": groups.twoway, "contingency": groups.contingency, "parts": groups.parts, "blandaltman": groups.blandaltman, "roc": groups.roc,
+    from . import dose, groups, implicit, many, more, nested, quality, regress, signal, surface, survival, thermal, tools
+    KINDS.update({"control": quality.control, "doe": quality.doe, "multit": many.multit, "threeway": more.threeway, "ancova": more.ancova, "agreement": more.agreement, "bootstrap": more.bootstrap, "surface": surface.surface, "thermal": thermal.thermal, "implicit": implicit.implicit, "sn": thermal.sn, "peaks": signal.peaks, "signal": signal.signal, "nested": nested.nested, "survival": survival.survival, "multireg": regress.multireg, "pca": regress.pca, "cluster": regress.cluster, "ttest": groups.ttest, "ic50": dose.ic50, "nonparam": groups.nonparam, "anova": groups.anova, "correlation": groups.correlation, "power": groups.power, "twoway": groups.twoway, "contingency": groups.contingency, "parts": groups.parts, "blandaltman": groups.blandaltman, "roc": groups.roc,
                   "transform": tools.transform, "check": tools.check, "frequency": tools.frequency, "auc": tools.auc, "smooth": tools.smooth, "tensile": tools.tensile, "weibull": tools.weibull})
     return KINDS
 

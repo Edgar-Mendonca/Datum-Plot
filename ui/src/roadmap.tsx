@@ -90,6 +90,7 @@ const ANALYSES: Choice[] = [
   { id: "B10", name: "Nonlinear curve fit", icon: "curve", group: "Regression and fitting", desc: "Fit an equation from the model library or your own." },
   { id: "B38", name: "IC50 / EC50 (dose-response)", icon: "curve", group: "Regression and fitting", desc: "Fit dose-response curves and get each compound's IC50 or EC50 with its 95% CI, the Hill slope and pIC50; X as concentration or log concentration; normalise to 0–100 %." },
   { id: "B12", name: "Global fit and model comparison", icon: "curve", group: "Regression and fitting", desc: "Share parameters between data sets; choose between two models." },
+  { id: "B46", name: "Implicit curve fit", icon: "curve", group: "Regression and fitting", desc: "Fit a circle, an ellipse or any equation f(X, Y) = 0 by each point's distance from the curve. (Errors in X as well as Y: Curve Fit › Errors in X.)" },
   { id: "B13", name: "Interpolate a standard curve", icon: "xy", group: "Regression and fitting", desc: "Read unknown samples off a calibration curve." },
   { id: "B28", name: "Arrhenius / activation energy", icon: "log", group: "Regression and fitting", desc: "Rates at several temperatures give the activation energy and the pre-factor." },
   { id: "B14", name: "Area under the curve", icon: "graph", group: "Regression and fitting", desc: "Total area, positive and negative areas and peaks above a baseline (DSC enthalpy, AUC)." },
@@ -127,7 +128,7 @@ const ANALYSES: Choice[] = [
 /** Analyze: every analysis; the ready ones open their options. */
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
-  xy: ["B9", "B10", "B38", "B12", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B25", "B36", "B16", "B1"],
+  xy: ["B9", "B10", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B18", "B18r", "B16", "B35c"],
   grouped: ["B15", "B34a", "B33", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B25", "B36", "B14", "B16"], nested: ["B1"],
@@ -139,7 +140,7 @@ const FITS: Record<string, string[]> = {
   A15: ["xy", "sheet", "column", "grouped"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
-  B9: XY, B10: XY, B12: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B25: XY, B31: XY, B30: XY,
+  B9: XY, B10: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };

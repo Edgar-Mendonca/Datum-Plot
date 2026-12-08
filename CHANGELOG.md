@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.62 — 2026-12-08
+
+Fits with errors in X and Y, and implicit equations such as circles and ellipses.
+
+**New**
+- **Curve Fit › Errors in X**: when X is measured with errors too, the fit counts each point by its distance from the curve in both directions (orthogonal distance regression), with the ratio of the SD of X to the SD of Y. The results add the orthogonal sum of squares and how far the X values moved; checked against the reference ODRPACK library to every digit shown.
+- **Analyze › Regression › Implicit Fit**: fits a circle (centre and radius, diameter, area), an ellipse (centre, half-axes, angle, area, eccentricity) or your own equation in X and Y such as X^2/a^2 + Y^2/b^2 = 1. Each point counts by its distance from the curve; the curve is drawn on the graph, with a plot of the distances.
+
 ## 0.4.61 — 2026-12-08
 
 Small vector files for heat maps and surfaces, and your own .mplstyle style files.
