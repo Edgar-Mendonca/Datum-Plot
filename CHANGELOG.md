@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.59 — 2026-12-08
+
+Ticks and axis lines the way a journal asks for them, and X axis breaks on more graphs.
+
+**New**
+- **Format Graph › Graph › Lines and ticks**: the axis lines' width, and the length and width of the major and minor ticks, in points. Empty keeps the usual look.
+- **Minor ticks** can be a set number between two major ticks, or one every so many units of the axis (Format Graph › X Axis or Y Axis, with Minor ticks ticked). 3D axes follow the same setting.
+- **X axis breaks** on XY graphs of tables of many variables, as on XY tables.
+- Saved graph styles keep the lines and ticks.
+
 ## 0.4.58 — 2026-12-08
 
 Fixes from a tester: no more lost changes when opening an example, cleaner framed breaks, minor ticks in 3D, and zoom keys for layouts.

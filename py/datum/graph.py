@@ -202,11 +202,17 @@ def rc_for(graph):
     font = graph.get("font") or "Arial"
     frame = graph.get("style") == "frame"
     rc = {"font.family": "sans-serif", "font.sans-serif": [font, "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "font.serif": [font, "Times New Roman", "DejaVu Serif"],
-          "font.size": float(graph.get("fontSize") or 10), "axes.linewidth": 1.0, "xtick.direction": "in" if frame else "out", "ytick.direction": "in" if frame else "out",
-          "xtick.major.width": 1.0, "ytick.major.width": 1.0, "xtick.major.size": 4, "ytick.major.size": 4, "xtick.minor.size": 2, "ytick.minor.size": 2,
+          "font.size": float(graph.get("fontSize") or 10), "xtick.direction": "in" if frame else "out", "ytick.direction": "in" if frame else "out",
           "xtick.top": frame, "ytick.right": frame, "svg.fonttype": "none", "svg.hashsalt": "datum-plot", "axes.unicode_minus": True}
     if font in ("Times New Roman", "Georgia", "Cambria"):
         rc["font.family"] = "serif"
+    # 0.4.59 (tester): the axis lines' width and the ticks' length and width in pt (0 = as before: 1, 4 × 1, 2 × 0.6)
+    pt = lambda k, d: float(graph.get(k) or 0) or d
+    tl, tw = pt("tickLength", 4.0), pt("tickWidth", 1.0)
+    rc["axes.linewidth"] = pt("axisWidth", 1.0)
+    for a in "xy":
+        rc[f"{a}tick.major.size"], rc[f"{a}tick.major.width"] = tl, tw
+        rc[f"{a}tick.minor.size"], rc[f"{a}tick.minor.width"] = pt("minorLength", tl / 2), pt("minorWidth", tw * 0.6)
     # 0.4.13 (#55): the axis numbers' and the legend's own sizes (the legend's boxes scale with its text)
     tick, leg = float(graph.get("tickSize") or 0), float(graph.get("legendSize") or 0)
     if tick > 0:
@@ -974,7 +980,7 @@ def axes(ax, table, graph, points, only_y=False, x=True):
             if a.get("step"):
                 axis.set_major_locator(MultipleLocator(a["step"]))
             if a.get("minor", False):
-                axis.set_minor_locator(AutoMinorLocator())
+                axis.set_minor_locator(minor_locator(a))
         if a.get("format") and not (which == "x" and table.get("xFormat") in ("date", "datetime")):
             number_format(axis, a["format"], log)
         if not x and a.get("reverse"):  # the right Y axis (its own axes, no brackets on it)
@@ -982,6 +988,28 @@ def axes(ax, table, graph, points, only_y=False, x=True):
         if a.get("grid"):
             ax.grid(True, axis=which, color="#D9DDE1", linewidth=0.6)
             ax.set_axisbelow(True)
+
+
+def minor_locator(a):
+    """0.4.59 (tester): minor ticks every `minorStep` (in axis units), or `minorCount` of them between two major
+    ticks; neither: automatic (4 or 5 intervals). A step so small it would draw over 500 ticks per major falls back."""
+    step, n = float(a.get("minorStep") or 0), int(a.get("minorCount") or 0)
+    if step > 0:
+        return Minor(step)
+    return AutoMinorLocator(min(n, 20) + 1 if n > 0 else None)
+
+
+class Minor(MultipleLocator):
+    """Minor ticks every `step`, but never more than 500 between two major ticks (then none)."""
+    def __init__(self, step):
+        super().__init__(step)
+        self.step = step
+
+    def __call__(self):
+        major = self.axis.get_majorticklocs()
+        if len(major) > 1 and abs(major[1] - major[0]) / self.step > 500:
+            return []
+        return super().__call__()
 
 
 def number_format(axis, how, log=False):

@@ -600,6 +600,15 @@ fn label_angle_and_text_sizes_are_kept_clean() {
 }
 
 #[test]
+fn tick_settings_are_kept_clean() {
+    // 0.4.59 (tester)
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"axisWidth":2,"tickLength":-1,"tickWidth":1e9,"minorLength":3,"x":{"minor":true,"minorCount":99,"minorStep":-2},"y":{"minorCount":0,"minorStep":0.5}}}],"nextId":3}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.axis_width, s.tick_length, s.tick_width, s.minor_length, s.minor_width), (2.0, 0.0, 20.0, 3.0, 0.0));
+    assert_eq!((s.x.minor_count, s.x.minor_step, s.y.minor_count, s.y.minor_step), (Some(20), None, None, Some(0.5)));
+}
+
+#[test]
 fn a_title_from_the_graphs_name() {
     // 0.4.14 (#56): drawn with the graph's current name; older graphs keep their own title
     let mut p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"Growth","settings":{"title":"Old","titleFromName":true,"subtitle":"24 h"}},{"id":3,"table":1,"name":"B","settings":{"title":"Mine"}}],"nextId":4}"##).unwrap();

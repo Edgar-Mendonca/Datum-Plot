@@ -453,6 +453,12 @@ pub struct GraphSettings {
     pub axis_title_size: f64,
     pub tick_size: f64,
     pub legend_size: f64,
+    /// 0.4.59 (tester): the axis lines' width and the ticks' length and width, in pt (0 = automatic: 1, 4 × 1, 2 × 0.6).
+    pub axis_width: f64,
+    pub tick_length: f64,
+    pub tick_width: f64,
+    pub minor_length: f64,
+    pub minor_width: f64,
     /// 0.4.14 (#56): the title is the graph's name (new graphs: on, but hidden until shown), and a smaller subtitle.
     pub title_from_name: bool,
     pub subtitle: String,
@@ -500,7 +506,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false,
         }
     }
@@ -538,6 +544,9 @@ pub struct Axis {
     /// Major tick step (linear axes); none = automatic.
     pub step: Option<f64>,
     pub minor: bool,
+    /// 0.4.59 (tester): minor ticks between two major ones (1–20), or every `minor_step`; none = automatic.
+    pub minor_count: Option<u32>,
+    pub minor_step: Option<f64>,
     pub grid: bool,
     /// Y axis break: the values from `break_from` to `break_to` are cut out (both set and from < to).
     pub break_from: Option<f64>,
@@ -558,7 +567,7 @@ pub struct Axis {
 
 impl Default for Axis {
     fn default() -> Self {
-        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new(), format: String::new(), reverse: false }
+        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, minor_count: None, minor_step: None, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new(), format: String::new(), reverse: false }
     }
 }
 
@@ -818,12 +827,17 @@ impl Project {
                 if !matches!(a.format.as_str(), "" | "plain" | "sci" | "frac" | "pct" | "thou") {
                     a.format.clear();
                 }
+                a.minor_count = a.minor_count.filter(|n| *n > 0).map(|n| n.min(20));
+                a.minor_step = a.minor_step.filter(|v| v.is_finite() && *v > 0.0);
             }
             if !matches!(s.x_angle.as_str(), "" | "0" | "30" | "45" | "90") {
                 s.x_angle.clear();
             }
             for z in [&mut s.title_size, &mut s.axis_title_size, &mut s.tick_size, &mut s.legend_size] {
                 *z = fit(*z, 0.0, 96.0, 0.0);
+            }
+            for z in [&mut s.axis_width, &mut s.tick_length, &mut s.tick_width, &mut s.minor_length, &mut s.minor_width] {
+                *z = fit(*z, 0.0, 20.0, 0.0);
             }
             {
                 let l = &mut s.set_look;

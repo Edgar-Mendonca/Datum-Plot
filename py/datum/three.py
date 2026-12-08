@@ -11,17 +11,17 @@ LIGHT = LIGHT / np.linalg.norm(LIGHT)
 def view(ax, graph):
     """The graph's view: tilt (elevation) and turn (azimuth) in degrees; and its minor ticks."""
     ax.view_init(elev=float(graph["elev"]) if graph.get("elev") is not None else 28.0, azim=float(graph["azim"]) if graph.get("azim") is not None else -60.0)
-    x, y = (graph.get("x") or {}).get("minor"), (graph.get("y") or {}).get("minor")
-    for axis, on in ((ax.xaxis, x), (ax.yaxis, y), (ax.zaxis, y)):  # Z has no tab of its own: it follows Y
-        if on:
-            minor(axis)
+    xa, ya = graph.get("x") or {}, graph.get("y") or {}
+    for axis, a in ((ax.xaxis, xa), (ax.yaxis, ya), (ax.zaxis, ya)):  # Z has no tab of its own: it follows Y
+        if a.get("minor"):
+            minor(axis, a)
 
 
-def minor(axis):
+def minor(axis, a=None):
     """0.4.58 (tester): minor ticks on a 3D axis. matplotlib draws them as long as the major ticks and adds a gridline
     for each; here they are half as long and the grid stays on the major ticks."""
-    from matplotlib.ticker import AutoMinorLocator
-    axis.set_minor_locator(AutoMinorLocator())
+    from .graph import minor_locator
+    axis.set_minor_locator(minor_locator(a or {}))
     upd, grid, ticks = axis._update_ticks, axis.draw_grid, axis._get_updated_ticks
 
     def major_only():

@@ -245,6 +245,47 @@ class ThreeDMinor(unittest.TestCase):
         self.assertEqual(len(ax.yaxis.get_minorticklocs()), 0)
 
 
+class TicksAndSpines(unittest.TestCase):
+    """0.4.59 (tester): the axis lines' width, the ticks' length and width, minor ticks by number or by step, and an
+    X break on a table of many variables."""
+    XY = table([[0, 2, 4, 6, 8, 10], [1, 2, 3, 4, 5, 6]], [{"title": "A", "entry": "rep", "reps": 1}])
+
+    def fig(self, g, T=None):
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(T or self.XY, g)
+            fig.canvas.draw()
+        return fig, ax
+
+    def test_widths_and_lengths(self):
+        fig, ax = self.fig({"axisWidth": 2.5, "tickLength": 7, "tickWidth": 1.5, "minorLength": 3, "minorWidth": 0.4, "x": {"minor": True}})
+        self.assertEqual(ax.spines["left"].get_linewidth(), 2.5)
+        t, m = ax.xaxis.get_major_ticks()[0].tick1line, ax.xaxis.get_minor_ticks()[0].tick1line
+        self.assertEqual((t.get_markersize(), t.get_markeredgewidth()), (7, 1.5))
+        self.assertEqual((m.get_markersize(), m.get_markeredgewidth()), (3, 0.4))
+
+    def test_defaults_unchanged(self):
+        fig, ax = self.fig({"x": {"minor": True}})
+        t, m = ax.xaxis.get_major_ticks()[0].tick1line, ax.xaxis.get_minor_ticks()[0].tick1line
+        self.assertEqual((ax.spines["left"].get_linewidth(), t.get_markersize(), t.get_markeredgewidth(), m.get_markersize(), m.get_markeredgewidth()), (1, 4, 1, 2, 0.6))
+
+    def minors(self, a):
+        fig, ax = self.fig({"x": {"minor": True, "auto": False, "min": 0, "max": 10, "step": 2, **a}})
+        lo, hi = ax.get_xlim()
+        return [round(v, 6) for v in ax.xaxis.get_minorticklocs() if lo <= v <= hi]
+
+    def test_minor_by_number_and_step(self):
+        self.assertEqual(len(self.minors({"minorCount": 3})), 5 * 3, "three between each pair of majors")
+        self.assertEqual(self.minors({"minorStep": 0.5}), [v / 2 for v in range(21) if v % 4])
+        self.assertEqual(self.minors({"minorStep": 1e-6}), [], "a step far too small draws none")
+
+    def test_x_break_many_variables(self):
+        T = {"kind": "multi", "rows": 4, "sets": [{"title": k, "entry": "rep", "reps": 1} for k in ("X", "Y")], "excluded": [], "xTitle": "", "yTitle": "", "rowTitles": [],
+             "cols": [[None] * 4, [1, 2, 30, 40], [1, 2, 3, 4]]}
+        fig, ax = self.fig({"style": "frame", "x": {"breakFrom": 5, "breakTo": 25}}, T)
+        self.assertEqual(len(fig.axes), 2)
+        self.assertLessEqual(fig.axes[0].get_xlim()[1], 5)
+
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

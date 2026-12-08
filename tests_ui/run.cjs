@@ -977,6 +977,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.fill('.dlg input[placeholder^="Optional, smaller"]', "n = 3"); await p.press('.dlg input[placeholder^="Optional, smaller"]', "Tab"); await p.waitForTimeout(150);
     const sb = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
     check("…and a subtitle", sb?.subtitle === "n = 3", JSON.stringify(sb?.subtitle));
+    // 0.4.59 (tester): the axis lines' width and the ticks' length and width
+    await reset();
+    const lt = '.dlg .textsizes >> nth=1 >> input >> nth=0';
+    await p.fill(lt, "2.5"); await p.press(lt, "Tab"); await p.waitForTimeout(150);
+    const lw = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
+    check("Format Graph › Graph sets the axis lines' width", lw?.axisWidth === 2.5 && ((await p.textContent(".dlg")) || "").includes("tick length"), JSON.stringify(lw?.axisWidth));
     await p.click('.dlg .dtabs button:text-is("X Axis")'); await p.waitForTimeout(100);
     await reset();
     await p.selectOption('.dlg .fmtpage .form > select >> nth=1', "45").catch(() => {});
