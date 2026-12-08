@@ -71,11 +71,9 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     area = 600 * z / zmax + 4  # points²: the largest bubble about 25 pt across
     kw = dict(s=area, alpha=0.7, edgecolors="white", linewidths=0.6, zorder=3)
     if n == 4:
-        from matplotlib import colormaps
-        sc = ax.scatter(x, y, c=V[:, 3], cmap=colormaps["viridis"], **kw)
-        cb = fig.colorbar(sc, ax=ax, location="top", pad=0.02, fraction=0.05, aspect=30)  # above, so the size key has the right side
-        cb.set_label(names[3], fontsize=size * 0.85)
-        cb.ax.tick_params(labelsize=size * 0.75)
+        from .graph import colorbar, colormap
+        sc = ax.scatter(x, y, c=V[:, 3], cmap=colormap(graph), **kw)
+        colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, location="top", pad=0.02, fraction=0.05, aspect=30)  # above, so the size key has the right side
     else:
         ax.scatter(x, y, color=colors[0], **kw)
     xa, ya = graph.get("x") or {}, graph.get("y") or {}
@@ -173,11 +171,9 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     st = style_of(graph, 0, colors)
     kw = dict(s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", depthshade=True, edgecolors="white", linewidths=0.3)
     if n == 4:
-        from matplotlib import colormaps
-        sc = ax.scatter(V[:, 0], V[:, 1], V[:, 2], c=V[:, 3], cmap=colormaps["viridis"], **kw)
-        cb = fig.colorbar(sc, ax=ax, shrink=0.6, pad=0.2)  # clear of the Z axis title
-        cb.set_label(names[3], fontsize=size * 0.85)
-        cb.ax.tick_params(labelsize=size * 0.75)
+        from .graph import colorbar, colormap
+        sc = ax.scatter(V[:, 0], V[:, 1], V[:, 2], c=V[:, 3], cmap=colormap(graph), **kw)
+        colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, shrink=0.6, pad=0.2)  # clear of the Z axis title
     else:
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], color=st["color"], **kw)
     for set_label, name in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names):
@@ -189,9 +185,8 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
 
 
 def cmap_of(graph):
-    from matplotlib import colormaps
-    name = (graph.get("palette") or "").strip()
-    return colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
+    from .graph import colormap
+    return colormap(graph)
 
 
 def labels3d(ax, names, size):
@@ -200,10 +195,9 @@ def labels3d(ax, names, size):
     ax.tick_params(labelsize=size * 0.7, pad=0)
 
 
-def colorbar3d(fig, ax, sm, name, size):
-    cb = fig.colorbar(sm, ax=ax, shrink=0.6, pad=0.2)
-    cb.set_label(name, fontsize=size * 0.85)
-    cb.ax.tick_params(labelsize=size * 0.75)
+def colorbar3d(fig, ax, sm, name, size, graph=None):
+    from .graph import colorbar
+    colorbar(fig, sm, ax, graph or {}, name, {"fontsize": size * 0.85}, size * 0.75, shrink=0.6, pad=0.2)
 
 
 def trisurf_figure(fig, ax, table, graph, colors, size):
@@ -233,7 +227,7 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
         ax.scatter(x, y, z, s=6, color="#1F2A36", depthshade=False)
     leg = None
     if sm is not None:
-        colorbar3d(fig, ax, sm, names[2], size)
+        colorbar3d(fig, ax, sm, names[2], size, graph)
     else:
         from matplotlib.patches import Patch
         leg = ax.legend(handles=[Patch(color=colors[k % len(colors)], label=names[2 + k]) for k in range(len(Zs))], loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
@@ -255,7 +249,7 @@ def line3d_figure(fig, ax, table, graph, colors, size):
     ax = three.axes3d(fig, ax)
     st = style_of(graph, 0, colors)
     if n == 4:
-        colorbar3d(fig, ax, three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph)), names[3], size)
+        colorbar3d(fig, ax, three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph)), names[3], size, graph)
         ax.auto_scale_xyz(V[:, 0], V[:, 1], V[:, 2])
     else:
         ax.plot(V[:, 0], V[:, 1], V[:, 2], color=st["color"], linewidth=st["width"] * 1.4)
@@ -291,16 +285,14 @@ def vector_figure(fig, ax, table, graph, colors, size):
     V, names = variables(table, 4)
     x, y, u, v = V.T
     mag = np.hypot(u, v)
-    from matplotlib import colormaps
     ref = float(np.nanmax(mag)) if len(mag) else 1.0
     # The longest arrow is about as long as the typical distance between arrows.
     P = np.c_[x, y]
     gap = float(np.median([np.sort(np.hypot(*(P - p).T))[1] for p in P[:400]])) if len(P) > 1 else 1.0
     scale = ref / (0.9 * gap) if ref > 0 and gap > 0 else None
-    q = ax.quiver(x, y, u, v, mag, cmap=colormaps["viridis"], angles="xy", scale_units="xy", scale=scale, pivot="tail", width=0.005, zorder=3)
-    cb = fig.colorbar(q, ax=ax, pad=0.02, fraction=0.05)
-    cb.set_label(f"Length of ({names[2]}, {names[3]})", fontsize=size * 0.8)
-    cb.ax.tick_params(labelsize=size * 0.75)
+    from .graph import colorbar, colormap
+    q = ax.quiver(x, y, u, v, mag, cmap=colormap(graph), angles="xy", scale_units="xy", scale=scale, pivot="tail", width=0.005, zorder=3)
+    colorbar(fig, q, ax, graph, f"Length of ({names[2]}, {names[3]})", {"fontsize": size * 0.8}, size * 0.75, pad=0.02, fraction=0.05)
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(axis_title(graph.get("x") or {}, names[0], ""), fontsize=size, fontweight=bold)
     ax.set_ylabel(axis_title(graph.get("y") or {}, names[1], ""), fontsize=size, fontweight=bold)

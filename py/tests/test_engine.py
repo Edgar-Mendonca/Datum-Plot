@@ -286,6 +286,52 @@ class TicksAndSpines(unittest.TestCase):
         self.assertLessEqual(fig.axes[0].get_xlim()[1], 5)
 
 
+class ColourMapsAndBars(unittest.TestCase):
+    """0.4.60 (tester): every colour map, reversed ones, and the colour bar's place, length, thickness and title."""
+    M = {"name": "M", "kind": "matrix", "rows": 3, "xTitle": "X", "yTitle": "Z", "excluded": [], "sets": [{"title": t, "entry": "rep", "reps": 1} for t in ("1", "2", "3")],
+         "cols": [[1, 2, 3], [1, 2, 3], [2, 3, 4], [3, 4, 9]]}
+
+    def fig(self, g, T=None):
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(T or self.M, g)
+            fig.canvas.draw()
+        return fig, ax
+
+    def bar(self, fig, ax):
+        return [a for a in fig.axes if a is not ax]
+
+    def test_every_map_and_reverse(self):
+        from matplotlib import colormaps
+        for k, name in graph.CMAPS.items():
+            self.assertIn(name, colormaps)
+            self.assertEqual(len(graph.palette({"palette": k}, 3)), 3)
+        lo = lambda g: tuple(self.fig({"column": "heatmap", **g})[1].collections[0].get_facecolors()[0])
+        self.assertNotEqual(lo({}), lo({"cmapReverse": True}))
+        self.assertEqual(lo({"palette": "magma", "cmapReverse": True})[:3], tuple(colormaps["magma"](1.0)[:3]))
+        self.assertEqual(graph.palette({"palette": "viridis", "cmapReverse": True}, 3), graph.palette({"palette": "viridis"}, 3)[::-1])
+
+    def test_place_length_thickness_title(self):
+        fig, ax = self.fig({"column": "heatmap", "cbarLoc": "none"})
+        self.assertEqual(self.bar(fig, ax), [])
+        fig, ax = self.fig({"column": "heatmap", "cbarLoc": "left", "cbarTitle": "Hardness"})
+        cb, = self.bar(fig, ax)
+        self.assertLess(cb.get_position().x1, ax.get_position().x0)
+        self.assertEqual(cb.get_ylabel(), "Hardness")
+        fig, ax = self.fig({"column": "heatmap", "cbarLoc": "bottom", "cbarLength": 50, "cbarWidth": 2})
+        cb, = self.bar(fig, ax)
+        p, q = cb.get_position(), ax.get_position()
+        self.assertLess(p.y1, q.y0)
+        self.assertAlmostEqual(p.width / q.width, 0.5, delta=0.05)
+        self.assertAlmostEqual(p.height * fig.get_size_inches()[1] * 25.4, 2, delta=0.4)
+
+    def test_heat_map_numbers_stay_readable(self):
+        T = {"kind": "grouped", "rows": 3, "rowTitles": ["a", "b", "c"], "excluded": [], "sets": [{"title": "A", "entry": "rep", "reps": 1}], "cols": [[None] * 3, [1, 5, 9]]}
+        for rev in (False, True):
+            fig, ax = self.fig({"column": "heatmap", "palette": "grey", "cmapReverse": rev}, T)
+            cols = [t.get_color() for t in ax.texts]
+            self.assertEqual(cols, ["white", "black", "black"][::-1] if rev else ["white", "black", "black"], rev)
+
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

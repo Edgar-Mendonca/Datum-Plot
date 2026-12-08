@@ -170,7 +170,6 @@ const setDec = (d: number) => { setOpts({ ...opts(), decimals: d }); invoke("set
 const decTitle = () => `Decimal places shown in data tables (now: ${dec() < 0 ? "as typed" : dec()}); values are stored exactly`;
 /** 0.4.52 (D49): Graph Tools › 3D: the views (name, tilt, turn), the colour maps, and which 3D graphs are lit or shadowed. */
 const VIEWS: [string, number, number][] = [["Corner", 28, -60], ["Front", 0, -90], ["Side", 0, 0], ["Top", 90, -90]];
-const CMAPS: [string, string][] = [["viridis", "Viridis"], ["cividis", "Cividis (colour-blind safe)"], ["magma", "Magma"], ["plasma", "Plasma"], ["grey", "Greys"]];
 const turn = (a: number) => ((a + 540) % 360) - 180;
 const lit = () => ["surface", "trisurf"].includes(gs()?.column ?? "");
 /** Leaves Graph Tools › 3D when the graph shown is not a 3D graph. */
@@ -266,7 +265,7 @@ export const Ribbon = () => (
       <G l="View" h="g3dview"><S><For each={VIEWS.slice(0, 2)}>{([l, el, az]) => <B i="cube" l={l} on={gs()?.elev === el && gs()?.azim === az} run={() => setGS(s => { s.elev = el; s.azim = az; })} />}</For></S><S><For each={VIEWS.slice(2)}>{([l, el, az]) => <B i="cube" l={l} on={gs()?.elev === el && gs()?.azim === az} run={() => setGS(s => { s.elev = el; s.azim = az; })} />}</For></S>
         <S><B i="undo" l="Turn Left" title="15° to the left" run={() => setGS(s => { s.azim = turn((s.azim ?? -60) - 15); })} /><B i="redo" l="Turn Right" title="15° to the right" run={() => setGS(s => { s.azim = turn((s.azim ?? -60) + 15); })} /></S><S><B i="up" l="Tilt Up" title="See it more from above" run={() => setGS(s => { s.elev = Math.min(90, (s.elev ?? 28) + 10); })} /><B i="down" l="Tilt Down" title="See it more from the side" run={() => setGS(s => { s.elev = Math.max(-90, (s.elev ?? 28) - 10); })} /></S></G>
       <G l="Look" h="g3dlook"><S><B i="style" l="Light Shading" title="Shade the surface by its angle to a light, so its shape reads at a glance" off={!lit()} on={lit() && !gs()?.flat} run={() => setGS(s => { s.flat = !s.flat; })} /><B i="grid" l="Shadows" title="Filled contours on the floor and the profiles on the back walls" off={!shadowed()} on={shadowed() && !!gs()?.shadows} run={() => setGS(s => { s.shadows = !s.shadows; })} /></S>
-        <B big i="bucket" l="Colour Map" off={["grouped", "contingency"].includes(curTable()?.kind ?? "")} dd={e => openMenu(e, CMAPS.map(([k, l]) => ({ label: l, on: (gs()?.palette || "viridis") === k, run: () => setGS(s => { s.palette = k; }) })))} /></G>
+        <B big i="bucket" l="Colour Map" off={["grouped", "contingency"].includes(curTable()?.kind ?? "")} dd={e => openMenu(e, [...T.COLOUR_MAPS.map(([k, l]) => ({ label: l, on: (gs()?.palette || "viridis") === k, run: () => setGS(s => { s.palette = k; }) })), "-" as const, { label: "Reverse", on: !!gs()?.cmapReverse, run: () => setGS(s => { s.cmapReverse = !s.cmapReverse; }) }])} /></G>
       <G l="Format" h="format"><B big i="opts" l="Format Graph" title="Every setting of the graph: data sets, axes, text, legend, size" run={() => C.format("graph")} /></G>
     </Show>
     {/* 0.4.54 (I10): Layout Tools › Arrange, while a layout is open */}

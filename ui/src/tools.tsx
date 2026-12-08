@@ -205,8 +205,11 @@ export const PALETTES: [string, string, string[], boolean][] = [
   ["magma", "Magma (ordered)", ["#000004", "#3B0F70", "#8C2981", "#DE4968", "#FE9F6D", "#FCFDBF"], false],
   ["grey", "Greyscale", ["#000000", "#333333", "#555555", "#777777", "#999999"], false],
 ];
+/** 0.4.60 (tester): the colour maps (heat maps, contours, surfaces, colour bars), as the engine's `graph.CMAPS`. */
+export const COLOUR_MAPS: [string, string][] = [["viridis", "Viridis"], ["cividis", "Cividis (colour-blind safe)"], ["magma", "Magma"], ["plasma", "Plasma"], ["inferno", "Inferno"], ["turbo", "Turbo (rainbow)"],
+  ["grey", "Greys"], ["coolwarm", "Cool–warm (diverging)"], ["rdbu", "Red–blue (diverging)"], ["spectral", "Spectral (diverging)"], ["ylgnbu", "Yellow–green–blue"], ["terrain", "Terrain"]];
 /** Ordered schemes are spread over the data sets by the engine. */
-export const ORDERED = ["viridis", "cividis", "magma", "grey"];
+export const ORDERED = COLOUR_MAPS.map(m => m[0]);
 /** A scheme's name for lists, with its colour-blind-safe label. */
 export const paletteName = (p: (typeof PALETTES)[number]) => p[3] ? `${p[1]} · colour-blind safe` : p[1];
 /** Simulated colour-vision deficiency (Machado 2009, full severity, applied in linear RGB). */

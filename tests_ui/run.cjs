@@ -1310,6 +1310,20 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const sets = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
     check("Graph Tools › 3D sets a ready view and the shadows", sets.some(s => s.elev === 90 && s.azim === -90) && sets.some(s => s.shadows), JSON.stringify(sets.map(s => [s.elev, s.azim, s.shadows])));
     check("…its 3D Type lists the matrix's 3D graphs", await q.evaluate(() => !!document.querySelector('.ribbon .rb[title*="waterfall"]')));
+    // 0.4.60 (tester): more colour maps, Reverse, and the colour bar's place
+    await q.evaluate(() => { window.__calls = []; });
+    await q.click('.ribbon .rb:has-text("Colour Map")'); await q.waitForTimeout(150);
+    const cm = (await q.textContent(".menu").catch(() => "")) || "";
+    await q.click('.menu button:has-text("Reverse")'); await q.waitForTimeout(150);
+    const rv = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean).pop());
+    check("Colour Map ▾ offers more maps and Reverse", cm.includes("Turbo") && cm.includes("Cool–warm") && rv?.cmapReverse === true, cm.slice(0, 120));
+    await q.click('.tabs button:text-is("Graph")'); await q.waitForTimeout(100);
+    await q.click('.ribbon .rb:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:text-is("Data Sets")'); await q.waitForTimeout(100);
+    await q.evaluate(() => { window.__calls = []; });
+    await q.selectOption(".dlg .cbar select", "left", { timeout: 5000 }); await q.waitForTimeout(150);
+    const cl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean).pop());
+    check("Format Graph › Data Sets places the colour bar", cl?.cbarLoc === "left" && ((await q.textContent(".dlg")) || "").includes("Colour bar title"), JSON.stringify(cl?.cbarLoc));
     await q.close();
   }
   // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list

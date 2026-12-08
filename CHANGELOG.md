@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.60 — 2026-12-08
+
+More colour maps, any of them reversed, and a colour bar you can place and size.
+
+**New**
+- **Twelve colour maps** for heat maps, contour maps, surfaces and every graph with a colour bar: Viridis, Cividis, Magma, Plasma, Inferno, Turbo, Greys, Cool–warm, Red–blue, Spectral, Yellow–green–blue and Terrain.
+- **Reverse** turns any colour map around (Format Graph › Data Sets, or Graph Tools › 3D › Colour Map).
+- **Colour bar**: on the right, left, top or bottom, or none; its length, its thickness and its own title.
+- Bubble, 3D scatter and vector graphs now follow the chosen colour map too (they were always Viridis).
+
+**Fixed**
+- The numbers in a grouped heat map pick black or white by the colour of their own cell, so they stay readable on any map, reversed or not.
+
 ## 0.4.59 — 2026-12-08
 
 Ticks and axis lines the way a journal asks for them, and X axis breaks on more graphs.

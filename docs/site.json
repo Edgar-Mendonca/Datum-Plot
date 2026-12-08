@@ -56,7 +56,8 @@
     "Curve fits with limits on parameters, Poisson and 1/SD\u00b2 weights, and prediction bands.",
     "Sixty curve-fitting models in nine categories, each with its equation and a picture, and your own saved functions.",
     "Your changes are safe: opening an example or another project asks to save them first.",
-    "Ticks and axis lines as a journal asks for them: their length and width, and minor ticks by number or step."
+    "Ticks and axis lines as a journal asks for them: their length and width, and minor ticks by number or step.",
+    "Twelve colour maps, any of them reversed, and a colour bar you can place, size and title."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -68,7 +69,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Testers' ideas first: reversed colour maps and a movable colour bar, rasterized heat maps in vector files, your own .mplstyle style",
+        "Testers' ideas first: rasterized heat maps in vector files, your own .mplstyle style",
         "Deeper tools: fitting with ~60 models and errors in X and Y, a peak tool with baselines and multi-peak fits, tools that work on a region of the graph",
         "Reshaping tables, pivot tables, matrix gridding, distribution fitting and multivariate statistics",
         "Fixes and requests from GitHub issues"

@@ -43,13 +43,48 @@ def palette(graph, n):
     if "#" in name:
         cols = [c.strip() for c in name.split(",") if c.strip().startswith("#")]
         return cols or OKABE_ITO
-    if name in ("viridis", "cividis", "magma", "plasma", "grey"):
+    if name in CMAPS:
         import matplotlib.colors as mc
-        from matplotlib import colormaps
         n = max(n, 1)
         ts = np.linspace(0.0, 0.62, n) if name == "grey" else np.linspace(0.05, 0.85, n) if n > 1 else [0.3]
-        return [mc.to_hex(colormaps["Greys_r" if name == "grey" else name](t)) for t in ts]
+        cmap = colormap({"palette": name})
+        return [mc.to_hex(cmap(t)) for t in (ts[::-1] if graph.get("cmapReverse") else ts)]  # reversed: the same colours, last first
     return PALETTES.get(name, OKABE_ITO)
+
+
+# 0.4.60 (tester): the colour maps offered, by the window's name; "grey" runs from black to white
+CMAPS = {"viridis": "viridis", "cividis": "cividis", "magma": "magma", "plasma": "plasma", "inferno": "inferno", "turbo": "turbo", "grey": "Greys_r",
+         "coolwarm": "coolwarm", "rdbu": "RdBu_r", "spectral": "Spectral_r", "ylgnbu": "YlGnBu", "terrain": "terrain"}
+
+
+def colormap(graph):
+    """A graph's colour map (viridis unless it names one), turned around when `cmapReverse` is set."""
+    from matplotlib import colormaps
+    cmap = colormaps[CMAPS.get((graph.get("palette") or "").strip(), "viridis")]
+    return cmap.reversed() if graph.get("cmapReverse") else cmap
+
+
+def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
+    """0.4.60 (tester): a colour bar where the graph asks: `cbarLoc` right (the default unless the graph type has its
+    own), left, top, bottom or none; `cbarLength` in % of the plot's side; `cbarWidth` in mm; `cbarTitle` instead of
+    the automatic title. `kw` are the graph type's own defaults."""
+    loc = graph.get("cbarLoc") or ""
+    if loc == "none":
+        return None
+    if loc in ("left", "right", "top", "bottom"):
+        kw["location"] = loc
+    length = float(graph.get("cbarLength") or 0)
+    if length > 0:
+        kw["shrink"] = min(length, 100) / 100
+    width = float(graph.get("cbarWidth") or 0)
+    if width > 0:
+        w, h = fig.get_size_inches() * 25.4
+        kw["aspect"] = max(2.0, (w if kw.get("location") in ("top", "bottom") else h) * 0.8 * kw.get("shrink", 1.0) / width)
+    cb = fig.colorbar(m, ax=ax, **kw)
+    cb.set_label(graph.get("cbarTitle") or label, **(label_kw or {}))
+    if tick:
+        cb.ax.tick_params(labelsize=tick)
+    return cb
 
 
 def style_of(graph, k, colors=OKABE_ITO):
@@ -1346,11 +1381,9 @@ def matrix_grid(table):
 
 def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
-    from matplotlib import colormaps
     kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d") else "contour"
     x, y, Z = matrix_grid(table)
-    name = (graph.get("palette") or "").strip()
-    cmap = colormaps["Greys_r" if name == "grey" else name if name in ("viridis", "cividis", "magma", "plasma") else "viridis"]
+    cmap = colormap(graph)
     ztitle = axis_title({}, table.get("yTitle") or "Z", table.get("yUnits") or "")
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     xa, ya = graph.get("x") or {}, graph.get("y") or {}
@@ -1375,13 +1408,13 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         norm = mc.Normalize(float(np.nanmin(Z)), float(np.nanmax(Z)))
         three.bars(ax, H, cmap(norm(np.nan_to_num(H))), [f"{v:g}" for v in x], [f"{v:g}" for v in y], size)
         from matplotlib import cm
-        fig.colorbar(cm.ScalarMappable(norm=norm, cmap=cmap), ax=ax, shrink=0.6, pad=0.12).set_label(ztitle, fontweight=bold)
+        colorbar(fig, cm.ScalarMappable(norm=norm, cmap=cmap), ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
     elif kind == "waterfall3d":  # D49: one curve per Y value (a spectrum per time), set back in depth
         from . import three
         ax = three.axes3d(fig, ax)
         m = three.waterfall(ax, x, y, Z, cmap)
-        fig.colorbar(m, ax=ax, shrink=0.6, pad=0.12).set_label(axis_title(ya, "Y", ""), fontweight=bold)
+        colorbar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
         ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
     elif kind in ("surface", "wireframe"):
@@ -1392,7 +1425,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
             three.shadows(ax, X, Y, Z, cmap)
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
             m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")))
-            fig.colorbar(m, ax=ax, shrink=0.6, pad=0.12).set_label(ztitle, fontweight=bold)
+            colorbar(fig, m, ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
         else:
             ax.plot_wireframe(X, Y, Zm, color=(graph.get("sets") or [{}])[0].get("color") or "#0072B2", linewidth=0.8)
         for f in fits:
@@ -1410,7 +1443,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         for f in fits:
             cs = ax.contour(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), levels=8, colors="#222222", linewidths=0.8, linestyles="--")
             ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")
-        fig.colorbar(m, ax=ax).set_label(ztitle, fontweight=bold)
+        colorbar(fig, m, ax, graph, ztitle, {"fontweight": bold})
         for side in ("top", "right"):
             ax.spines[side].set_visible(True)
     in3d = kind in ("surface", "wireframe", "bars3d", "waterfall3d")  # 3D titles a little smaller and closer, so they fit
@@ -1560,17 +1593,17 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         return fig, ax, None, points
     if kind == "heatmap":
         M = np.array([[np.mean(cv[(k, r)]) if cv.get((k, r)) else np.nan for k in shown] for r, _ in rows])
-        cmap = graph.get("palette") if graph.get("palette") in ("viridis", "cividis", "magma", "plasma") else "viridis"
+        cmap = colormap(graph)
         im = ax.imshow(M, cmap=cmap, aspect="auto")
+        dark = lambda v: (lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])(cmap(im.norm(v))) < 0.5  # 0.4.60: by the cell's own colour
         for i in range(M.shape[0]):
             for j in range(M.shape[1]):
                 if math.isfinite(M[i, j]):
-                    ax.text(j, i, f"{M[i, j]:.3g}", ha="center", va="center", fontsize=size * 0.8, color="white" if im.norm(M[i, j]) < 0.55 else "black")
+                    ax.text(j, i, f"{M[i, j]:.3g}", ha="center", va="center", fontsize=size * 0.8, color="white" if dark(M[i, j]) else "black")
         ax.set_xticks(range(len(shown)), names); ax.set_yticks(range(len(rows)), labels)
         for sd in ax.spines.values():
             sd.set_visible(False)
-        cb = fig.colorbar(im, ax=ax, shrink=0.85)
-        cb.set_label(axis_title(graph.get("y") or {}, table.get("yTitle", ""), table.get("yUnits", "")), fontweight="bold" if graph.get("boldTitles", True) else "normal")
+        colorbar(fig, im, ax, graph, axis_title(graph.get("y") or {}, table.get("yTitle", ""), table.get("yUnits", "")), {"fontweight": "bold" if graph.get("boldTitles", True) else "normal"}, shrink=0.85)
         if graph.get("title") and graph.get("showTitle", True):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         return fig, ax, None, points

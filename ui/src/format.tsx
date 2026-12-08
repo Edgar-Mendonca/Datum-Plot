@@ -6,7 +6,7 @@ import { Graph, GraphSettings, Axis, SetStyle, Note, letter, isEmpty, invoke, da
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
-import { PALETTES, ORDERED, paletteName } from "./tools";
+import { PALETTES, ORDERED, COLOUR_MAPS, paletteName } from "./tools";
 import { lastRender } from "./graph";
 import { draws, KINDS } from "./results";
 
@@ -33,6 +33,15 @@ const num = (v: string) => (v.trim() === "" || isNaN(+v) ? null : +v);
 const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; wire?: boolean }) => <>
   <label>3D look</label><span class="inline"><Show when={!p.wire}><Check label="Light shading" value={!p.s.flat} set={v => p.set(x => { x.flat = !v; })} /></Show>
     <Check label="Shadows on the floor and walls" value={!!p.s.shadows} set={v => p.set(x => { x.shadows = v; })} /></span></>;
+
+/** 0.4.60 (tester): the colour map (reversed or not) and the colour bar: place, length, thickness and title. */
+const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => <>
+  <label>Colour map</label><span class="inline"><Pick value={ORDERED.includes(p.s.palette) ? p.s.palette : "viridis"} set={v => p.set(x => { x.palette = v; })} options={COLOUR_MAPS} />
+    <Check label="Reverse" value={!!p.s.cmapReverse} set={v => p.set(x => { x.cmapReverse = v; })} /></span>
+  <label>Colour bar</label><span class="inline cbar"><Pick value={p.s.cbarLoc ?? ""} set={v => p.set(x => { x.cbarLoc = v; })} options={[["", "Automatic place"], ["right", "Right"], ["left", "Left"], ["top", "Top"], ["bottom", "Bottom"], ["none", "None"]]} />
+    <Show when={p.s.cbarLoc !== "none"}><span class="muted">length</span><input type="number" min="0" max="100" step="5" style={{ width: "60px" }} placeholder="auto" title="Length in % of the plot's side; empty is automatic" value={p.s.cbarLength || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarLength = isFinite(v) ? Math.min(100, Math.max(0, v)) : 0; }); }} /><span class="muted">%</span>
+      <span class="muted">thickness</span><input type="number" min="0" max="50" step="0.5" style={{ width: "60px" }} placeholder="auto" title="Thickness in mm; empty is automatic" value={p.s.cbarWidth || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarWidth = isFinite(v) ? Math.min(50, Math.max(0, v)) : 0; }); }} /><span class="muted">mm</span></Show></span>
+  <Show when={p.s.cbarLoc !== "none"}><label>Colour bar title</label><input value={p.s.cbarTitle ?? ""} placeholder="Automatic" onChange={e => p.set(x => { x.cbarTitle = e.currentTarget.value; })} /></Show></>;
 
 /** 0.3.21 (#38): a colour square that opens a pop-up: the scheme's colours, your own colour, Automatic (back to the
  *  scheme) and, for fills, the strength. The square shows the colour as drawn (a fill at its strength). */
@@ -184,13 +193,14 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={["surface", "wireframe", "bars3d", "waterfall3d"].includes(s().column)}><label>View</label><span class="inline"><span class="muted">tilt</span><input type="number" min="-90" max="90" style={{ width: "70px" }} value={s().elev ?? 28} onChange={e => set(x => { x.elev = +e.currentTarget.value; })} />
                 <span class="muted">turn</span><input type="number" min="-180" max="180" style={{ width: "70px" }} value={s().azim ?? -60} onChange={e => set(x => { x.azim = +e.currentTarget.value; })} /><span class="muted">degrees</span></span></Show>
               <Show when={s().column === "surface" || s().column === "wireframe"}><Look3D s={s()} set={set} wire={s().column === "wireframe"} /></Show>
-              <label>Colours</label><Pick value={["viridis", "cividis", "magma", "grey"].includes(s().palette) ? s().palette : "viridis"} set={v => set(x => { x.palette = v; })} options={[["viridis", "Viridis"], ["cividis", "Cividis (colour-blind safe)"], ["magma", "Magma"], ["grey", "Greys"]]} />
+              <Show when={s().column !== "wireframe"}><ColourBar s={s()} set={set} /></Show>
             </Show>
             <Show when={["xy", "sheet"].includes(t()?.kind ?? "")}><label>Graph</label><span class="inline"><Pick value={s().column === "waterfall" ? "waterfall" : "scatter"} set={v => set(x => { x.column = v; })} options={[["scatter", "Points and lines"], ["waterfall", "Waterfall"]]} />
               <Show when={s().column === "waterfall"}><span class="muted">lift</span><input type="number" min="0" step="any" style={{ width: "80px" }} title="Distance between the curves in Y units; 0 = automatic" value={s().offset ?? 0} onChange={e => set(x => { x.offset = Math.max(0, +e.currentTarget.value || 0); })} /></Show></span></Show>
             <Show when={t()?.kind === "multi"}><label>Graph</label><span class="inline"><Pick value={["ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector"].includes(s().column) ? s().column : "scatter"} set={v => set(x => { x.column = v; })} options={[["scatter", "Scatter (first variable on X)"], ["ternary", "Ternary (first three variables)"], ["bubble", "Bubble (X, Y, size, colour)"], ["scatter3d", "3D scatter (X, Y, Z, colour)"], ["trisurf", "3D surface from points (X, Y, Z…)"], ["line3d", "3D line (X, Y, Z, colour)"], ["vector", "Vector field (X, Y, U, V)"]]} />
               <Show when={["scatter3d", "trisurf", "line3d"].includes(s().column)}><span class="muted">tilt</span><input type="number" min="-90" max="90" style={{ width: "60px" }} value={s().elev ?? 28} onChange={e => set(x => { x.elev = +e.currentTarget.value; })} /><span class="muted">turn</span><input type="number" min="-180" max="180" style={{ width: "60px" }} value={s().azim ?? -60} onChange={e => set(x => { x.azim = +e.currentTarget.value; })} /></Show></span></Show>
             <Show when={t()?.kind === "multi" && s().column === "trisurf"}><Look3D s={s()} set={set} /></Show>
+            <Show when={(t()?.kind === "multi" && ["bubble", "scatter3d", "trisurf", "line3d", "vector"].includes(s().column)) || (["grouped", "contingency"].includes(t()?.kind ?? "") && s().column === "heatmap")}><ColourBar s={s()} set={set} /></Show>
             <Show when={["xy", "sheet"].includes(t()?.kind ?? "")}><label>Axes</label><Check label="Polar: X is the angle in degrees, Y the radius" value={!!s().polar} set={v => set(x => { x.polar = v; })} /></Show>
             <Show when={!["xy", "multi", "survival", "nested", "sheet", "matrix"].includes(t()?.kind ?? "")}><label>Graph</label><span class="inline"><Pick value={s().column || (t()?.kind === "column" ? "scatter" : t()?.kind === "parts" ? "pie" : "bars")} set={v => set(x => { x.column = v; })} options={t()?.kind === "parts" ? [["pie", "Pie"], ["donut", "Donut"], ["percent", "Bars stacked to 100%"]] : t()?.kind !== "column"
                 ? [["bars", "Grouped bars"], ["box", "Grouped box and whiskers"], ["violin", "Grouped violins"], ["stacked", "Stacked bars"], ["percent", "Stacked to 100%"], ["scatter", "Grouped dots"], ["lines", "Lines (interaction plot)"], ["heatmap", "Heat map"], ["radar", "Radar"], ["bars3d", "3D bars"]] : [["scatter", "Scatter dot plot"], ["bars", "Bars"], ["box", "Box and whiskers"], ["violin", "Violin"], ["mean", "Mean ± error only"], ["paired", "Before–after"], ["estimation", "Estimation plot (two groups)"]]} />

@@ -459,6 +459,13 @@ pub struct GraphSettings {
     pub tick_width: f64,
     pub minor_length: f64,
     pub minor_width: f64,
+    /// 0.4.60 (tester): the colour map turned around; the colour bar's place ("" the graph type's own, left, right,
+    /// top, bottom, none), length (% of the plot's side; 0 = automatic), thickness (mm; 0 = automatic) and title ("" = automatic).
+    pub cmap_reverse: bool,
+    pub cbar_loc: String,
+    pub cbar_length: f64,
+    pub cbar_width: f64,
+    pub cbar_title: String,
     /// 0.4.14 (#56): the title is the graph's name (new graphs: on, but hidden until shown), and a smaller subtitle.
     pub title_from_name: bool,
     pub subtitle: String,
@@ -506,7 +513,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false,
         }
     }
@@ -839,6 +846,12 @@ impl Project {
             for z in [&mut s.axis_width, &mut s.tick_length, &mut s.tick_width, &mut s.minor_length, &mut s.minor_width] {
                 *z = fit(*z, 0.0, 20.0, 0.0);
             }
+            if !matches!(s.cbar_loc.as_str(), "" | "left" | "right" | "top" | "bottom" | "none") {
+                s.cbar_loc.clear();
+            }
+            s.cbar_length = fit(s.cbar_length, 0.0, 100.0, 0.0);
+            s.cbar_width = fit(s.cbar_width, 0.0, 50.0, 0.0);
+            s.cbar_title.truncate(200);
             {
                 let l = &mut s.set_look;
                 for a in [&mut l.alpha, &mut l.edge_alpha, &mut l.marker_alpha, &mut l.marker_edge_alpha] {
