@@ -59,7 +59,8 @@
     "Ticks and axis lines as a journal asks for them: their length and width, and minor ticks by number or step.",
     "Twelve colour maps, any of them reversed, and a colour bar you can place, size and title.",
     "Small vector files for big heat maps and surfaces, and your own .mplstyle style files.",
-    "Curve fits with errors in X and Y (orthogonal distance), and implicit fits of circles, ellipses and any equation f(X, Y) = 0."
+    "Curve fits with errors in X and Y (orthogonal distance), and implicit fits of circles, ellipses and any equation f(X, Y) = 0.",
+    "Peak baselines by asymmetric least squares, a rolling ball, or anchor points you drag on the graph."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -71,7 +72,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Deeper tools: a peak tool with baselines and multi-peak fits, tools that work on a region of the graph",
+        "Deeper tools: multi-peak fits, tools that work on a region of the graph",
         "Reshaping tables, pivot tables, matrix gridding, distribution fitting and multivariate statistics",
         "Fixes and requests from GitHub issues"
       ]

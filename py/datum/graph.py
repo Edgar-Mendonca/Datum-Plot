@@ -438,6 +438,11 @@ def draw_overlays(ax, table, graph, overlays, size, colors=OKABE_ITO, pos=None, 
                 ax.plot(c["x"], c["phi"], color=col, linewidth=0.8, linestyle="--", zorder=2)
             for mx, my, mt, *down in c.get("marks", []):  # numbered peaks (below a dip)
                 ax.annotate(mt, (mx, my), xytext=(0, -5 if down and down[0] else 4), textcoords="offset points", ha="center", va="top" if down and down[0] else "bottom", color=col, fontsize=size * 0.75, zorder=5)
+            if c.get("handles"):  # 0.4.64 (B47): a baseline's anchor points, dragged in the window
+                hx, hy = zip(*c["handles"])
+                ax.plot(hx, hy, "s", ms=size * 0.45, mfc="white", mec=col, mew=1.1, zorder=6, clip_on=False)
+                f = ax.figure.get_figure(root=True) if hasattr(ax.figure, "get_figure") else ax.figure
+                f.datum_handles = getattr(f, "datum_handles", []) + [[ov.get("id"), c["set"], float(a), float(b)] for a, b in c["handles"]]
             ax = ax_ if twin and c["set"] in twin[1] else ax
             if o.get("label", True) and c.get("label"):
                 labels.append((c["label"], col))
@@ -1909,7 +1914,8 @@ def render(table, graph, overlays=()):
     cols = palette(graph, n)  # each data set's colour as drawn, for Format Graph
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
-    return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts, **g}
+    return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts,
+            "handles": getattr(fig, "datum_handles", []), **g}
 
 
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}

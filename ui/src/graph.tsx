@@ -96,6 +96,23 @@ export const GraphView = (p: { g: Graph }) => {
     const [x, y] = mv(n.x, n.y), [x2, y2] = n.kind === "text" ? [n.x2, n.y2] : mv(n.x2, n.y2);
     return { ...n, x, y, x2, y2 };
   };
+  // ---------- 0.4.64 (B47): a peak baseline's anchor points: drag, add and delete them ----------
+  const [held, setHeld] = createSignal<[number, number] | null>(null);  // the anchor being dragged: index in handles, and where to
+  const handles = () => r()?.handles ?? [];
+  const handleAt = (px: number, py: number) => {
+    let best: number | null = null, bd = 8 / k();
+    handles().forEach((h, i) => { const [a, b] = toPt(h[2], h[3]), d = Math.hypot(a - px, b - py); if (d < bd) { bd = d; best = i; } });
+    return best;
+  };
+  /** Saves one data set's anchors on its analysis (the baseline then goes through them; [] finds them again). */
+  const setAnchors = (aid: number, set: number, pts: number[][]) => {
+    const a = out()?.project.analyses?.find(x => x.id === aid);
+    if (!a) return;
+    const all = { ...(a.options.anchors ?? {}) };
+    if (pts.length) all[String(set)] = [...pts].sort((u, v) => u[0] - v[0]); else delete all[String(set)];
+    act({ SetAnalysis: { analysis: { ...a, options: { ...a.options, anchors: all } } } });
+  };
+  const anchorsOf = (aid: number, set: number) => handles().filter(h => h[0] === aid && h[1] === set).map(h => [h[2], h[3]]);
   const editNote = (i: number) => { const t = prompt("Text", notes()[i]?.text ?? ""); if (t !== null) setG(p.g, s => { s.notes[i] = { ...s.notes[i], text: t }; return s; }); };
   const delNote = (i: number) => { setSel(null); setG(p.g, s => { s.notes.splice(i, 1); return s; }); };
   /** Leaves a point (all its replicates at that X) out of the graph and analyses: the Exclude op. */
@@ -127,7 +144,11 @@ export const GraphView = (p: { g: Graph }) => {
   const menu = (e: MouseEvent) => {
     const [px, py] = at(e), i = r() ? noteAt(px, py) : null, q = r() && i === null ? pointAt(px, py) : null, t = table();
     const name = q ? t?.sets[q[0]]?.title || `Data set ${q[0] + 1}` : "";
+    const hi = r() ? handleAt(px, py) : null, h = hi !== null ? handles()[hi] : handles()[0], [dx, dy] = r() ? toData(px, py) : [0, 0];
     openMenu(e, [
+      ...(hi !== null ? [{ label: "Delete Anchor", icon: "del", run: () => { const pts = anchorsOf(h[0], h[1]).filter((_, j) => j !== handles().filter(x => x[0] === h[0] && x[1] === h[1]).indexOf(handles()[hi])); if (pts.length < 2) return toast("A baseline needs at least two anchors."); setAnchors(h[0], h[1], pts); } }] : []),
+      ...(h && inside(px, py, r()!.plot) ? [{ label: "Add Baseline Anchor Here", icon: "new", run: () => setAnchors(h[0], h[1], [...anchorsOf(h[0], h[1]), [dx, dy]]) },
+        { label: "Find Baseline Anchors Again", icon: "fit", run: () => setAnchors(h[0], h[1], []) }, "-" as const] : []),
       ...(i !== null ? [{ label: "Edit Note Text…", icon: "rename", run: () => editNote(i) }, { label: "Delete Note", icon: "del", keys: "Del", run: () => delNote(i) }, "-" as const] : []),
       ...(q ? [...(t?.kind === "xy" || t?.kind === "multi" ? [{ label: `Exclude ${name} at X = ${num(q[1])}`, icon: "exclude", run: () => excludePoint(q) }] : []), { label: `Format ${name}…`, icon: "symbol", run: () => formatGraph(p.g, "sets") }, "-" as const] : []),
       { label: "Format Graph…", icon: "style", run: () => formatGraph(p.g, "sets") }, { label: "Format Axes…", icon: "axis", run: () => formatGraph(p.g, axisAt(px, py) ?? "x") },
@@ -152,6 +173,13 @@ export const GraphView = (p: { g: Graph }) => {
     };
     e.preventDefault();
     if (!kind) {
+      const hi = handleAt(px, py);
+      if (hi !== null) return follow(([qx, qy]) => setHeld([qx, qy]), ([qx, qy]) => {
+        setHeld(null);
+        if (Math.hypot(qx - px, qy - py) < 2) return;
+        const h = handles()[hi], same = handles().filter(x => x[0] === h[0] && x[1] === h[1]), j = same.indexOf(h);
+        setAnchors(h[0], h[1], same.map((x, n) => n === j ? toData(qx, qy) : [x[2], x[3]]));
+      });
       const i = noteAt(px, py);
       setSel(i);
       if (i === null) return;
@@ -192,6 +220,7 @@ export const GraphView = (p: { g: Graph }) => {
               ? <rect x={Math.min(a, c)} y={Math.min(b2, e)} width={Math.abs(c - a)} height={Math.abs(e - b2)} /> : <line x1={a} y1={b2} x2={c} y2={e} />}</svg>; }}</Show>
             <Show when={sel() !== null && notes()[sel()!]}>{n => { const [x, y] = toPt(n().x, n().y), [dx, dy] = shift() ?? [0, 0]; return <svg class="gdrag" width={R().w * k()} height={R().h * k()}>
               <rect class="nsel" x={(x + dx) * k() - 7} y={(y + dy) * k() - 7} width="14" height="14" /></svg>; }}</Show>
+            <Show when={held()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect class="nsel" x={d()[0] * k() - 5} y={d()[1] * k() - 5} width="10" height="10" /></svg>}</Show>
             <Show when={tool() === "pan" && shift()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(R().plot[0] + d()[0]) * k()} y={(R().plot[1] + d()[1]) * k()} width={(R().plot[2] - R().plot[0]) * k()} height={(R().plot[3] - R().plot[1]) * k()} /></svg>}</Show>
             <Show when={cross()}>{c => <><i class="xh" style={{ left: `${c()[0] * k()}px`, top: `${R().plot[1] * k()}px`, height: `${(R().plot[3] - R().plot[1]) * k()}px` }} /><i class="yh" style={{ top: `${c()[1] * k()}px`, left: `${R().plot[0] * k()}px`, width: `${(R().plot[2] - R().plot[0]) * k()}px` }} /></>}</Show>
           </div>
@@ -199,7 +228,7 @@ export const GraphView = (p: { g: Graph }) => {
         <Show when={err() && r()}><div class="gerr">{err()}</div></Show>
       </div>
       <div class="gfoot muted"><span>{p.g.settings.width} × {p.g.settings.height} mm · {p.g.settings.font} {p.g.settings.fontSize} pt</span><span class="grow" />
-        <span>{tool() === "pan" ? "Drag to pan · Esc to stop" : "Drag a note to move it · double-click to format or edit · right-click for more"}</span></div>
+        <span>{tool() === "pan" ? "Drag to pan · Esc to stop" : handles().length ? "Drag a baseline anchor (square) to move it · right-click to add or delete one" : "Drag a note to move it · double-click to format or edit · right-click for more"}</span></div>
       <Show when={tip()}>{t => <div class="gtip" style={{ left: `${t().x + 14}px`, top: `${t().y + 12}px` }}><For each={t().text}>{(l, i) => i() ? <span>{l}</span> : <b>{l}</b>}</For></div>}</Show>
     </section>
   );

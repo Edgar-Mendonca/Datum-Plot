@@ -17,8 +17,12 @@ def series(table, k, o):
     return x[i], y[i]
 
 
-def baseline(x, y, how, order=2):
-    """none, min, line (first to last point) or poly (a polynomial fitted again and again to the points below it)."""
+def baseline(x, y, how, order=2, o=None, anchors=None):
+    """none, min, line (first to last point), poly (a polynomial fitted again and again to the points below it), and
+    (0.4.64, B47) als (asymmetric least squares), ball (a rolling ball) and anchors (a curve through anchor points: the
+    lowest point of each stretch of X, or `anchors`, [[x, y], ...] placed by hand). Always under the data (turn the
+    curve over for dips)."""
+    o = o or {}
     if how == "line":
         return y[0] + (y[-1] - y[0]) * (x - x[0]) / (x[-1] - x[0] if x[-1] != x[0] else 1)
     if how == "min":
@@ -33,7 +37,65 @@ def baseline(x, y, how, order=2):
                 break
             keep = new
         return np.polyval(np.polyfit(t[keep], y[keep], order), t)
+    if how == "als":
+        return als(y, float(o.get("lam") or 1e5), float(o.get("p") or 0.01))
+    if how == "ball":
+        return ball(y, float(o.get("radius") or 10) / 100)
+    if how == "anchors":
+        a = np.array(anchors if anchors is not None and len(anchors) >= 2 else find_anchors(x, y, int(o.get("anchorCount") or 8)), float)
+        a = a[np.argsort(a[:, 0])]
+        if o.get("interp") == "line" or len(a) < 3:
+            return np.interp(x, a[:, 0], a[:, 1])
+        from scipy.interpolate import PchipInterpolator
+        return PchipInterpolator(a[:, 0], a[:, 1], extrapolate=True)(x)  # smooth, without overshooting between anchors
     return np.zeros_like(y)
+
+
+def als(y, lam=1e5, p=0.01, niter=50):
+    """Asymmetric least squares (Eilers & Boelens 2005): a smooth curve (second differences weighted by `lam`) that
+    points above it pull on with weight p and points below with 1 − p, so it settles under the peaks."""
+    from scipy import sparse
+    from scipy.sparse.linalg import spsolve
+    n = len(y)
+    if n < 4:
+        return np.full_like(y, y.min())
+    D = sparse.diags([1.0, -2.0, 1.0], [0, 1, 2], shape=(n - 2, n))
+    P = lam * (D.T @ D)
+    w = np.ones(n)
+    for _ in range(niter):
+        z = spsolve(sparse.csc_matrix(sparse.diags(w) + P), w * y)
+        w2 = np.where(y > z, p, 1 - p)
+        if np.array_equal(w2, w):
+            break
+        w = w2
+    return np.asarray(z, float)
+
+
+def ball(y, r=0.1):
+    """A rolling ball under the curve: the highest a ball can reach from below at each point (a grey opening with a
+    round element). Its radius `r` is a fraction of the data's width and, so it looks round on the graph, the same
+    fraction of the data's height."""
+    from scipy.ndimage import grey_opening
+    n = len(y)
+    w = max(1, int(round(r * n)))
+    h = r * (np.ptp(y) or 1)
+    j = np.arange(-w, w + 1) / w
+    return grey_opening(y, structure=h * (np.sqrt(np.clip(1 - j ** 2, 0, None)) - 1), mode="nearest")
+
+
+def find_anchors(x, y, count=8):
+    """The first and last points, and the lowest point of each of `count` equal stretches of X (of a lightly smoothed
+    copy, so a noise spike is not an anchor): where the baseline is likely free of peaks."""
+    from scipy.signal import savgol_filter
+    w = min(len(y) // 100 * 2 + 3, len(y) - (1 - len(y) % 2))  # odd; a local straight line, exact on a sloping baseline
+    sm = savgol_filter(y, w, 1, mode="interp") if w >= 3 else np.asarray(y, float)
+    edges = np.linspace(x[0], x[-1], max(1, count) + 1)
+    out = {0: sm[0], len(x) - 1: sm[-1]}
+    for a, b in zip(edges, edges[1:]):
+        i = np.flatnonzero((x >= a) & (x <= b))
+        if len(i):
+            k = int(i[np.argmin(sm[i])]); out[k] = sm[k]
+    return [[float(x[k]), float(v)] for k, v in sorted(out.items())]
 
 
 def at(x, i):
@@ -50,7 +112,11 @@ def peaks(table, ks, o):
         x, y = series(table, k, o)
         if len(x) < 5:
             continue
-        b = baseline(x, y, how, int(o.get("order", 2) or 2)) if how != "poly" or sign > 0 else -baseline(x, -y, how, int(o.get("order", 2) or 2))
+        mine = (o.get("anchors") or {}).get(str(k)) if how == "anchors" else None  # 0.4.64: anchors placed or dragged on the graph
+        if mine and len(mine) >= 2:
+            b = baseline(x, y, how, o=o, anchors=mine)
+        else:
+            b = sign * baseline(x, sign * y, how, int(o.get("order", 2) or 2), o) if how in ("poly", "als", "ball", "anchors") else baseline(x, y, how, int(o.get("order", 2) or 2))
         yc = sign * (y - b)
         w = min(len(x) // 60 * 2 + 5, len(x) - 1 if len(x) % 2 == 0 else len(x) - 2)  # odd, and shorter than the data
         sm = savgol_filter(yc, w, 2) if w >= 5 else yc
@@ -76,7 +142,8 @@ def peaks(table, ks, o):
             rows.append([name, str(j + 1), g(x[i], 5), g(sign * yc[i], 4), g(y[i], 4), g(fw, 4), g(sign * area, 4)])
         ans.append(f"{name}: {len(found)} peak{'s' * (len(found) > 1)}, the largest at {g(max(found, key=lambda f: f[1])[0], 4)}")
         marks = [[p[0], float(y[np.argmin(np.abs(x - p[0]))]), str(j + 1), sign < 0] for j, p in enumerate(found)]
-        curves.append({"set": k, "x": x.tolist(), "y": b.tolist(), "label": "", "dash": True, "marks": marks})
+        curves.append({"set": k, "x": x.tolist(), "y": b.tolist(), "label": "", "dash": True, "marks": marks,
+                       **({"handles": [[float(a), float(v)] for a, v in (mine if mine and len(mine) >= 2 else [[p[0], sign * p[1]] for p in find_anchors(x, sign * y, int(o.get("anchorCount") or 8))])]} if how == "anchors" else {})})
         if fit in ("gauss", "lorentz", "voigt"):
             from lmfit.models import GaussianModel, LorentzianModel, VoigtModel
             M = {"gauss": GaussianModel, "lorentz": LorentzianModel, "voigt": VoigtModel}[fit]
@@ -107,7 +174,10 @@ def peaks(table, ks, o):
         tabs.append({"title": f"{names[fit]} peak fit", "columns": ["Data set", "Peak", "Centre ± SE", "Height", "FWHM", "Area ± SE", "R² of the fit"], "rows": fits})
     xs = max((c[1] for c in cols), key=len)
     tb = new_table(table, f"{table.get('name', 'Data')} baseline-corrected", [c[0] for c in cols], xs.tolist(), [np.interp(xs, c[1], c[2]).tolist() for c in cols])
-    bname = {"none": "no baseline", "min": "the minimum as baseline", "line": "a straight baseline from the first to the last point", "poly": f"an iterative polynomial baseline (order {o.get('order', 2)})"}.get(how, how)
+    bname = {"none": "no baseline", "min": "the minimum as baseline", "line": "a straight baseline from the first to the last point", "poly": f"an iterative polynomial baseline (order {o.get('order', 2)})",
+             "als": f"an asymmetric least squares baseline (Eilers and Boelens; smoothness {g(float(o.get('lam') or 1e5))}, asymmetry {g(float(o.get('p') or 0.01))})",
+             "ball": f"a rolling-ball baseline (radius {g(float(o.get('radius') or 10))}% of the data's width and height)",
+             "anchors": f"a baseline through anchor points ({'straight lines' if o.get('interp') == 'line' else 'a monotone cubic'}{'; placed by hand' if o.get('anchors') else '; the lowest point of each of ' + str(int(o.get('anchorCount') or 8)) + ' stretches of X'})"}.get(how, how)
     return result("Peak analysis", "; ".join(ans) + ".", [{"name": "Summary", "tables": tabs}, {"name": "Corrected data", "tables": [preview(tb)]}],
                   [(None, f"Peaks are maxima{' (minima: the curve was turned over)' if sign < 0 else ''} rising at least {100 * prom:g}% of the range above their surroundings; areas run between the points where each peak meets the baseline.")],
                   plots=plots, curves=curves, table=tb, legend=f"Peaks found above {bname}; numbers mark each peak.",

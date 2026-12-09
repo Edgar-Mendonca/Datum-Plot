@@ -178,7 +178,7 @@ Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（�
 - **相关关系：** 相关分析、Bland-Altman 方法比较（差值、百分比或比值；比值最好用对数法）、秩相关的 P 值可选精确法或近似法（**Rank correlations' P**）、ROC 曲线（AUC 的置信区间可在 **CI of the AUC**（AUC 置信区间）中选择 DeLong 法或 Hanley & McNeil 法）、列联表（卡方检验、Fisher 精确检验、相对危险度、比值比）、配对评定的一致性（Cohen kappa、McNemar 检验和 Bowker 检验）。
 - **回归与拟合：** 线性回归、使用约 60 个按类别排列的模型（每个都有方程和小图）或自定义方程的曲线拟合（**Save as My Function**（保存为我的函数）可在所有项目中重复使用）、**IC50 / EC50**（剂量反应曲线：每条曲线的 IC50 或 EC50 及其 95% CI、Hill 斜率和 pIC50；可归一化为 0–100 %；以及各化合物的 IC50 是否不同、相差多少）、全局拟合与模型比较、参数范围（**Limits**：至少、至多）、按 1/Y²、1/Y（计数）或 1/SD²（每个 X 处的标准差）加权、X 与 Y 都有误差时的拟合（**Errors in X**（X 的误差）：正交距离回归，可设两者标准差之比）、圆、椭圆或任意方程 f(X, Y) = 0 的隐式拟合（**Implicit Fit**（隐式拟合））、置信带与预测带、插值、曲线下面积、平滑、多元回归、logistic 回归和 Poisson 回归、主成分分析与聚类、曲面拟合、平滑样条。
 - **生存分析：** Kaplan-Meier 曲线、log-rank 检验和风险比。
-- **信号与光谱：** 寻峰，Gaussian、Lorentzian 和 Voigt 峰拟合，傅里叶频谱和滤波，以及频率随时间的变化：**小波尺度图**（wavelet scalogram）或**时频谱图**（spectrogram）（Signals › Operation），即时间对频率的热图，并把每个时刻最强的频率列成可绘图的表格。
+- **信号与光谱：** 在基线之上寻峰（直线、多项式、**非对称最小二乘**、**滚球**，或**通过锚点**的曲线，锚点自动找出；在图上拖动小方块即可移动锚点，右键可添加或删除；校正后的数据成为新表），Gaussian、Lorentzian 和 Voigt 峰拟合，傅里叶频谱和滤波，以及频率随时间的变化：**小波尺度图**（wavelet scalogram）或**时频谱图**（spectrogram）（Signals › Operation），即时间对频率的热图，并把每个时刻最强的频率列成可绘图的表格。
 - **质量：** 控制图（单值、X̄–R、X̄–S、p 图），带判异规则检查和过程能力 Cp/Cpk；**Analyze › New Design**（分析 › 新建试验设计）生成两水平析因设计（全因子或半分式），填入结果后用 Factorial Analysis（析因分析）得到各效应、帕累托图和主效应图。
 - **材料：** 拉伸试验、Weibull 强度分析、Arrhenius 活化能、S–N 疲劳曲线（在 **Fit**（拟合方式）中选择按 ASTM E739 或以 log S 对 log N 拟合）、DSC 和 TGA 热分析。
 

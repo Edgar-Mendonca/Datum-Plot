@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.64 — 2026-12-09
+
+Baselines for peaks: asymmetric least squares, a rolling ball, and anchor points you drag on the graph.
+
+**New**
+- **Peaks › Baseline** has three more choices. **Asymmetric least squares** is a smooth curve that settles under the peaks (with its smoothness and asymmetry); it matches the published method to nine decimal places. **Rolling ball** is the highest a ball can reach from below, with its radius as a percentage of the graph. **Through anchor points** is a smooth curve or straight lines through points found for you: the lowest point of each stretch of X.
+- On the graph, the anchors are small squares: drag one to move the baseline there, and right-click to add an anchor, delete one or find them all again. The results update as you go.
+- The baseline-corrected data, as before, become a new data table from the results.
+
 ## 0.4.63 — 2026-12-08
 
 A tester's fix: the axis title of a grouped graph no longer sits on the line of the data sets' names.

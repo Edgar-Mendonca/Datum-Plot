@@ -183,8 +183,16 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The ticked data sets are the variables; each row is one sample. Rows with a missing value are left out.</span>
           </Show>
           <Show when={kind === "peaks"}>
-            <label>Baseline</label><span class="inline"><Pick value={o().baseline} set={v => put("baseline", v)} options={[["line", "Straight line from the first to the last point"], ["poly", "Polynomial under the data (curved backgrounds)"], ["min", "The lowest value"], ["none", "None (zero)"]]} />
-              <Show when={o().baseline === "poly"}><span class="muted">order</span><N k="order" w={60} /></Show></span>
+            <label>Baseline</label><span class="inline"><Pick value={o().baseline} set={v => put("baseline", v)} options={[["line", "Straight line from the first to the last point"], ["poly", "Polynomial under the data (curved backgrounds)"], ["als", "Asymmetric least squares (smooth, under the peaks)"], ["ball", "Rolling ball (a ball rolled along under the curve)"], ["anchors", "Through anchor points (found for you; drag them on the graph)"], ["min", "The lowest value"], ["none", "None (zero)"]]} />
+              <Show when={o().baseline === "poly"}><span class="muted">order</span><N k="order" w={60} /></Show>
+              {/* 0.4.64 (B47) */}
+              <Show when={o().baseline === "als"}><span class="muted">smoothness</span><N k="lam" w={90} ph="100000" /><span class="muted">asymmetry</span><N k="p" w={70} ph="0.01" /></Show>
+              <Show when={o().baseline === "ball"}><span class="muted">radius</span><N k="radius" w={60} ph="10" /><span class="muted">% of the graph</span></Show></span>
+            <Show when={o().baseline === "anchors"}>
+              <label>Anchors</label><span class="inline"><Pick value={o().interp ?? "smooth"} set={v => put("interp", v)} options={[["smooth", "A smooth curve through them"], ["line", "Straight lines between them"]]} />
+                <Show when={!Object.keys(o().anchors ?? {}).length} fallback={<button class="btn sm" onClick={() => put("anchors", {})}>Find Them Again</button>}><span class="muted">how many</span><N k="anchorCount" w={60} ph="8" /></Show></span>
+              <label /><p class="muted">The lowest point of each stretch of X, where there are no peaks. On the graph, drag a square to move it; right-click to add or delete one.</p>
+            </Show>
             <label>Peaks</label><span class="inline"><Pick value={o().direction} set={v => put("direction", v)} options={[["up", "Maxima (peaks up)"], ["down", "Minima (dips, endotherms down)"]]} />
               <span class="muted">at least</span><N k="prominence" w={60} /><span class="muted">% of the range high</span></span>
             <label>Fit</label><Pick value={o().fit} set={v => put("fit", v)} options={[["none", "No fit: heights, widths and areas from the data"], ["gauss", "Fit Gaussian peaks"], ["lorentz", "Fit Lorentzian peaks"], ["voigt", "Fit Voigt peaks"]]} />
@@ -336,7 +344,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
         </div>
         {/* 0.4.22 (#61): what will be done, in plain words */}
         <Show when={tabbed}><Plan t={t} two={kind === "twoway"} o={o} sets={sets} /></Show>
-        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" ? " Make it a new data table from the results." : ""}</p>
+        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" ? " Make it a new data table from the results." : kind === "peaks" ? " The baseline-corrected data become a new data table from the results (Corrected data)." : ""}</p>
       </Dialog>
     );
   });

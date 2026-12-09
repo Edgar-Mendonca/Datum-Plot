@@ -11,6 +11,8 @@ const py = `import json,sys; sys.path.insert(0, sys.argv[1]); from datum import 
 const render = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", py, path.join(__dirname, "../py"), path.join(__dirname, "fixture.json")], { maxBuffer: 1 << 26 }).toString());
 // 0.4.19 (#65): one single value drawn on its own (made up, away from the means), to hover.
 render.dots = [[0, render.points.find(Boolean)[1], (render.ylim[0] + render.ylim[1]) * 0.5, 1, 2]];
+// 0.4.64 (B47): one baseline anchor of analysis 99 (made up), away from the points, to drag.
+render.handles = [[99, 0, render.xlim[0] + (render.xlim[1] - render.xlim[0]) * 0.55, render.ylim[0] + (render.ylim[1] - render.ylim[0]) * 0.92]];
 // A real linear regression of the sample's first data set, for the results sheet.
 const pyr = `import json,sys; sys.path.insert(0, sys.argv[1]); from datum import analysis; p = json.load(open(sys.argv[2]))["state"]["project"]; print(json.dumps({"result": analysis.run("linear", p["tables"][0], [], {"xmax": 10}), "models": analysis.model_list()}))`;
 const lin = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pyr, path.join(__dirname, "../py"), path.join(__dirname, "fixture.json")], { maxBuffer: 1 << 26 }).toString());
@@ -264,6 +266,21 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const dtip = (await p.textContent(".gtip").catch(() => "")) || "";
   check("hovering a single value shows it and its place in the table (0.4.19)", dtip.includes("value") && dtip.includes("row 2") && dtip.includes("replicate 2") && !dtip.includes("mean"), dtip);
 
+  // 0.4.64 (B47): a peak baseline's anchor: drag it, add one, a baseline keeps two
+  const [ax_, ay_] = toPx(render.handles[0][2], render.handles[0][3]);
+  await reset();
+  await p.mouse.move(ax_, ay_); await p.mouse.down(); await p.mouse.move(ax_ + 20, ay_ + 15, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(150);
+  const anc = (await ops()).find(o => o.SetAnalysis)?.SetAnalysis.analysis;
+  const moved = anc?.options.anchors?.["0"];
+  check("dragging a baseline anchor saves where it went on its analysis (0.4.64)", anc?.id === 99 && moved?.length === 1 && moved[0][0] > render.handles[0][2] && moved[0][1] < render.handles[0][3], JSON.stringify(anc?.options));
+  await reset();
+  await p.mouse.click(ax_ - 60, ay_ + 20, { button: "right" }); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Add Baseline Anchor Here")'); await p.waitForTimeout(150);
+  check("…right-click adds an anchor where you clicked", (await ops()).find(o => o.SetAnalysis)?.SetAnalysis.analysis.options.anchors?.["0"]?.length === 2);
+  await reset();
+  await p.mouse.click(ax_, ay_, { button: "right" }); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Delete Anchor")'); await p.waitForTimeout(150);
+  check("…and a baseline keeps at least two", !(await ops()).some(o => o.SetAnalysis) && ((await p.textContent("#toast").catch(() => "")) || "").includes("two"));
   await reset();
   await p.mouse.click(hx, hy, { button: "right" });
   await p.waitForTimeout(100);
