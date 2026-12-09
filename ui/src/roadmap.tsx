@@ -120,6 +120,7 @@ const ANALYSES: Choice[] = [
   { id: "B22", name: "PCA and clustering", icon: "group", group: "Relationships", desc: "Patterns in many variables: principal components with a biplot; groups of similar rows by hierarchical or k-means clustering." },
   { id: "B19", name: "Survival and reliability", icon: "line", group: "Survival", desc: "Kaplan-Meier survival, median survival with its 95% CI, the log-rank test and hazard ratios (Cox)." },
   { id: "B24", name: "Peak analysis", icon: "curve", group: "Signals and spectra", desc: "Baselines, peaks, widths, areas and multi-peak fits (XRD, Raman, chromatograms)." },
+  { id: "B48", name: "Multi-peak fit", icon: "curve", group: "Signals and spectra", desc: "Fit overlapping peaks together, each its own shape (Gaussian, Lorentzian, Voigt, tailing…), with each peak's area and share." },
   { id: "B25", name: "Signal processing", icon: "graph", group: "Signals and spectra", desc: "Fourier spectrum, low-, high- and band-pass filters, resampling." },
   { id: "B36", name: "Wavelets and spectrograms", icon: "graph", group: "Signals and spectra", desc: "How the frequencies of a signal change over time: a Morlet wavelet scalogram or a short-time Fourier spectrogram, and the strongest frequency at each time." },
   { id: "B26", name: "Surface fitting", icon: "grid", group: "Signals and spectra", desc: "Fit Z = f(X, Y): a plane, quadratic or cubic surface, or a 2D Gaussian peak." },
@@ -128,10 +129,10 @@ const ANALYSES: Choice[] = [
 /** Analyze: every analysis; the ready ones open their options. */
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
-  xy: ["B9", "B10", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B25", "B36", "B16", "B1"],
+  xy: ["B9", "B10", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B18", "B18r", "B16", "B35c"],
   grouped: ["B15", "B34a", "B33", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B35d"],
-  matrix: ["B26"], sheet: ["B9", "B10", "B24", "B25", "B36", "B14", "B16"], nested: ["B1"],
+  matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
 };
 /** 0.4.38 (#73): the table types each Analyze-tab analysis works with; the others are greyed out on the ribbon, with
  *  a note saying what they need (they stay in the Analyze… window). Not listed: works with every table. */
@@ -140,7 +141,7 @@ const FITS: Record<string, string[]> = {
   A15: ["xy", "sheet", "column", "grouped"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
-  B9: XY, B10: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B25: XY, B31: XY, B30: XY,
+  B9: XY, B10: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };

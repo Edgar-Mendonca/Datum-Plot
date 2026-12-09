@@ -294,7 +294,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B45 | About 60 fitting models in categories, a picker with each formula and picture, and your own functions saved for reuse. (PLAN-0.4.56) | ✅ 0.4.57 |
 | B46 | Orthogonal distance fits when X has errors too, and implicit equations f(X, Y) = 0 such as circles and ellipses. (PLAN-0.4.56) | ✅ 0.4.62 |
 | B47 | Baselines by asymmetric least squares, rolling ball, or anchor points found automatically and dragged on the graph; subtract into a new table. (PLAN-0.4.56) | ✅ 0.4.64 |
-| B48 | Fit several peaks at once, each with its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, EMG, Pearson VII…), with fixed, shared and limited parameters. (PLAN-0.4.56) | 0.4.65 |
+| B48 | Fit several peaks at once, each with its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, EMG, Pearson VII…), with fixed, shared and limited parameters. (PLAN-0.4.56) | ✅ 0.4.65 |
 | E12 | A region you move and resize on the graph with live statistics, integral, quick fit, quick peaks and FFT; Keep makes it an analysis. (PLAN-0.4.56) | 0.4.66 |
 | B49 | Envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall time, more filters. (PLAN-0.4.56) | 0.4.67 |
 | A28 | Stack and unstack (wide and long), split by a group, reduce rows, remove duplicates, fill gaps. (PLAN-0.4.56) | 0.4.68 |
@@ -555,7 +555,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.62** ✅ | Fits with errors in X and Y, and implicit equations (B46) |
 | **0.4.63** ✅ | Testers' fix: the axis title of a grouped graph arranged by data set sits below the data sets' names (#77) |
 | **0.4.64** ✅ | Baselines for peaks (B47) |
-| **0.4.65** | Fitting several peaks at once (B48) |
+| **0.4.65** ✅ | Fitting several peaks at once (B48) |
 | **0.4.66** | Tools on the graph (E12) |
 | **0.4.67** | More signal tools (B49) |
 | **0.4.68** | Reshaping tables (A28) |

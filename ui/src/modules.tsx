@@ -16,7 +16,7 @@ export const MODULES: [string, string, string][] = [
 /** The modules of each analysis (its Analyze key); not listed: the Core, always on. */
 const OF: Record<string, string[]> = {
   B38: ["life"], B19: ["life"], B18: ["life"], B18r: ["life"], B34c: ["life"], B14: ["life", "eng"],
-  B27: ["eng"], B29: ["eng"], B28: ["eng"], B30: ["eng"], B31: ["eng"], B24: ["eng"], B25: ["eng"], B36: ["eng"], B14s: ["eng"], B26: ["eng"],
+  B27: ["eng"], B29: ["eng"], B28: ["eng"], B30: ["eng"], B31: ["eng"], B24: ["eng"], B48: ["eng"], B25: ["eng"], B36: ["eng"], B14s: ["eng"], B26: ["eng"],
   B35c: ["quality"], B35d: ["quality"], newDesign: ["quality"],
 };
 /** The modules of each analysis kind (as saved in projects). */

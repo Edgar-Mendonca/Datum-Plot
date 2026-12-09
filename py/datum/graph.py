@@ -429,7 +429,7 @@ def draw_overlays(ax, table, graph, overlays, size, colors=OKABE_ITO, pos=None, 
                 ax.fill_between(c["x"], c["fill"], c["y"], color=col, alpha=0.18, linewidth=0, zorder=1)
                 ax.plot(c["x"], c["fill"], color=col, linewidth=0.7, linestyle=":", zorder=2)
             else:
-                ax.plot(c["x"], c["y"], color=col, linewidth=1.1 if c.get("dash") else 1.4, linestyle="--" if c.get("dash") else "-", zorder=2.5)
+                ax.plot(c["x"], c["y"], color=col, linewidth=0.9 if c.get("dot") else 1.1 if c.get("dash") else 1.4, linestyle=":" if c.get("dot") else "--" if c.get("dash") else "-", zorder=2.5)
             bands = o.get("bands", "ci")
             if c.get("lo") and bands in ("ci", "both"):
                 ax.fill_between(c["x"], c["lo"], c["hi"], color=col, alpha=0.14, linewidth=0, zorder=1)

@@ -462,6 +462,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.65 (B48): several peaks at once
+  await reset();
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb:has-text("Multi-peak Fit")'); await p.waitForTimeout(200);
+  const mpTxt = (await p.textContent(".dlg")) || "";
+  check("Multi-peak Fit offers eight shapes, one per peak, a shared width and the baseline in the fit (0.4.65)", (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => ["gauss", "lorentz", "voigt", "pvoigt", "emg", "pearson7", "lognormal", "skewgauss"].includes(v)).length === 8
+    && mpTxt.includes("Each peak's shape") && mpTxt.includes("Same width for all") && mpTxt.includes("Baseline in the fit"));
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const mp = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+  check("…and adds a peak analysis that fits them, found by the second derivative", mp?.kind === "peaks" && mp.options.fit === "gauss" && mp.options.find === "deriv", JSON.stringify(mp?.options));
+  await p.keyboard.press("Escape");
   await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb.big:has-text("Test Chooser")');
   await p.waitForTimeout(150);
   await p.click('.chooser label:has-text("Whether groups differ")');

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.65 — 2026-12-09
+
+Fitting several peaks at once: overlapping peaks, each its own shape.
+
+**New**
+- **Modules › Engineering › Multi-peak Fit** (and Peaks › Fit): eight peak shapes (Gaussian, Lorentzian, Voigt, pseudo-Voigt, exponentially modified Gaussian for tailing peaks, Pearson VII, log-normal, skewed Gaussian), one shape for all or one per peak, one width shared by all, and any parameter fixed or limited (p1_center, p2_sigma…).
+- Peaks can be found **by the second derivative**, which also finds shoulders and strongly overlapping peaks, or placed at centres you type.
+- The baseline can be **fitted together with the peaks** (a straight line or an exponential) instead of subtracted first.
+- The report gives each peak's centre, height, FWHM and area with standard errors and its **% of the total area**, then R², the residual SD and whether the fit converged. On the graph each peak is dotted and their sum solid; a residual plot shows what is left.
+- Checked against the certified values of a standard reference data set of two strongly blended peaks on a decaying background, to seven significant digits.
+
 ## 0.4.64 — 2026-12-09
 
 Baselines for peaks: asymmetric least squares, a rolling ball, and anchor points you drag on the graph.

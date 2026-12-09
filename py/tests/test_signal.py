@@ -37,10 +37,10 @@ class Peaks(unittest.TestCase):
     def test_gaussian_fit_recovers_the_parameters(self):
         r = A.run("peaks", xy(X, Y), [], {"baseline": "line", "fit": "gauss"})
         f = r["tabs"][0]["tables"][1]["rows"]
-        self.assertEqual([row[2].split(" ±")[0] for row in f], ["30", "65"])
-        self.assertAlmostEqual(float(f[0][4]), 2.3548 * 2.5, 3)
-        self.assertAlmostEqual(float(f[1][5].split(" ±")[0]), 50, 2)
-        self.assertEqual(f[0][6], "1")
+        self.assertEqual([row[3].split(" ±")[0] for row in f], ["30", "65"])  # 0.4.65: Shape, then Centre
+        self.assertAlmostEqual(float(f[0][5]), 2.3548 * 2.5, 3)
+        self.assertAlmostEqual(float(f[1][6].split(" ±")[0]), 50, 2)
+        self.assertEqual(r["tabs"][0]["tables"][2]["rows"][0][1], "1")  # R², now in Goodness of fit
         self.assertIn("<svg", graph.render(xy(X, Y), {}, [{"kind": "peaks", "options": {"fit": "gauss"}}])["svg"])
 
     def test_dips_and_the_polynomial_baseline(self):

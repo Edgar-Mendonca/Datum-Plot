@@ -103,11 +103,78 @@ def at(x, i):
     return float(np.interp(i, np.arange(len(x)), x))
 
 
+SHAPES = {"gauss": "Gaussian", "lorentz": "Lorentzian", "voigt": "Voigt", "pvoigt": "pseudo-Voigt", "emg": "exponentially modified Gaussian",
+          "pearson7": "Pearson VII", "lognormal": "log-normal", "skewgauss": "skewed Gaussian"}
+
+
+def shape_model(shape, j, cx, h, fw, x):
+    """0.4.65 (B48): peak number j (from 1) as an lmfit model of `shape` with starting values from its centre, height and
+    FWHM. Every shape's amplitude is its area."""
+    from lmfit import models as M
+    cls = {"gauss": M.GaussianModel, "lorentz": M.LorentzianModel, "voigt": M.VoigtModel, "pvoigt": M.PseudoVoigtModel, "emg": M.ExponentialGaussianModel,
+           "pearson7": M.Pearson7Model, "lognormal": M.LognormalModel, "skewgauss": M.SkewedGaussianModel}[shape]
+    m, fw = cls(prefix=f"p{j}_"), max(fw, 1e-12)
+    if shape == "lognormal":
+        cx = max(cx, 1e-12)
+        sig = max(fw / (2.3548 * cx), 1e-3)
+        pars = m.make_params(center=math.log(cx) + sig * sig, sigma=sig, amplitude=max(h * cx * sig * 2.5066, 1e-12))
+        return m, pars
+    sig = fw / {"lorentz": 2.0, "voigt": 3.6, "pvoigt": 2.0, "pearson7": 2.0}.get(shape, 2.3548)
+    pars = m.make_params(center=cx, sigma=sig, amplitude=max(h * fw * 1.0645, 1e-12))
+    if shape == "emg":
+        pars[f"p{j}_gamma"].set(value=2.0 / fw, min=1e-9)
+    if shape == "skewgauss":
+        pars[f"p{j}_gamma"].set(value=0.0)
+    pars[f"p{j}_center"].set(min=x[0] - np.ptp(x), max=x[-1] + np.ptp(x))
+    return m, pars
+
+
+def shape_of(comp, xf, f):
+    """Height, the X of the top, and FWHM of one fitted peak: from its sampled curve `f` on `xf`, refined on the peak's
+    own function `comp` (x → value), so they do not depend on the grid."""
+    from scipy.optimize import brentq, minimize_scalar
+    k = int(np.argmax(f))
+    lo, hi = xf[max(k - 1, 0)], xf[min(k + 1, len(xf) - 1)]
+    m = minimize_scalar(lambda v: -comp(v), bounds=(lo, hi), method="bounded", options={"xatol": 1e-10 * (abs(hi) + 1)})
+    cx, h = (float(m.x), float(-m.fun)) if -m.fun >= f[k] else (float(xf[k]), float(f[k]))
+    below = np.flatnonzero(f < h / 2)
+    left, right = below[below < k], below[below > k]
+    if not len(left) or not len(right):
+        return h, cx, float("nan")
+    half = lambda v: comp(v) - h / 2
+    return h, cx, float(brentq(half, cx, xf[right[0]]) - brentq(half, xf[left[-1]], cx))
+
+
+def by_derivative(x, yc, prom):
+    """0.4.65: peaks and shoulders as the dips of the second derivative (of a smoothed copy): each one's centre, height
+    and an FWHM from where the second derivative crosses zero (±σ for a Gaussian)."""
+    from scipy.signal import find_peaks, savgol_filter
+    w = min(max(len(x) // 30 * 2 + 5, 7), len(x) - 1 if len(x) % 2 == 0 else len(x) - 2)
+    if w < 5:
+        return []
+    d2 = -savgol_filter(yc, w, 3, deriv=2)
+    idx, _ = find_peaks(d2, prominence=prom * (np.ptp(d2) or 1))
+    out = []
+    for i in idx:
+        if yc[i] <= prom * np.ptp(yc):
+            continue
+        a = i
+        while a > 0 and d2[a] > 0:
+            a -= 1
+        b_ = i
+        while b_ < len(x) - 1 and d2[b_] > 0:
+            b_ += 1
+        out.append((float(x[i]), float(yc[i]), 1.1774 * float(x[b_] - x[a])))
+    return out
+
+
 def peaks(table, ks, o):
     from scipy.signal import find_peaks, peak_widths, savgol_filter
     how, sign = o.get("baseline", "line"), -1.0 if o.get("direction") == "down" else 1.0
     prom, fit = float(o.get("prominence", 10) or 10) / 100, o.get("fit", "none")
-    rows, fits, curves, plots, ans, cols = [], [], [], [], [], []
+    find, base_fit = o.get("find") or "prominence", (o.get("fitBase") or "") if fit != "none" else ""
+    given = [float(v) for v in str(o.get("centres") or "").replace(";", ",").split(",") if v.strip()]
+    rows, fits, stats, curves, plots, ans, cols = [], [], [], [], [], [], []
     for k in ks:
         x, y = series(table, k, o)
         if len(x) < 5:
@@ -118,72 +185,145 @@ def peaks(table, ks, o):
         else:
             b = sign * baseline(x, sign * y, how, int(o.get("order", 2) or 2), o) if how in ("poly", "als", "ball", "anchors") else baseline(x, y, how, int(o.get("order", 2) or 2))
         yc = sign * (y - b)
-        w = min(len(x) // 60 * 2 + 5, len(x) - 1 if len(x) % 2 == 0 else len(x) - 2)  # odd, and shorter than the data
-        sm = savgol_filter(yc, w, 2) if w >= 5 else yc
-        idx, pr = find_peaks(sm, prominence=prom * (np.ptp(sm) or 1), width=2, distance=max(1, int(o.get("distance", 1) or 1)))  # found on a lightly smoothed copy, so noise is not a peak
-        idx = np.array([max(i - 3, 0) + int(np.argmax(yc[max(i - 3, 0):i + 4])) for i in idx], int)
-        idx = np.unique(idx[np.argsort(-pr["prominences"])][:int(o.get("max", 20) or 20)])
         name = name_of(table, k)
         cols.append((name, x, sign * yc))
-        if not len(idx):
-            ans.append(f"{name}: no peaks above {100 * prom:g}% of the range"); continue
-        w50 = peak_widths(yc, idx, rel_height=0.5)
-        wb = peak_widths(yc, idx, rel_height=1.0)
         found = []
-        for j, i in enumerate(idx):
-            vl = idx[j - 1] + int(np.argmin(yc[idx[j - 1]:i + 1])) if j else 0  # neighbouring peaks split at the lowest point between them
-            vr = i + int(np.argmin(yc[i:idx[j + 1] + 1])) if j + 1 < len(idx) else len(x) - 1
-            l_, r_ = at(x, max(wb[2][j], vl)), at(x, min(wb[3][j], vr))
-            m = (x >= l_) & (x <= r_)
-            xs, ys = np.concatenate([[l_], x[m], [r_]]), np.concatenate([[np.interp(l_, x, yc)], yc[m], [np.interp(r_, x, yc)]])
-            area = float(np.trapezoid(ys, xs)) if hasattr(np, "trapezoid") else float(np.trapz(ys, xs))
-            fw = at(x, w50[3][j]) - at(x, w50[2][j])
-            found.append((float(x[i]), float(yc[i]), fw, area))
-            rows.append([name, str(j + 1), g(x[i], 5), g(sign * yc[i], 4), g(y[i], 4), g(fw, 4), g(sign * area, 4)])
+        if given or find == "deriv":  # 0.4.65: centres typed in, or peaks and shoulders from the second derivative
+            cand = [(c, float(np.interp(c, x, yc)), 0.0) for c in given] if given else by_derivative(x, yc, prom)
+            for j, (cx, h, fw) in enumerate(cand):
+                if not fw:  # typed centre: the width where the curve falls to half this height, else a twentieth of the range
+                    i0 = int(np.argmin(np.abs(x - cx)))
+                    try:
+                        fw = at(x, peak_widths(yc, [i0], rel_height=0.5)[3][0]) - at(x, peak_widths(yc, [i0], rel_height=0.5)[2][0])
+                    except Exception:
+                        fw = 0.0
+                    fw = fw if fw > 0 else float(np.ptp(x)) / 20
+                found.append((cx, h, fw, float("nan")))
+                rows.append([name, str(j + 1), g(cx, 5), g(sign * h, 4), g(float(np.interp(cx, x, y)), 4), g(fw, 4), "—"])
+        else:
+            w = min(len(x) // 60 * 2 + 5, len(x) - 1 if len(x) % 2 == 0 else len(x) - 2)  # odd, and shorter than the data
+            sm = savgol_filter(yc, w, 2) if w >= 5 else yc
+            idx, pr = find_peaks(sm, prominence=prom * (np.ptp(sm) or 1), width=2, distance=max(1, int(o.get("distance", 1) or 1)))  # found on a lightly smoothed copy, so noise is not a peak
+            idx = np.array([max(i - 3, 0) + int(np.argmax(yc[max(i - 3, 0):i + 4])) for i in idx], int)
+            idx = np.unique(idx[np.argsort(-pr["prominences"])][:int(o.get("max", 20) or 20)])
+            if len(idx):
+                w50 = peak_widths(yc, idx, rel_height=0.5)
+                wb = peak_widths(yc, idx, rel_height=1.0)
+            for j, i in enumerate(idx):
+                vl = idx[j - 1] + int(np.argmin(yc[idx[j - 1]:i + 1])) if j else 0  # neighbouring peaks split at the lowest point between them
+                vr = i + int(np.argmin(yc[i:idx[j + 1] + 1])) if j + 1 < len(idx) else len(x) - 1
+                l_, r_ = at(x, max(wb[2][j], vl)), at(x, min(wb[3][j], vr))
+                m = (x >= l_) & (x <= r_)
+                xs, ys = np.concatenate([[l_], x[m], [r_]]), np.concatenate([[np.interp(l_, x, yc)], yc[m], [np.interp(r_, x, yc)]])
+                area = float(np.trapezoid(ys, xs)) if hasattr(np, "trapezoid") else float(np.trapz(ys, xs))
+                fw = at(x, w50[3][j]) - at(x, w50[2][j])
+                found.append((float(x[i]), float(yc[i]), fw, area))
+                rows.append([name, str(j + 1), g(x[i], 5), g(sign * yc[i], 4), g(y[i], 4), g(fw, 4), g(sign * area, 4)])
+        if not found:
+            ans.append(f"{name}: no peaks above {100 * prom:g}% of the range"); continue
         ans.append(f"{name}: {len(found)} peak{'s' * (len(found) > 1)}, the largest at {g(max(found, key=lambda f: f[1])[0], 4)}")
-        marks = [[p[0], float(y[np.argmin(np.abs(x - p[0]))]), str(j + 1), sign < 0] for j, p in enumerate(found)]
-        curves.append({"set": k, "x": x.tolist(), "y": b.tolist(), "label": "", "dash": True, "marks": marks,
-                       **({"handles": [[float(a), float(v)] for a, v in (mine if mine and len(mine) >= 2 else [[p[0], sign * p[1]] for p in find_anchors(x, sign * y, int(o.get("anchorCount") or 8))])]} if how == "anchors" else {})})
-        if fit in ("gauss", "lorentz", "voigt"):
-            from lmfit.models import GaussianModel, LorentzianModel, VoigtModel
-            M = {"gauss": GaussianModel, "lorentz": LorentzianModel, "voigt": VoigtModel}[fit]
-            model, pars = None, None
-            for j, (cx, h, fw, area) in enumerate(found):
-                mj = M(prefix=f"p{j}_")
-                pj = mj.make_params(center=cx, sigma=max(fw, 1e-12) / (2.3548 if fit == "gauss" else 2.0 if fit == "lorentz" else 3.6), amplitude=max(area, 1e-12))
-                pj[f"p{j}_center"].set(min=x[0], max=x[-1])
-                model, pars = (mj, pj) if model is None else (model + mj, pars.update(pj) or pars)
-            try:
-                r = model.fit(yc, pars, x=x)
-            except Exception as e:
-                raise ValueError(f"The peak fit did not converge: {e}")
-            ss = float(np.sum(r.residual ** 2)); r2 = 1 - ss / float(np.sum((yc - yc.mean()) ** 2)) if np.ptp(yc) else float("nan")
+        marks = [[p[0], float(np.interp(p[0], x, y)), str(j + 1), sign < 0] for j, p in enumerate(found)]
+        bc = {"set": k, "x": x.tolist(), "y": b.tolist(), "label": "", "dash": True, "marks": marks,
+              **({"handles": [[float(a), float(v)] for a, v in (mine if mine and len(mine) >= 2 else [[p[0], sign * p[1]] for p in find_anchors(x, sign * y, int(o.get("anchorCount") or 8))])]} if how == "anchors" else {})}
+        curves.append(bc)
+        if fit in SHAPES:
+            r = fit_peaks(x, y, b, sign, found, o, fit, base_fit)
+            names_ = [SHAPES[sh] for sh in r["shapes"]]
+            total = sum(abs(a) for a in r["areas"]) or 1.0
             for j in range(len(found)):
-                P = lambda n: r.params[f"p{j}_{n}"]
-                se = lambda n: g(P(n).stderr, 3) if P(n).stderr is not None else "—"
-                fits.append([name, str(j + 1), f"{g(P('center').value, 5)} ± {se('center')}", g(sign * P("height").value, 4), g(P("fwhm").value, 4), f"{g(sign * P('amplitude').value, 4)} ± {se('amplitude')}", g(r2, 4)])
-            xf = np.linspace(x[0], x[-1], 400)
-            curves.append({"set": k, "x": xf.tolist(), "y": (np.interp(xf, x, b) + sign * r.eval(x=xf)).tolist(), "label": ""})
-        plots.append(small_plot(f"Baseline-corrected · {name}"[:40], lambda ax, x=x, yc=yc, f=found, c=COLORS[k % 8]: (ax.plot(x, yc, color=c, lw=1), ax.plot([p[0] for p in f], [p[1] for p in f], "v", ms=4, color="#D55E00"),
-                                                                                                  ax.axhline(0, color="#8D9AAB", lw=0.6), ax.set_xlabel(table.get("xTitle", "X")[:20]))))
+                fits.append([name, str(j + 1), names_[j][0].upper() + names_[j][1:], f"{g(r['centres'][j], 5)} ± {r['cse'][j]}", g(sign * r["heights"][j], 4), g(r["fwhm"][j], 4),
+                             f"{g(sign * r['areas'][j], 4)} ± {r['ase'][j]}", g(100 * abs(r["areas"][j]) / total, 3)])
+            stats.append([name, g(r["r2"], 5), g(r["sd"], 4), str(r["n"]), str(r["p"]), r["base"] or "subtracted first", "yes" if r["ok"] else "no"])
+            ans[-1] += f"; fitted as {len(found)} {', '.join(sorted(set(names_)))} peak{'s' * (len(found) > 1)} (R² {g(r['r2'], 4)})"
+            if r["base"]:
+                bc["y"] = r["bline"].tolist()
+            for c in r["parts"]:
+                curves.append({"set": k, "x": r["xf"].tolist(), "y": c.tolist(), "label": "", "dot": True})
+            curves.append({"set": k, "x": r["xf"].tolist(), "y": r["sum"].tolist(), "label": ""})
+            plots.append(small_plot(f"Residuals · {name}"[:40], lambda ax, x=x, e=r["resid"], c=COLORS[k % 8]: (ax.plot(x, e, color=c, lw=0.8), ax.axhline(0, color="#8D9AAB", lw=0.6),
+                                                                                                    ax.set_xlabel(table.get("xTitle", "X")[:20]))))
+        else:
+            plots.append(small_plot(f"Baseline-corrected · {name}"[:40], lambda ax, x=x, yc=yc, f=found, c=COLORS[k % 8]: (ax.plot(x, yc, color=c, lw=1), ax.plot([p[0] for p in f], [p[1] for p in f], "v", ms=4, color="#D55E00"),
+                                                                                                      ax.axhline(0, color="#8D9AAB", lw=0.6), ax.set_xlabel(table.get("xTitle", "X")[:20]))))
     if not cols:
         raise ValueError("Each data set needs at least five points.")
     tabs = [{"title": "Peaks", "columns": ["Data set", "Peak", "Position (X)", "Height above baseline", "Y at peak", "Width at half height", "Area above baseline"], "rows": rows}]
     if fits:
-        names = {"gauss": "Gaussian", "lorentz": "Lorentzian", "voigt": "Voigt"}
-        tabs.append({"title": f"{names[fit]} peak fit", "columns": ["Data set", "Peak", "Centre ± SE", "Height", "FWHM", "Area ± SE", "R² of the fit"], "rows": fits})
+        tabs.append({"title": "Peak fit", "columns": ["Data set", "Peak", "Shape", "Centre ± SE", "Height", "FWHM", "Area ± SE", "% of area"], "rows": fits})
+        tabs.append({"title": "Goodness of fit", "columns": ["Data set", "R²", "Residual SD", "Points", "Parameters", "Baseline", "Converged"], "rows": stats})
     xs = max((c[1] for c in cols), key=len)
     tb = new_table(table, f"{table.get('name', 'Data')} baseline-corrected", [c[0] for c in cols], xs.tolist(), [np.interp(xs, c[1], c[2]).tolist() for c in cols])
     bname = {"none": "no baseline", "min": "the minimum as baseline", "line": "a straight baseline from the first to the last point", "poly": f"an iterative polynomial baseline (order {o.get('order', 2)})",
              "als": f"an asymmetric least squares baseline (Eilers and Boelens; smoothness {g(float(o.get('lam') or 1e5))}, asymmetry {g(float(o.get('p') or 0.01))})",
              "ball": f"a rolling-ball baseline (radius {g(float(o.get('radius') or 10))}% of the data's width and height)",
              "anchors": f"a baseline through anchor points ({'straight lines' if o.get('interp') == 'line' else 'a monotone cubic'}{'; placed by hand' if o.get('anchors') else '; the lowest point of each of ' + str(int(o.get('anchorCount') or 8)) + ' stretches of X'})"}.get(how, how)
+    how_found = "at the centres given" if given else "as the dips of the second derivative (shoulders and overlapping peaks too)" if find == "deriv" else f"as maxima rising at least {100 * prom:g}% of the range above their surroundings"
     return result("Peak analysis", "; ".join(ans) + ".", [{"name": "Summary", "tables": tabs}, {"name": "Corrected data", "tables": [preview(tb)]}],
-                  [(None, f"Peaks are maxima{' (minima: the curve was turned over)' if sign < 0 else ''} rising at least {100 * prom:g}% of the range above their surroundings; areas run between the points where each peak meets the baseline.")],
-                  plots=plots, curves=curves, table=tb, legend=f"Peaks found above {bname}; numbers mark each peak.",
-                  methods=f"Peaks were found after subtracting {bname} (SciPy find_peaks, prominence ≥ {100 * prom:g}% of the range); widths are full widths at half height and areas trapezoidal integrals above the baseline"
-                          + (f"; peaks were fitted as a sum of {names[fit]} functions by least squares (lmfit)" if fits else "") + " in Datum Plot.",
+                  [(None, f"Peaks are {how_found}{' (minima: the curve was turned over)' if sign < 0 else ''}; areas run between the points where each peak meets the baseline.")]
+                  + ([(None, "Each peak is drawn dotted, their sum solid; the % of area is each peak's share of all the fitted peaks.")] if fits else []),
+                  plots=plots, curves=curves, table=tb, legend=f"Peaks found above {bname}; numbers mark each peak" + ("; dotted lines are the fitted peaks and the solid line their sum." if fits else "."),
+                  methods=f"Peaks were found {how_found} after subtracting {bname} (SciPy)" + ("; widths are full widths at half height and areas trapezoidal integrals above the baseline" if not (given or find == "deriv") else "")
+                          + (f"; the peaks were fitted together as a sum of {', '.join(sorted({SHAPES[s_] for s_ in [fit] + [t.strip() for t in str(o.get('shapes') or '').split(',') if t.strip() in SHAPES]}))} functions"
+                             + (f" on a {'straight' if base_fit == 'line' else 'exponential'} baseline fitted with them" if base_fit else "") + " by nonlinear least squares (lmfit, Levenberg-Marquardt); standard errors from the covariance matrix" if fits else "") + " in Datum Plot.",
                   code="from scipy.signal import find_peaks, peak_widths\nidx, _ = find_peaks(y - base, prominence=0.05 * np.ptp(y))\nprint(x[idx], peak_widths(y - base, idx, 0.5)[0])")
+
+
+def fit_peaks(x, y, b, sign, found, o, fit, base_fit):
+    """0.4.65 (B48): all the peaks fitted at once, each its own shape (`shapes`, \"gauss, lorentz\", else `fit`), widths shared
+    (`sameWidth`), parameters fixed or limited (`fixed`, `lower`, `upper` by name: p1_center, p2_sigma…), and the baseline
+    either subtracted first or fitted with them (`fitBase`: line | exp)."""
+    from lmfit import models as M
+    want = [t.strip() for t in str(o.get("shapes") or "").split(",")]
+    shapes = [want[j] if j < len(want) and want[j] in SHAPES else fit for j in range(len(found))]
+    model = pars = None
+    for j, (cx, h, fw, _) in enumerate(found):
+        mj, pj = shape_model(shapes[j], j + 1, cx, h, fw, x)
+        model, pars = (mj, pj) if model is None else (model + mj, pars.update(pj) or pars)
+    data = sign * (y - b)
+    if base_fit:  # the baseline fitted with the peaks: the data as they are (turned over for dips)
+        data = sign * y
+        if base_fit == "exp":
+            bm = M.ExponentialModel(prefix="b_")
+            bp = bm.guess(np.clip(sign * b, 1e-12, None), x=x)
+        else:
+            bm = M.LinearModel(prefix="b_")
+            sl, ic = np.polyfit(x, sign * b, 1)
+            bp = bm.make_params(slope=sl, intercept=ic)
+        model, pars = model + bm, pars.update(bp) or pars
+    if o.get("sameWidth"):
+        for j in range(2, len(found) + 1):
+            if shapes[j - 1] == shapes[0]:
+                pars[f"p{j}_sigma"].set(expr="p1_sigma")
+    for key, how in (("fixed", "value"), ("lower", "min"), ("upper", "max")):
+        for nm, v in (o.get(key) or {}).items():
+            nm = nm.strip().replace(".", "_")
+            if nm in pars and v not in (None, ""):
+                if how == "value":
+                    pars[nm].set(value=float(v), vary=False)
+                else:
+                    pars[nm].set(**{how: float(v)})
+    try:
+        r = model.fit(data, pars, x=x, max_nfev=20000)
+    except Exception as e:
+        raise ValueError(f"The peak fit did not converge: {e}")
+    xf = np.linspace(x[0], x[-1], 800)
+    comps = r.eval_components(x=xf)
+    bl = sign * comps["b_"] if base_fit else np.interp(xf, x, b)
+    cen, hts, fws, areas, cse, ase, parts = [], [], [], [], [], [], []
+    for j in range(1, len(found) + 1):
+        f = comps[f"p{j}_"]
+        h, cx, fw = shape_of(lambda v, j=j: float(r.eval_components(x=np.array([v]))[f"p{j}_"][0]), xf, f)
+        P = lambda n: r.params[f"p{j}_{n}"]
+        se = lambda n: g(P(n).stderr, 3) if P(n).stderr is not None and np.isfinite(P(n).stderr) else "—"
+        cen.append(cx); hts.append(h); fws.append(fw); areas.append(float(P("amplitude").value))
+        cse.append(se("center") if shapes[j - 1] in ("gauss", "lorentz", "voigt", "pvoigt", "pearson7") else "—"); ase.append(se("amplitude"))
+        parts.append(bl + sign * f)
+    ss = float(np.sum(r.residual ** 2)); st = float(np.sum((data - data.mean()) ** 2))
+    n, p = len(x), r.nvarys
+    return {"shapes": shapes, "centres": cen, "heights": hts, "fwhm": fws, "areas": areas, "cse": cse, "ase": ase, "parts": parts, "xf": xf,
+            "sum": sign * r.eval(x=xf) + (0 if base_fit else np.interp(xf, x, b)), "bline": np.interp(x, xf, bl), "resid": sign * (data - r.best_fit),
+            "r2": 1 - ss / st if st else float("nan"), "sd": math.sqrt(ss / (n - p)) if n > p else float("nan"), "n": n, "p": p, "ok": bool(r.success),
+            "base": {"line": "a straight line, fitted with the peaks", "exp": "an exponential, fitted with the peaks"}.get(base_fit, ""), "result": r}
 
 
 def even(x, y):

@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -195,7 +195,16 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             </Show>
             <label>Peaks</label><span class="inline"><Pick value={o().direction} set={v => put("direction", v)} options={[["up", "Maxima (peaks up)"], ["down", "Minima (dips, endotherms down)"]]} />
               <span class="muted">at least</span><N k="prominence" w={60} /><span class="muted">% of the range high</span></span>
-            <label>Fit</label><Pick value={o().fit} set={v => put("fit", v)} options={[["none", "No fit: heights, widths and areas from the data"], ["gauss", "Fit Gaussian peaks"], ["lorentz", "Fit Lorentzian peaks"], ["voigt", "Fit Voigt peaks"]]} />
+            {/* 0.4.65 (B48) */}
+            <label>Find them</label><span class="inline"><Pick value={o().find ?? "prominence"} set={v => put("find", v)} options={[["prominence", "As maxima above their surroundings"], ["deriv", "By the second derivative (shoulders and overlapping peaks too)"]]} />
+              <span class="muted">or at</span><input placeholder="centres, e.g. 110, 140" style={{ width: "150px" }} value={o().centres ?? ""} onChange={e => put("centres", e.currentTarget.value)} /></span>
+            <label>Fit</label><Pick value={o().fit} set={v => put("fit", v)} options={[["none", "No fit: heights, widths and areas from the data"], ["gauss", "Fit Gaussian peaks"], ["lorentz", "Fit Lorentzian peaks"], ["voigt", "Fit Voigt peaks"], ["pvoigt", "Fit pseudo-Voigt peaks"], ["emg", "Fit exponentially modified Gaussians (tailing)"], ["pearson7", "Fit Pearson VII peaks"], ["lognormal", "Fit log-normal peaks"], ["skewgauss", "Fit skewed Gaussians"]]} />
+            <Show when={o().fit && o().fit !== "none"}>
+              <label>Each peak's shape</label><span class="inline"><input placeholder="optional, e.g. gauss, lorentz, emg" style={{ flex: "1" }} value={o().shapes ?? ""} onChange={e => put("shapes", e.currentTarget.value)} /><Check label="Same width for all" value={!!o().sameWidth} set={v => put("sameWidth", v)} /></span>
+              <label>Baseline in the fit</label><Pick value={o().fitBase ?? ""} set={v => put("fitBase", v)} options={[["", "Subtracted first (the baseline above)"], ["line", "A straight line, fitted with the peaks"], ["exp", "An exponential, fitted with the peaks"]]} />
+              <label>Fixed parameters</label><input placeholder="optional, e.g. p2_center=61 (p1, p2… are the peaks; center, sigma, amplitude = area)" value={unpair(o().fixed)} onChange={e => put("fixed", pairs(e.currentTarget.value))} />
+              <label>Limits</label><span class="inline"><span class="muted">at least</span><input placeholder="e.g. p1_sigma=0.5" style={{ width: "150px" }} value={unpair(o().lower)} onChange={e => put("lower", pairs(e.currentTarget.value))} /><span class="muted">at most</span><input placeholder="e.g. p1_amplitude=90" style={{ width: "150px" }} value={unpair(o().upper)} onChange={e => put("upper", pairs(e.currentTarget.value))} /></span>
+            </Show>
           </Show>
           <Show when={kind === "thermal"}>
             <label>Curve</label><Pick value={o().mode} set={v => put("mode", v)} options={[["dsc", "DSC: heat flow against temperature"], ["tga", "TGA: mass against temperature"]]} />
