@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.66 — 2026-12-09
+
+Tools on the graph: a region you move and resize, with live results.
+
+**New**
+- **Region Tools** (Graph › Zoom ▾, or right-click the graph; it was Statistics of a Region): drag over part of the curves and the region now stays on the graph. Drag inside it to move it and its edges to resize it; its panel works the results out again as you drag.
+- The panel's tabs: **Statistics** (as before), **Integrate** (the area, the area above the line joining the ends, the mean), **Quick Fit** (a straight line or any model of the library, drawn over the region), **Quick Peaks** (numbered on the graph, with their baseline) and **FFT** (the strongest frequencies).
+- **Keep** turns the region into a linked analysis limited to its X range: a linear regression, an area under the curve, a curve fit, a peak analysis or a Fourier spectrum. Peak analyses and Fourier spectra can now be limited to an X range too.
+
 ## 0.4.65 — 2026-12-09
 
 Fitting several peaks at once: overlapping peaks, each its own shape.

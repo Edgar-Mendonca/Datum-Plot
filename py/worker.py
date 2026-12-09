@@ -68,7 +68,7 @@ def main():
             return {"tables": imports.read_many(q["paths"], q.get("separate", False))}
         if cmd == "region":
             from datum import region
-            return region.region(q["table"], q["x0"], q["x1"], q.get("y0"), q.get("y1"))
+            return region.gadget(q["table"], q["x0"], q["x1"], q.get("y0"), q.get("y1"), q.get("mode") or "stats", q.get("model") or "line")
         if cmd == "formula":
             from datum import sheet
             return sheet.recalc(q["table"], q.get("k"), q.get("text"))

@@ -95,7 +95,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
       if (done && !existing) { const as = out()!.project.analyses; open("results", as[as.length - 1].id); }
       return done;
     };
-    const Range = () => <><label>Fit X from</label><span class="inline"><input type="number" style={{ width: "100px" }} placeholder="start" value={o().xmin ?? ""} onChange={e => put("xmin", optNum(e.currentTarget.value))} /><span class="muted">to</span>
+    const Range = (p: { l?: string }) => <><label>{p.l ?? "Fit X from"}</label><span class="inline"><input type="number" style={{ width: "100px" }} placeholder="start" value={o().xmin ?? ""} onChange={e => put("xmin", optNum(e.currentTarget.value))} /><span class="muted">to</span>
       <input type="number" style={{ width: "100px" }} placeholder="end" value={o().xmax ?? ""} onChange={e => put("xmax", optNum(e.currentTarget.value))} /><span class="muted">empty = all the data</span></span></>;
     const Points = () => <><label>Points</label><Pick value={o().points} set={v => put("points", v)} options={[["each", "Every replicate (recommended)"], ["mean", "Only the mean at each X"]]} /></>;
     const Show_ = () => <><label>On the graph</label><span class="inline"><Pick value={o().bands ?? "ci"} set={v => put("bands", v)} options={[["ci", "95% confidence band"], ["pi", "95% prediction band"], ["both", "Both bands"], ["none", "Line only"]]} />
@@ -183,6 +183,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The ticked data sets are the variables; each row is one sample. Rows with a missing value are left out.</span>
           </Show>
           <Show when={kind === "peaks"}>
+            <Range l="Only X from" />
             <label>Baseline</label><span class="inline"><Pick value={o().baseline} set={v => put("baseline", v)} options={[["line", "Straight line from the first to the last point"], ["poly", "Polynomial under the data (curved backgrounds)"], ["als", "Asymmetric least squares (smooth, under the peaks)"], ["ball", "Rolling ball (a ball rolled along under the curve)"], ["anchors", "Through anchor points (found for you; drag them on the graph)"], ["min", "The lowest value"], ["none", "None (zero)"]]} />
               <Show when={o().baseline === "poly"}><span class="muted">order</span><N k="order" w={60} /></Show>
               {/* 0.4.64 (B47) */}
@@ -227,6 +228,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><Check label="Fit against reversals 2N (S = σ'f · (2N)^b) instead of cycles N" value={!!o().reversals} set={v => put("reversals", v)} />
           </Show>
           <Show when={kind === "signal"}>
+            {/* 0.4.66 (E12): a region kept from the graph */}
+            <Show when={o().xmin != null || o().xmax != null}><Range l="Only X from" /></Show>
             <label>Operation</label><Pick value={o().op} set={v => put("op", v)} options={[["fft", "Fourier spectrum (which frequencies the signal holds)"], ["cwt", "Wavelet scalogram (how the frequencies change over time)"], ["stft", "Spectrogram (short-time Fourier: frequencies over time)"], ["lowpass", "Low-pass filter (keep slow changes)"], ["highpass", "High-pass filter (keep fast changes)"], ["bandpass", "Band-pass filter (keep a range)"], ["resample", "Resample onto evenly spaced X"]]} />
             <Show when={o().op === "highpass" || o().op === "bandpass"}><label>Low cut-off</label><span class="inline"><N k="low" /><span class="muted">cycles per X unit</span></span></Show>
             <Show when={o().op === "lowpass" || o().op === "bandpass"}><label>High cut-off</label><span class="inline"><N k="high" /><span class="muted">cycles per X unit</span></span></Show>

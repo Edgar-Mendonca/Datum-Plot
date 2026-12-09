@@ -229,12 +229,14 @@ async fn export_notebook(app: AppHandle, st: State<'_, St>) -> R<Option<String>>
     Ok(Some(path.display().to_string()))
 }
 
-/// The region tool (E5): statistics of each curve between two X values (and Y values, for a box).
+/// The region tool (E5): statistics of each curve between two X values (and Y values, for a box); 0.4.66 (E12)
+/// `mode` integrate, fit (`model`), peaks or fft for the region kept on the graph.
 #[tauri::command]
-async fn region(app: AppHandle, st: State<'_, St>, table: u32, x0: f64, x1: f64, y0: Option<f64>, y1: Option<f64>) -> R<Value> {
+#[allow(clippy::too_many_arguments)]
+async fn region(app: AppHandle, st: State<'_, St>, table: u32, x0: f64, x1: f64, y0: Option<f64>, y1: Option<f64>, mode: Option<String>, model: Option<String>) -> R<Value> {
     let q = {
         let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
-        json!({ "cmd": "region", "table": a.doc.p.table(table).ok_or("That data table no longer exists.")?, "x0": x0, "x1": x1, "y0": y0, "y1": y1 })
+        json!({ "cmd": "region", "table": a.doc.p.table(table).ok_or("That data table no longer exists.")?, "x0": x0, "x1": x1, "y0": y0, "y1": y1, "mode": mode, "model": model })
     };
     tauri::async_runtime::spawn_blocking(move || app.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&app, &q)).await.map_err(|e| e.to_string())?
 }

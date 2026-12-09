@@ -1,7 +1,7 @@
 // The graph view: the Python engine draws the graph (matplotlib SVG) and says where the plot area,
 // axes and legend are, so the window can show values under the mouse and open the right page of
 // Format Graph on a double-click.
-import { Show, For, createSignal, createEffect, on, onCleanup } from "solid-js";
+import { Show, For, createSignal, createEffect, createResource, on, onCleanup } from "solid-js";
 import { Graph, Render, Note, num, invoke, spans, dateText } from "./api";
 import { act, call, engine, openMenu, out, toast, open, openDialog, opts } from "./store";
 import { formatGraph, setG } from "./format";
@@ -96,6 +96,7 @@ export const GraphView = (p: { g: Graph }) => {
     const [x, y] = mv(n.x, n.y), [x2, y2] = n.kind === "text" ? [n.x2, n.y2] : mv(n.x2, n.y2);
     return { ...n, x, y, x2, y2 };
   };
+  const bandHere = () => band()?.g === p.g.id ? band() : null;
   // ---------- 0.4.64 (B47): a peak baseline's anchor points: drag, add and delete them ----------
   const [held, setHeld] = createSignal<[number, number] | null>(null);  // the anchor being dragged: index in handles, and where to
   const handles = () => r()?.handles ?? [];
@@ -152,13 +153,13 @@ export const GraphView = (p: { g: Graph }) => {
       ...(i !== null ? [{ label: "Edit Note Text…", icon: "rename", run: () => editNote(i) }, { label: "Delete Note", icon: "del", keys: "Del", run: () => delNote(i) }, "-" as const] : []),
       ...(q ? [...(t?.kind === "xy" || t?.kind === "multi" ? [{ label: `Exclude ${name} at X = ${num(q[1])}`, icon: "exclude", run: () => excludePoint(q) }] : []), { label: `Format ${name}…`, icon: "symbol", run: () => formatGraph(p.g, "sets") }, "-" as const] : []),
       { label: "Format Graph…", icon: "style", run: () => formatGraph(p.g, "sets") }, { label: "Format Axes…", icon: "axis", run: () => formatGraph(p.g, axisAt(px, py) ?? "x") },
-      { label: "Axis Break (Gap)…", icon: "axis", run: () => formatGraph(p.g, "y") }, { label: "Statistics of a Region…", icon: "sigma", run: () => zoomTool("region") }, { label: "Zoom to a Box", icon: "zin", run: () => zoomTool("zoom") }, { label: "Zoom Out", icon: "zout", run: () => zoomOut(p.g) }, { label: "Reset Axes", icon: "fit", run: () => resetAxes(p.g) }, "-",
+      { label: "Axis Break (Gap)…", icon: "axis", run: () => formatGraph(p.g, "y") }, { label: "Region Tools…", icon: "sigma", run: () => zoomTool("region") }, { label: "Zoom to a Box", icon: "zin", run: () => zoomTool("zoom") }, { label: "Zoom Out", icon: "zout", run: () => zoomOut(p.g) }, { label: "Reset Axes", icon: "fit", run: () => resetAxes(p.g) }, "-",
       { label: "Copy Picture", icon: "copy", keys: "Ctrl+C", run: () => copyGraph(p.g.id) }, { label: "Copy Embedded", icon: "copy", run: () => copyEmbedded(p.g.id) }, { label: "Export…", icon: "export", run: () => exportGraph(p.g) }, "-",
       { label: "Go to Data Table", icon: "sheet", run: () => open("data", p.g.table) },
     ]);
   };
   const keys = (e: KeyboardEvent) => {
-    if (e.key === "Escape") { setTool(null); setDrag(null); setSel(null); }
+    if (e.key === "Escape") { if (!tool() && bandHere()) setBand(null); setTool(null); setDrag(null); setSel(null); }
     if ((e.key === "Delete" || e.key === "Backspace") && sel() !== null) { e.preventDefault(); delNote(sel()!); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copyGraph(p.g.id); }
   };
@@ -173,6 +174,19 @@ export const GraphView = (p: { g: Graph }) => {
     };
     e.preventDefault();
     if (!kind) {
+      const b = bandHere();
+      if (b) {  // 0.4.66: drag an edge to resize the band, or inside it to move it
+        const [ax] = toPt(b.x0, r()!.ylim[0]), [bx] = toPt(b.x1, r()!.ylim[0]), [, y0, , y1] = r()!.plot, near = 5 / k();
+        const what = py < y0 || py > y1 ? null : Math.abs(px - ax) < near ? "l" : Math.abs(px - bx) < near ? "r" : px > ax && px < bx && handleAt(px, py) === null && noteAt(px, py) === null ? "m" : null;
+        if (what) {
+          const go = (qx: number) => {
+            const d = qx - px, X = (v: number) => toData(v, y1)[0];
+            const [l, rr] = what === "l" ? [X(ax + d), b.x1] : what === "r" ? [b.x0, X(bx + d)] : [X(ax + d), X(bx + d)];
+            setBand({ ...b, x0: Math.min(l, rr), x1: Math.max(l, rr) });
+          };
+          return follow(([qx]) => go(qx), ([qx]) => go(qx));
+        }
+      }
       const hi = handleAt(px, py);
       if (hi !== null) return follow(([qx, qy]) => setHeld([qx, qy]), ([qx, qy]) => {
         setHeld(null);
@@ -193,7 +207,7 @@ export const GraphView = (p: { g: Graph }) => {
       setTool(null); setDrag(null);
       if (kind !== "text" && Math.hypot(qx - px, qy - py) < 3) return toast("Drag to draw it.");
       const [x, y] = toData(px, py), [x2, y2] = toData(qx, qy);
-      if (kind === "region") return regionCard(p.g, x, x2, y, y2);
+      if (kind === "region") return setBand({ g: p.g.id, table: p.g.table, x0: Math.min(x, x2), x1: Math.max(x, x2), mode: band()?.mode ?? "stats", model: band()?.model ?? "line" });
       if (kind === "zoom") return setG(p.g, s => ({ ...s, ...(["xy", "multi", "survival", "sheet"].includes(table()?.kind ?? "") ? { x: { ...s.x, auto: false, min: Math.min(x, x2), max: Math.max(x, x2) } } : {}), y: { ...s.y, auto: false, min: Math.min(y, y2), max: Math.max(y, y2) } }));
       const text = kind === "text" ? prompt("Text", "") : kind === "line" ? "" : prompt(kind === "arrow" ? "Text at the start of the arrow (optional)" : "Label (optional)", "");
       if (text === null || (kind === "text" && !text.trim())) return;
@@ -220,6 +234,11 @@ export const GraphView = (p: { g: Graph }) => {
               ? <rect x={Math.min(a, c)} y={Math.min(b2, e)} width={Math.abs(c - a)} height={Math.abs(e - b2)} /> : <line x1={a} y1={b2} x2={c} y2={e} />}</svg>; }}</Show>
             <Show when={sel() !== null && notes()[sel()!]}>{n => { const [x, y] = toPt(n().x, n().y), [dx, dy] = shift() ?? [0, 0]; return <svg class="gdrag" width={R().w * k()} height={R().h * k()}>
               <rect class="nsel" x={(x + dx) * k() - 7} y={(y + dy) * k() - 7} width="14" height="14" /></svg>; }}</Show>
+            <Show when={bandHere()}>{b => { const [x0, y0, , y1] = R().plot, [ax] = toPt(b().x0, R().ylim[0]), [bx] = toPt(b().x1, R().ylim[0]), K = k(), l = Math.max(Math.min(ax, bx), x0);
+              const line = (xs: number[], ys: number[]) => xs.map((x, i) => toPt(x, ys[i])).filter(([a, c]) => isFinite(a) && isFinite(c)).map(([a, c]) => `${a * K},${c * K}`).join(" ");
+              return <svg class="gband" width={R().w * K} height={R().h * K}><rect x={l * K} y={y0 * K} width={Math.max(Math.min(Math.max(ax, bx), R().plot[2]) - l, 0) * K} height={(y1 - y0) * K} />
+                <For each={bandOut()?.curves ?? []}>{c => <polyline points={line(c[1], c[2])} style={{ stroke: R().colors?.[c[0]] ?? "#0E8C7F" }} />}</For>
+                <For each={bandOut()?.marks ?? []}>{m => { const [a, c] = toPt(m[1], m[2]); return <text x={a * K} y={c * K - 6}>{m[3]}</text>; }}</For></svg>; }}</Show>
             <Show when={held()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect class="nsel" x={d()[0] * k() - 5} y={d()[1] * k() - 5} width="10" height="10" /></svg>}</Show>
             <Show when={tool() === "pan" && shift()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(R().plot[0] + d()[0]) * k()} y={(R().plot[1] + d()[1]) * k()} width={(R().plot[2] - R().plot[0]) * k()} height={(R().plot[3] - R().plot[1]) * k()} /></svg>}</Show>
             <Show when={cross()}>{c => <><i class="xh" style={{ left: `${c()[0] * k()}px`, top: `${R().plot[1] * k()}px`, height: `${(R().plot[3] - R().plot[1]) * k()}px` }} /><i class="yh" style={{ top: `${c()[1] * k()}px`, left: `${R().plot[0] * k()}px`, width: `${(R().plot[2] - R().plot[0]) * k()}px` }} /></>}</Show>
@@ -227,31 +246,57 @@ export const GraphView = (p: { g: Graph }) => {
         )}</Show>
         <Show when={err() && r()}><div class="gerr">{err()}</div></Show>
       </div>
+      <Show when={bandHere()}>{b => <BandPanel b={b()} />}</Show>
       <div class="gfoot muted"><span>{p.g.settings.width} × {p.g.settings.height} mm · {p.g.settings.font} {p.g.settings.fontSize} pt</span><span class="grow" />
-        <span>{tool() === "pan" ? "Drag to pan · Esc to stop" : handles().length ? "Drag a baseline anchor (square) to move it · right-click to add or delete one" : "Drag a note to move it · double-click to format or edit · right-click for more"}</span></div>
+        <span>{tool() === "pan" ? "Drag to pan · Esc to stop" : bandHere() ? "Drag the region to move it, its edges to resize it · Keep makes it an analysis · Esc closes it" : handles().length ? "Drag a baseline anchor (square) to move it · right-click to add or delete one" : "Drag a note to move it · double-click to format or edit · right-click for more"}</span></div>
       <Show when={tip()}>{t => <div class="gtip" style={{ left: `${t().x + 14}px`, top: `${t().y + 12}px` }}><For each={t().text}>{(l, i) => i() ? <span>{l}</span> : <b>{l}</b>}</For></div>}</Show>
     </section>
   );
 };
 
 /** Zoom to a box (one drag) or pan (drag until Esc). */
-export const zoomTool = (kind: "zoom" | "pan" | "region") => { setTool(kind); toast(kind === "zoom" ? "Drag a box around the part to zoom into (Esc cancels)." : kind === "region" ? "Drag over part of the curves for their statistics, area, slope and highest point (Esc cancels)." : "Drag the graph to pan; Esc stops.", true); };
+export const zoomTool = (kind: "zoom" | "pan" | "region") => { setTool(kind); toast(kind === "zoom" ? "Drag a box around the part to zoom into (Esc cancels)." : kind === "region" ? "Drag over part of the curves: the region stays on the graph, with its statistics, area, a quick fit, peaks or spectrum (Esc cancels)." : "Drag the graph to pan; Esc stops.", true); };
 
-/** The region tool (E5): what each curve does inside the dragged box. */
-const regionCard = async (g: Graph, x0: number, x1: number, y0: number, y1: number) => {
-  const r = await call<{ x0: number; x1: number; columns: string[]; rows: string[][] }>("region", { table: g.table, x0, x1, y0, y1 });
-  if (!r) return;
-  if (!r.rows.length) return toast("No points of the curves lie in that box.");
-  const t = out()!.project.tables.find(x => x.id === g.table);
-  const text = [r.columns.join("\t"), ...r.rows.map(l => l.join("\t"))].join("\n");
-  openDialog(() => (
-    <Dialog title={`Region · X from ${num(+r.x0.toPrecision(5))} to ${num(+r.x1.toPrecision(5))}`} help="region" wide cancel="Close"
-      extra={<><button class="btn" onClick={() => call("copy_text", { text }).then(() => toast("Copied: paste it into a spreadsheet or a document.", true))}>Copy</button>
-        <Show when={t && ["xy", "sheet", "multi"].includes(t.kind)}><button class="btn" onClick={() => import("./results").then(m => m.analysisDialog("linear", t, undefined, { xmin: r.x0, xmax: r.x1 }))}>Linear fit of this range…</button></Show></>}>
-      <table class="tbl"><thead><tr><For each={r.columns}>{c => <th>{c}</th>}</For></tr></thead><tbody><For each={r.rows}>{l => <tr><For each={l}>{v => <td>{v}</td>}</For></tr>}</For></tbody></table>
-      <p class="muted">Points inside the box, every replicate counted. Area: under the means from the first to the last point in the box. Slope: a straight line through those points.</p>
-    </Dialog>
-  ));
+/** 0.4.66 (E12): the region tool: a band over part of the X axis that stays on the graph, moves and resizes, and
+ * works out for its panel (while it moves) the statistics, area, a quick fit, peaks or the spectrum of each curve. */
+type Band = { g: number; table: number; x0: number; x1: number; mode: string; model: string };
+type BandOut = { columns: string[]; rows: string[][]; curves: [number, number[], number[]][]; marks: [number, number, number, string][] };
+const [band, setBandSig] = createSignal<Band | null>(null), [bandOut, setBandOut] = createSignal<BandOut | null>(null);
+let busy = false, next: Band | null = null;
+const work = async (b: Band) => {
+  if (busy) { next = b; return; }
+  busy = true;
+  const r = await call<BandOut>("region", { table: b.table, x0: b.x0, x1: b.x1, mode: b.mode, model: b.model });
+  busy = false;
+  if (r && band()?.g === b.g) setBandOut(r);
+  if (next) { const n = next; next = null; work(n); }
+};
+const setBand = (b: Band | null) => { setBandSig(b); if (b) work(b); else setBandOut(null); };
+const MODES: [string, string][] = [["stats", "Statistics"], ["integrate", "Integrate"], ["fit", "Quick Fit"], ["peaks", "Quick Peaks"], ["fft", "FFT"]];
+/** Keep: the analysis each tab becomes, limited to the band's X range. */
+const keepBand = (b: Band) => {
+  const t = out()?.project.tables.find(x => x.id === b.table);
+  const [kind, o]: [string, Record<string, any>] = { stats: ["linear", {}], integrate: ["auc", {}], peaks: ["peaks", {}], fft: ["signal", { op: "fft" }] }[b.mode] as [string, Record<string, any>]
+    ?? (b.model === "line" ? ["linear", {}] : ["fit", { model: b.model }]);
+  import("./results").then(m => m.analysisDialog(kind, t, undefined, { ...o, xmin: b.x0, xmax: b.x1 }));
+};
+const [models] = createResource(() => invoke<{ models: [string, string, string, string, string][] }>("models").then(r => r.models).catch(() => []));
+const BandPanel = (p: { b: Band }) => {
+  const o = () => bandOut();
+  const text = () => o() ? [o()!.columns.join("\t"), ...o()!.rows.map(l => l.join("\t"))].join("\n") : "";
+  return <div class="gpanel">
+    <div class="gptabs">
+      <For each={MODES}>{([m, l]) => <button classList={{ on: p.b.mode === m }} onClick={() => setBand({ ...p.b, mode: m })}>{l}</button>}</For>
+      <Show when={p.b.mode === "fit"}><select value={p.b.model} onChange={e => setBand({ ...p.b, model: e.currentTarget.value })}>
+        <option value="line">Straight line</option><For each={models() ?? []}>{m => <option value={m[0]} selected={m[0] === p.b.model}>{m[1]}</option>}</For></select></Show>
+      <span class="muted">X from {num(+p.b.x0.toPrecision(5))} to {num(+p.b.x1.toPrecision(5))}</span><span class="grow" />
+      <button class="btn sm" disabled={!o()?.rows.length} onClick={() => call("copy_text", { text: text() }).then(() => toast("Copied: paste it into a spreadsheet or a document.", true))}>Copy</button>
+      <button class="btn sm pri" title="Make this a linked analysis of the table, limited to this X range" onClick={() => keepBand(p.b)}>Keep…</button>
+      <button class="btn sm" onClick={() => setBand(null)}>Close</button><Help k="region" />
+    </div>
+    <div class="gptable"><Show when={o()?.rows.length} fallback={<p class="muted">{o() ? "No points of the curves lie in this range." : "Working it out…"}</p>}>
+      <table class="tbl"><thead><tr><For each={o()!.columns}>{c => <th>{c}</th>}</For></tr></thead><tbody><For each={o()!.rows}>{l => <tr><For each={l}>{v => <td>{v}</td>}</For></tr>}</For></tbody></table></Show></div>
+  </div>;
 };
 /** Doubles both axis ranges around their middle (geometric on log axes). */
 export const zoomOut = (g: Graph) => {

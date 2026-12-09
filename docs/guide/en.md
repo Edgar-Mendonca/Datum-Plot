@@ -222,7 +222,8 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 - Box plots: **Format Graph › Whiskers** sets where the whiskers end: min to max (the default), Tukey (1.5 × IQR, values beyond as points) or percentiles.
 - Drag a note to move it; double-click it to edit.
 - Right-click a point to exclude it.
-- **Zoom to a Box**, **Pan** and **Statistics of a Region** are in the graph's right-click menu; [[Ctrl]] and the mouse wheel zoom the view.
+- **Zoom to a Box**, **Pan** and **Region Tools** are in the graph's right-click menu; [[Ctrl]] and the mouse wheel zoom the view.
+- **Region Tools**: drag over part of the curves and the region stays on the graph. Move it, or drag its edges; its panel follows as you drag, with **Statistics**, **Integrate**, **Quick Fit** (a line or any model), **Quick Peaks** and **FFT**. **Keep** turns it into a linked analysis limited to that X range.
 
 ### Graphs for every kind of data
 

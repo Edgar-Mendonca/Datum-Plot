@@ -630,6 +630,17 @@ input.mono { font-family: var(--mono) !important; }
 .nthumb .gimg { pointer-events: none; }
 .gpaper.annot { cursor: crosshair; }
 .gdrag { position: absolute; left: 0; top: 0; pointer-events: none; }
+/* 0.4.66 (E12): the region tool's band and its panel */
+.gband { position: absolute; left: 0; top: 0; pointer-events: none; }
+.gband rect { fill: rgba(14,140,127,.10); stroke: var(--blue); stroke-width: 1.5; }
+.gband polyline { fill: none; stroke-width: 2; stroke-dasharray: 5 3; }
+.gband text { fill: var(--blue); font: 600 11px "IBM Plex Sans", sans-serif; text-anchor: middle; }
+.gpanel { border-top: 1px solid var(--line); background: var(--panel); max-height: 34%; display: flex; flex-direction: column; min-height: 0; }
+.gptabs { display: flex; gap: 6px; align-items: center; padding: 5px 10px; flex-wrap: wrap; }
+.gptabs > button:not(.btn) { border: 1px solid var(--line); background: var(--bg); padding: 3px 10px; font: inherit; font-size: 12px; cursor: pointer; }
+.gptabs > button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+.gptabs select { max-width: 220px; }
+.gptable { overflow: auto; padding: 0 10px 8px; }
 .gdrag line, .gdrag rect { stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
 .gpaper.pan { cursor: grab; }
 .gdrag rect.nsel { stroke: var(--blue); stroke-dasharray: none; fill: rgba(14, 140, 127, 0.12); }

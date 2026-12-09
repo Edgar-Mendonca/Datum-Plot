@@ -51,6 +51,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     f.state.project.graphs.push({ ...f.state.project.graphs[0], id: 97, name: "Growth copy" });  // 0.3.14: Format Graph follows the graph shown
     const opts = { theme: "light", modulesAsked: true, autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: { "Black bars": { palette: "okabe", setLook: { errColor: "#000000", markerAlpha: 0.35 } } } };
     const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, console: { out: "42", figures: [], tables: [], error: false, state: f.state }, result: ln.result, models: { models: ln.models }, engine: { versions: { python: "3", numpy: "2" }, error: null }, new_project: f.state, new_design: f.state,
+      region: { x0: 1, x1: 2, columns: ["Data set", "Points", "Area"], rows: [["Control", "5", "12.5"]], curves: [], marks: [] },  // 0.4.66: the region tool
       pick_picture: { name: "scan", data: "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='white'/></svg>") },
       import_file: { name: "tensile", sheets: [{ name: "tensile", rows: [["Strain", "Sample 1", "", "Sample 2", ""], ["0", "0", "0.2", "0", "0.1"], ["0.002", "140", "138", "150", "148"]] }] } };
     // 0.4.44: the AI Link (off until switched on)
@@ -281,6 +282,28 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.mouse.click(ax_, ay_, { button: "right" }); await p.waitForTimeout(100);
   await p.click('.menu button:has-text("Delete Anchor")'); await p.waitForTimeout(150);
   check("…and a baseline keeps at least two", !(await ops()).some(o => o.SetAnalysis) && ((await p.textContent("#toast").catch(() => "")) || "").includes("two"));
+  // 0.4.66 (E12): the region tool stays on the graph: tabs, resize, Keep
+  await reset();
+  await p.mouse.click(hx + 40, hy - 40, { button: "right" }); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Region Tools")'); await p.waitForTimeout(100);
+  const [bandX0, bandY0] = [plot[0] + (render.plot[0] + 20) * k, plot[1] + (render.plot[1] + 30) * k], bandX1 = plot[0] + (render.plot[0] + 90) * k;
+  await p.mouse.move(bandX0, bandY0); await p.mouse.down(); await p.mouse.move(bandX1, bandY0 + 40, { steps: 4 }); await p.mouse.up(); await p.waitForTimeout(250);
+  const bandRg = await calls("region");
+  check("Region Tools leaves a region on the graph with its panel (0.4.66)", !!(await p.$(".gband rect")) && ((await p.textContent(".gpanel")) || "").includes("Control") && bandRg[0]?.mode === "stats", JSON.stringify(bandRg));
+  await reset();
+  await p.click('.gptabs button:text-is("Integrate")'); await p.waitForTimeout(200);
+  check("…its tabs work it out again (Integrate)", (await calls("region")).some(c => c.mode === "integrate"));
+  await reset();
+  const bandPl = await p.evaluate(() => { const r = document.querySelector(".gpaper").getBoundingClientRect(); return [r.left, r.top]; });  // the panel may move the graph
+  const edx = bandPl[0] + (bandX1 - plot[0]), edy = bandPl[1] + (render.plot[1] + 40) * k;
+  await p.mouse.move(edx, edy); await p.mouse.down(); await p.mouse.move(edx + 60, edy, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(250);
+  const bandRz = await calls("region");
+  check("…dragging its edge resizes it, worked out while it moves", bandRz.length >= 1 && bandRz[bandRz.length - 1].x1 > bandRg[0].x1 && Math.abs(bandRz[bandRz.length - 1].x0 - bandRg[0].x0) < 1e-9, JSON.stringify([bandRg[0], bandRz[bandRz.length - 1]]));
+  await p.click('.gptabs button:has-text("Keep")'); await p.waitForTimeout(250);
+  check("…and Keep opens the matching analysis limited to its X range", ((await p.textContent(".dlg")) || "").includes("Area under the curve") && (await p.$$eval(".dlg input[type=number]", is => is.map(i => i.value))).some(v => v !== "" && Math.abs(+v - bandRz[bandRz.length - 1].x1) < 1e-6 * Math.max(1, Math.abs(+v))));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  await p.click('.gptabs button:text-is("Close")'); await p.waitForTimeout(100);
+  check("…Close takes it off", !(await p.$(".gband")) && !(await p.$(".gpanel")));
   await reset();
   await p.mouse.click(hx, hy, { button: "right" });
   await p.waitForTimeout(100);

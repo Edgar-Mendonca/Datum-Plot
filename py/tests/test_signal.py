@@ -90,3 +90,21 @@ class Region(unittest.TestCase):
         self.assertEqual((a[1], a[2], a[5], a[6], a[7]), ("5", "9", "36", "2 (R² 1)", "13 at 6"))  # mean of 5..13; area ∫2..6 (2x+1) = 36
         self.assertEqual((b[2], b[5], b[7]), ("6", "24", "8 at 2"))
         self.assertEqual(region.region(xy(x, 2 * x + 1), 6, 2, 0, 10)["rows"][0][1], "3")  # a box: Y limits too (5, 7 and 9 lie inside)
+
+    def test_region_kept_on_the_graph(self):
+        """0.4.66 (E12): the region's tabs, worked out between two X values: integrate, quick fit, quick peaks, FFT."""
+        from datum import region
+        x = np.arange(0, 10.01, 0.5)
+        r = region.gadget(xy(x, 2 * x + 1), 2, 6, mode="integrate")
+        self.assertEqual(r["rows"][0][3:6], ["36", "0", "9"])  # ∫2..6 (2x+1) = 36; a straight line: nothing above its chord; mean 36 ÷ 4
+        r = region.gadget(xy(x, 2 * x + 1), 2, 6, mode="fit")
+        self.assertEqual([row[1:3] for row in r["rows"][:2]], [["Slope", "2"], ["Y-intercept", "1"]])
+        self.assertEqual(len(r["curves"]), 1)
+        r = region.gadget(xy(x, 5 * np.exp(-0.3 * x) + 1), 1, 9, mode="fit", model="exp_decay")
+        self.assertIn("0.3", [row[2] for row in r["rows"]])
+        p = region.gadget(xy(X, Y), 20, 50, mode="peaks")
+        self.assertEqual([row[2] for row in p["rows"]], ["30"])  # only the peak inside 20–50
+        self.assertEqual(p["marks"][0][3], "1")
+        f = region.gadget(xy(T, S), 0.5, 1.4975, mode="fft")  # 200 samples: one second
+        self.assertEqual(f["rows"][0][2], "5")  # 5 per second, from one second of the signal
+        self.assertEqual(region.gadget(xy(x, 2 * x + 1), 2, 6)["rows"][0][2], "9")  # statistics, as before
