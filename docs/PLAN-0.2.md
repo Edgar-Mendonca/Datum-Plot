@@ -296,7 +296,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B47 | Baselines by asymmetric least squares, rolling ball, or anchor points found automatically and dragged on the graph; subtract into a new table. (PLAN-0.4.56) | ✅ 0.4.64 |
 | B48 | Fit several peaks at once, each with its own shape (Gaussian, Lorentzian, Voigt, pseudo-Voigt, EMG, Pearson VII…), with fixed, shared and limited parameters. (PLAN-0.4.56) | ✅ 0.4.65 |
 | E12 | A region you move and resize on the graph with live statistics, integral, quick fit, quick peaks and FFT; Keep makes it an analysis. (PLAN-0.4.56) | ✅ 0.4.66 |
-| B49 | Envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall time, more filters. (PLAN-0.4.56) | 0.4.67 |
+| B49 | Envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall time, more filters. (PLAN-0.4.56) | ✅ 0.4.67 |
 | A28 | Stack and unstack (wide and long), split by a group, reduce rows, remove duplicates, fill gaps. (PLAN-0.4.56) | 0.4.68 |
 | A29 | Row and column statistics, pivot tables, joining tables by a key column, filters by conditions. (PLAN-0.4.56) | 0.4.69 |
 | A30 | Gridding scattered XYZ points, transpose, flip, rotate, expand, shrink, crop, and profiles along a line. (PLAN-0.4.56) | 0.4.70 |
@@ -557,7 +557,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.64** ✅ | Baselines for peaks (B47) |
 | **0.4.65** ✅ | Fitting several peaks at once (B48) |
 | **0.4.66** ✅ | Tools on the graph (E12) |
-| **0.4.67** | More signal tools (B49) |
+| **0.4.67** ✅ | More signal tools (B49) |
 | **0.4.68** | Reshaping tables (A28) |
 | **0.4.69** | Pivot tables, joins and row statistics (A29) |
 | **0.4.70** | Matrix tools (A30) |

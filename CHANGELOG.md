@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.67 — 2026-12-10
+
+More signal tools: envelope, correlation, convolution, power spectral density, signal-to-noise, rise and fall time.
+
+**New**
+- **Signal › Operation** has eight more: **Envelope** (Hilbert transform: the swing and the instantaneous frequency), **Correlation** (how far each data set follows the first; one data set: its autocorrelation and period), **Convolve** and **Deconvolve** (a Gaussian response of a given width, or the last data set as the response; deconvolution with a noise setting), **Power spectral density** (Welch's method), **Signal-to-noise** (noise from the point-to-point changes), **Rise and fall time** (10–90 % or your own levels) and **Decimate** (keep one point in q, after an anti-aliasing filter). Each gives its table and, where there is a new curve, a data table to graph.
+- **Smooth** adds a **moving median** (spikes go, steps stay sharp) and a **moving percentile**.
+
 ## 0.4.66 — 2026-12-09
 
 Tools on the graph: a region you move and resize, with live results.

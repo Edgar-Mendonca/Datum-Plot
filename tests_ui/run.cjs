@@ -485,6 +485,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.67 (B49): more signal tools
+  await reset();
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb:has-text("Signal")'); await p.waitForTimeout(200);
+  const sigOps = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  check("Signal offers envelope, correlation, PSD, S/N, rise and fall, convolution and decimation (0.4.67)", ["envelope", "xcorr", "psd", "snr", "risefall", "convolve", "deconvolve", "decimate"].every(v => sigOps.includes(v)));
+  await p.selectOption('.dlg select:has(option[value="deconvolve"])', "deconvolve"); await p.waitForTimeout(100);
+  check("…deconvolution asks for the response and the noise", ((await p.textContent(".dlg")) || "").includes("Response") && ((await p.textContent(".dlg")) || "").includes("noise"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.65 (B48): several peaks at once
   await reset();
   await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb:has-text("Multi-peak Fit")'); await p.waitForTimeout(200);

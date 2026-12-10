@@ -425,11 +425,185 @@ def timefreq(table, ks, o):
                        "from scipy.signal import spectrogram  # the short-time Fourier alternative")
 
 
+MORE = {"envelope": "Envelope", "xcorr": "Correlation", "convolve": "Convolution", "deconvolve": "Deconvolution", "psd": "Power spectral density",
+        "snr": "Signal-to-noise", "risefall": "Rise and fall time", "decimate": "Decimation"}
+
+
+def kernel(dx, width):
+    """A Gaussian of FWHM `width` (X units) sampled every dx, summing to 1."""
+    s_ = max(float(width), dx) / 2.3548
+    m = max(1, int(math.ceil(4 * s_ / dx)))
+    t = np.arange(-m, m + 1) * dx
+    k = np.exp(-t * t / (2 * s_ * s_))
+    return k / k.sum()
+
+
+def crossing(x, y, level, i0, i1, up=True):
+    """X where y first passes `level` going up (or down) between indices i0 and i1, interpolated; None if never."""
+    for i in range(max(i0, 0), min(i1, len(y) - 1)):
+        a, b = y[i] - level, y[i + 1] - level
+        if (a < 0 <= b) if up else (a > 0 >= b):
+            return float(x[i] + (x[i + 1] - x[i]) * a / (a - b)) if a != b else float(x[i])
+    return None
+
+
+def more_signal(table, ks, o, op):
+    """0.4.67 (B49): envelope (Hilbert), correlation, convolution and deconvolution with a Gaussian (or the last data
+    set as the response), power spectral density (Welch), signal-to-noise, rise and fall time, and decimation."""
+    from scipy import signal as ss
+    xt = table.get("xTitle") or "X"
+    out, curves, ans, plots, rows, uneven = [], [], [], [], [], False
+    data = []
+    for k in ks:
+        x, y = series(table, k, o)
+        if len(x) < 8:
+            continue
+        x, y, u = even(x, y)
+        uneven |= u
+        data.append((k, name_of(table, k), x, y))
+    if not data:
+        raise ValueError("Each data set needs at least eight points.")
+    cols, xlab, ylab = [], None, None
+    if op == "xcorr":
+        k0, n0, x0, y0 = data[0]
+        dx = float(x0[1] - x0[0])
+        others = data[1:] or [data[0]]
+        cols = ["Data set", "Compared with", "Lag at the highest correlation", "Correlation there", "Correlation at lag 0"]
+        for k, name, x, y in others:
+            yb = np.interp(x0, x, y)  # on the first data set's X
+            a, b = y0 - y0.mean(), yb - yb.mean()
+            idx = np.arange(-(len(a) - 1), len(a))
+            c = np.correlate(b, a, "full") / ((len(a) - np.abs(idx)) * (a.std() or 1) * (b.std() or 1))  # each lag over its own overlap: no taper
+            lags = idx * dx
+            c[np.abs(idx) > len(a) // 2] = np.nan  # past half the record too few points overlap
+            if len(data) == 1:  # one data set: its autocorrelation, and the first repeat after lag 0
+                pos = lags > 0
+                cc = np.nan_to_num(c[pos], nan=-2)
+                pk, _ = ss.find_peaks(cc)
+                j = int(np.flatnonzero(pos)[pk[np.flatnonzero(cc[pk] >= cc[pk].max() - 0.1)[0]]]) if len(pk) else int(np.nanargmax(c))  # the first repeat about as good as the best
+            else:  # the best match nearest lag 0 (a periodic signal matches again every period)
+                cc = np.nan_to_num(c, nan=-2)
+                near = np.flatnonzero(cc >= cc.max() - 0.02)
+                j = int(near[np.argmin(np.abs(idx[near]))])
+                while 0 < j < len(cc) - 1 and max(cc[j - 1], cc[j + 1]) > cc[j]:
+                    j += 1 if cc[j + 1] > cc[j - 1] else -1
+            lag = float(lags[j])
+            if 0 < j < len(c) - 1 and (c[j - 1] - 2 * c[j] + c[j + 1]) != 0:  # between samples: the top of a parabola through the three
+                lag += dx * 0.5 * (c[j - 1] - c[j + 1]) / (c[j - 1] - 2 * c[j] + c[j + 1])
+            rows.append([name, n0 if len(data) > 1 else "itself", g(lag, 4), g(c[j], 4), g(c[len(a) - 1], 4)])
+            ans.append(f"{name} {'repeats every' if len(data) == 1 else 'follows ' + n0 + ' by'} {g(lag, 4)} {xt} (correlation {g(c[j], 3)})")
+            out.append((name, lags, c))
+        xlab, ylab = f"Lag ({xt})", "Correlation"
+    else:
+        for k, name, x, y in data:
+            dx = float(x[1] - x[0])
+            if op == "envelope":
+                h = ss.hilbert(y - y.mean())
+                env, mid = np.abs(h), float(y.mean())
+                mid = 0.0 if abs(mid) < 1e-9 * (float(np.ptp(y)) or 1) else mid
+                ph = np.unwrap(np.angle(h))
+                fi = np.diff(ph) / (2 * math.pi * dx)
+                out.append((name, x, mid + env))
+                curves += [{"set": k, "x": x.tolist(), "y": (mid + env).tolist(), "label": ""}, {"set": k, "x": x.tolist(), "y": (mid - env).tolist(), "label": "", "dash": True}]
+                rows.append([name, g(float(np.median(env)), 4), g(float(env.max()), 4), g(float(np.median(fi)), 4)])
+                cols = ["Data set", "Median envelope (half the swing)", "Largest", "Median instantaneous frequency"]
+                ans.append(f"{name}: swings ±{g(float(np.median(env)), 3)} about {g(mid, 4)}")
+            elif op in ("convolve", "deconvolve"):
+                if o.get("kernel") == "set":
+                    if len(data) < 2:
+                        raise ValueError("Choose two data sets: the signal, then the response (the last one).")
+                    if k == data[-1][0]:
+                        continue
+                    kk = np.interp(np.arange(data[-1][2][0], data[-1][2][-1] + dx / 2, dx), data[-1][2], data[-1][3])
+                    kk = kk / (kk.sum() or 1)
+                else:
+                    kk = kernel(dx, float(o.get("width") or 10 * dx))
+                m = len(kk)
+                yp = np.pad(y, m, mode="reflect" if len(y) > m else "edge")
+                if op == "convolve":
+                    yo = np.convolve(yp, kk, mode="same")[m:m + len(y)]
+                else:  # Wiener deconvolution: divide by the response, held back where it is weaker than the noise
+                    n = len(yp)
+                    K = np.fft.rfft(np.roll(np.pad(kk, (0, n - m)), -(m // 2)))
+                    lam = float(o.get("noise") or 0.01)
+                    yo = np.fft.irfft(np.fft.rfft(yp) * np.conj(K) / (np.abs(K) ** 2 + lam ** 2), n)[m:m + len(y)]
+                out.append((name, x, yo))
+                curves.append({"set": k, "x": x.tolist(), "y": yo.tolist(), "label": ""})
+                ans.append(f"{name}: {'convolved' if op == 'convolve' else 'deconvolved'}")
+            elif op == "psd":
+                f, P = ss.welch(y, 1 / dx, nperseg=min(int(o.get("window") or 256), len(y)))
+                out.append((name, f, P))
+                j = int(np.argmax(P[1:]) + 1) if len(P) > 1 else 0
+                tot = float(np.trapezoid(P, f))
+                rows.append([name, g(f[j], 4), g(P[j], 4), g(tot, 4), g(float(y.var()), 4)])
+                cols = ["Data set", "Strongest frequency", "Power density there", "Total power (area)", "Variance (for comparison)"]
+                ans.append(f"{name}: most power at {g(f[j], 4)} per {xt}")
+                plots.append(small_plot(f"PSD · {name}"[:40], lambda ax, f=f, P=P, c=COLORS[k % 8]: (ax.semilogy(f[1:], P[1:], color=c, lw=1), ax.set_xlabel(f"Frequency (per {xt[:12]})"))))
+            elif op == "snr":
+                noise = 1.4826 * float(np.median(np.abs(np.diff(y) - np.median(np.diff(y))))) / math.sqrt(2)  # robust: from point-to-point changes
+                base = float(np.median(y)); top = float(y.max() - base)
+                r = top / noise if noise else float("inf")
+                rows.append([name, g(top, 4), g(noise, 4), g(r, 4), g(20 * math.log10(r), 3) if 0 < r < float("inf") else "—"])
+                cols = ["Data set", "Signal (highest − median)", "Noise SD", "Signal ÷ noise", "In dB"]
+                ans.append(f"{name}: S/N {g(r, 3)}")
+            elif op == "risefall":
+                lo_p, hi_p = float(o.get("lowpct") or 10) / 100, float(o.get("highpct") or 90) / 100
+                w = min(len(y) // 200 * 2 + 3, len(y) - (1 - len(y) % 2))
+                sm = ss.savgol_filter(y, w, 2) if w >= 5 else y
+                lo, hi = float(sm.min()), float(sm.max())
+                L, H = lo + lo_p * (hi - lo), lo + hi_p * (hi - lo)
+                top = int(np.argmax(sm))
+                h_up = crossing(x, sm, H, 0, top + 1)
+                l_up = None
+                if h_up is not None:  # the last time it passed the low level on the way up
+                    i_h = int(np.searchsorted(x, h_up))
+                    ups = [crossing(x, sm, L, i, i + 1) for i in range(i_h)]
+                    ups = [u for u in ups if u is not None]
+                    l_up = ups[-1] if ups else None
+                h_dn = crossing(x, sm, H, top, len(x), up=False)
+                l_dn = crossing(x, sm, L, int(np.searchsorted(x, h_dn)) if h_dn is not None else len(x), len(x), up=False)
+                rise = h_up - l_up if h_up is not None and l_up is not None else None
+                fall = l_dn - h_dn if h_dn is not None and l_dn is not None else None
+                rows.append([name, g(lo, 4), g(hi, 4), g(rise, 4) if rise is not None else "—", g(l_up, 5) if l_up is not None else "—", g(fall, 4) if fall is not None else "—", g(h_dn, 5) if h_dn is not None else "—"])
+                cols = ["Data set", "Low level", "High level", f"Rise time ({lo_p:.0%}–{hi_p:.0%})", "Rise starts at", f"Fall time ({hi_p:.0%}–{lo_p:.0%})", "Fall starts at"]
+                ans.append(f"{name}: " + ", ".join(t for t in [f"rises in {g(rise, 3)}" if rise is not None else "", f"falls in {g(fall, 3)}" if fall is not None else ""] if t) if (rise or fall) else f"{name}: no full rise or fall")
+            elif op == "decimate":
+                q = max(2, int(o.get("q") or 2))
+                if len(y) < q * 8:
+                    raise ValueError(f"{name}: too few points to keep one in {q}.")
+                yd = ss.decimate(y, q, zero_phase=True)
+                out.append((name, x[::q][:len(yd)], yd))
+                ans.append(f"{name}: {len(y)} points → {len(yd)}")
+    title = MORE[op]
+    tabs = ([{"title": title, "columns": cols, "rows": rows}] if rows else [])
+    tb = None
+    if out:
+        xs = max((c[1] for c in out), key=len)
+        tb = new_table(table, f"{table.get('name', 'Data')} {title.lower()}", [c[0] for c in out], xs.tolist(), [np.interp(xs, c[1], c[2], left=np.nan, right=np.nan).tolist() for c in out],
+                       x_title=xlab or (f"Frequency (per {xt})" if op == "psd" else None), y_title=ylab or ("Power density" if op == "psd" else None))
+        tabs.append(preview(tb))
+    checks = [(None, "The data were not evenly spaced, so they were first interpolated onto even steps.")] if uneven else []
+    checks += {"xcorr": [(None, "A positive lag means the data set follows the first one: its curve is the first one's, later by that lag.")],
+               "deconvolve": [(None, "Deconvolution sharpens, but also raises the noise: a larger noise setting holds it back more.")],
+               "snr": [(None, "The noise SD comes from the point-to-point changes (median absolute deviation), so slow peaks do not count as noise.")],
+               "envelope": [(None, "The envelope comes from the Hilbert transform of the signal minus its mean; it suits one main oscillation.")]}.get(op, [])
+    how = {"envelope": "the envelope from the Hilbert transform (SciPy hilbert)", "xcorr": "the normalised cross-correlation (NumPy correlate)",
+           "convolve": f"convolution with {'the last data set as the response' if o.get('kernel') == 'set' else 'a Gaussian of FWHM ' + g(float(o.get('width') or 0), 4) if o.get('width') else 'a Gaussian ten points wide'}",
+           "deconvolve": f"Wiener deconvolution of {'the last data set as the response' if o.get('kernel') == 'set' else 'a Gaussian response'} (noise {g(float(o.get('noise') or 0.01))})",
+           "psd": f"the power spectral density by Welch's method (SciPy welch, segments of {int(o.get('window') or 256)} points, Hann window)", "snr": "the signal-to-noise ratio (noise SD from the median absolute deviation of point-to-point changes)",
+           "risefall": "rise and fall times between the given fractions of the range of a lightly smoothed copy (Savitzky-Golay)", "decimate": f"decimation by {max(2, int(o.get('q') or 2))} after an anti-aliasing filter (SciPy decimate, zero phase)"}[op]
+    return result(title, "; ".join(ans) + "." + (" Make it a data table to graph or analyse it." if tb else ""), [{"name": "Summary", "tables": tabs}], checks, plots=plots, curves=curves,
+                  **({"table": tb} if tb else {}), methods=f"Signals were analysed with {how} in Datum Plot (NumPy, SciPy).",
+                  code="from scipy import signal\nenvelope = abs(signal.hilbert(y - y.mean()))\nf, P = signal.welch(y, fs)")
+
+
 def signal(table, ks, o):
     from scipy.signal import butter, sosfiltfilt
     op = o.get("op", "fft")
     if op in ("cwt", "stft"):
         return timefreq(table, ks, o)
+    if op in MORE:
+        return more_signal(table, ks, o, op)
     lo, hi = (float(o[k]) if o.get(k) not in (None, "") else None for k in ("low", "high"))
     xt = table.get("xTitle") or "X"
     out, curves, ans, plots, uneven = [], [], [], [], False

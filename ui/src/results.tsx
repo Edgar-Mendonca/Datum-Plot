@@ -230,7 +230,18 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
           <Show when={kind === "signal"}>
             {/* 0.4.66 (E12): a region kept from the graph */}
             <Show when={o().xmin != null || o().xmax != null}><Range l="Only X from" /></Show>
-            <label>Operation</label><Pick value={o().op} set={v => put("op", v)} options={[["fft", "Fourier spectrum (which frequencies the signal holds)"], ["cwt", "Wavelet scalogram (how the frequencies change over time)"], ["stft", "Spectrogram (short-time Fourier: frequencies over time)"], ["lowpass", "Low-pass filter (keep slow changes)"], ["highpass", "High-pass filter (keep fast changes)"], ["bandpass", "Band-pass filter (keep a range)"], ["resample", "Resample onto evenly spaced X"]]} />
+            <label>Operation</label><Pick value={o().op} set={v => put("op", v)} options={[["fft", "Fourier spectrum (which frequencies the signal holds)"], ["cwt", "Wavelet scalogram (how the frequencies change over time)"], ["stft", "Spectrogram (short-time Fourier: frequencies over time)"], ["lowpass", "Low-pass filter (keep slow changes)"], ["highpass", "High-pass filter (keep fast changes)"], ["bandpass", "Band-pass filter (keep a range)"], ["resample", "Resample onto evenly spaced X"],
+              ["envelope", "Envelope (Hilbert transform)"], ["xcorr", "Correlation (each against the first; one: autocorrelation)"], ["psd", "Power spectral density (Welch)"], ["snr", "Signal-to-noise ratio"], ["risefall", "Rise and fall time"],
+              ["convolve", "Convolve (broaden by a response)"], ["deconvolve", "Deconvolve (remove a response)"], ["decimate", "Decimate (keep one point in q)"]]} />
+            {/* 0.4.67 (B49) */}
+            <Show when={o().op === "convolve" || o().op === "deconvolve"}>
+              <label>Response</label><span class="inline"><Pick value={o().kernel ?? "gauss"} set={v => put("kernel", v)} options={[["gauss", "A Gaussian of width (FWHM, X units)"], ["set", "The last data set chosen"]]} />
+                <Show when={o().kernel !== "set"}><N k="width" w={80} ph="10 points" /></Show>
+                <Show when={o().op === "deconvolve"}><span class="muted">noise</span><N k="noise" w={70} ph="0.01" /></Show></span>
+            </Show>
+            <Show when={o().op === "psd"}><label>Segments</label><span class="inline"><N k="window" w={80} ph="256" /><span class="muted">points each: longer separates frequencies, shorter is smoother</span></span></Show>
+            <Show when={o().op === "risefall"}><label>Between</label><span class="inline"><N k="lowpct" w={60} ph="10" /><span class="muted">% and</span><N k="highpct" w={60} ph="90" /><span class="muted">% of the way from the low to the high level</span></span></Show>
+            <Show when={o().op === "decimate"}><label>Keep one in</label><N k="q" w={60} ph="2" /></Show>
             <Show when={o().op === "highpass" || o().op === "bandpass"}><label>Low cut-off</label><span class="inline"><N k="low" /><span class="muted">cycles per X unit</span></span></Show>
             <Show when={o().op === "lowpass" || o().op === "bandpass"}><label>High cut-off</label><span class="inline"><N k="high" /><span class="muted">cycles per X unit</span></span></Show>
             {/* 0.4.0 (B36): time–frequency pictures */}
@@ -286,8 +297,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <Range />
           </Show>
           <Show when={kind === "smooth"}>
-            <label>Smoothing</label><span class="inline"><Pick value={o().method} set={v => put("method", v)} options={[["sg", "Savitzky-Golay"], ["lowess", "LOWESS"], ["ma", "Moving average"], ["spline", "Smoothing spline"], ["none", "None"]]} />
-              <Show when={o().method === "sg" || o().method === "ma"}><span class="muted">window</span><N k="window" w={60} /></Show><Show when={o().method === "sg"}><span class="muted">order</span><N k="order" w={50} /></Show><Show when={o().method === "lowess"}><span class="muted">fraction</span><N k="frac" w={60} /></Show><Show when={o().method === "spline"}><span class="muted">λ (empty = automatic)</span><input style={{ width: "80px" }} value={o().lam ?? ""} onChange={e => put("lam", e.currentTarget.value.trim())} /></Show></span>
+            <label>Smoothing</label><span class="inline"><Pick value={o().method} set={v => put("method", v)} options={[["sg", "Savitzky-Golay"], ["lowess", "LOWESS"], ["ma", "Moving average (adjacent points)"], ["median", "Moving median (spikes out, steps kept)"], ["percentile", "Moving percentile"], ["spline", "Smoothing spline"], ["none", "None"]]} />
+              <Show when={["sg", "ma", "median", "percentile"].includes(o().method)}><span class="muted">window</span><N k="window" w={60} /></Show><Show when={o().method === "percentile"}><span class="muted">percentile</span><N k="pct" w={60} ph="50" /></Show><Show when={o().method === "sg"}><span class="muted">order</span><N k="order" w={50} /></Show><Show when={o().method === "lowess"}><span class="muted">fraction</span><N k="frac" w={60} /></Show><Show when={o().method === "spline"}><span class="muted">λ (empty = automatic)</span><input style={{ width: "80px" }} value={o().lam ?? ""} onChange={e => put("lam", e.currentTarget.value.trim())} /></Show></span>
             <label>Result</label><Pick value={o().mode} set={v => put("mode", v)} options={[["smooth", "The smoothed curve"], ["deriv1", "First derivative (slope)"], ["deriv2", "Second derivative"], ["integral", "Cumulative integral (area so far)"]]} />
             <Range />
           </Show>

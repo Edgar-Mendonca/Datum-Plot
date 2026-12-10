@@ -108,3 +108,53 @@ class Region(unittest.TestCase):
         f = region.gadget(xy(T, S), 0.5, 1.4975, mode="fft")  # 200 samples: one second
         self.assertEqual(f["rows"][0][2], "5")  # 5 per second, from one second of the signal
         self.assertEqual(region.gadget(xy(x, 2 * x + 1), 2, 6)["rows"][0][2], "9")  # statistics, as before
+
+
+class MoreSignals(unittest.TestCase):
+    """0.4.67 (B49): signals built with known answers."""
+
+    def setUp(self):
+        A.more_kinds()
+
+    def row(self, *ys, **o):
+        return A.run("signal", xy(T, *ys), [], o)["tabs"][0]["tables"][0]["rows"]
+
+    def test_envelope_of_a_modulated_wave(self):
+        r = self.row((1 + 0.5 * np.sin(2 * math.pi * T)) * np.sin(2 * math.pi * 20 * T), op="envelope")
+        self.assertEqual(r[0][1:], ["1", "1.5", "20"])  # median half-swing 1, largest 1.5, carrier 20 per second
+
+    def test_correlation_lag_and_period(self):
+        a, b = np.sin(2 * math.pi * 3 * T), np.sin(2 * math.pi * 3 * (T - 0.05))
+        self.assertAlmostEqual(float(self.row(a, b, op="xcorr")[0][2]), 0.05, delta=0.005)  # within a sample step: the second follows the first by 0.05
+        self.assertAlmostEqual(float(self.row(a, op="xcorr")[0][2]), 1 / 3, delta=0.005)  # one data set: it repeats every 1/3 second
+        self.assertAlmostEqual(float(self.row(a, -a, op="xcorr")[0][3]), 1, delta=0.01)  # turned over: matched half a period later
+
+    def test_convolution_then_deconvolution(self):
+        x = np.arange(0, 100, 0.1)
+        y = np.exp(-((x - 40) / 1) ** 2) + np.exp(-((x - 45) / 1) ** 2)
+        c = np.array(A.run("signal", xy(x, y), [], {"op": "convolve", "width": 5})["table"]["cols"][1], float)
+        self.assertAlmostEqual(np.trapezoid(c, x), np.trapezoid(y, x), 6)  # broadened, the area kept
+        self.assertLess(c.max(), 0.4)
+        d = np.array(A.run("signal", xy(x, c), [], {"op": "deconvolve", "width": 5, "noise": 0.001})["table"]["cols"][1], float)
+        self.assertGreater(np.corrcoef(d, y)[0, 1], 0.97)  # the two peaks come back
+        self.assertGreater(d.max(), 0.8)
+
+    def test_psd_signal_to_noise_rise_fall_and_decimation(self):
+        rng = np.random.default_rng(3)
+        p = self.row(np.sin(2 * math.pi * 20 * T) + rng.normal(0, 0.1, len(T)), op="psd", window=128)[0]
+        self.assertAlmostEqual(float(p[1]), 20, delta=1.6)  # within one frequency step (200 / 128)
+        self.assertAlmostEqual(float(p[3]), float(p[4]), delta=0.01 * float(p[4]))  # Parseval: the area under the density is about the variance
+        x = np.arange(0, 100, 0.1)
+        s = A.run("signal", xy(x, 0.5 * rng.normal(size=len(x)) + 10 * np.exp(-((x - 50) / 3) ** 2)), [], {"op": "snr"})["tabs"][0]["tables"][0]["rows"][0]
+        self.assertAlmostEqual(float(s[2]), 0.5, delta=0.05)
+        step = np.clip((T - 0.5) / 0.1, 0, 1) - np.clip((T - 1.2) / 0.2, 0, 1)  # 10–90 %: 0.08 up, 0.16 down
+        r = self.row(step, op="risefall")[0]
+        self.assertAlmostEqual(float(r[3]), 0.08, delta=0.002)
+        self.assertAlmostEqual(float(r[5]), 0.16, delta=0.003)
+        self.assertIn("400 points → 100", A.run("signal", xy(T, S), [], {"op": "decimate", "q": 4})["answer"])
+
+    def test_median_filter_removes_a_spike(self):
+        step = (T >= 1).astype(float)
+        spike = step + (np.abs(T - 0.5) < 1e-9) * 5
+        r = A.run("smooth", xy(T, spike), [], {"method": "median", "window": 5})
+        np.testing.assert_allclose(r["curves"][0]["y"], step)  # the spike gone, the step as sharp
