@@ -43,7 +43,8 @@ jobs:
           done
           test -n "$PYV" || { echo "No embeddable Python 3.13 found on python.org"; exit 1; }
           echo "Embedded Python $PYV"
-          mkdir -p rt && unzip -q py.zip -d rt
+          # Python unpacks it (the Windows image no longer has unzip, 2026-12)
+          python -c "import zipfile; zipfile.ZipFile('py.zip').extractall('rt')"
           echo "Lib/site-packages" >> rt/python313._pth
           python -m pip install --target rt/Lib/site-packages --only-binary=:all: --no-compile -r py/requirements.txt
           # Leave out what the app never runs: test suites, pip's scripts, sample data.
