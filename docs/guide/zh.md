@@ -102,7 +102,7 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 ![一张数据表（Data 选项卡）。](img/table.png)
 
-1. **Data › Create, Data Sets, Editing, Number**（数据 › 创建、数据集、编辑、数字）。**Create**：**New Table**（新建表）、**New Graph**（新建图表）、**Import**（导入）、**Several Files**（多个文件）、**Digitize Graph**（图表数字化）。**Data Sets**：添加、删除和设置数据集格式，**Add 10 Rows**（添加 10 行）、**Fill Down**（向下填充）。**Editing**：**Find**（查找）、**Sort**（排序）、**Exclude**（排除）、**Check Data**（检查数据）、**Column Formula**（列公式）、**Transform**（变换）、**Reshape**（重组：堆叠为每行一个值、按组拆回各数据集、按组分割、减少行、删除重复、填补空缺、按行和按列统计、数据透视表、按键列连接另一张表、按条件筛选行；每次都生成新表）。**Number**：增加或减少小数位数，或 **As typed**（按输入显示）。窗口较窄时，最少用的组先折叠。
+1. **Data › Create, Data Sets, Editing, Number**（数据 › 创建、数据集、编辑、数字）。**Create**：**New Table**（新建表）、**New Graph**（新建图表）、**Import**（导入）、**Several Files**（多个文件）、**Digitize Graph**（图表数字化）。**Data Sets**：添加、删除和设置数据集格式，**Add 10 Rows**（添加 10 行）、**Fill Down**（向下填充）。**Editing**：**Find**（查找）、**Sort**（排序）、**Exclude**（排除）、**Check Data**（检查数据）、**Column Formula**（列公式）、**Transform**（变换）、**Reshape**（重组：堆叠为每行一个值、按组拆回各数据集、按组分割、减少行、删除重复、填补空缺、按行和按列统计、数据透视表、按键列连接另一张表、按条件筛选行；每次都生成新表；其 ▾ 菜单中有 **Matrix Tools**（矩阵工具：把分散的 X、Y、Z 点插值成矩阵，对矩阵转置、镜像、旋转、放大、缩小或裁剪，或沿一条线取 Z 剖面））。**Number**：增加或减少小数位数，或 **As typed**（按输入显示）。窗口较窄时，最少用的组先折叠。
 2. **表头。** X 的标题和单位，以及各数据集的标题。双击表头可以修改标题、重复值个数或数值的输入方式。较长的标题会自动换行，最多三行。拖动表头的右边缘可以加宽该列；双击右边缘则按标题和数值自动调整宽度。
 3. **单元格。** 输入数值后按 [[Enter]]。可以与电子表格软件互相复制粘贴（[[Ctrl+C]]、[[Ctrl+V]]）；[[Ctrl+D]] 向下填充。也可以使用小数逗号（1,5）；[[Ctrl+T]] 转置粘贴（行变为列）。
 

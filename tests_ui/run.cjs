@@ -485,6 +485,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.70 (A30): matrix tools (an XY table: gridding)
+  await reset();
+  await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape") + .rb.split'); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Matrix Tools")'); await p.waitForTimeout(200);
+  const mtTxt = (await p.textContent(".dlg")) || "", mtOps = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  check("Data › Reshape ▾ › Matrix Tools grids scattered X, Y, Z on a table of points (0.4.70)", mtTxt.includes("X, Y and Z") && ["linear", "cubic", "nearest", "rbf"].every(v => mtOps.includes(v)) && !mtOps.includes("transpose"), JSON.stringify(mtOps));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.68 (A28): reshaping tables
   await reset();
   await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape")'); await p.waitForTimeout(200);

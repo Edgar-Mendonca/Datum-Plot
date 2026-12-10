@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.70 — 2026-12-10
+
+Matrix tools: gridding scattered points, and transposing, rotating, resizing, cropping and profiling matrices.
+
+**New**
+- **Data › Reshape ▾ › Matrix Tools** makes a new, linked table:
+  - **Grid**: scattered X, Y, Z points (any three columns) into a matrix table, by linear, cubic, nearest-point or radial-basis (thin-plate spline) interpolation, on a grid of the size you choose. Linear and cubic leave the cells outside the points empty; the radial basis fills them all.
+  - On a matrix table: **Transpose** (swap X and Y), **Mirror** (in X or Y), **Rotate** (quarter turns about the centre of the grid), **Expand** (a finer grid, interpolated), **Shrink** (means of blocks), **Crop** (a range of X and Y) and **Profile** (Z along a line, as an XY table of distance against Z).
+
 ## 0.4.69 — 2026-12-10
 
 Pivot tables, joins, row and column statistics, and filters.

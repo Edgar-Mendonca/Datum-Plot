@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -281,6 +281,28 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Power wanted</label><Pick value={String(o().power)} set={v => put("power", +v)} options={[["0.8", "80%"], ["0.85", "85%"], ["0.9", "90%"], ["0.95", "95%"]]} />
             <label>Or: power with n</label><span class="inline"><N k="n" ph="per group" /><span class="muted">empty = find the n you need</span></span>
           </Show>
+          {/* 0.4.70 (A30): matrix tools */}
+          <Show when={kind === "matrixtools"}>{(() => {
+            const isM = t?.kind === "matrix", op = () => o().op || (isM ? "transpose" : "grid"), cols = gridColumns(t!);
+            const M = (p2: { k: string; l: string }) => <><span class="muted">{p2.l}</span><N k={p2.k} w={80} ph="all" /></>;
+            return <>
+              <label>Tool</label><Pick value={op()} set={v => put("op", v)} options={isM ? [["transpose", "Transpose: swap X and Y"], ["flip", "Mirror"], ["rotate", "Rotate about the centre"], ["expand", "Expand: a finer grid, interpolated"],
+                ["shrink", "Shrink: means of blocks"], ["crop", "Crop to a range of X and Y"], ["profile", "Profile: Z along a line (a new XY table)"]] : [["grid", "Grid scattered X, Y, Z points into a matrix"]]} />
+              <Show when={op() === "grid"}>
+                <label>X, Y and Z</label><span class="inline"><Pick value={String(o().x ?? "")} set={v => put("x", v)} options={[["", "X…"], ...cols]} /><Pick value={String(o().y ?? "")} set={v => put("y", v)} options={[["", "Y…"], ...cols]} /><Pick value={String(o().z ?? "")} set={v => put("z", v)} options={[["", "Z…"], ...cols]} /></span>
+                <label>Between points</label><Pick value={o().method ?? "linear"} set={v => put("method", v)} options={[["linear", "Linear (flat triangles)"], ["cubic", "Cubic (smooth)"], ["nearest", "The nearest point"], ["rbf", "Radial basis (thin-plate spline; fills the whole grid)"]]} />
+                <label>Grid</label><span class="inline"><N k="nx" w={60} ph="30" /><span class="muted">×</span><N k="ny" w={60} ph="30" /><span class="muted">cells</span>
+                  <Show when={o().method === "rbf"}><span class="muted">smoothing</span><N k="smooth" w={60} ph="0" /></Show></span>
+              </Show>
+              <Show when={op() === "flip"}><label>Mirror</label><Pick value={o().axis ?? "x"} set={v => put("axis", v)} options={[["x", "Left to right (in X)"], ["y", "Top to bottom (in Y)"]]} /></Show>
+              <Show when={op() === "rotate"}><label>Rotate</label><Pick value={String(o().angle ?? 90)} set={v => put("angle", +v)} options={[["90", "90° counterclockwise"], ["180", "180°"], ["270", "90° clockwise"]]} /></Show>
+              <Show when={op() === "expand" || op() === "shrink"}><label>By</label><span class="inline"><N k="factor" w={60} ph="2" /><span class="muted">{op() === "expand" ? "times finer" : "× block averaged into one cell"}</span>
+                <Show when={op() === "expand"}><Pick value={o().method ?? "linear"} set={v => put("method", v)} options={[["linear", "Linear"], ["cubic", "Cubic"]]} /></Show></span></Show>
+              <Show when={op() === "crop"}><label>X</label><span class="inline"><M k="xmin" l="from" /><M k="xmax" l="to" /></span><label>Y</label><span class="inline"><M k="ymin" l="from" /><M k="ymax" l="to" /></span></Show>
+              <Show when={op() === "profile"}><label>From</label><span class="inline"><M k="x0" l="X" /><M k="y0" l="Y" /></span><label>To</label><span class="inline"><M k="x1" l="X" /><M k="y1" l="Y" /></span>
+                <label>Points</label><N k="n" w={70} ph="100" /><label /><p class="muted">Empty: from the first corner of the grid to the opposite one.</p></Show>
+            </>;
+          })()}</Show>
           {/* 0.4.68 (A28): reshaping tables */}
           <Show when={kind === "reshape"}>{(() => {
             const vars = (t?.sets ?? []).map((s, i) => [String(i + 1), s.title || `Variable ${i + 1}`] as [string, string]), long = t?.kind === "multi" || t?.kind === "sheet";
@@ -403,7 +425,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
         </div>
         {/* 0.4.22 (#61): what will be done, in plain words */}
         <Show when={tabbed}><Plan t={t} two={kind === "twoway"} o={o} sets={sets} /></Show>
-        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" || kind === "reshape" ? " Make it a new data table from the results." : kind === "peaks" ? " The baseline-corrected data become a new data table from the results (Corrected data)." : ""}</p>
+        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" || kind === "reshape" || kind === "matrixtools" ? " Make it a new data table from the results." : kind === "peaks" ? " The baseline-corrected data become a new data table from the results (Corrected data)." : ""}</p>
       </Dialog>
     );
   });

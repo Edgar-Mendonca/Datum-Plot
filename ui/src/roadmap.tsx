@@ -87,6 +87,7 @@ const ANALYSES: Choice[] = [
   { id: "A18", name: "Data checks", icon: "check", group: "Statistics", desc: "Look for missing X values, missing N, typing mistakes and values a log axis cannot show." },
   { id: "A15", name: "Transform", icon: "fx", group: "Statistics", desc: "A new table of transformed values: log, 1/X, °C → K, baseline subtracted, normalised." },
   { id: "A28", name: "Reshape", icon: "table", group: "Statistics", desc: "Stack (one row per value) or unstack (one data set per group), split by a group, reduce rows, remove duplicates, fill gaps." },
+  { id: "A30", name: "Matrix tools", icon: "grid", group: "Statistics", desc: "Grid scattered X, Y, Z points into a matrix (linear, cubic, nearest, radial basis); transpose, mirror, rotate, expand, shrink, crop; Z along a line." },
   { id: "A29", name: "Pivot, join and filter", icon: "table", group: "Statistics", desc: "Pivot tables, joining another table by a key column, row and column statistics, and rows filtered by conditions, each as a new table." },
   { id: "B9", name: "Linear regression", icon: "line", group: "Regression and fitting", desc: "Fit a straight line (or a polynomial) and get slope, intercept, R² with confidence intervals; compare lines." },
   { id: "B10", name: "Nonlinear curve fit", icon: "curve", group: "Regression and fitting", desc: "Fit an equation from the model library or your own." },
@@ -140,7 +141,7 @@ const SUITS: Record<string, string[]> = {
  *  a note saying what they need (they stay in the Analyze… window). Not listed: works with every table. */
 const XY = ["xy", "sheet"], COL = ["column"];
 const FITS: Record<string, string[]> = {
-  A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
+  A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
   B9: XY, B10: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,

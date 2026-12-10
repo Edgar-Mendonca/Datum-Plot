@@ -65,7 +65,8 @@
     "Region tools on the graph: move and resize a region for live statistics, areas, quick fits, peaks and spectra, then keep it as an analysis.",
     "Signal tools: spectra, filters, envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall times.",
     "Reshape tables: stack and unstack, split by a group, reduce rows, remove duplicates and fill gaps, each as a linked new table.",
-    "Pivot tables, joining tables by a key column, row and column statistics and filters, each as a linked new table."
+    "Pivot tables, joining tables by a key column, row and column statistics and filters, each as a linked new table.",
+    "Matrix tools: grid scattered X, Y, Z points, then transpose, rotate, expand, shrink, crop or profile the matrix."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -77,7 +78,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Matrix gridding, distribution fitting and multivariate statistics",
+        "Distribution fitting and multivariate statistics",
         "Fixes and requests from GitHub issues"
       ]
     },

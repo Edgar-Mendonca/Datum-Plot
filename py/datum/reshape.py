@@ -330,9 +330,9 @@ def reshape(table, ks, o):
 
 def peek(tb, rows=30):
     """The first rows of a new table, with its row titles and every grid column."""
-    heads = (["Row title"] if tb.get("rowTitles") and any(tb["rowTitles"]) else []) + ([tb.get("xTitle") or "X"] if tb["kind"] == "xy" else []) \
+    heads = (["Row title"] if tb.get("rowTitles") and any(tb["rowTitles"]) else []) + ([tb.get("xTitle") or "X"] if tb["kind"] in ("xy", "matrix") else []) \
         + [s["title"] + (f" · {j + 1}" if s["reps"] > 1 else "") for s in tb["sets"] for j in range(s["reps"])]
-    first = 0 if tb["kind"] == "xy" else 1
+    first = 0 if tb["kind"] in ("xy", "matrix") else 1
     out = []
     for r in range(min(rows, tb["rows"])):
         row = ([tb["rowTitles"][r] if r < len(tb["rowTitles"]) else ""] if heads and heads[0] == "Row title" else [])
