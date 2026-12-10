@@ -87,6 +87,7 @@ const ANALYSES: Choice[] = [
   { id: "A18", name: "Data checks", icon: "check", group: "Statistics", desc: "Look for missing X values, missing N, typing mistakes and values a log axis cannot show." },
   { id: "A15", name: "Transform", icon: "fx", group: "Statistics", desc: "A new table of transformed values: log, 1/X, °C → K, baseline subtracted, normalised." },
   { id: "A28", name: "Reshape", icon: "table", group: "Statistics", desc: "Stack (one row per value) or unstack (one data set per group), split by a group, reduce rows, remove duplicates, fill gaps." },
+  { id: "B50", name: "Distribution fit", icon: "curve", group: "Statistics", desc: "Fit normal, log-normal, Weibull, gamma, exponential, logistic and Gumbel distributions; compare them by AIC, with Kolmogorov-Smirnov and Anderson-Darling tests and a Q–Q plot. (Partial correlation: Correlation › Hold constant.)" },
   { id: "A30", name: "Matrix tools", icon: "grid", group: "Statistics", desc: "Grid scattered X, Y, Z points into a matrix (linear, cubic, nearest, radial basis); transpose, mirror, rotate, expand, shrink, crop; Z along a line." },
   { id: "A29", name: "Pivot, join and filter", icon: "table", group: "Statistics", desc: "Pivot tables, joining another table by a key column, row and column statistics, and rows filtered by conditions, each as a new table." },
   { id: "B9", name: "Linear regression", icon: "line", group: "Regression and fitting", desc: "Fit a straight line (or a polynomial) and get slope, intercept, R² with confidence intervals; compare lines." },
@@ -133,7 +134,7 @@ const ANALYSES: Choice[] = [
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
   xy: ["B9", "B10", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
-  column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B18", "B18r", "B16", "B35c"],
+  column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c"],
   grouped: ["B15", "B34a", "B33", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
 };
@@ -141,7 +142,7 @@ const SUITS: Record<string, string[]> = {
  *  a note saying what they need (they stay in the Analyze… window). Not listed: works with every table. */
 const XY = ["xy", "sheet"], COL = ["column"];
 const FITS: Record<string, string[]> = {
-  A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
+  A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], B50: ["column", "xy", "sheet", "multi", "grouped"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
   B9: XY, B10: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,

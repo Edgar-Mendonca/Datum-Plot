@@ -300,7 +300,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | A28 | Stack and unstack (wide and long), split by a group, reduce rows, remove duplicates, fill gaps. (PLAN-0.4.56) | ✅ 0.4.68 |
 | A29 | Row and column statistics, pivot tables, joining tables by a key column, filters by conditions. (PLAN-0.4.56) | ✅ 0.4.69 |
 | A30 | Gridding scattered XYZ points, transpose, flip, rotate, expand, shrink, crop, and profiles along a line. (PLAN-0.4.56) | ✅ 0.4.70 |
-| B50 | Fit normal, log-normal, Weibull, gamma and other distributions, with probability and Q–Q plots and goodness-of-fit tests; partial correlation. (PLAN-0.4.56) | 0.4.71 |
+| B50 | Fit normal, log-normal, Weibull, gamma and other distributions, with probability and Q–Q plots and goodness-of-fit tests; partial correlation. (PLAN-0.4.56) | ✅ 0.4.71 |
 | B51 | MANOVA, discriminant analysis, factor analysis and stepwise regression. (PLAN-0.4.56) | 0.4.72 |
 | D50 | Scatter plots with histograms or box plots on the edges, a scatter matrix, ridgeline and 2D density plots. (PLAN-0.4.56) | later |
 | D51 | Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram. (PLAN-0.4.56) | later |
@@ -561,7 +561,7 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.68** ✅ | Reshaping tables (A28) |
 | **0.4.69** ✅ | Pivot tables, joins and row statistics (A29) |
 | **0.4.70** ✅ | Matrix tools (A30) |
-| **0.4.71** | Distribution fitting (B50) |
+| **0.4.71** ✅ | Distribution fitting (B50) |
 | **0.4.72** | MANOVA, discriminant and factor analysis (B51) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

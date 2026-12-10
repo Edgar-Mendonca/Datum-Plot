@@ -66,7 +66,8 @@
     "Signal tools: spectra, filters, envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall times.",
     "Reshape tables: stack and unstack, split by a group, reduce rows, remove duplicates and fill gaps, each as a linked new table.",
     "Pivot tables, joining tables by a key column, row and column statistics and filters, each as a linked new table.",
-    "Matrix tools: grid scattered X, Y, Z points, then transpose, rotate, expand, shrink, crop or profile the matrix."
+    "Matrix tools: grid scattered X, Y, Z points, then transpose, rotate, expand, shrink, crop or profile the matrix.",
+    "Distribution fitting (normal, log-normal, Weibull, gamma and more) compared by AIC, with goodness-of-fit tests; partial correlation."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -78,7 +79,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Distribution fitting and multivariate statistics",
+        "Multivariate statistics: MANOVA, discriminant and factor analysis",
         "Fixes and requests from GitHub issues"
       ]
     },

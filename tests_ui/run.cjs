@@ -485,6 +485,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.71 (B50): distribution fitting, and partial correlation
+  await reset();
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb:has-text("Distribution Fit")'); await p.waitForTimeout(200);
+  const dfTxt = (await p.textContent(".dlg")) || "";
+  check("Analyze › Distribution Fit offers seven distributions and bootstrap P values (0.4.71)", ["Normal", "Log-normal", "Weibull", "Gamma", "Exponential", "Logistic", "Gumbel"].every(d => dfTxt.includes(d)) && dfTxt.includes("bootstrap samples"));
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const dfA = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+  check("…and adds the fit", dfA?.kind === "distfit", JSON.stringify(dfA));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb:has-text("Correlation")'); await p.waitForTimeout(200);
+  await p.selectOption('.dlg select:has(option[value="1"]):has(option:text-is("The data sets with each other (row by row)"))', "1"); await p.waitForTimeout(100);
+  check("…Correlation between data sets can hold others constant (partial correlation)", ((await p.textContent(".dlg")) || "").includes("Hold constant"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.70 (A30): matrix tools (an XY table: gridding)
   await reset();
   await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape") + .rb.split'); await p.waitForTimeout(100);

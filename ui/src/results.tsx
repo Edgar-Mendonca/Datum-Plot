@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -275,6 +275,19 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             {/* 0.4.33: Spearman's P, two published ways, explained under ? */}
             <label>Rank correlations' P <Help k="spearmanp" /></label><Pick value={o().spearmanp ?? "exact"} set={v => put("spearmanp", v)} options={[["exact", "Exact (recommended)"], ["t", "t approximation"]]} /></Show>
           <Show when={kind === "correlation" && t.kind !== "column"}><label>Correlate</label><Pick value={o().between ? "1" : ""} set={v => put("between", !!v)} options={[["", "X with each data set's Y"], ["1", "The data sets with each other (row by row)"]]} /></Show>
+          {/* 0.4.71 (B50): partial correlation */}
+          <Show when={kind === "correlation" && (t.kind === "column" || t.kind === "multi" || !!o().between)}>{(() => {
+            const held = () => String(o().control ?? "").split(",").map(s => s.trim()).filter(Boolean);
+            const flip = (k: string, on: boolean) => put("control", (on ? [...held(), k] : held().filter(x => x !== k)).sort((a, b) => +a - +b).join(", "));
+            return <><label>Hold constant</label><span class="inline"><For each={t.sets}>{(s, i) => <Check label={s.title || `Data set ${letter(i())}`} value={held().includes(String(i() + 1))} set={v => flip(String(i() + 1), v)} />}</For>
+              <span class="muted">(partial correlation of the others)</span></span></>;
+          })()}</Show>
+          <Show when={kind === "distfit"}>{(() => {
+            const ALL: [string, string][] = [["normal", "Normal"], ["lognormal", "Log-normal"], ["weibull", "Weibull"], ["gamma", "Gamma"], ["exponential", "Exponential"], ["logistic", "Logistic"], ["gumbel", "Gumbel"]];
+            const on = () => (o().dists ?? ALL.map(a => a[0])) as string[];
+            return <><label>Distributions</label><span class="inline"><For each={ALL}>{([d, l]) => <Check label={l} value={on().includes(d)} set={v => put("dists", v ? [...on(), d] : on().filter(x => x !== d))} />}</For></span>
+              <label>P values</label><span class="inline"><N k="mc" w={70} ph="199" /><span class="muted">bootstrap samples (0: none; more is finer but slower)</span></span></>;
+          })()}</Show>
           <Show when={kind === "power"}>
             <label>Test</label><Pick value={o().test} set={v => put("test", v)} options={[["t2", "Unpaired t-test"], ["paired", "Paired t-test"], ["anova", "One-way ANOVA"], ["prop", "Two proportions (Cohen's h)"]]} />
             <label>Effect size</label><span class="inline"><N k="effect" ph="from the data" /><span class="muted">Cohen's d (f for ANOVA); empty = from the chosen data sets</span></span>

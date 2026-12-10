@@ -775,6 +775,29 @@ def correlation(table, ks, o):
         mat = [[name_of(table, a)] + [g(st.pearsonr(*pairs_of(table, a, b))[0], 3) if a != b and len(pairs_of(table, a, b)[0]) > 2 else "1" if a == b else "—" for b in ks] for a in ks]
         tabs.append({"title": "Correlation matrix (Pearson r)", "columns": ["", *[name_of(table, k) for k in ks]], "rows": mat})
         del cols
+    ctrl = [int(v) - 1 for v in str(o.get("control") or "").replace(";", ",").split(",") if v.strip().isdigit()]
+    ctrl = [c for c in ctrl if 0 <= c < len(table["sets"])]
+    if ctrl and not xy:  # 0.4.71 (B50): partial correlation, holding the control variables constant
+        rest = [k for k in ks if k not in ctrl]
+        if len(rest) < 2:
+            raise ValueError("Partial correlation needs two variables besides the ones held constant.")
+        cols = {k: column(table, k) for k in rest + ctrl}
+        prows = []
+        for a, b in combinations(rest, 2):
+            keep = [r for r in range(len(cols[a])) if all(r < len(cols[c]) and cols[c][r] is not None for c in (a, b, *ctrl))]
+            n, q = len(keep), len(ctrl)
+            if n - q < 4:
+                prows.append([f"{name_of(table, a)} vs {name_of(table, b)}", "—", "—", g(n)]); continue
+            Zm = np.column_stack([np.ones(n)] + [[cols[c][r] for r in keep] for c in ctrl])
+            res = lambda v: v - Zm @ np.linalg.lstsq(Zm, v, rcond=None)[0]
+            ra, rb = res(np.array([cols[a][r] for r in keep], float)), res(np.array([cols[b][r] for r in keep], float))
+            pr = float(np.dot(ra, rb) / math.sqrt(np.dot(ra, ra) * np.dot(rb, rb))) if np.dot(ra, ra) > 0 and np.dot(rb, rb) > 0 else float("nan")
+            df = n - 2 - q
+            tt = pr * math.sqrt(df / max(1 - pr * pr, 1e-300))
+            pp = float(2 * st.t.sf(abs(tt), df))
+            prows.append([f"{name_of(table, a)} vs {name_of(table, b)}", g(pr, 4), p_text(pp), g(n)])
+            ans.append(f"Holding {', '.join(name_of(table, c) for c in ctrl)} constant, {name_of(table, a)} vs {name_of(table, b)}: partial r = {g(pr, 4)}, {p_text(pp)}.")
+        tabs.append({"title": f"Partial correlation, holding {', '.join(name_of(table, c) for c in ctrl)} constant", "columns": ["Pair", "Partial r", "P value", "Number of rows"], "rows": prows})
     return result("Correlation", " ".join(ans) or "Not enough pairs.", [{"name": "Summary", "tables": tabs}], [(None, "Correlation measures how two variables move together; it does not show that one causes the other.")], plots=plots,
                   methods=f"Pearson's r (with a 95% CI from Fisher's z), Spearman's rank and Kendall's τ correlations (P {'exact' if used == {'exact'} else 'from the t or normal approximation' if used == {'t'} else 'exact where there are no ties, otherwise from the t or normal approximation'}) were calculated in Datum Plot (SciPy), α = {alpha:g}." + (" Bayes factors for Pearson's r used a uniform prior on ρ (Ly, Verhagen & Wagenmakers 2016)." if want_bf else ""),
                   code="from scipy import stats\nprint(stats.pearsonr(x, y), stats.spearmanr(x, y), stats.kendalltau(x, y))")

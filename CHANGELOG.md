@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.71 — 2026-12-10
+
+Distribution fitting, and partial correlation.
+
+**New**
+- **Analyze › Distribution Fit**: which distribution each data set's values follow. Normal, log-normal, Weibull, gamma, exponential, logistic and Gumbel are fitted by maximum likelihood, with their parameters and standard errors, and listed best first by AIC (with ΔAIC). Kolmogorov-Smirnov and Anderson-Darling tests have P values from a parametric bootstrap, as the parameters come from the same data. The fitted curves are drawn over a histogram, with a Q–Q plot of the best. Checked against R (fitdistr): the same estimates, standard errors and log-likelihoods.
+- **Correlation › Hold constant**: partial correlations of the other variables, with their P values (checked against R).
+
 ## 0.4.70 — 2026-12-10
 
 Matrix tools: gridding scattered points, and transposing, rotating, resizing, cropping and profiling matrices.
