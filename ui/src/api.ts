@@ -88,3 +88,7 @@ export const dateText = (v: number | null | undefined, display = "", time = fals
   return time ? `${day} ${p2(x.getUTCHours())}:${p2(x.getUTCMinutes())}` : day;
 };
 export const iso = (d: number) => { const x = dayDate(d); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+
+/** Every grid column of a table as [index, label] ("0" is X where there is one): Exclude Rows, Reshape (0.4.69). */
+export const gridColumns = (t: Table): [string, string][] => [...(t.kind === "column" || t.kind === "multi" ? [] : [["0", `X: ${t.xTitle || "X"}`] as [string, string]]),
+  ...t.sets.flatMap((s, k) => Array.from({ length: spans(t)[k][1] }, (_, j) => [String(spans(t)[k][0] + j), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}${spans(t)[k][1] > 1 ? ` · ${s.entry === "rep" ? `Y${j + 1}` : ["Mean", "SD/SEM", "N"][j]}` : ""}`] as [string, string]))];

@@ -1,7 +1,7 @@
 // Results: the options dialog of each analysis, and the results sheet (tabs of tables, small
 // plots, and the Explain panel with the answer, checks, methods text and Python code).
 import { For, Show, createSignal, createEffect, on, createResource } from "solid-js";
-import { Analysis, Result, Table, invoke, letter, isEmpty } from "./api";
+import { Analysis, Result, Table, invoke, letter, isEmpty, gridColumns } from "./api";
 import { act, call, out, P, open, openDialog, closeDialog, toast, item, opts, setOpts } from "./store";
 import { Comparisons, Plan, Layout } from "./compare";
 import { Dialog, Pick, Check, Tabs, Icon } from "./ui";
@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -286,7 +286,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             const vars = (t?.sets ?? []).map((s, i) => [String(i + 1), s.title || `Variable ${i + 1}`] as [string, string]), long = t?.kind === "multi" || t?.kind === "sheet";
             return <>
               <label>Reshape</label><Pick value={o().op} set={v => put("op", v)} options={[["stack", "Stack: one row per value (wide → long)"], ...(long ? [["unstack", "Unstack: one data set per group (long → wide)"] as [string, string]] : []),
-                ["split", long ? "Split: one table per group" : "Split: one table per data set"], ["reduce", "Reduce rows: every nth, or the mean of each n"], ["dedupe", "Remove duplicate rows"], ["fill", "Fill gaps: straight lines between neighbours"]]} />
+                ["split", long ? "Split: one table per group" : "Split: one table per data set"], ["reduce", "Reduce rows: every nth, or the mean of each n"], ["dedupe", "Remove duplicate rows"], ["fill", "Fill gaps: straight lines between neighbours"],
+                ["rowstats", "Row statistics: N, mean, SD… of each row"], ["colstats", "Column statistics: one row per data set"], ["pivot", "Pivot table: rows × columns of a value"], ["join", "Join another table by a key column"], ["filter", "Filter rows by conditions"]]} />
               <Show when={long && (o().op === "unstack" || o().op === "split")}><label>Groups from</label><Pick value={String(o().group ?? "rows")} set={v => put("group", v)} options={[["rows", "The row titles"], ...vars]} /></Show>
               <Show when={o().op === "unstack"}>
                 <label>Values in</label><Pick value={String(o().value || vars.length)} set={v => put("value", v)} options={vars} />
@@ -295,6 +296,25 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
               <Show when={o().op === "reduce"}><label>Rows</label><span class="inline"><Pick value={o().how ?? "every"} set={v => put("how", v)} options={[["every", "Keep one row in"], ["mean", "Average each block of"]]} /><N k="n" w={60} ph="2" /></span></Show>
               <Show when={o().op === "dedupe"}><label>Same when</label><Pick value={String(o().key ?? "")} set={v => put("key", v)} options={[["", "Every cell of the row is the same"], ...vars.map(([v, l]) => [v, `${l} is the same`] as [string, string])]} /></Show>
               <Show when={o().op === "fill"}><label /><Check label="Fill the ends too (with the nearest value)" value={!!o().ends} set={v => put("ends", v)} /></Show>
+              {/* 0.4.69 (A29) */}
+              <Show when={o().op === "pivot"}>{(() => { const keyed: [string, string][] = [["rows", "The row titles"], ...gridColumns(t!)]; return <>
+                <label>Rows from</label><Pick value={String(o().rows ?? "rows")} set={v => put("rows", v)} options={keyed} />
+                <label>Columns from</label><Pick value={String(o().cols ?? "")} set={v => put("cols", v)} options={[["", "Choose…"], ...keyed]} />
+                <label>Cells</label><span class="inline"><Pick value={o().agg ?? "mean"} set={v => put("agg", v)} options={[["mean", "Mean"], ["sum", "Sum"], ["count", "Count"], ["median", "Median"], ["min", "Lowest"], ["max", "Highest"], ["sd", "SD"]]} /><span class="muted">of</span>
+                  <Pick value={String(o().value ?? "")} set={v => put("value", v)} options={[["", "Choose…"], ...gridColumns(t!)]} /></span></>; })()}</Show>
+              <Show when={o().op === "join"}>{(() => { const others = () => (out()?.project.tables ?? []).filter(x => x.id !== t?.id), u = () => others().find(x => x.id === +o().other); return <>
+                <label>Join</label><Pick value={String(o().other ?? "")} set={v => put("other", v === "" ? "" : +v)} options={[["", "Choose a table…"], ...others().map(x => [String(x.id), x.name] as [string, string])]} />
+                <label>Match</label><span class="inline"><Pick value={String(o().key ?? "rows")} set={v => put("key", v)} options={[["rows", "Row titles"], ...gridColumns(t!)]} /><span class="muted">with</span>
+                  <Pick value={String(o().otherKey ?? "rows")} set={v => put("otherKey", v)} options={[["rows", "Row titles"], ...(u() ? gridColumns(u()!) : [])]} /></span>
+                <label>Rows</label><Pick value={o().how ?? "inner"} set={v => put("how", v)} options={[["inner", "Only rows found in both"], ["left", "Every row of this table (empty where unmatched)"]]} /></>; })()}</Show>
+              <Show when={o().op === "filter"}>{(() => {
+                const RULES: [string, string][] = [["lt", "less than"], ["le", "at most"], ["gt", "greater than"], ["ge", "at least"], ["eq", "equal to"], ["ne", "not equal to"], ["in", "between"], ["out", "outside"]];
+                const w = (i: number) => (o().where ?? [])[i] ?? ["", "gt", "", ""], setW = (i: number, j: number, v: string) => { const all = [w(0), w(1)].map(c => [...c]); all[i][j] = v; put("where", all); };
+                const Row = (p2: { i: number }) => <span class="inline"><Pick value={String(w(p2.i)[0])} set={v => setW(p2.i, 0, v)} options={[["", p2.i ? "No second condition" : "Choose a column…"], ...gridColumns(t!)]} />
+                  <Pick value={w(p2.i)[1]} set={v => setW(p2.i, 1, v)} options={RULES} /><input type="number" style={{ width: "90px" }} value={w(p2.i)[2]} onChange={e => setW(p2.i, 2, e.currentTarget.value)} />
+                  <Show when={w(p2.i)[1] === "in" || w(p2.i)[1] === "out"}><span class="muted">and</span><input type="number" style={{ width: "90px" }} value={w(p2.i)[3]} onChange={e => setW(p2.i, 3, e.currentTarget.value)} /></Show></span>;
+                return <><label>Keep rows where</label><Row i={0} /><label>and</label><Row i={1} /></>;
+              })()}</Show>
             </>;
           })()}</Show>
           <Show when={kind === "transform"}>

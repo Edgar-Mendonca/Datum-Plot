@@ -138,7 +138,7 @@ def sheets(project, analyses):
             continue
         name = name_of(a["name"])
         try:
-            res = analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}))
+            res = analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}), analysis.other_of(project, a))
         except Exception as e:
             out.append((name, [[a["name"]], [f"Could not calculate: {e}"]], True))
             continue

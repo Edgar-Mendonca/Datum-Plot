@@ -206,7 +206,7 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
                 let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
                 let x = ap.doc.p.analysis(id).ok_or_else(|| format!("No analysis with id {id}; see list_analyses."))?;
                 let t = ap.doc.p.table(x.table).ok_or("The analysis's data table no longer exists.")?;
-                (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options }))
+                (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options, "other": ap.doc.p.other_table(x) }))
             };
             let r = calc(app, q).map_err(|e| format!("{aname} cannot be worked out: {e}"))?;
             if r["table"].is_null() { return Err(format!("{aname}'s results do not make a data table (analyses that give values do: Transform, Frequency distribution, Smooth…).")) }
@@ -394,7 +394,7 @@ fn results(app: &AppHandle, a: &Value) -> Result<Value, String> {
         let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner);
         let x = ap.doc.p.analysis(id).ok_or_else(|| format!("No analysis with id {id}; see list_analyses."))?;
         let t = ap.doc.p.table(x.table).ok_or("The analysis's data table no longer exists.")?;
-        (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options }))
+        (x.name.clone(), json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options, "other": ap.doc.p.other_table(x) }))
     };
     let r = calc(app, q).map_err(|e| format!("{name} cannot be worked out: {e}"))?;
     let tabs: Vec<Value> = r["tabs"].as_array().into_iter().flatten().map(|tab| json!({ "name": tab["name"],

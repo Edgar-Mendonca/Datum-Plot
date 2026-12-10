@@ -688,6 +688,11 @@ impl Project {
     pub fn new(name: &str) -> Self {
         Self { name: name.into(), ..Default::default() }
     }
+    /// 0.4.69 (A29): the second table an analysis reads (Reshape › Join), named by its `other` option.
+    pub fn other_table(&self, x: &Analysis) -> Option<&Table> {
+        x.options.get("other").and_then(serde_json::Value::as_u64).and_then(|i| self.table(i as u32))
+    }
+
     pub fn table(&self, id: u32) -> Option<&Table> {
         self.tables.iter().find(|t| t.id == id)
     }

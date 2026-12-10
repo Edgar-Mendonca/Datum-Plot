@@ -778,3 +778,17 @@ fn deleting_any_data_set_works_in_every_sample() {
         }
     }
 }
+
+#[test]
+fn an_analysis_names_its_second_table() {
+    // 0.4.69 (A29): Reshape › Join reads a second table, named by the `other` option
+    let mut p = Project::default();
+    let a = p.add_table(Table::default(), None);
+    let b = p.add_table(Table { name: "Doses".into(), ..Table::default() }, None);
+    let mut x = Analysis { id: 99, table: a, name: "Join".into(), kind: "reshape".into(), sets: vec![], options: serde_json::json!({ "op": "join", "other": b }) };
+    assert_eq!(p.other_table(&x).map(|t| t.name.as_str()), Some("Doses"));
+    x.options = serde_json::json!({ "op": "stack" });
+    assert!(p.other_table(&x).is_none());
+    x.options = serde_json::json!({ "op": "join", "other": 12345 });
+    assert!(p.other_table(&x).is_none());  // a deleted table: the engine says to choose one
+}

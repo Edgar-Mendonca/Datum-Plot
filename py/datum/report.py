@@ -34,7 +34,7 @@ def results(project):
         if not t:
             continue
         try:
-            out.append((a.get("name") or a["kind"], analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}))))
+            out.append((a.get("name") or a["kind"], analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}), analysis.other_of(project, a))))
         except Exception as e:
             out.append((a.get("name") or a["kind"], {"answer": f"Could not be worked out: {e}", "tabs": [], "methods": ""}))
     return out

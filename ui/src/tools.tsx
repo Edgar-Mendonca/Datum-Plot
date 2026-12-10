@@ -1,7 +1,7 @@
 // Data tools (sort, find, exclude rows by a rule), the test chooser and statistics guide, graph
 // styles, colour schemes and Copy Look, and exporting every graph or the whole project as a workbook.
 import { For, Show, createSignal, createMemo } from "solid-js";
-import { Graph, GraphSettings, Table, letter, num, spans, invoke, SetLook, LOOK_SET_KEYS } from "./api";
+import { Graph, GraphSettings, Table, letter, num, spans, invoke, SetLook, LOOK_SET_KEYS, gridColumns } from "./api";
 import { act, call, curTable, graph, opts, setOpts, setOut, toast, openDialog, closeDialog, P, setGoto, openMenu, open } from "./store";
 import { Out } from "./api";
 import { setG } from "./format";
@@ -11,8 +11,7 @@ import { Dialog, Pick, Check } from "./ui";
 const needT = () => { const t = curTable(); if (!t) toast("Open a data table first."); return t; };
 const needG = () => { const g = graph(); if (!g) toast("Open a graph first."); return g; };
 /** The grid columns of a table, as [column, name]. */
-const columns = (t: Table): [string, string][] => [...(t.kind === "column" || t.kind === "multi" ? [] : [["0", `X: ${t.xTitle || "X"}`] as [string, string]]),
-  ...t.sets.flatMap((s, k) => Array.from({ length: spans(t)[k][1] }, (_, j) => [String(spans(t)[k][0] + j), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}${spans(t)[k][1] > 1 ? ` · ${s.entry === "rep" ? `Y${j + 1}` : ["Mean", "SD/SEM", "N"][j]}` : ""}`] as [string, string]))];
+const columns = gridColumns;
 
 // ---------- sort, find, exclude rows (A17) ----------
 export const sortDialog = () => {

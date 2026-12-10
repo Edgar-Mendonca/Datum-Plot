@@ -495,6 +495,20 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
   const rsA = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
   check("…and adds a linked reshape of the table", rsA?.kind === "reshape" && rsA.options.op === "reduce", JSON.stringify(rsA));
+  // 0.4.69 (A29): pivot, join, filter, row and column statistics
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  await reset();
+  await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape")'); await p.waitForTimeout(200);
+  const rs2 = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  check("Reshape also offers row and column statistics, pivot tables, joins and filters (0.4.69)", ["rowstats", "colstats", "pivot", "join", "filter"].every(v => rs2.includes(v)));
+  await p.selectOption('.dlg select:has(option[value="join"])', "join"); await p.waitForTimeout(100);
+  check("…a join asks for the other table and the key in each", ((await p.textContent(".dlg")) || "").includes("Choose a table") && ((await p.textContent(".dlg")) || "").includes("Match"));
+  await p.selectOption('.dlg select:has(option[value="filter"])', "filter"); await p.waitForTimeout(100);
+  const fsel = await p.$$('.dlg select:has(option[value="gt"])');
+  await p.selectOption('.dlg select:has(option:text-is("Choose a column…"))', { index: 1 }); await p.fill('.dlg input[type=number] >> nth=0', "1.5"); await p.press('.dlg input[type=number] >> nth=0', "Tab"); await p.waitForTimeout(100);
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const flt = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+  check("…and a filter keeps its conditions", fsel.length === 2 && flt?.options.op === "filter" && flt.options.where?.[0]?.[2] === "1.5", JSON.stringify(flt?.options));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.67 (B49): more signal tools
   await reset();

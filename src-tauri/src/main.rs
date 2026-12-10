@@ -502,7 +502,7 @@ async fn result(app: AppHandle, st: State<'_, St>, id: u32) -> R<Value> {
         let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
         let x = a.doc.p.analysis(id).ok_or("That analysis no longer exists.")?;
         let t = a.doc.p.table(x.table).ok_or("The analysis's data table no longer exists.")?;
-        json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options })
+        json!({ "cmd": "analyze", "kind": x.kind, "table": t, "sets": x.sets, "options": x.options, "other": a.doc.p.other_table(x) })
     };
     tauri::async_runtime::spawn_blocking(move || app.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).render(&app, q)).await.map_err(|e| e.to_string())?
 }

@@ -109,7 +109,7 @@ def run(project, code):
         if a is None:
             raise KeyError(f"No analysis is called {name!r}. Analyses: {', '.join(repr(a.get('name')) for a in project.get('analyses', []))}")
         t = next(t for t in tables if t["id"] == a["table"])
-        return analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}))
+        return analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}), analysis.other_of(project, a))
 
     def new_table(name, data, kind="xy"):
         """Adds a table to the project when the code has run: a DataFrame or {column: values}; for XY the first column is X."""
@@ -188,7 +188,7 @@ def notebook(project, path):
         if not t:
             continue
         try:
-            r = analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}))
+            r = analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}), analysis.other_of(project, a))
         except Exception as e:  # noqa: BLE001
             r = {"answer": f"Could not be worked out: {e}", "code": "", "methods": ""}
         var = names[t["id"]]

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.69 — 2026-12-10
+
+Pivot tables, joins, row and column statistics, and filters.
+
+**New**
+- **Data › Reshape** has five more, each a new linked table:
+  - **Row statistics**: N, mean, SD, SEM, median, quartiles, lowest, highest and sum of each row (across the chosen data sets; X kept).
+  - **Column statistics**: the same for each data set, one row per data set.
+  - **Pivot table**: a grouped table of rows × columns, each cell the mean, sum, count, median, lowest, highest or SD of a value; rows and columns from the row titles or any column.
+  - **Join**: another table's columns added row by row, matched by a key column (or the row titles); only matching rows, or every row of this table.
+  - **Filter**: the rows meeting one or two conditions (less than, at least, between, outside…).
+
 ## 0.4.68 — 2026-12-10
 
 Reshaping tables: stack and unstack, split, reduce rows, remove duplicates, fill gaps.

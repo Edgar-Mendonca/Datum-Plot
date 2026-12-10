@@ -810,7 +810,15 @@ def more_kinds():
 COMPARE = {"multit", "bootstrap", "nested", "pca", "cluster", "ttest", "nonparam", "anova", "correlation", "power", "blandaltman", "roc", "weibull", "describe", "normality", "outliers"}
 
 
-def run(kind, table, sets, options):
+def other_of(project, a):
+    """0.4.69 (A29): the second table an analysis reads (Reshape › Join), named by its `other` option."""
+    i = (a.get("options") or {}).get("other")
+    return next((t for t in project.get("tables", []) if t.get("id") == i), None) if i not in (None, "") else None
+
+
+def run(kind, table, sets, options, other=None):
+    if other is not None:
+        options = {**(options or {}), "_other": other}
     if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape"):
         from .regress import xy_view
         table = xy_view(table)  # the first variable is X for every other analysis

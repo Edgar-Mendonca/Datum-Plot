@@ -7,6 +7,15 @@ from .analysis import g, name_of, result
 from .stats import set_columns, value
 
 
+STATS = ["N", "Mean", "SD", "SEM", "Median", "Q1", "Q3", "Min", "Max", "Sum"]
+AGG = {"mean": "mean", "sum": "sum", "count": "count", "median": "median", "min": "lowest", "max": "highest", "sd": "SD"}
+
+
+def grid_of(t, c):
+    """The grid column of a `columns` entry: 0 for X, else the data set's first column plus the replicate."""
+    return 0 if c[1] is None else set_columns(t)[c[1]][0] + c[2]
+
+
 def columns(t):
     """Every grid column of a table as (title, data set, replicate, values), the X column first when there is one."""
     ex = {tuple(e) for e in t.get("excluded", [])}
@@ -200,11 +209,120 @@ def reshape(table, ks, o):
                     filled += 1
         tables.append(tb)
         ans = f"{filled} empty cells filled by straight lines between their neighbours" + (" (by X)" if kind == "xy" else " (by row)") + (", the ends by the nearest value" if o.get("ends") else "; empty cells at the ends stay empty") + "."
+    elif op in ("rowstats", "colstats"):  # 0.4.69 (A29)
+        cs = set_columns(t)
+        use = list(ks) or list(range(len(t["sets"])))
+        ex = {tuple(e) for e in t.get("excluded", [])}
+        def stats_of(v):
+            v = sorted(v)
+            m = len(v)
+            if not m:
+                return [0] + [None] * (len(STATS) - 1)
+            mean = sum(v) / m
+            sd = math.sqrt(sum((a - mean) ** 2 for a in v) / (m - 1)) if m > 1 else None
+            q = lambda p_: v[0] if m == 1 else v[int(math.floor(p_ * (m - 1)))] + (v[min(m - 1, int(math.floor(p_ * (m - 1))) + 1)] - v[int(math.floor(p_ * (m - 1)))]) * (p_ * (m - 1) % 1)
+            return [m, mean, sd, sd / math.sqrt(m) if sd is not None else None, q(0.5), q(0.25), q(0.75), v[0], v[-1], sum(v)]
+        if op == "rowstats":
+            per = [stats_of([x for k in use for j in range(cs[k][1]) for x in [value(t, r, cs[k][0] + j, ex)] if x is not None]) for r in range(n)]
+            cols = [[row[i] for row in per] for i in range(len(STATS))]
+            if kind == "xy":
+                tb = table_of(t, f"{tname} row statistics", "xy", [(s_, 1) for s_ in STATS], cols, x=[value(t, r, 0, ex) for r in range(n)])
+            else:
+                tb = table_of(t, f"{tname} row statistics", "multi", [(s_, 1) for s_ in STATS], cols, titles=t.get("rowTitles") or [])
+            tables.append(tb)
+            ans = f"For each of {n} rows, the statistics of {len(use)} data set{'s' * (len(use) > 1)}' values."
+        else:
+            per = [stats_of([x for j in range(cs[k][1]) for r in range(n) for x in [value(t, r, cs[k][0] + j, ex)] if x is not None]) for k in use]
+            tables.append(table_of(t, f"{tname} column statistics", "multi", [(s_, 1) for s_ in STATS], [[row[i] for row in per] for i in range(len(STATS))], titles=[name_of(t, k) for k in use]))
+            ans = f"One row per data set ({len(use)}), its statistics across."
+    elif op == "pivot":
+        ex = {tuple(e) for e in t.get("excluded", [])}
+        key = lambda c: group_codes(t, "rows") if c in (None, "", "rows") else [value(t, r, int(c), ex) for r in range(n)]
+        rk, ck = key(o.get("rows")), key(o.get("cols"))
+        if o.get("value") in (None, ""):
+            raise ValueError("Choose the column that holds the values.")
+        vals = [value(t, r, int(o["value"]), ex) for r in range(n)]
+        agg = o.get("agg") or "mean"
+        rows_, cols_ = [], []
+        for a, b in zip(rk, ck):
+            if a is not None and a not in rows_:
+                rows_.append(a)
+            if b is not None and b not in cols_:
+                cols_.append(b)
+        if not rows_ or not cols_:
+            raise ValueError("No row has both a row group and a column group.")
+        if not isinstance(rows_[0], str):
+            rows_.sort()
+        if not isinstance(cols_[0], str):
+            cols_.sort()
+        cell = {}
+        for a, b, v in zip(rk, ck, vals):
+            if a is not None and b is not None and (v is not None or agg == "count"):
+                cell.setdefault((a, b), []).append(v)
+        def aggregate(v):
+            v = [x for x in (v or []) if x is not None] if agg != "count" else (v or [])
+            if agg == "count":
+                return float(len(v))
+            if not v:
+                return None
+            return {"sum": sum(v), "min": min(v), "max": max(v), "median": sorted(v)[len(v) // 2] if len(v) % 2 else sum(sorted(v)[len(v) // 2 - 1:len(v) // 2 + 1]) / 2,
+                    "sd": math.sqrt(sum((x - sum(v) / len(v)) ** 2 for x in v) / (len(v) - 1)) if len(v) > 1 else None}.get(agg, sum(v) / len(v))
+        cols = [[aggregate(cell.get((a, b))) for a in rows_] for b in cols_]
+        tables.append(table_of(t, f"{tname} pivot", "grouped", [(label(b), 1) for b in cols_], cols, titles=[label(a) for a in rows_]))
+        ans = f"A pivot table of {len(rows_)} rows × {len(cols_)} columns, each cell the {AGG[agg]} of its values."
+    elif op == "join":
+        u = o.get("_other")
+        if not u:
+            raise ValueError("Choose the table to join, and the key column in each.")
+        ex, ux = {tuple(e) for e in t.get("excluded", [])}, {tuple(e) for e in u.get("excluded", [])}
+        def keys(tt, c, exx):
+            if c in (None, "", "rows"):
+                rt = tt.get("rowTitles") or []
+                return [rt[r].strip() if r < len(rt) and rt[r] and rt[r].strip() else None for r in range(int(tt.get("rows") or 0))]
+            return [None if v is None else round(v, 9) for v in (value(tt, r, int(c), exx) for r in range(int(tt.get("rows") or 0)))]
+        mine, theirs = keys(t, o.get("key"), ex), keys(u, o.get("otherKey"), ux)
+        where = {}
+        for r, k_ in enumerate(theirs):
+            if k_ is not None:
+                where.setdefault(k_, r)
+        dups = len([k_ for k_ in theirs if k_ is not None]) - len(where)
+        left = o.get("how") == "left"
+        keep = [r for r in range(n) if mine[r] is not None and (left or mine[r] in where)]
+        a_cols = columns(t)
+        oc = o.get("otherKey")
+        b_cols = [c for c in columns(u) if not (oc not in (None, "", "rows") and grid_of(u, c) == int(oc))]
+        cols = [[c[3][r] for r in keep] for c in a_cols] + [[c[3][where[mine[r]]] if mine[r] in where else None for r in keep] for c in b_cols]
+        sets = [(c[0], 1) for c in a_cols] + [(f"{c[0]} ({u.get('name', 'other')})" if any(c[0] == d[0] for d in a_cols) else c[0], 1) for c in b_cols]
+        rt = t.get("rowTitles") or []
+        tables.append(table_of(t, f"{tname} + {u.get('name', 'other')}", "multi", sets, cols, titles=[rt[r] if r < len(rt) else "" for r in keep]))
+        matched = sum(1 for r in keep if mine[r] in where)
+        ans = f"{matched} of {n} rows matched a row of {u.get('name', 'the other table')}" + (f"; {len(keep) - matched} kept without a match" if left else "") + "."
+        if dups:
+            checks.append((None, f"{dups} key value{'s' * (dups > 1)} appear more than once in {u.get('name', 'the other table')}: the first row with each is used."))
+    elif op == "filter":
+        ex = {tuple(e) for e in t.get("excluded", [])}
+        conds = [c for c in (o.get("where") or []) if c and c[0] not in (None, "") and c[2] not in (None, "")]
+        if not conds:
+            raise ValueError("Give at least one condition: a column, a comparison and a value.")
+        def ok(r):
+            for c, rule, a, b in [(list(c) + [None] * 4)[:4] for c in conds]:
+                v = value(t, r, int(c), ex)
+                if v is None:
+                    return False
+                a = float(a)
+                b = float(b) if b not in (None, "") else a
+                if not {"lt": v < a, "le": v <= a, "gt": v > a, "ge": v >= a, "eq": v == a, "ne": v != a, "in": a <= v <= b, "out": v < a or v > b}.get(rule, False):
+                    return False
+            return True
+        keep = [r for r in range(n) if ok(r)]
+        tables.append(same_kind(t, f"{tname} filtered", keep))
+        ans = f"{len(keep)} of {n} rows meet the condition{'s' * (len(conds) > 1)}."
     else:
         raise ValueError(f"Unknown reshape {op!r}.")
     if any((tuple(e) for e in t.get("excluded", []))):
         checks.append((None, "Excluded values count as empty: they are left out of the new table."))
-    title = {"stack": "Stack", "unstack": "Unstack", "split": "Split", "reduce": "Reduce rows", "dedupe": "Remove duplicates", "fill": "Fill gaps"}[op]
+    title = {"stack": "Stack", "unstack": "Unstack", "split": "Split", "reduce": "Reduce rows", "dedupe": "Remove duplicates", "fill": "Fill gaps",
+             "rowstats": "Row statistics", "colstats": "Column statistics", "pivot": "Pivot table", "join": "Join tables", "filter": "Filter rows"}[op]
     return result(title, ans + " Make it a new data table from the result.", [{"name": "Summary", "tables": [peek(tb) for tb in tables[:4]]}], checks,
                   methods=f"The table was reshaped ({title.lower()}) in Datum Plot.", table=tables[0], **({"tables": tables} if len(tables) > 1 else {}),
                   code="import pandas as pd\nlong = df.melt(var_name='Group', value_name='Value')  # stack\nwide = long.pivot(columns='Group', values='Value')  # unstack")

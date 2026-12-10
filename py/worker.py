@@ -44,7 +44,7 @@ def main():
             return graph.page(q["layout"], q["panels"], q.get("fmt", "svg"), q.get("path"), q.get("dpi", 300), q.get("cmyk", False))
         if cmd == "analyze":
             from datum import analysis
-            return analysis.run(q["kind"], q["table"], q.get("sets", []), q.get("options", {}))
+            return analysis.run(q["kind"], q["table"], q.get("sets", []), q.get("options", {}), q.get("other"))
         if cmd == "models":
             from datum import analysis
             return {"models": analysis.model_list()}
