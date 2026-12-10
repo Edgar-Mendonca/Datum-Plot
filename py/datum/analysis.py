@@ -800,8 +800,8 @@ KINDS = {"describe": describe, "normality": normality, "outliers": outliers, "li
 
 def more_kinds():
     """The analyses in groups.py and tools.py (imported here, as they use the helpers above)."""
-    from . import dose, groups, implicit, many, more, nested, quality, regress, signal, surface, survival, thermal, tools
-    KINDS.update({"control": quality.control, "doe": quality.doe, "multit": many.multit, "threeway": more.threeway, "ancova": more.ancova, "agreement": more.agreement, "bootstrap": more.bootstrap, "surface": surface.surface, "thermal": thermal.thermal, "implicit": implicit.implicit, "sn": thermal.sn, "peaks": signal.peaks, "signal": signal.signal, "nested": nested.nested, "survival": survival.survival, "multireg": regress.multireg, "pca": regress.pca, "cluster": regress.cluster, "ttest": groups.ttest, "ic50": dose.ic50, "nonparam": groups.nonparam, "anova": groups.anova, "correlation": groups.correlation, "power": groups.power, "twoway": groups.twoway, "contingency": groups.contingency, "parts": groups.parts, "blandaltman": groups.blandaltman, "roc": groups.roc,
+    from . import dose, groups, implicit, many, more, nested, quality, regress, reshape, signal, surface, survival, thermal, tools
+    KINDS.update({"control": quality.control, "doe": quality.doe, "multit": many.multit, "threeway": more.threeway, "ancova": more.ancova, "agreement": more.agreement, "bootstrap": more.bootstrap, "surface": surface.surface, "thermal": thermal.thermal, "implicit": implicit.implicit, "reshape": reshape.reshape, "sn": thermal.sn, "peaks": signal.peaks, "signal": signal.signal, "nested": nested.nested, "survival": survival.survival, "multireg": regress.multireg, "pca": regress.pca, "cluster": regress.cluster, "ttest": groups.ttest, "ic50": dose.ic50, "nonparam": groups.nonparam, "anova": groups.anova, "correlation": groups.correlation, "power": groups.power, "twoway": groups.twoway, "contingency": groups.contingency, "parts": groups.parts, "blandaltman": groups.blandaltman, "roc": groups.roc,
                   "transform": tools.transform, "check": tools.check, "frequency": tools.frequency, "auc": tools.auc, "smooth": tools.smooth, "tensile": tools.tensile, "weibull": tools.weibull})
     return KINDS
 
@@ -811,10 +811,10 @@ COMPARE = {"multit", "bootstrap", "nested", "pca", "cluster", "ttest", "nonparam
 
 
 def run(kind, table, sets, options):
-    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface"):
+    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape"):
         from .regress import xy_view
         table = xy_view(table)  # the first variable is X for every other analysis
-    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface"):
+    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape"):
         from .sheet import sheet_view
         table = sheet_view(table)  # the worksheet's X column is X; Y columns are the data sets
         if not sets:

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.68 — 2026-12-10
+
+Reshaping tables: stack and unstack, split, reduce rows, remove duplicates, fill gaps.
+
+**New**
+- **Data › Reshape** makes a new table from the open one, linked to it like any result:
+  - **Stack**: one row per value (wide → long), with the data set numbered in Group, the row it came from in Row and its name as the row title; X comes along on XY tables.
+  - **Unstack** (tables of many variables and worksheets): back to one data set per group, the groups from the row titles or a variable; with an X variable an XY table (replicates where a group has several values at one X), otherwise a column table.
+  - **Split**: one table per group (or per data set); **All tables** makes them all at once.
+  - **Reduce rows**: keep one row in n, or average each block of n.
+  - **Remove duplicates**: rows the same in every cell, or in one variable.
+  - **Fill gaps**: empty cells by straight lines between their neighbours (along X, or the rows), the ends too if you like.
+
 ## 0.4.67 — 2026-12-10
 
 More signal tools: envelope, correlation, convolution, power spectral density, signal-to-noise, rise and fall time.

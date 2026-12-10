@@ -485,6 +485,17 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.68 (A28): reshaping tables
+  await reset();
+  await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape")'); await p.waitForTimeout(200);
+  const rsOps = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  check("Data › Reshape offers stack, split, reduce rows, remove duplicates and fill gaps (0.4.68)", ["stack", "split", "reduce", "dedupe", "fill"].every(v => rsOps.includes(v)) && !rsOps.includes("unstack"), JSON.stringify(rsOps));
+  await p.selectOption('.dlg select:has(option[value="dedupe"])', "reduce"); await p.waitForTimeout(100);
+  check("…reduce rows asks how and how many", ((await p.textContent(".dlg")) || "").includes("Average each block of"));
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const rsA = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+  check("…and adds a linked reshape of the table", rsA?.kind === "reshape" && rsA.options.op === "reduce", JSON.stringify(rsA));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.67 (B49): more signal tools
   await reset();
   await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb:has-text("Signal")'); await p.waitForTimeout(200);

@@ -63,7 +63,8 @@
     "Peak baselines by asymmetric least squares, a rolling ball, or anchor points you drag on the graph.",
     "Fitting several overlapping peaks at once, each its own shape, with each peak's area and share; checked against certified reference values.",
     "Region tools on the graph: move and resize a region for live statistics, areas, quick fits, peaks and spectra, then keep it as an analysis.",
-    "Signal tools: spectra, filters, envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall times."
+    "Signal tools: spectra, filters, envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall times.",
+    "Reshape tables: stack and unstack, split by a group, reduce rows, remove duplicates and fill gaps, each as a linked new table."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -75,7 +76,7 @@
       "title": "Your requests",
       "when": "Next",
       "items": [
-        "Reshaping tables, pivot tables, matrix gridding, distribution fitting and multivariate statistics",
+        "Pivot tables and joins, matrix gridding, distribution fitting and multivariate statistics",
         "Fixes and requests from GitHub issues"
       ]
     },

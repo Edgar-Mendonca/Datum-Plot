@@ -4,7 +4,11 @@ import unittest
 
 import numpy as np
 
-from datum import analysis as A, graph, signal
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from datum import analysis as A, graph, signal  # noqa: E402
 
 X = np.arange(0, 100.5, 0.5)
 BG = 5 + 0.05 * X + 3 * np.exp(-X / 30)

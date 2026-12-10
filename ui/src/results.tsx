@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -281,6 +281,22 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Power wanted</label><Pick value={String(o().power)} set={v => put("power", +v)} options={[["0.8", "80%"], ["0.85", "85%"], ["0.9", "90%"], ["0.95", "95%"]]} />
             <label>Or: power with n</label><span class="inline"><N k="n" ph="per group" /><span class="muted">empty = find the n you need</span></span>
           </Show>
+          {/* 0.4.68 (A28): reshaping tables */}
+          <Show when={kind === "reshape"}>{(() => {
+            const vars = (t?.sets ?? []).map((s, i) => [String(i + 1), s.title || `Variable ${i + 1}`] as [string, string]), long = t?.kind === "multi" || t?.kind === "sheet";
+            return <>
+              <label>Reshape</label><Pick value={o().op} set={v => put("op", v)} options={[["stack", "Stack: one row per value (wide → long)"], ...(long ? [["unstack", "Unstack: one data set per group (long → wide)"] as [string, string]] : []),
+                ["split", long ? "Split: one table per group" : "Split: one table per data set"], ["reduce", "Reduce rows: every nth, or the mean of each n"], ["dedupe", "Remove duplicate rows"], ["fill", "Fill gaps: straight lines between neighbours"]]} />
+              <Show when={long && (o().op === "unstack" || o().op === "split")}><label>Groups from</label><Pick value={String(o().group ?? "rows")} set={v => put("group", v)} options={[["rows", "The row titles"], ...vars]} /></Show>
+              <Show when={o().op === "unstack"}>
+                <label>Values in</label><Pick value={String(o().value || vars.length)} set={v => put("value", v)} options={vars} />
+                <label>X from</label><Pick value={String(o().x ?? "")} set={v => put("x", v)} options={[["", "None: a column table, groups side by side"], ...vars]} />
+              </Show>
+              <Show when={o().op === "reduce"}><label>Rows</label><span class="inline"><Pick value={o().how ?? "every"} set={v => put("how", v)} options={[["every", "Keep one row in"], ["mean", "Average each block of"]]} /><N k="n" w={60} ph="2" /></span></Show>
+              <Show when={o().op === "dedupe"}><label>Same when</label><Pick value={String(o().key ?? "")} set={v => put("key", v)} options={[["", "Every cell of the row is the same"], ...vars.map(([v, l]) => [v, `${l} is the same`] as [string, string])]} /></Show>
+              <Show when={o().op === "fill"}><label /><Check label="Fill the ends too (with the nearest value)" value={!!o().ends} set={v => put("ends", v)} /></Show>
+            </>;
+          })()}</Show>
           <Show when={kind === "transform"}>
             <label>X values</label><span class="inline"><Pick value={o().x} set={v => put("x", v)} options={FUNCS} /><Show when={o().x === "mul" || o().x === "add"}><span class="muted">k</span><N k="kx" w={80} /></Show></span>
             <label>Y values</label><span class="inline"><Pick value={o().y} set={v => put("y", v)} options={FUNCS} /><Show when={o().y === "mul" || o().y === "add"}><span class="muted">k</span><N k="ky" w={80} /></Show></span>
@@ -367,7 +383,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
         </div>
         {/* 0.4.22 (#61): what will be done, in plain words */}
         <Show when={tabbed}><Plan t={t} two={kind === "twoway"} o={o} sets={sets} /></Show>
-        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" ? " Make it a new data table from the results." : kind === "peaks" ? " The baseline-corrected data become a new data table from the results (Corrected data)." : ""}</p>
+        <p class="muted">The result stays linked to “{t.name}”: change a value and it updates.{draws(kind, t) ? (KINDS[kind][2] === "brackets" ? " Significance brackets are drawn on the table's graphs." : " The fitted curve is drawn on the table's graphs.") : ""}{kind === "transform" || kind === "frequency" || kind === "smooth" || kind === "reshape" ? " Make it a new data table from the results." : kind === "peaks" ? " The baseline-corrected data become a new data table from the results (Corrected data)." : ""}</p>
       </Dialog>
     );
   });
@@ -393,6 +409,8 @@ export const ResultsView = (p: { a: Analysis }) => {
       <div class="rhead"><Icon n="results" /><b>{p.a.name}</b><Help k="results" /><span class="muted">of <a onClick={() => open("data", p.a.table)}>{t()?.name}</a></span><span class="grow" />
         <Show when={r()?.cells.length}><button class="btn sm pri" onClick={() => act({ Exclude: { table: p.a.table, cells: r()!.cells, on: true } }).then(ok => ok && toast("Outliers excluded. They stay in the table in blue.", true))}>Exclude {r()!.cells.length} outlier{r()!.cells.length > 1 ? "s" : ""}</button></Show>
         <Show when={r()?.table}><button class="btn sm pri" title="A new data table (with its graph) from these values" onClick={() => act({ NewTable: { table: r()!.table, graph: r()!.graph ?? {} } }).then(ok => { if (ok) { const ts = out()!.project.tables; open("data", ts[ts.length - 1].id); toast("New data table made from the result.", true); } })}>New table from result</button></Show>
+        {/* 0.4.68 (A28): Split makes several */}
+        <Show when={(r()?.tables?.length ?? 0) > 1}><button class="btn sm" title="Every table of the result, each with its graph" onClick={async () => { let n = 0; for (const tb of r()!.tables!) if (await act({ NewTable: { table: tb, graph: {} } })) n++; if (n) toast(`${n} new data tables made from the result.`, true); }}>All {r()!.tables!.length} tables</button></Show>
         <Show when={draws(p.a.kind, t())}><For each={graphs()}>{g => <Check label={`Show on ${g.name}`} value={g.settings.overlays.includes(p.a.id)} set={v => act({ Overlay: { graph: g.id, analysis: p.a.id, on: v } })} />}</For></Show>
         <button class="btn sm" onClick={() => analysisDialog(p.a.kind, t(), p.a)}>Change…</button><button class="btn sm" onClick={code}>Python code</button>
       </div>

@@ -5,7 +5,11 @@ import unittest
 
 import numpy as np
 
-from datum import analysis as A, graph, signal
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from datum import analysis as A, graph, signal  # noqa: E402
 
 # NIST StRD Gauss3: y at x = 1, 2, ..., 250
 G3 = np.array("""
