@@ -44,7 +44,7 @@ def palette(graph, n):
     """The colours of a graph's data sets: a named scheme, a colour map spread over the data sets, or a list of #hex;
     a style file's colour cycle wins over all of them (0.4.61)."""
     cycle = style_rc(graph.get("mplstyle") or "").get("axes.prop_cycle")
-    if cycle is not None and cycle.by_key().get("color"):
+    if cycle is not None and cycle.by_key().get("color") and "palette" not in mine(graph):  # 0.4.74: unless you chose the scheme
         import matplotlib.colors as mc
         return [mc.to_hex(c) for c in cycle.by_key()["color"]]
     name = (graph.get("palette") or "okabe").strip()
@@ -282,8 +282,25 @@ def rc_for(graph):
         rc["xtick.labelsize"] = rc["ytick.labelsize"] = tick
     if leg > 0:
         rc["legend.fontsize"] = leg
-    rc.update(style_rc(graph.get("mplstyle") or ""))  # 0.4.61: a style file wins over all of the above
+    st = style_rc(graph.get("mplstyle") or "")
+    if st:
+        own = {k: rc[k] for key in mine(graph) for k in KEY_RC.get(key, ()) if k in rc}
+        rc.update(st)  # 0.4.61: a style file wins over all of the above…
+        rc.update(own)  # 0.4.74 (#84): …except what you set yourself, unless the graph lets the style win
     return rc
+
+
+# 0.4.74 (#84): the matplotlib settings each graph setting makes, so yours can win over a style file's
+KEY_RC = {"font": ("font.family", "font.sans-serif", "font.serif"), "fontSize": ("font.size",), "style": ("xtick.direction", "ytick.direction", "xtick.top", "ytick.right"),
+          "axisWidth": ("axes.linewidth",), "tickLength": ("xtick.major.size", "ytick.major.size"), "tickWidth": ("xtick.major.width", "ytick.major.width"),
+          "minorLength": ("xtick.minor.size", "ytick.minor.size"), "minorWidth": ("xtick.minor.width", "ytick.minor.width"),
+          "tickSize": ("xtick.labelsize", "ytick.labelsize"), "legendSize": ("legend.fontsize",)}
+
+
+def mine(graph):
+    """0.4.74 (#84): the settings you changed yourself (kept by the window), which a style leaves alone; none when the
+    graph lets the style win (`styleWins`)."""
+    return set() if graph.get("styleWins") else set(graph.get("mine") or [])
 
 
 # 0.4.61 (tester): settings of a style file that would break drawing, saving or the window are left out
@@ -323,22 +340,22 @@ def styled(graph):
     st = style_rc(graph.get("mplstyle") or "")
     if not st:
         return graph
-    g = dict(graph)
-    if "font.size" in st:
+    g, own = dict(graph), mine(graph)  # 0.4.74 (#84): what you set yourself stays
+    if "font.size" in st and "fontSize" not in own:
         g["fontSize"] = float(st["font.size"])
-    if "axes.spines.top" in st or "axes.spines.right" in st:
+    if ("axes.spines.top" in st or "axes.spines.right" in st) and "style" not in own:
         g["style"] = "frame" if st.get("axes.spines.top", True) and st.get("axes.spines.right", True) else "prism"
-    if "axes.labelweight" in st:
+    if "axes.labelweight" in st and "boldTitles" not in own:
         g["boldTitles"] = str(st["axes.labelweight"]) in ("bold", "heavy", "black", "semibold", "demibold", "600", "700", "800", "900")
     for a in "xy":
         ax = dict(g.get(a) or {})
-        if f"{a}tick.minor.visible" in st:
+        if f"{a}tick.minor.visible" in st and f"{a}.minor" not in own:
             ax["minor"] = bool(st[f"{a}tick.minor.visible"])
-        if "axes.grid" in st:
+        if "axes.grid" in st and f"{a}.grid" not in own:
             ax["grid"] = bool(st["axes.grid"]) and st.get("axes.grid.axis", "both") in ("both", a)
         g[a] = ax
     cycle = st.get("axes.prop_cycle")
-    if cycle is not None and cycle.by_key().get("color"):
+    if cycle is not None and cycle.by_key().get("color") and "palette" not in own:
         g["sets"] = [dict(v or {}, color="", fill="", edge="") for v in g.get("sets") or []]
     if "lines.linewidth" in st:
         g["_lw"] = float(st["lines.linewidth"])

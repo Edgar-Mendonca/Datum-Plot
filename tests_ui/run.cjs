@@ -763,6 +763,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(150);
   const sty = (await ops()).find(o => o.GraphSet);
   check("Styles › Nature sets 7 pt Arial at 89 mm", sty && sty.GraphSet.settings.fontSize === 7 && sty.GraphSet.settings.width === 89, JSON.stringify(sty?.GraphSet?.settings));
+  check("…a style's own settings are not counted as yours (0.4.74)", !(sty?.GraphSet.settings.mine ?? []).length, JSON.stringify(sty?.GraphSet.settings.mine));
   // 0.4.61 (tester): a .mplstyle file becomes a saved style and goes to the open graph
   await reset();
   await p.click('.ribbon .rb:has-text("Styles")');
@@ -1105,6 +1106,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.fill(lt, "2.5"); await p.press(lt, "Tab"); await p.waitForTimeout(150);
     const lw = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
     check("Format Graph › Graph sets the axis lines' width", lw?.axisWidth === 2.5 && ((await p.textContent(".dlg")) || "").includes("tick length"), JSON.stringify(lw?.axisWidth));
+    // 0.4.74 (#84): what you change yourself is remembered, and the switch that lets styles win
+    await reset();
+    await p.fill(".dlg .textsizes input >> nth=0", "15"); await p.press(".dlg .textsizes input >> nth=0", "Tab"); await p.waitForTimeout(150);
+    const mn = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
+    check("Format Graph remembers the settings you change yourself (0.4.74)", (mn?.mine ?? []).length > 0 && ((await p.textContent(".dlg")) || "").includes("The style wins over my settings"), JSON.stringify(mn?.mine));
     // 0.4.73 (#81, #83): gridlines and each side of the frame
     await reset();
     await p.fill(".dlg .gridset input[type=number] >> nth=2", "0.3"); await p.press(".dlg .gridset input[type=number] >> nth=2", "Tab"); await p.waitForTimeout(150);

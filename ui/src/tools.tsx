@@ -1,7 +1,7 @@
 // Data tools (sort, find, exclude rows by a rule), the test chooser and statistics guide, graph
 // styles, colour schemes and Copy Look, and exporting every graph or the whole project as a workbook.
 import { For, Show, createSignal, createMemo } from "solid-js";
-import { Graph, GraphSettings, Table, letter, num, spans, invoke, SetLook, LOOK_SET_KEYS, gridColumns } from "./api";
+import { Graph, GraphSettings, Table, letter, num, spans, invoke, SetLook, LOOK_SET_KEYS, gridColumns, LOOK_KEYS } from "./api";
 import { act, call, curTable, graph, opts, setOpts, setOut, toast, openDialog, closeDialog, P, setGoto, openMenu, open } from "./store";
 import { Out } from "./api";
 import { setG } from "./format";
@@ -153,15 +153,19 @@ export const STYLES: [string, Look][] = [
   ["Presentation", { font: "Arial", fontSize: 18, width: 240, height: 135, style: "prism", boldTitles: true, palette: "tableau", cap: 6 }],
   ["Greyscale", { palette: "grey" }],
 ];
-const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", "height", "style", "boldTitles", "palette", "cap", "error", "column", "axisWidth", "tickLength", "tickWidth", "minorLength", "minorWidth", "cbarTickLength", "cbarTickWidth", "cbarTickDir", "cbarLineWidth", "gridWidth", "gridColor", "gridAlpha", "minorGridWidth", "sides", "mplstyle", "mplstyleName"];
 export const applyStyle = (g: Graph, l: Look) => setG(g, s => {
-  const { xa, ya, ...rest } = l;
+  // 0.4.74 (#84): your own settings stay unless the graph lets the style win (then they are the style's again)
+  const own = new Set(s.styleWins ? [] : s.mine ?? []);
+  const { xa: xa0, ya: ya0, ...rest0 } = l;
+  const rest = Object.fromEntries(Object.entries(rest0).filter(([k]) => !own.has(k)));
+  const xa = Object.fromEntries(Object.entries(xa0 ?? {}).filter(([k]) => !own.has(`x.${k}`))), ya = Object.fromEntries(Object.entries(ya0 ?? {}).filter(([k]) => !own.has(`y.${k}`)));
   // 0.4.9 (#46): a style's look for all data sets replaces what each data set had for those settings
   const keys = Object.entries(l.setLook ?? {}).filter(([, v]) => v !== undefined && v !== null && v !== "").map(([k]) => k);
   const sets = keys.length ? s.sets.map(v => ({ ...v, ...Object.fromEntries(keys.map(k => [k, k === "errColor" ? "" : null])) })) : s.sets;
   // 0.4.61: a style file belongs to the style that brought it; any other style takes it away
-  return { ...s, ...rest, mplstyle: l.mplstyle ?? "", mplstyleName: l.mplstyleName ?? "", sets, setLook: { ...(s.setLook ?? {}), ...(l.setLook ?? {}) }, x: { ...s.x, ...(xa ?? {}) }, y: { ...s.y, ...(ya ?? {}) } };
-});
+  return { ...s, ...rest, mplstyle: l.mplstyle ?? "", mplstyleName: l.mplstyleName ?? "", sets, setLook: { ...(s.setLook ?? {}), ...(l.setLook ?? {}) }, x: { ...s.x, ...xa }, y: { ...s.y, ...ya },
+    mine: s.styleWins ? [] : s.mine ?? [] };
+}, true);
 /** 0.4.9 (#46): the data sets' look worth keeping in a style: the graph's own look for all data sets, and any value
  *  every data set shares (error-bar colour, strengths, symbols filled). */
 const lookOf = (s: GraphSettings): SetLook => {

@@ -399,6 +399,25 @@ class RasterAndStyleFile(unittest.TestCase):
         self.assertEqual(graph.render(self.XY, g)["colors"], ["#e24a33"])
 
 
+class YoursOverStyles(unittest.TestCase):
+    """0.4.74 (#84): what you set yourself (`mine`) wins over a style file, unless the graph lets the style win."""
+    STYLE = RasterAndStyleFile.STYLE
+
+    def test_your_settings_win(self):
+        g = {"mplstyle": self.STYLE, "fontSize": 9, "axisWidth": 1.2, "palette": "grey", "y": {"minor": False}}
+        rc = lambda x: graph.rc_for(x)
+        self.assertEqual((rc(g)["font.size"], rc(g)["axes.linewidth"]), (13, 2.5))  # nothing of yours recorded: the style's (as before)
+        mine = {**g, "mine": ["fontSize", "axisWidth", "palette", "y.minor"]}
+        self.assertEqual((rc(mine)["font.size"], rc(mine)["axes.linewidth"]), (9, 1.2))
+        self.assertEqual(graph.styled(mine)["fontSize"], 9)
+        self.assertFalse(graph.styled(mine)["y"]["minor"])
+        self.assertTrue(graph.styled(mine)["x"]["minor"])  # what you did not set still follows the style
+        self.assertEqual(graph.palette(mine, 2)[0], graph.palette({"palette": "grey"}, 2)[0])
+        self.assertEqual(graph.palette(g, 2), ["#e24a33", "#348abd"])
+        wins = {**mine, "styleWins": True}
+        self.assertEqual((rc(wins)["font.size"], graph.styled(wins)["fontSize"], graph.palette(wins, 2)[0]), (13, 13, "#e24a33"))
+
+
 class GridAndFrame(unittest.TestCase):
     """0.4.73 (#81, #83): gridlines' width, colour, opacity and minor gridlines (3D too); each side of the frame."""
     T = {"kind": "xy", "rows": 6, "rowTitles": [], "excluded": [], "xTitle": "X", "yTitle": "Y", "sets": [{"title": "A", "entry": "rep", "reps": 1}], "cols": [[0, 1, 2, 3, 4, 5], [1, 3, 2, 5, 4, 6]]}

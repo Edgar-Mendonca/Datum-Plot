@@ -643,6 +643,17 @@ fn gridlines_and_frame_sides_are_kept_clean() {
 }
 
 #[test]
+fn your_settings_and_the_style_switch_are_kept() {
+    // 0.4.74 (#84)
+    let long = "x".repeat(80);
+    let p = Project::from_json(&format!(r##"{{"name":"a","tables":[{{"id":1,"name":"T"}}],"graphs":[{{"id":2,"table":1,"name":"G","settings":{{"mine":["fontSize","x.grid","","{long}"],"styleWins":true}}}}],"nextId":3}}"##)).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.mine.clone(), s.style_wins), (vec!["fontSize".to_string(), "x.grid".to_string()], true));
+    let q = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{}}],"nextId":3}"##).unwrap();
+    assert!(q.graphs[0].settings.mine.is_empty() && !q.graphs[0].settings.style_wins, "older graphs: the style's settings, yours from now on");
+}
+
+#[test]
 fn a_title_from_the_graphs_name() {
     // 0.4.14 (#56): drawn with the graph's current name; older graphs keep their own title
     let mut p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"Growth","settings":{"title":"Old","titleFromName":true,"subtitle":"24 h"}},{"id":3,"table":1,"name":"B","settings":{"title":"Mine"}}],"nextId":4}"##).unwrap();

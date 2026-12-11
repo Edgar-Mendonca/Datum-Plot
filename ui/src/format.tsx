@@ -2,7 +2,7 @@
 // so the graph behind the dialog shows it.
 import { For, Show, createSignal, createEffect, on, onCleanup, JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Graph, GraphSettings, Axis, SetStyle, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS } from "./api";
+import { Graph, GraphSettings, Axis, SetStyle, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
@@ -24,9 +24,15 @@ export const SIZES: [string, number, number][] = [["Single column (85 mm)", 85, 
 
 const DEF_SET: SetStyle = { show: true, color: "", symbol: "", size: 6, filled: true, line: null, width: 1, right: false };
 /** Applies a change to the graph's settings. */
-export const setG = (g: Graph, f: (s: GraphSettings) => GraphSettings) => {
+export const setG = (g: Graph, f: (s: GraphSettings) => GraphSettings, byStyle = false) => {
   const now = out()!.project.graphs.find(x => x.id === g.id)?.settings ?? g.settings;
-  return act({ GraphSet: { graph: g.id, settings: f(structuredClone(now)) } });
+  const next = f(structuredClone(now));
+  // 0.4.74 (#84): what you change yourself is remembered, so styles leave it alone (a style's own changes are not yours)
+  if (!byStyle) {
+    const changed = lookChanges(now, next);
+    if (changed.length) next.mine = [...new Set([...(next.mine ?? []), ...changed])];
+  }
+  return act({ GraphSet: { graph: g.id, settings: next } });
 };
 const num = (v: string) => (v.trim() === "" || isNaN(+v) ? null : +v);
 /** 0.4.49 (D46): the look of 3D surfaces: light shading (on unless flat) and shadows on the floor and walls. */
@@ -351,8 +357,12 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               }}</For></div>
             {/* 0.4.61 (tester): heavy layers as pixels in vector files; a style file that wins */}
             <label>Vector files</label><Check label="Heat maps, surfaces and dense layers as pixels (at the export DPI): smaller files, sharp axes and text" value={!!s().rasterize} set={v => set(x => { x.rasterize = v; })} />
-            <Show when={s().mplstyle}><label>Style file</label><span class="inline"><b>{s().mplstyleName || "Imported style"}</b><span class="muted">wins over the settings here</span>
+            <Show when={s().mplstyle}><label>Style file</label><span class="inline"><b>{s().mplstyleName || "Imported style"}</b><span class="muted">{s().styleWins ? "wins over the settings here" : "fills what you have not set yourself"}</span>
               <button class="btn sm" onClick={() => set(x => { x.mplstyle = ""; x.mplstyleName = ""; })}>Remove</button></span></Show>
+            {/* 0.4.74 (#84): your own settings win over styles, unless the style should win */}
+            <label>Styles</label><span class="inline stylerule"><Check label="The style wins over my settings" value={!!s().styleWins} set={v => set(x => { x.styleWins = v; })} />
+              <Show when={!s().styleWins && (s().mine ?? []).length}><span class="muted" title={(s().mine ?? []).join(", ")}>{(s().mine ?? []).length} setting{(s().mine ?? []).length > 1 ? "s" : ""} of yours kept</span>
+                <button class="btn sm" title="Let styles set them again" onClick={() => set(x => { x.mine = []; })}>Forget My Changes</button></Show></span>
             <label>Legend</label><span class="inline"><Check label="Show" value={t()?.kind === "column" ? !!s().legend.groups : s().legend.show} set={v => set(x => { if (t()?.kind === "column") { x.legend.groups = v; if (v) x.legend.show = true; } else x.legend.show = v; })} />
               <Pick value={s().legend.loc} set={v => set(x => { x.legend.loc = v; })} options={[["best", "Best place"], ["upper left", "Top left"], ["upper right", "Top right"], ["lower left", "Bottom left"], ["lower right", "Bottom right"], ["outside", "Outside, right"]]} />
               {/* 0.4.37 (#74): a legend for a single data set too, when asked (off by default, so graphs stay as they were) */}

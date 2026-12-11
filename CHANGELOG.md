@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.74 — 2026-12-11
+
+Testers' request: your own settings win over styles.
+
+**Changed**
+- A style (a built-in one, one of yours, or an imported .mplstyle file) now fills only what you have not set yourself: the settings you change in Format Graph (fonts, sizes, lines, ticks, colour scheme, gridlines, frame…) stay when you choose another style (#84).
+- **Format Graph › Graph › Styles › The style wins over my settings** turns this around for one graph (as before this version); **Forget My Changes** hands your settings back to styles. Settings changed before this version count as the style's.
+
 ## 0.4.73 — 2026-12-11
 
 Testers' requests: gridlines and each side of the frame.
