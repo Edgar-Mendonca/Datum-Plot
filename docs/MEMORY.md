@@ -718,7 +718,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **0.4.73** (D57, GitHub #81, #83): Gridlines (width, colour, opacity, minor; 3D too), Frame sides (line, ticks, direction for each side); styles carry them; tests (GridAndFrame, the Rust fields), UI tests; the ? card and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.74** (D58, GitHub #84): your settings kept by styles (`mine`), Format Graph › Graph › Styles (The style wins over my settings, Forget My Changes); tests (YoursOverStyles, the Rust fields), UI tests; the ? card and the guide in three languages. The tester's issues #78–#84 are all done. (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.75** (B51): Analyze › More › MANOVA and Factor Analysis, Regression › Discriminant, Multiple › Choose predictors (stepwise); `test_multivar` (R references); UI tests; the ? card, command list, roadmap cards and the guide in three languages. PLAN-0.4.56 is complete. (released after CI green; installer, three guides, SHA256SUMS).
-- **0.4.76** (D59, GitHub #85–#88): broken axes keep their shares, Reverse turns the whole broken axis, titles centred over X breaks, break marks follow the axis lines; tests (BrokenAxisTitles: shares, title and marks, reversing in X and Y), the guide in three languages.
+- **0.4.76** (D59, GitHub #85–#88): broken axes keep their shares, Reverse turns the whole broken axis, titles centred over X breaks, break marks follow the axis lines; tests (BrokenAxisTitles: shares, title and marks, reversing in X and Y), the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
 
 ## 5. Known limits and next steps
 
