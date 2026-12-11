@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.4.75";
+export const VERSION_NOW = "0.4.76";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -35,6 +35,7 @@ export const RELEASES: Record<string, string> = {
   "0.4.73": "Testers' requests: gridlines and frame sides",
   "0.4.74": "Testers' requests: your own settings win over styles",
   "0.4.75": "MANOVA, discriminant and factor analysis",
+  "0.4.76": "Testers' fixes: axis breaks (sizes, reversing, titles, marks)",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -245,6 +246,7 @@ export const FEATURES: Feature[] = [
   ["D56", "Testers' fixes (0.4.72)", "0.4.72", "Layouts no longer fail on graphs with a colour-bar width; on 3D graphs the Graph page sets the 3D axes and the colour bar's own settings (ticks too) are on Data Sets; the colour bar's gap from the plot and places inside it; axis titles centred on a broken axis; style files' tick sides kept with axis breaks.", "matplotlib"],
   ["D57", "Gridlines and frame sides", "0.4.73", "Gridline width, colour and opacity, minor gridlines (3D too); each side of the frame on or off with its own ticks and tick direction.", "matplotlib"],
   ["D58", "Your settings win over styles", "0.4.74", "A style or .mplstyle file fills only what you have not set yourself; a switch per graph lets the style win instead.", "matplotlib"],
+  ["D59", "Testers' fixes (0.4.76)", "0.4.76", "Axis breaks: each part keeps its share, Reverse turns the whole broken axis, the title centred over an X break, break marks as thick as the axis lines.", "matplotlib"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
   ["D28", "Label angles and text sizes", "0.4.13", "The X axis labels' angle (automatic: tilted only if they would overlap; or horizontal, 30°, 45°, 90°) and sizes of their own for the title, axis titles, axis numbers and group names, and the legend.", ""],

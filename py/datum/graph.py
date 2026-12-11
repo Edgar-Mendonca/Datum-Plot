@@ -532,11 +532,12 @@ def figure(table, graph, overlays=(), fig=None):
     panel of a page layout); returns (fig, ax, legend, points)."""
     graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
+    reverse_axes(fig, ax, graph)  # 0.4.76: before the titles are laid out, so a reversed broken axis moves its parts first
     texts(ax, graph)
     minor_grid(fig, ax, graph)
     frame_sides(fig, graph)
     place_blocks(ax)
-    reverse_axes(fig, ax, graph)
+    finish_centred(fig)
     if graph.get("notes"):
         lims = ax.get_xlim(), ax.get_ylim()
         draw_notes(ax, graph, float(graph.get("fontSize") or 10))
@@ -563,7 +564,8 @@ def texts(ax, graph):
         if holder.get_title():
             holder.set_title(holder.get_title(), fontweight="bold", fontsize=size, pad=6 + sz * 1.35)
         from matplotlib.transforms import offset_copy
-        holder.text(0.5, 1.0, sub, transform=offset_copy(holder.transAxes, fig=fig, y=4, units="points"), ha="center", va="bottom", fontsize=sz, color="#3B4859")
+        st_ = holder.text(0.5, 1.0, sub, transform=offset_copy(holder.transAxes, fig=fig, y=4, units="points"), ha="center", va="bottom", fontsize=sz, color="#3B4859")
+        st_.datum_subtitle = True
     try:
         r = fig.get_figure(root=True).canvas.get_renderer() if hasattr(fig, "get_figure") else fig.canvas.get_renderer()
     except Exception:
@@ -692,14 +694,47 @@ class Both(BboxBase):
 
 
 def centre_title(ax, other, which):
-    """0.4.72 (#82): the axis title of a broken axis centred on both panels and the gap, not on one panel."""
-    from matplotlib.transforms import BboxTransformTo, IdentityTransform, blended_transform_factory
-    span = BboxTransformTo(Both(ax, other))
-    lab = (ax.yaxis if which == "y" else ax.xaxis).label
-    if which == "y":
-        lab.set_transform(blended_transform_factory(IdentityTransform(), span)); lab.set_y(0.5)
-    else:
-        lab.set_transform(blended_transform_factory(span, IdentityTransform())); lab.set_x(0.5)
+    """0.4.72 (#82): the axis title of a broken axis centred on both panels and the gap, not on one panel; 0.4.76 (#88)
+    with `which` "title", the graph's title and subtitle too. Only noted here: `finish_centred` does it when the
+    graph is done."""
+    fig = ax.figure
+    fig._centred = getattr(fig, "_centred", []) + [(ax, other, which)]
+
+
+def finish_centred(fig):
+    """0.4.76 (#85, #88): the layout keeps an invisible, narrow stand-in of each centred title where matplotlib puts it
+    (as tall as the title, so the room is right), and the title itself is drawn centred on both panels, outside the
+    layout. In 0.4.72 the title itself was moved: the layout still counted it with the first panel and gave that
+    panel the room, squeezing the other one."""
+    from matplotlib.transforms import BboxTransformTo, blended_transform_factory
+    for ax, other, which in getattr(fig, "_centred", []):
+        span = BboxTransformTo(Both(ax, other))
+        labs = [ax.title] if which == "title" else [(ax.xaxis if which == "x" else ax.yaxis).label]
+        for lab in labs:
+            text = lab.get_text()
+            if not text:
+                continue
+            t = ax.annotate(text, (0.5, 0.5), xycoords=(lab, span) if which == "y" else (span, lab), ha="center", va="center", fontproperties=lab.get_fontproperties(),
+                            color=lab.get_color(), rotation=lab.get_rotation(), annotation_clip=False)
+            t.set_in_layout(False)
+            t.datum_centred = True
+            lab.set_text("\n".join("Ig" for _ in text.split("\n")))
+            lab.set_alpha(0)
+        if which == "title":
+            for s in [x for x in ax.texts if getattr(x, "datum_subtitle", False)]:
+                s.set_transform(blended_transform_factory(span, s.get_transform())); s.set_x(0.5)
+                s.set_in_layout(False)
+
+
+def break_marks(far, ax, which, gs):
+    """The two slanted marks of an axis break, in the axis line's width and colour (0.4.76, #87); the two panels are
+    noted (`far` beyond the gap, `ax` before it) so a reversed axis can swap them (#86)."""
+    w, col = matplotlib.rcParams["axes.linewidth"], matplotlib.rcParams["axes.edgecolor"]
+    d = dict(marker=[(-1, -0.6), (1, 0.6)] if which == "y" else [(-0.6, -1), (0.6, 1)], markersize=6 + w, linestyle="none", color=col, mec=col, mew=w, clip_on=False)
+    for a_, xy in ((far, (0, 0)), (ax, (0, 1) if which == "y" else (1, 0))):
+        ln, = a_.plot([xy[0]], [xy[1]], transform=a_.transAxes, **d)
+        ln.datum_breakmark = True
+    ax.figure._broken = (ax, far, which, gs)
 
 
 def both_panels_legend(fig, top, ax, leg, graph):
@@ -749,9 +784,7 @@ def with_break(fig, ax, graph, frame, size, draw):
     # 0.4.58 (tester): no ticks on the hidden sides inside the gap; the frame keeps its outer top and right ticks
     top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame and matplotlib.rcParams["xtick.top"])
     ax.tick_params(axis="x", which="both", top=False)
-    d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
-    top.plot([0], [0], transform=top.transAxes, **d)
-    ax.plot([0], [1], transform=ax.transAxes, **d)
+    break_marks(top, ax, "y", gs)
     return fig, ax, leg, points
 
 
@@ -1051,9 +1084,7 @@ def build(table, graph, overlays=(), fig=None):
         top.spines["bottom"].set_visible(False); ax.spines["top"].set_visible(False)
         top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame and matplotlib.rcParams["xtick.top"])  # 0.4.58, as in with_break
         ax.tick_params(axis="x", which="both", top=False)
-        d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
-        top.plot([0], [0], transform=top.transAxes, **d)
-        ax.plot([0], [1], transform=ax.transAxes, **d)
+        break_marks(top, ax, "y", gs)
         if graph.get("title") and graph.get("showTitle", True):
             top.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         leg = legend(top)
@@ -1086,11 +1117,10 @@ def build(table, graph, overlays=(), fig=None):
         rt.spines["left"].set_visible(False); ax.spines["right"].set_visible(False)
         rt.tick_params(axis="y", which="both", left=False, labelleft=False, right=frame and matplotlib.rcParams["ytick.right"])  # 0.4.58, as in with_break
         ax.tick_params(axis="y", which="both", right=False)
-        d = dict(marker=[(-0.6, -1), (0.6, 1)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
-        ax.plot([1], [0], transform=ax.transAxes, **d)
-        rt.plot([0], [0], transform=rt.transAxes, **d)
+        break_marks(rt, ax, "x", gs)
         if graph.get("title") and graph.get("showTitle", True):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
+        centre_title(ax, rt, "title")  # 0.4.76 (#88): over the whole X axis
         leg = legend(rt)
         if overlays and points:
             draw_overlays(rt, table, graph, overlays, size, colors, label=False)
@@ -1312,13 +1342,52 @@ def number_format(axis, how, log=False):
 def reverse_axes(fig, ax, graph):
     """0.4.40: an axis running from high to low; done last, so brackets, breaks and limits are laid out as usual first."""
     sideways = getattr(fig, "datum_turned", False)
+    broken = getattr(fig, "_broken", None)
     for which, flip in (("x", ax.invert_yaxis if sideways else ax.invert_xaxis), ("y", ax.invert_xaxis if sideways else ax.invert_yaxis)):
         if (graph.get(which) or {}).get("reverse"):
-            if which == "y" and len(fig.axes) > 1 and (graph.get("y") or {}).get("breakFrom") is not None:
-                for a in fig.axes:  # a broken Y axis: both parts, and their order
-                    a.invert_yaxis()
+            if broken and broken[2] == which:
+                reverse_broken(*broken)
             else:
                 flip()
+
+
+def reverse_broken(near, far, which, gs):
+    """0.4.76 (#86): a broken axis reversed as a whole: both parts flipped and swapped (each keeps its size), so the
+    values run from high to low across the gap; the inner sides, the ticks and numbers, the axis title, the graph
+    title and the break marks follow the parts to their new places."""
+    for a in (near, far):
+        (a.invert_xaxis if which == "x" else a.invert_yaxis)()
+    s_near, s_far = near.get_subplotspec(), far.get_subplotspec()
+    if which == "x":
+        gs.set_width_ratios(gs.get_width_ratios()[::-1])
+    else:
+        gs.set_height_ratios(gs.get_height_ratios()[::-1])
+    near.set_subplotspec(gs[s_far.num1]); far.set_subplotspec(gs[s_near.num1])
+    a_, b_ = ("left", "right") if which == "x" else ("bottom", "top")  # the sides along the broken axis' ends
+    other = "y" if which == "x" else "x"
+    # the frame's sides belong to the whole graph: the part that moves to an end takes that end's line, the inner ones stay hidden
+    vis = {(a, k): a.spines[k].get_visible() for a in (near, far) for k in (a_, b_)}
+    for a, o in ((near, far), (far, near)):
+        for k in (a_, b_):
+            a.spines[k].set_visible(vis[(o, k)])
+    for a in (near, far):
+        for ln in a.lines:
+            if getattr(ln, "datum_breakmark", False):
+                x, y = ln.get_xdata()[0], ln.get_ydata()[0]
+                ln.set_data([1 - x if which == "x" else x], [1 - y if which == "y" else y])
+    # the numbers and title of the other axis go with whichever part is now on its side (left for Y, bottom for X)
+    kn, kf = dict((near.yaxis if which == "x" else near.xaxis)._major_tick_kw), dict((far.yaxis if which == "x" else far.xaxis)._major_tick_kw)
+    on = lambda kw, k, d: kw.get(k, d)
+    first, second = ("left", "right") if other == "y" else ("bottom", "top")
+    for a, kw in ((near, kf), (far, kn)):
+        a.tick_params(axis=other, which="both", **{first: on(kw, "tick1On", True), f"label{first}": on(kw, "label1On", True), second: on(kw, "tick2On", False)})
+    lab_n, lab_f = (near.yaxis.label, far.yaxis.label) if other == "y" else (near.xaxis.label, far.xaxis.label)
+    tn, tf = lab_n.get_text(), lab_f.get_text()
+    if tn and not tf:
+        (far.set_ylabel if other == "y" else far.set_xlabel)(tn, fontproperties=lab_n.get_fontproperties(), color=lab_n.get_color())
+        (near.set_ylabel if other == "y" else near.set_xlabel)("")
+    if which == "y" and far.get_title() and not near.get_title():  # the graph's title goes to the part now on top
+        near.set_title(far.get_title(), fontproperties=far.title.get_fontproperties()); far.set_title("")
 
 
 DATE_TICKS = {"daymonth": "%d %b", "monthyear": "%b %Y", "iso": "%Y-%m-%d"}

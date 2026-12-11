@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.76 — 2026-12-11
+
+Testers' fixes: axis breaks.
+
+**Fixed**
+- With an axis break placed before the middle, the second part stopped at half the axis and a wide gap opened between the parts; each part now takes its share again (#85). This came with 0.4.72's centred axis titles, which stay centred.
+- **Reverse** on an axis with a break turned only the first part; now the whole axis turns: both parts swap places, so the values run from high to low across the gap, and the frame, numbers, titles and break marks follow (#86).
+- The graph's title and subtitle on a graph with an X axis break are centred on the whole axis, not on the first part (#88).
+
+**Changed**
+- The break marks are as thick as the axis lines (Format Graph › Graph › Lines and ticks) and take their colour (#87).
+
 ## 0.4.75 — 2026-12-11
 
 Multivariate statistics: MANOVA, discriminant analysis, factor analysis and stepwise regression.

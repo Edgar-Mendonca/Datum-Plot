@@ -576,12 +576,59 @@ class BrokenAxisTitles(unittest.TestCase):
                 fig.canvas.draw()
                 r = fig.canvas.get_renderer()
                 u = matplotlib.transforms.Bbox.union([a.get_window_extent(r) for a in fig.axes[:2]])
-                lab = (ax.yaxis if which == "y" else ax.xaxis).label.get_window_extent(r)
+                lab = next(x for a in fig.axes for x in a.texts if getattr(x, "datum_centred", False) and x.get_text() == gr[which]["title"]).get_window_extent(r)
                 if which == "y":
                     self.assertAlmostEqual((lab.y0 + lab.y1) / 2, (u.y0 + u.y1) / 2, delta=0.6, msg=gr)
                 else:
                     self.assertAlmostEqual((lab.x0 + lab.x1) / 2, (u.x0 + u.x1) / 2, delta=0.6, msg=gr)
 
+
+    def broken(self, gr, T=None):
+        import matplotlib
+        t = T or xy([0, 1, 2, 50, 60, 70], [1, 3, 2, 5, 4, 6])
+        with matplotlib.rc_context(graph.rc_for(gr)):
+            fig, ax, *_ = graph.figure(t, gr)
+            fig.canvas.draw()
+        return fig, ax, [a.get_window_extent() for a in graph.plot_axes(fig)]
+
+    def test_parts_keep_their_shares(self):
+        # 0.4.76 (#85): with the first part under half, the second stayed at half and a wide gap opened (0.4.72's title)
+        for r in (0.7, 0.5, 0.3, 0.2):
+            for gr, T, w in (({"x": {"breakFrom": 3, "breakTo": 45, "breakRatio": r, "title": "Time"}}, None, "x"),
+                             ({"y": {"breakFrom": 5, "breakTo": 45, "breakRatio": r, "title": "Signal"}}, xy([0, 1, 2, 3, 4, 5], [1, 2, 3, 50, 60, 70]), "y")):
+                fig, ax, (a, b) = self.broken(gr, T)
+                first, second = (a.width, b.width) if w == "x" else (b.height, a.height)
+                self.assertAlmostEqual(first / (first + second), r, delta=0.02, msg=gr)
+                gap = b.x0 - a.x1 if w == "x" else a.y0 - b.y1
+                self.assertLess(gap, 20, gr)
+
+    def test_the_graph_title_of_an_x_break_and_the_marks(self):
+        # 0.4.76 (#88): the title and subtitle over the whole axis; (#87) the marks as wide as the axis lines
+        fig, ax, (a, b) = self.broken({"x": {"breakFrom": 3, "breakTo": 45, "breakRatio": 0.7}, "title": "Rates", "subtitle": "n = 6", "axisWidth": 2.5})
+        mid = (a.x0 + b.x1) / 2
+        t = next(x for x in ax.texts if getattr(x, "datum_centred", False) and x.get_text() == "Rates").get_window_extent()
+        s_ = next(x for x in ax.texts if getattr(x, "datum_subtitle", False)).get_window_extent()
+        self.assertAlmostEqual((t.x0 + t.x1) / 2, mid, delta=0.6)
+        self.assertAlmostEqual((s_.x0 + s_.x1) / 2, mid, delta=0.6)
+        marks = [ln for a_ in graph.plot_axes(fig) for ln in a_.lines if getattr(ln, "datum_breakmark", False)]
+        self.assertEqual([ln.get_markeredgewidth() for ln in marks], [2.5, 2.5])
+
+    def test_a_reversed_broken_axis_runs_high_to_low_across_the_gap(self):
+        # 0.4.76 (#86): only the first part used to turn; now both turn and swap places, each keeping its size
+        fig, ax, _ = self.broken({"x": {"breakFrom": 3, "breakTo": 45, "breakRatio": 0.7, "reverse": True}})
+        left, right = sorted(graph.plot_axes(fig), key=lambda a_: a_.get_position().x0)
+        self.assertGreater(left.get_xlim()[0], left.get_xlim()[1])  # each part high to low
+        self.assertGreater(min(left.get_xlim()), max(right.get_xlim()))  # the high part first
+        self.assertAlmostEqual(left.get_position().width / (left.get_position().width + right.get_position().width), 0.3, delta=0.03)
+        self.assertTrue(left.spines["left"].get_visible() and not left.spines["right"].get_visible() and not right.spines["left"].get_visible())
+        self.assertTrue(left.yaxis._major_tick_kw.get("label1On", True) and not right.yaxis._major_tick_kw.get("label1On"))
+        fig, ax, _ = self.broken({"y": {"breakFrom": 5, "breakTo": 45, "reverse": True}, "title": "Up"}, xy([0, 1, 2, 3, 4, 5], [1, 2, 3, 50, 60, 70]))
+        top, low = sorted(graph.plot_axes(fig), key=lambda a_: -a_.get_position().y0)
+        self.assertLess(max(top.get_ylim()), min(low.get_ylim()))  # small values on top
+        self.assertGreater(low.get_ylim()[0], low.get_ylim()[1])
+        self.assertTrue(low.spines["bottom"].get_visible() and not top.spines["bottom"].get_visible())
+        self.assertEqual((top.get_title(), low.get_title()), ("Up", ""))
+        self.assertTrue(low.xaxis._major_tick_kw.get("label1On", True) and not top.xaxis._major_tick_kw.get("label1On"))
 
     def test_a_style_files_tick_sides_hold_on_broken_axes(self):
         # 0.4.72 (#84): a frame with ticks off on top and right; a break drew them on the far side again

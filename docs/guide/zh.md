@@ -195,7 +195,7 @@ Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（�
 3. **Style**（样式）。适用于期刊和演示文稿的现成 **Styles**（样式；**Save This Graph's Style**（保存此图表样式）可保存您自己的样式，包括数据集的外观，**File › Options › Style for new graphs**（文件 › 选项 › 新图表的样式）让每个新图表都使用某个样式；**Import .mplstyle File**（导入 .mplstyle 文件）把样式文件变成一种样式：颜色、字体、大小、线条、刻度和网格；**Format Graph › Graph › Style file › Remove**（移除）可将其去掉；任何样式只填补您自己未设置的内容，您在 Format Graph 中改过的设置会保留，除非勾选 **Format Graph › Graph › Styles › The style wins over my settings**（样式优先于我的设置）；**Forget My Changes**（忘记我的更改）可把这些设置交还给样式），**Copy Look**（复制外观）到其他图表，以及 **Colour Schemes**（配色方案，包括色盲友好的配色）。
 4. **Share**（共享）。**Export**（导出）、**Copy Picture**（复制为图片，可直接粘贴到文档或幻灯片中）、**Copy Embedded**（嵌入式复制：文档可以在 Datum Plot 中再次打开的图表）和 **Print**（打印）。
 
-其他组用于设置 **Error Bars**（误差线：均值加 SD、SEM、95% CI 或范围，或中位数加四分位距、范围或 95% CI）、显示 **Each Replicate**（每个重复值）、连接数据点、以及添加拟合曲线、显著性星号或注释。图表的外观（文字、注释、**Axis Break**（坐标轴断开）、**Size**（尺寸）、图例、带边框的坐标轴）在旁边的 **Format**（格式）选项卡中；在柱状图上，图例按颜色标出各组。使用 **Axis Break**（坐标轴断开）时，**Format Graph › Y Axis**（设置图表格式 › Y 轴）还可设置断开处两侧各占坐标轴的比例，以及断开处另一侧的刻度间隔。多变量表的 XY 图也可以断开 X 轴。
+其他组用于设置 **Error Bars**（误差线：均值加 SD、SEM、95% CI 或范围，或中位数加四分位距、范围或 95% CI）、显示 **Each Replicate**（每个重复值）、连接数据点、以及添加拟合曲线、显著性星号或注释。图表的外观（文字、注释、**Axis Break**（坐标轴断开）、**Size**（尺寸）、图例、带边框的坐标轴）在旁边的 **Format**（格式）选项卡中；在柱状图上，图例按颜色标出各组。使用 **Axis Break**（坐标轴断开）时，**Format Graph › Y Axis**（设置图表格式 › Y 轴）还可设置断开处两侧各占坐标轴的比例，以及断开处另一侧的刻度间隔。多变量表的 XY 图也可以断开 X 轴。在断开的坐标轴上，**Reverse**（反转）会反转整条坐标轴：两部分互换位置，数值在断开处两侧从大到小排列；坐标轴标题和图表标题在整条坐标轴上居中，断开标记与坐标轴线一样粗。
 
 ### 设置图表格式
 

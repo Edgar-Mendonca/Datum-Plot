@@ -314,6 +314,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D56 | Testers' fixes (GitHub #78, #79, #80, #82, #84 first part): layouts with a colour-bar width; on 3D graphs the Graph page's ticks and axes set the 3D axes, and every colour-bar setting (its ticks too) is on Data Sets; the colour bar's gap from the plot (mm, negative is closer) and places inside the plot; axis titles centred on the whole broken axis; a style file's tick sides kept on broken axes. (testers, 2026-12-11) | ✅ 0.4.72 |
 | D57 | Gridline width, colour and opacity; minor gridlines (3D too); each side of the frame on or off with its own ticks and tick direction (in, out, both) (GitHub #81, #83). (testers, 2026-12-11) | ✅ 0.4.73 |
 | D58 | Your own settings win over a style or .mplstyle file, which fills only what you left at its default; a per-graph switch lets the style win (GitHub #84). (testers, 2026-12-11) | ✅ 0.4.74 |
+| D59 | Testers' fixes (GitHub #85–#88): broken axes keep each part's share (0.4.72's centred title took the room), Reverse turns a broken axis as a whole, the graph title centred over an X break, break marks in the axis lines' width and colour. (testers, 2026-12-11) | ✅ 0.4.76 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -572,5 +573,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.73** ✅ | Gridlines and frame sides (D57) |
 | **0.4.74** ✅ | Your settings win over styles (D58) |
 | **0.4.75** ✅ | MANOVA, discriminant and factor analysis (B51) |
+| **0.4.76** ✅ | Testers' fixes: axis breaks (D59) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |
