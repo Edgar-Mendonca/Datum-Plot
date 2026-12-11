@@ -724,7 +724,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 - **0.4.75** (B51): Analyze › More › MANOVA and Factor Analysis, Regression › Discriminant, Multiple › Choose predictors (stepwise); `test_multivar` (R references); UI tests; the ? card, command list, roadmap cards and the guide in three languages. PLAN-0.4.56 is complete. (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.76** (D59, GitHub #85–#88): broken axes keep their shares, Reverse turns the whole broken axis, titles centred over X breaks, break marks follow the axis lines; tests (BrokenAxisTitles: shares, title and marks, reversing in X and Y), the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.77** (D60, GitHub #89, #80, #90): vector colour-bar solids, the colour bar's direction, a layout's panel order; tests (RasterAndStyleFile, ColourMapsAndBars.test_direction, the Rust colour-bar test, UI tests for both), the ? cards and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
-- **0.4.78** (D61, GitHub #91): a data set's own colours, symbol size and line width win over a style file; tests (YoursOverStyles.test_data_sets_own_look_wins, a UI test), the ? card and the guide in three languages.
+- **0.4.78** (D61, GitHub #91): a data set's own colours, symbol size and line width win over a style file; tests (YoursOverStyles.test_data_sets_own_look_wins, a UI test), the ? card and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
 
 ## 5. Known limits and next steps
 
