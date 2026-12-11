@@ -939,6 +939,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.ribbon .rb:has-text("Right")'); await p.waitForTimeout(150);
   const la = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
   check("…whose Align to Page › Right puts the selected panel at the page's right edge", la && Math.abs(la.items[0].x + la.items[0].w - la.width) < 1.01, JSON.stringify(la && [la.items[0].x, la.items[0].w, la.width]));
+  // 0.4.77 (#90): the panels' order (and so their letters) from a graph panel's right-click menu
+  await reset();
+  const lb2 = await p.evaluate(() => { const r = document.querySelector(".lpaper .litem").getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+  await p.mouse.click(lb2[0], lb2[1], { button: "right" }); await p.waitForTimeout(150);
+  const pm = (await p.textContent(".menu").catch(() => "")) || "";
+  await p.click('.menu button:has-text("Letters by Position")'); await p.waitForTimeout(150);
+  check("a graph panel's menu orders the panels and their letters (0.4.77)", pm.includes("Earlier in Order") && pm.includes("Later in Order") && ((await p.textContent("#toast")) || "").includes("already follow"), pm);
   // 0.4.58 (tester): Ctrl+= and Ctrl+0 zoom the layout page
   await p.click(".lpage", { position: { x: 5, y: 5 } }); await p.keyboard.press("Control+="); await p.waitForTimeout(100);
   const lz = (await p.textContent(".lbar")) || "";
@@ -1485,6 +1492,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.fill(".dlg .cbarticks input >> nth=0", "6"); await q.press(".dlg .cbarticks input >> nth=0", "Tab"); await q.waitForTimeout(150);
     const cg = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));  // the test engine keeps no changes: one per edit
     check("…inside the plot, a gap (negative is closer) and its own ticks (0.4.72)", cbOpts.includes("inside-ur") && cbOpts.includes("inside-ll") && cg.some(c => c.cbarPad === -4) && cg.some(c => c.cbarTickLength === 6), JSON.stringify(cg.map(c => [c.cbarPad, c.cbarTickLength])));
+    // 0.4.77 (#80): horizontal or vertical where the place leaves it open
+    await q.evaluate(() => { window.__calls = []; });
+    await q.selectOption(".dlg .cbar select >> nth=1", "horizontal", { timeout: 5000 }); await q.waitForTimeout(150);
+    const co = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean).pop());
+    check("…and its direction (0.4.77)", co?.cbarOrient === "horizontal", JSON.stringify(co?.cbarOrient));
     await q.close();
   }
   // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list

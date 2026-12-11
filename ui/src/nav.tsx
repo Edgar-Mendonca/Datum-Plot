@@ -177,6 +177,11 @@ export const Navigator = () => {
   );
 };
 
+/** 0.4.77 (#90): a section's ids as the navigator shows them, all families: folders first, then the loose items. */
+export const navOrder = (s: Section): number[] => {
+  const all = list(s, true), f = (e: Entry) => navUi().folder?.[e.id];
+  return [...new Set(all.map(f).filter(Boolean))].flatMap(d => all.filter(e => f(e) === d)).concat(all.filter(e => !f(e))).map(e => e.id);
+};
 /** The items of a section, filtered to one table's family when that view is on. */
 const list = (s: Section, all = false): Entry[] => {
   const ord = navUi().order?.[s] ?? [], at = (i: number, k: number) => { const j = ord.indexOf(i); return j < 0 ? ord.length + k : j; };

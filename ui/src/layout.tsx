@@ -5,7 +5,7 @@ import { For, Show, createSignal, createEffect, on, onCleanup } from "solid-js";
 import { Layout, LayoutItem, Render, invoke } from "./api";
 import { act, call, out, P, item, open, openMenu, openDialog, toast, opts, Item } from "./store";
 import { Dialog, Pick, Check, Icon } from "./ui";
-import { Empty } from "./nav";
+import { Empty, navOrder } from "./nav";
 import { Help } from "./help";
 
 /** Journal and page sizes in millimetres (width, height). */
@@ -28,6 +28,25 @@ export const placeSel = (how: "left" | "center" | "right" | "top" | "middle" | "
   const y = how === "top" ? 0 : how === "middle" ? (l.height - it.h) / 2 : how === "bottom" ? l.height - it.h : it.y;
   set({ ...l, items: l.items.map((v, j) => (j === i ? { ...it, x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 } : v)) });
 };
+/** 0.4.77 (#90): panel letters follow the graphs' order in the layout (insets have none). `step` moves graph i one
+ * place earlier (−1) or later (+1) among the lettered graphs; without it, they are ordered by place on the page, row by row. */
+const lettered = (it: LayoutItem) => it.kind === "graph" && !it.inset;
+export const reorder = (l: Layout, i?: number, step?: number) => {
+  const at = l.items.map((it, j) => (lettered(it) ? j : -1)).filter(j => j >= 0);
+  let order = at.map(j => l.items[j]);
+  if (i === undefined || !step) {
+    const rows = (a: LayoutItem, b: LayoutItem) => (Math.abs(a.y - b.y) > Math.min(a.h, b.h) / 2 ? a.y - b.y : a.x - b.x);
+    order = [...order].sort(rows);
+  } else {
+    const k = at.indexOf(i), m = k + step;
+    if (k < 0 || m < 0 || m >= order.length) return;
+    [order[k], order[m]] = [order[m], order[k]];
+    setLsel(at[m]);
+  }
+  const items = [...l.items]; at.forEach((j, k) => { items[j] = order[k]; });
+  if (items.some((it, j) => it !== l.items[j])) set({ ...l, items });
+  else if (!step) toast("The letters already follow the places on the page.");
+};
 export const deleteSel = () => { const l = openLayout(), i = lsel(); if (!l || i === null) return toast("Select a graph or text on the page first (click it)."); setLsel(null); set({ ...l, items: l.items.filter((_, j) => j !== i) }); };
 
 /** Places the graph items in a grid of `cols` columns (rows follow), filling the page. */
@@ -45,7 +64,7 @@ export const arrange = (l: Layout, cols: number) => {
  * that read from across a room (A0 poster: 72 pt title, 24 pt text; 16:9 slide: 28 pt title, 14 pt text). */
 export const templateLayout = async (kind: "poster" | "slide") => {
   const poster = kind === "poster", [W, H] = poster ? [841, 1189] : [254, 143], m = poster ? 30 : 8, top = poster ? 110 : 26, foot = poster ? 50 : 0;
-  const ids = P().graphs.slice(0, poster ? 6 : 2).map(g => g.id), cols = poster ? 2 : Math.max(ids.length, 1), rows = Math.max(1, Math.ceil(ids.length / cols)), gap = poster ? 20 : 6;
+  const ids = navOrder("graphs").slice(0, poster ? 6 : 2), cols = poster ? 2 : Math.max(ids.length, 1), rows = Math.max(1, Math.ceil(ids.length / cols)), gap = poster ? 20 : 6;
   const w = (W - 2 * m - gap * (cols - 1)) / cols, h = (H - top - foot - m - gap * (rows - 1)) / rows;
   const t = (text: string, y: number, hh: number, size: number, bold: boolean) => ({ kind: "text", graph: 0, x: m, y, w: W - 2 * m, h: hh, text, size, bold });
   const items = [t(P().info?.title || P().name || "Title", m * 0.6, poster ? 60 : 14, poster ? 72 : 28, true),
@@ -61,7 +80,7 @@ export const templateLayout = async (kind: "poster" | "slide") => {
 
 /** A new layout of the project's graphs (up to four, two per row), or of the given graph. */
 export const newLayout = async (graphs?: number[]) => {
-  const ids = graphs ?? P().graphs.slice(0, 4).map(g => g.id), wide = ids.length > 1;
+  const ids = graphs ?? navOrder("graphs").slice(0, 4), wide = ids.length > 1;
   const l: Layout = { id: 0, name: "", width: wide ? 174 : 85, height: wide ? (ids.length > 2 ? 130 : 70) : 70, letters: wide ? "A" : "none", letterSize: 10, font: "Arial", fontSize: 8,
     items: ids.map(g => ({ kind: "graph", graph: g, x: 0, y: 0, w: 80, h: 60, text: "", size: 0, bold: false })) };
   if (await act({ AddLayout: { layout: l } })) {
@@ -76,7 +95,7 @@ const addGraph = (l: Layout, g: number) => set({ ...l, items: [...l.items, { kin
 export const addText = (l: Layout) => { const t = prompt("Text (a caption or a label)", "Figure 1. "); if (t) set({ ...l, items: [...l.items, { kind: "text", graph: 0, x: 2, y: Math.max(0, l.height - 10), w: l.width - 4, h: 8, text: t, size: 0, bold: false }] }); };
 export const graphMenu = (l: Layout): Item[] => P().graphs.length ? P().graphs.map(g => ({ label: g.name, run: () => addGraph(l, g.id) })) : [{ label: "No graphs yet", off: true }];
 export const arrangeMenu = (l: Layout): Item[] => [...[[1, "One column"], [2, "Two columns"], [3, "Three columns"], [4, "Four columns"]].map(([c, t]) => ({ label: t as string, run: () => arrange(l, c as number) })),
-  "-", { label: "Stack, sharing the X axis", run: () => stack(l) }, { label: "Line Up the Axes", on: l.align !== false, run: () => set({ ...l, align: l.align === false }) }];
+  "-", { label: "Stack, sharing the X axis", run: () => stack(l) }, { label: "Letters by Position (left to right, top to bottom)", run: () => reorder(l) }, { label: "Line Up the Axes", on: l.align !== false, run: () => set({ ...l, align: l.align === false }) }];
 /** One column with no gaps; only the bottom graph keeps its X axis title and numbers (D12). */
 export const stack = (l: Layout) => {
   const gs = l.items.filter(i => i.kind === "graph" && !i.inset), rest = l.items.filter(i => i.kind !== "graph" || i.inset);
@@ -153,7 +172,9 @@ const LayoutView = () => {
     openMenu(e, [...(it.kind === "graph" ? [
       { label: "Add an Inset Here", sub: P().graphs.map(g => ({ label: g.name, run: () => addInset(l(), it, g.id) })) } as Item,
       { label: "Inset (white card, small text)", on: !!it.inset, run: () => put(i, { ...it, inset: !it.inset }) },
-      { label: "Hide X Axis Title and Numbers", on: !!it.hideX, run: () => put(i, { ...it, hideX: !it.hideX }) }, { label: "Open the Graph", icon: "graph", run: () => open("graphs", it.graph) }, "-" as const] : [{ label: "Edit Text…", icon: "rename", run: () => editText(i) }, "-" as const]),
+      { label: "Hide X Axis Title and Numbers", on: !!it.hideX, run: () => put(i, { ...it, hideX: !it.hideX }) }, { label: "Open the Graph", icon: "graph", run: () => open("graphs", it.graph) }, "-" as const,
+      ...(it.inset ? [] : [{ label: "Earlier in Order (letter)", run: () => reorder(l(), i, -1) }, { label: "Later in Order (letter)", run: () => reorder(l(), i, 1) },
+        { label: "Letters by Position", run: () => reorder(l()) }, "-" as const])] : [{ label: "Edit Text…", icon: "rename", run: () => editText(i) }, "-" as const]),
       { label: "Bring to Front", run: () => set({ ...l(), items: [...l().items.filter((_, j) => j !== i), it] }) }, { label: "Delete", icon: "del", keys: "Del", run: () => remove(i) }]);
   };
   const editText = (i: number) => { const it = l().items[i]; if (it.kind !== "text") return open("graphs", it.graph); const t = prompt("Text", it.text); if (t !== null) put(i, { ...it, text: t }); };

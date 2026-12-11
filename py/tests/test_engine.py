@@ -343,6 +343,20 @@ class ColourMapsAndBars(unittest.TestCase):
         self.assertEqual(tick({"cbarTickLength": 7, "cbarTickWidth": 2}).get_markersize(), 7.0)
         self.assertEqual(self.bar(*self.fig({"column": "heatmap", "cbarLineWidth": 2.5}))[0].spines["outline"].get_linewidth(), 2.5)
 
+    def test_direction(self):
+        # 0.4.77 (#80): horizontal or vertical, inside the plot or in the usual place
+        fig, ax = self.fig({"column": "heatmap", "cbarLoc": "inside-ll", "cbarOrient": "horizontal"})
+        cax, = ax.child_axes
+        a, b = cax.get_window_extent(), ax.get_window_extent()
+        self.assertGreater(a.width, 3 * a.height)
+        self.assertLess(a.y1, (b.y0 + b.y1) / 2)
+        self.assertEqual(cax.xaxis.get_ticks_position(), "top")  # the numbers face into the plot
+        cb, = self.bar(*self.fig({"column": "heatmap", "cbarOrient": "horizontal"}))
+        p = cb.get_position()
+        self.assertGreater(p.width, p.height)
+        cax, = self.fig({"column": "heatmap", "cbarLoc": "inside-ur", "cbarOrient": "vertical"})[1].child_axes
+        self.assertGreater(cax.get_window_extent().height, cax.get_window_extent().width)
+
     def test_3d_axes_take_the_graphs_tick_length(self):
         # 0.4.72 (#79): the Graph page's tick length reached only the colour bar; now the 3D axes
         for g, k in (({"column": "surface"}, 1.0), ({"column": "surface", "tickLength": 8}, 2.0)):
@@ -372,8 +386,9 @@ class RasterAndStyleFile(unittest.TestCase):
 
     def test_rasterize_only_when_asked(self):
         vec, ras = self.export({}, "pdf"), self.export({"rasterize": True}, "pdf")
-        n = lambda pdf: pdf.count(b"/Subtype /Image")  # the colour bar's strip is always pixels (matplotlib's own choice)
-        self.assertEqual((n(vec), n(ras)), (1, 2))
+        n = lambda pdf: pdf.count(b"/Subtype /Image")  # 0.4.77 (#89): the colour bar's strip is shapes too, unless pixels are asked for
+        self.assertEqual((n(vec), n(ras)), (0, 2))
+        self.assertEqual(self.export({}, "svg").count(b"<image"), 0)
         self.assertLess(len(ras), len(vec) / 3, "much smaller")
         self.assertEqual(self.export({"rasterize": True}, "svg").count(b"<image"), 2)
         self.assertEqual(graph.render(self.M, {"column": "heatmap", "rasterize": True})["svg"].count("<image"), 1, "the window stays as drawn")

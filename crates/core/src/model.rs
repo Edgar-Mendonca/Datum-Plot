@@ -473,6 +473,8 @@ pub struct GraphSettings {
     pub cbar_tick_width: f64,
     pub cbar_tick_dir: String,
     pub cbar_line_width: f64,
+    /// 0.4.77 (#80): the colour bar's direction: "" as its place suits, horizontal or vertical.
+    pub cbar_orient: String,
     /// 0.4.73 (#81): gridlines' width (pt, 0 = 0.6), colour ("" = light grey, or a style file's) and opacity (0 = solid);
     /// minor gridlines when `minor_grid_width` is above 0, on every axis whose gridlines are on.
     pub grid_width: f64,
@@ -538,7 +540,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false,
         }
     }
@@ -919,6 +921,9 @@ impl Project {
             s.cbar_line_width = fit(s.cbar_line_width, 0.0, 20.0, 0.0);
             if !matches!(s.cbar_tick_dir.as_str(), "" | "in" | "out" | "inout") {
                 s.cbar_tick_dir.clear();
+            }
+            if !matches!(s.cbar_orient.as_str(), "" | "horizontal" | "vertical") {
+                s.cbar_orient.clear();
             }
             s.grid_width = fit(s.grid_width, 0.0, 20.0, 0.0);
             s.minor_grid_width = fit(s.minor_grid_width, 0.0, 20.0, 0.0);

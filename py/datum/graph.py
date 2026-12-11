@@ -85,19 +85,28 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
     mm = lambda px: px / fig.dpi * 25.4  # a layout's panel (SubFigure) has no get_size_inches (#78): its box does
     axw, axh = mm(ax.bbox.width) or 1, mm(ax.bbox.height) or 1
     length, width, pad = float(graph.get("cbarLength") or 0), float(graph.get("cbarWidth") or 0), float(graph.get("cbarPad") or 0)
+    orient = graph.get("cbarOrient") or ""  # 0.4.77 (#80): horizontal or vertical; "" as the place suits
     if loc.startswith("inside-"):
         L, t = (min(length, 100) or 40) / 100, (width or 3.0)
         edge = max(0.5, 3.0 + pad)  # mm from the plot's edge
-        w = t / axw
+        if orient == "horizontal":
+            w, h = L, t / axh
+        else:
+            w, h = t / axw, L
         x = edge / axw if loc.endswith("l") else 1 - edge / axw - w
-        y = 1 - edge / axh - L if loc[7] == "u" else edge / axh
-        cax = ax.inset_axes([x, y, w, L])
-        cb = fig.colorbar(m, cax=cax)
-        if loc.endswith("r"):  # the numbers face into the plot, away from its edge
+        y = 1 - edge / axh - h if loc[7] == "u" else edge / axh
+        cax = ax.inset_axes([x, y, w, h])
+        cb = fig.colorbar(m, cax=cax, orientation="horizontal" if orient == "horizontal" else "vertical")
+        if orient == "horizontal":
+            if loc[7] == "l":  # the numbers face into the plot: above a bar at the bottom, below one at the top
+                cax.xaxis.set_ticks_position("top"); cax.xaxis.set_label_position("top")
+        elif loc.endswith("r"):  # the numbers face into the plot, away from its edge
             cax.yaxis.set_ticks_position("left"); cax.yaxis.set_label_position("left")
     else:
         if loc in ("left", "right", "top", "bottom"):
             kw["location"] = loc
+        elif orient in ("horizontal", "vertical") and "location" not in kw:
+            kw["location"] = "bottom" if orient == "horizontal" else "right"
         across = kw.get("location") in ("top", "bottom")
         if length > 0:
             kw["shrink"] = min(length, 100) / 100
@@ -106,6 +115,8 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
         if pad:
             kw["pad"] = max(-0.5, kw.get("pad", 0.15 if across else 0.05) + pad / (axh if across else axw))
         cb = fig.colorbar(m, ax=ax, **kw)
+    if cb.solids is not None and not graph.get("rasterize"):
+        cb.solids.set_rasterized(False)  # 0.4.77 (#89): drawn as shapes, so the colours meet the frame exactly in SVG and PDF
     cb.set_label(graph.get("cbarTitle") or label, **(label_kw or {}))
     tl, tw = float(graph.get("cbarTickLength") or 0) or 4.0, float(graph.get("cbarTickWidth") or 0) or 1.0
     cb.ax.tick_params(which="major", length=tl, width=tw, direction=graph.get("cbarTickDir") or "out", **({"labelsize": tick} if tick else {}))

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.77 — 2026-12-11
+
+Testers' fixes: colour bars and the order of a layout's panels.
+
+**Fixed**
+- In .svg and .pdf exports the colour bar's gradient was a small picture, so it looked shifted or blurred next to its outline when zoomed in; it is now drawn as shapes, sharp at any size. **Rasterize** still turns it into pixels when asked (#89).
+
+**New**
+- **Format Graph › Data Sets › Colour bar** can turn the bar **Horizontal** or **Vertical** when it sits in the automatic place or inside a corner of the plot (#80).
+- A layout's panel letters follow the panels' order, and now you choose it: right-click a panel › **Earlier in Order** or **Later in Order**, or **Letters by Position** (also in **Arrange**) to letter them left to right, top to bottom. A new layout takes the graphs in the navigator's order (#90).
+
 ## 0.4.76 — 2026-12-11
 
 Testers' fixes: axis breaks.
