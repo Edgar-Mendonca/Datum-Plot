@@ -25,7 +25,7 @@ Public text never names that package (FAMILY §13); here it is "the reference pa
 | Graph types | about 60 kinds, 2D and 3D | also marginal histograms and box plots, scatter matrix, ridgeline, 2D density, parallel coordinates, heat map with a dendrogram, wind rose, more Y axes (Y3, Y4 …) and linked axes |
 
 **Testers first (2026-12-08):** a tester's list came in; the user chose to ship it first as 0.4.58–0.4.61 (D52–D55),
-so the releases below moved up by four (0.4.62–0.4.71); a tester's fix (#77) went first as 0.4.63, so 0.4.63–0.4.71 moved up by one more (0.4.64–0.4.72). Rasterized layers stay off unless the user turns them on, and
+so the releases below moved up by four (0.4.62–0.4.71); a tester's fix (#77) went first as 0.4.63, so 0.4.63–0.4.71 moved up by one more (0.4.64–0.4.72). A second tester's seven issues (#78–#84) go first as 0.4.72–0.4.74 (2026-12-11, the user), so Statistics II is 0.4.75. Rasterized layers stay off unless the user turns them on, and
 an imported .mplstyle file wins over every other setting (the user's answers).
 
 ## 2. The releases (tools first; one to four features each)
@@ -43,7 +43,7 @@ an imported .mplstyle file wins over every other setting (the user's answers).
 | **0.4.69** | Worksheet II: **row and column statistics** into a new table, **pivot tables**, **join tables** by a key column, a filter by conditions | A29 |
 | **0.4.70** | Matrix tools: **gridding** scattered XYZ (linear, cubic, radial basis), transpose, flip, rotate, expand, shrink, crop, **profiles** along a line | A30 |
 | **0.4.71** | Statistics I: **distribution fitting** (normal, log-normal, Weibull, gamma, exponential, …) with probability and Q–Q plots and Kolmogorov–Smirnov and Anderson–Darling tests; **partial correlation** | B50 |
-| **0.4.72** | Statistics II: **MANOVA**, **discriminant analysis**, **factor analysis**, **stepwise regression** | B51 |
+| **0.4.75** | Statistics II: **MANOVA**, **discriminant analysis**, **factor analysis**, **stepwise regression** | B51 |
 | later | Graph types (answer 2: after the tools): marginal plots, scatter matrix, ridgeline, 2D density, parallel coordinates, heat map with dendrogram, wind rose, Y3/Y4 axes, linked axes | D50, D51 |
 
 Every new analysis is checked against R or NIST as in PLAN-0.5 (values only in the scratch area), gets a sample, a ?
