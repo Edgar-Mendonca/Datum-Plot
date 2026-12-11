@@ -52,8 +52,35 @@ def multireg(table, ks, o):
         raise ValueError(f"Logistic regression needs an outcome of 0 and 1 ({yn} has other values).")
     if model == "poisson" and (np.any(yv < 0) or np.any(yv != np.round(yv))):
         raise ValueError(f"Poisson regression needs counts (whole numbers ≥ 0) as the outcome ({yn} has other values).")
+    checks, steps = [], []
+    how_step = o.get("stepwise") or ""
+    if how_step in ("forward", "backward", "both"):  # 0.4.75 (B51): stepwise selection by AIC, as R's step()
+        def aic_of(cols):
+            Dk = sm.add_constant(X[:, cols], has_constant="add") if cols else np.ones((n, 1))
+            if model == "linear":
+                rss = float(np.sum((yv - Dk @ np.linalg.lstsq(Dk, yv, rcond=None)[0]) ** 2))
+                return n * math.log(rss / n) + 2 * (len(cols) + 1)  # R's extractAIC for lm
+            fam = sm.families.Binomial() if model == "logistic" else sm.families.Poisson()
+            return float(sm.GLM(yv, Dk, family=fam).fit().aic)
+        cur = list(range(p)) if how_step in ("backward", "both") else []
+        now = aic_of(cur)
+        steps.append(["Start", "+ ".join(names[i] for i in cur) or "(intercept only)", g(now, 6)])
+        while True:
+            moves = ([("− " + names[i], [c for c in cur if c != i]) for i in cur] if how_step != "forward" else []) + \
+                    ([("+ " + names[i], sorted(cur + [i])) for i in range(p) if i not in cur] if how_step != "backward" else [])
+            if not moves:
+                break
+            best = min(((aic_of(c), lab, c) for lab, c in moves), key=lambda t: t[0])
+            if best[0] >= now - 1e-9:
+                break
+            now, cur = best[0], best[2]
+            steps.append([best[1], " + ".join(names[i] for i in cur) or "(intercept only)", g(now, 6)])
+        if not cur:
+            raise ValueError("Stepwise selection keeps no predictor: none lowers the AIC.")
+        X, xs, names = X[:, cur], [xs[i] for i in cur], [names[i] for i in cur]
+        p = len(cur)
+        checks.append((None, f"Stepwise selection ({how_step}) by AIC kept {', '.join(names)}. Its P values do not allow for the choosing, so they look stronger than they are."))
     D = sm.add_constant(X, has_constant="add")
-    checks = []
     if model == "linear":
         f = sm.OLS(yv, D).fit()
     else:
@@ -122,7 +149,10 @@ def multireg(table, ks, o):
     how = {"linear": "ordinary least squares", "logistic": "maximum likelihood (logit link)", "poisson": "maximum likelihood (log link)"}[model]
     code = {"linear": "sm.OLS(y, sm.add_constant(X)).fit()", "logistic": "sm.GLM(y, sm.add_constant(X), family=sm.families.Binomial()).fit()",
             "poisson": "sm.GLM(y, sm.add_constant(X), family=sm.families.Poisson()).fit()"}[model]
-    return result(MODELS[model], ans, [{"name": "Summary", "tables": [{"title": f"{yn} ~ {eq}", "columns": cols, "rows": rows}, {"title": "Goodness of fit", "columns": ["", "Value"], "rows": fit_rows}]}],
+    tabs = [{"title": f"{yn} ~ {eq}", "columns": cols, "rows": rows}, {"title": "Goodness of fit", "columns": ["", "Value"], "rows": fit_rows}]
+    if steps:
+        tabs.append({"title": f"Stepwise selection ({how_step}, by AIC)", "columns": ["Step", "Model", "AIC"], "rows": steps})
+    return result(MODELS[model], ans, [{"name": "Summary", "tables": tabs}],
                   checks, plots=plots, legend=f"{MODELS[model]} of {yn} on {eq} (n = {n}).",
                   methods=f"{MODELS[model]} of {yn} on {eq} was fitted by {how} in Datum Plot (statsmodels), using the {n} rows with every value; {'t' if lin else 'Wald'} {pct} confidence intervals, α = {alpha:g}.",
                   code=f"import statsmodels.api as sm\nprint({code}.summary())")

@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -173,6 +173,17 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Outcome (Y)</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
             <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[["linear", "Linear: the outcome is a measurement"], ["logistic", "Logistic: the outcome is 0 or 1 (fail or pass, no or yes)"], ["poisson", "Poisson: the outcome is a count"]]} />
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
+            {/* 0.4.75 (B51) */}
+            <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+          </Show>
+          {/* 0.4.75 (B51): MANOVA, discriminant and factor analysis */}
+          <Show when={kind === "manova" || kind === "lda"}>
+            <label>Groups from</label><Pick value={String(o().group ?? "rows")} set={v => put("group", v)} options={[["rows", "The row titles"], ...t.sets.map((s, k) => [String(k + 1), `${letter(k)}: ${s.title || `Data set ${letter(k)}`} (numbers the groups)`] as [string, string])]} />
+            <label /><span class="muted">The other ticked data sets are the variables; rows with a missing value are left out.</span>
+          </Show>
+          <Show when={kind === "factor"}>
+            <label>Factors</label><N k="factors" w={60} ph="2" />
+            <label>Rotation</label><Pick value={o().rotation ?? "varimax"} set={v => put("rotation", v)} options={[["varimax", "Varimax (each variable mostly on one factor)"], ["none", "None"]]} />
           </Show>
           <Show when={kind === "pca" || kind === "cluster"}>
             <Show when={kind === "cluster"}>

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.75 — 2026-12-11
+
+Multivariate statistics: MANOVA, discriminant analysis, factor analysis and stepwise regression.
+
+**New**
+- **Analyze › More › MANOVA**: do groups differ on several variables taken together? Pillai's trace, Wilks' lambda, the Hotelling-Lawley trace and Roy's largest root with their F tests, the group means and each variable's one-way ANOVA. Groups come from the row titles or a variable that numbers them.
+- **Analyze › Regression › Discriminant**: the combinations of variables that best separate the groups, the share of the separation each carries, how well they classify the rows, and a plot of the rows on the first two discriminants.
+- **Analyze › More › Factor Analysis**: hidden factors behind many variables, by maximum likelihood with varimax rotation: loadings, uniquenesses, variance explained and a test of whether that many factors are enough.
+- **Multiple regression › Choose predictors**: stepwise by AIC, forward, backward or both ways, with each step listed.
+- All four checked against R (summary.manova, MASS::lda, factanal, step): the same statistics, coefficients, classifications and chosen models.
+
 ## 0.4.74 — 2026-12-11
 
 Testers' request: your own settings win over styles.

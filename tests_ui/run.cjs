@@ -485,6 +485,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const ten = (await ops()).find(o => o.AddAnalysis);
   check("Tensile Test adds a tensile analysis drawn on the graph", ten && ten.AddAnalysis.analysis.kind === "tensile" && ten.AddAnalysis.overlay === true, JSON.stringify(ten));
+  // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
+  for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
+    await reset();
+    await p.click('.tabs button:text-is("Analyze")'); await p.click(`.ribbon .rb:has-text("${btn}")`); await p.waitForTimeout(200);
+    const tx = (await p.textContent(".dlg")) || "";
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+    const an = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+    check(`Analyze › ${btn} asks its questions and adds the analysis (0.4.75)`, tx.includes(word) && an?.kind === kind, JSON.stringify([tx.slice(0, 60), an?.kind]));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  }
+  await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb:has(span:text-is("Multiple"))'); await p.waitForTimeout(200);
+  check("…and Multiple regression can choose its predictors stepwise", (await p.$$eval(".dlg select option", os => os.map(o => o.value))).includes("backward"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.71 (B50): distribution fitting, and partial correlation
   await reset();
   await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb:has-text("Distribution Fit")'); await p.waitForTimeout(200);

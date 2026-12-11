@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.4.74";
+export const VERSION_NOW = "0.4.75";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -232,7 +232,10 @@ export const FEATURES: Feature[] = [
   ["A29", "Pivot tables and joins", "0.4.69", "Row and column statistics, pivot tables, joining tables by a key column, filters by conditions.", "numpy"],
   ["A30", "Matrix tools", "0.4.70", "Gridding scattered XYZ points, transpose, flip, rotate, expand, shrink, crop, and profiles along a line.", "scipy.interpolate"],
   ["B50", "Distribution fitting", "0.4.71", "Fit normal, log-normal, Weibull, gamma and other distributions, with probability and Q\u2013Q plots and goodness-of-fit tests; partial correlation.", "scipy.stats"],
-  ["B51", "Multivariate statistics", "0.4.75", "MANOVA, discriminant analysis, factor analysis and stepwise regression.", "statsmodels"],
+  ["B51", "MANOVA", "0.4.75", "Do groups differ on several variables together: Pillai, Wilks, Hotelling-Lawley and Roy, as R's summary.manova.", "statsmodels"],
+  ["B51d", "Discriminant analysis", "0.4.75", "The combinations of variables that separate groups (as R's MASS::lda), with the classification table.", "numpy"],
+  ["B51f", "Factor analysis", "0.4.75", "Maximum-likelihood factor analysis with varimax rotation (as R's factanal): loadings, uniquenesses, a test of the number of factors.", "scipy"],
+  ["B51s", "Stepwise regression", "0.4.75", "Multiple regression choosing its predictors by AIC, forward, backward or both ways (as R's step).", "statsmodels"],
   ["D50", "Marginal plots and scatter matrix", "later", "Scatter plots with histograms or box plots on the edges, a scatter matrix, ridgeline and 2D density plots.", "matplotlib"],
   ["D51", "More axes and linked axes", "later", "Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram.", "matplotlib"],
   ["D52", "Testers' fixes (0.4.58)", "0.4.58", "An example, New or Open asks to save the open project's changes; framed axes with breaks draw no ticks on hidden spines; minor ticks on 3D axes; Ctrl+= / − / 0 and Ctrl+scroll zoom a layout.", "matplotlib"],

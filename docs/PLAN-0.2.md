@@ -301,7 +301,10 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | A29 | Row and column statistics, pivot tables, joining tables by a key column, filters by conditions. (PLAN-0.4.56) | ✅ 0.4.69 |
 | A30 | Gridding scattered XYZ points, transpose, flip, rotate, expand, shrink, crop, and profiles along a line. (PLAN-0.4.56) | ✅ 0.4.70 |
 | B50 | Fit normal, log-normal, Weibull, gamma and other distributions, with probability and Q–Q plots and goodness-of-fit tests; partial correlation. (PLAN-0.4.56) | ✅ 0.4.71 |
-| B51 | MANOVA, discriminant analysis, factor analysis and stepwise regression. (PLAN-0.4.56) | 0.4.75 |
+| B51 | MANOVA, discriminant analysis, factor analysis and stepwise regression. (PLAN-0.4.56) | ✅ 0.4.75 |
+| B51d | Discriminant analysis (as R's MASS::lda): coefficients, proportion of trace, the classification table. | ✅ 0.4.75 |
+| B51f | Factor analysis by maximum likelihood with varimax rotation (as R's factanal). | ✅ 0.4.75 |
+| B51s | Stepwise regression by AIC, forward, backward or both (as R's step), in Multiple regression. | ✅ 0.4.75 |
 | D50 | Scatter plots with histograms or box plots on the edges, a scatter matrix, ridgeline and 2D density plots. (PLAN-0.4.56) | later |
 | D51 | Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram. (PLAN-0.4.56) | later |
 | D52 | An example, New or Open asks to save the open project's changes; framed axes with breaks draw no ticks on hidden spines; minor ticks on 3D axes; Ctrl+= / − / 0 and Ctrl+scroll zoom a layout. (testers, 2026-12-08) | ✅ 0.4.58 |
@@ -568,6 +571,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.72** ✅ | Testers' fixes: layouts, 3D axes and colour-bar settings, axis titles with breaks (D56) |
 | **0.4.73** ✅ | Gridlines and frame sides (D57) |
 | **0.4.74** ✅ | Your settings win over styles (D58) |
-| **0.4.75** | MANOVA, discriminant and factor analysis (B51) |
+| **0.4.75** ✅ | MANOVA, discriminant and factor analysis (B51) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |
