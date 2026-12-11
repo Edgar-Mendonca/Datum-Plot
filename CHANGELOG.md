@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.73 — 2026-12-11
+
+Testers' requests: gridlines and each side of the frame.
+
+**New**
+- **Format Graph › Graph › Gridlines**: the gridlines' width, colour and opacity, and **minor gridlines**, turned on by giving them a width, on every axis whose gridlines are on (minor ticks are added for them where there are none, their marks hidden). 3D graphs follow these too (#81).
+- **Format Graph › Graph › Frame sides**: for the top, right, bottom and left, the line on or off, the ticks on or off, and their direction: in, out or across. Empty follows the graph's style; on a broken axis the sides inside the gap stay hidden (#83).
+- Saved styles carry the gridline and frame settings, and the colour bar's own ticks.
+
 ## 0.4.72 — 2026-12-11
 
 Testers' fixes: layouts with colour bars, 3D axes and colour-bar settings, axis titles on broken axes.

@@ -816,3 +816,7 @@ input.mono { font-family: var(--mono) !important; }
 /* 0.4.57: a fitting model's curve */
 .mshape { width: 64px; height: 32px; flex: none; margin-right: 8px; border: 1px solid var(--line); background: var(--bg2); }
 .mshape polyline { fill: none; stroke: var(--blue); stroke-width: 1.6; }
+
+/* 0.4.73 (#83): the frame sides, one row each */
+.sides { display: flex; flex-direction: column; gap: 4px; }
+.sides .sidek { display: inline-block; width: 52px; font-weight: 600; }

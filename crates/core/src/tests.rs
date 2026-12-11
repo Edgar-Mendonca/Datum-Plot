@@ -631,6 +631,18 @@ fn colour_bar_gap_place_and_ticks_are_kept_clean() {
 }
 
 #[test]
+fn gridlines_and_frame_sides_are_kept_clean() {
+    // 0.4.73 (#81, #83)
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"gridWidth":1.2,"gridColor":"#4060C0","gridAlpha":0.5,"minorGridWidth":0.4,"sides":{"top":{"line":"on","ticks":"off","dir":"out"},"left":{"dir":"sideways","line":"maybe"}}}},{"id":3,"table":1,"name":"H","settings":{"gridAlpha":3,"minorGridWidth":-1}}],"nextId":4}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.grid_width, s.grid_color.as_str(), s.grid_alpha, s.minor_grid_width), (1.2, "#4060C0", 0.5, 0.4));
+    assert_eq!((s.sides.top.line.as_str(), s.sides.top.ticks.as_str(), s.sides.top.dir.as_str()), ("on", "off", "out"));
+    assert_eq!((s.sides.left.line.as_str(), s.sides.left.dir.as_str(), s.sides.bottom.line.as_str()), ("", "", ""));
+    let t = &p.graphs[1].settings;
+    assert!(t.grid_alpha <= 1.0 && t.minor_grid_width == 0.0);
+}
+
+#[test]
 fn a_title_from_the_graphs_name() {
     // 0.4.14 (#56): drawn with the graph's current name; older graphs keep their own title
     let mut p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"Growth","settings":{"title":"Old","titleFromName":true,"subtitle":"24 h"}},{"id":3,"table":1,"name":"B","settings":{"title":"Mine"}}],"nextId":4}"##).unwrap();

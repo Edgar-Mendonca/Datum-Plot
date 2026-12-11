@@ -516,6 +516,8 @@ def figure(table, graph, overlays=(), fig=None):
     graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
     texts(ax, graph)
+    minor_grid(fig, ax, graph)
+    frame_sides(fig, graph)
     place_blocks(ax)
     reverse_axes(fig, ax, graph)
     if graph.get("notes"):
@@ -1147,8 +1149,99 @@ def axes(ax, table, graph, points, only_y=False, x=True):
         if not x and a.get("reverse"):  # the right Y axis (its own axes, no brackets on it)
             ax.invert_yaxis()
         if a.get("grid"):
-            ax.grid(True, axis=which, **({} if graph.get("mplstyle") else {"color": "#D9DDE1", "linewidth": 0.6}))  # a style file's own grid
+            ax.grid(True, axis=which, **grid_kw(graph))  # a style file's own grid unless you set it (0.4.73)
             ax.set_axisbelow(True)
+
+
+def grid_kw(graph, minor=False):
+    """0.4.73 (#81): gridlines' width (pt), colour and opacity: yours where set, else a style file's, else light grey 0.6 pt.
+    Minor gridlines (`minorGridWidth` above 0) take the same colour, a little lighter."""
+    from matplotlib.colors import to_rgba
+    w = float(graph.get("minorGridWidth" if minor else "gridWidth") or 0)
+    col, al = graph.get("gridColor") or "", float(graph.get("gridAlpha") or 0)
+    if graph.get("mplstyle") and not (w or col or al) and not minor:
+        return {}
+    c = to_rgba(col or (matplotlib.rcParams["grid.color"] if graph.get("mplstyle") else "#D9DDE1"), al or None)
+    if minor:
+        c = (*c[:3], c[3] * 0.6)
+    return {"color": c, "linewidth": w or 0.6}
+
+
+def minor_grid(fig, ax, graph):
+    """0.4.73 (#81): minor gridlines on each axis whose gridlines are on, when `minorGridWidth` is above 0; an axis
+    without minor ticks gets them, their marks hidden."""
+    if not float(graph.get("minorGridWidth") or 0):
+        return
+    for a_ in plot_axes(fig):
+        for which, axis in (("x", a_.xaxis), ("y", a_.yaxis)):
+            if not axis._major_tick_kw.get("gridOn"):
+                continue
+            if isinstance(axis.get_minor_locator(), NullLocator):
+                if axis.get_scale() == "log":
+                    axis.set_minor_locator(LogLocator(base=10, subs=range(2, 10)))
+                else:
+                    axis.set_minor_locator(AutoMinorLocator())
+                a_.tick_params(axis=which, which="minor", length=0)
+            a_.grid(True, which="minor", axis=which, **grid_kw(graph, True))
+
+
+def plot_axes(fig):
+    """The flat plot panels of a figure (two for a broken axis), without colour bars, insets or extra Y axes."""
+    out = []
+    for a_ in fig.axes:
+        if a_.name != "rectilinear" or hasattr(a_, "_colorbar") or type(a_).__name__ == "SecondaryAxis" or a_.get_label() == "<colorbar>":
+            continue
+        if any(o is not a_ and o in out and o.get_position().bounds == a_.get_position().bounds for o in out):
+            continue  # the right-hand Y axis shares the plot's box
+        out.append(a_)
+    return out
+
+
+SIDES = (("top", "x"), ("bottom", "x"), ("left", "y"), ("right", "y"))
+
+
+def frame_sides(fig, graph):
+    """0.4.73 (#83): each side of the frame: its line on or off, its ticks on or off, and their direction (in, out or
+    inout); "" leaves what the graph style (or a style file) does. On a broken axis the sides inside the gap stay
+    hidden. One axis has one tick direction for its two sides, so a top or right side that differs from the bottom or
+    left gets its ticks from a secondary axis of its own."""
+    sides = graph.get("sides") or {}
+    if not any((sides.get(s) or {}).get(k) for s, _ in SIDES for k in ("line", "ticks", "dir")):
+        return
+    axes_ = plot_axes(fig)
+    for a_ in axes_:
+        b = a_.get_position()
+        inner = {"top": any(o is not a_ and o.get_position().y0 >= b.y1 - 1e-6 for o in axes_), "bottom": any(o is not a_ and o.get_position().y1 <= b.y0 + 1e-6 for o in axes_),
+                 "right": any(o is not a_ and o.get_position().x0 >= b.x1 - 1e-6 for o in axes_), "left": any(o is not a_ and o.get_position().x1 <= b.x0 + 1e-6 for o in axes_)}
+        for side, which in SIDES:
+            s = sides.get(side) or {}
+            if inner[side]:
+                continue
+            if s.get("line") in ("on", "off"):
+                a_.spines[side].set_visible(s["line"] == "on")
+            if s.get("ticks") in ("on", "off"):
+                a_.tick_params(axis=which, which="both", **{side: s["ticks"] == "on"})
+        for near, far, which in (("bottom", "top", "x"), ("left", "right", "y")):
+            d_near = (sides.get(near) or {}).get("dir") or ""
+            if d_near and not inner[near]:
+                a_.tick_params(axis=which, which="both", direction=d_near)
+            d_far = (sides.get(far) or {}).get("dir") or ""
+            axis = a_.xaxis if which == "x" else a_.yaxis
+            on_far = axis._major_tick_kw.get("tick2On", False)
+            current = axis._major_tick_kw.get("tickdir") or matplotlib.rcParams[f"{which}tick.direction"]
+            if d_far and not inner[far] and on_far and (d_far != current or d_far != "in"):
+                a_.tick_params(axis=which, which="both", **{far: False})
+                sec = a_.secondary_xaxis(far) if which == "x" else a_.secondary_yaxis(far)
+                sa = sec.xaxis if which == "x" else sec.yaxis
+                sa.set_major_locator(axis.get_major_locator()); sa.set_minor_locator(axis.get_minor_locator())
+                sec.tick_params(axis=which, which="both", direction=d_far, **{f"label{far}": False})
+                sec.tick_params(axis=which, which="minor", length=axis._minor_tick_kw.get("size", matplotlib.rcParams[f"{which}tick.minor.size"]))
+                sec.spines[far].set_visible(False)
+                if d_far != "in":  # ticks sticking out with no numbers: a blank label that far out keeps the layout from cutting them
+                    from matplotlib.ticker import FuncFormatter
+                    sa.set_major_formatter(FuncFormatter(lambda *_: " "))
+                    size = axis._major_tick_kw.get("size", matplotlib.rcParams[f"{which}tick.major.size"])
+                    sec.tick_params(axis=which, which="major", labelsize=1, pad=size, **{f"label{far}": True})
 
 
 def minor_locator(a):
@@ -1479,7 +1572,7 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
     ya = graph.get("y") or {}
     if not ya.get("auto", True) and ya.get("min") is not None and ya.get("max") is not None and ya["max"] > ya["min"]:
         ax.set_ylim(ya["min"], ya["max"])
-    ax.grid(True, color="#D9DDE1", linewidth=0.6)
+    ax.grid(True, **(grid_kw(graph) or {"color": "#D9DDE1", "linewidth": 0.6}))
     ax.tick_params(labelsize=size * 0.85)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)

@@ -399,6 +399,50 @@ class RasterAndStyleFile(unittest.TestCase):
         self.assertEqual(graph.render(self.XY, g)["colors"], ["#e24a33"])
 
 
+class GridAndFrame(unittest.TestCase):
+    """0.4.73 (#81, #83): gridlines' width, colour, opacity and minor gridlines (3D too); each side of the frame."""
+    T = {"kind": "xy", "rows": 6, "rowTitles": [], "excluded": [], "xTitle": "X", "yTitle": "Y", "sets": [{"title": "A", "entry": "rep", "reps": 1}], "cols": [[0, 1, 2, 3, 4, 5], [1, 3, 2, 5, 4, 6]]}
+
+    def fig(self, g, T=None):
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, *_ = graph.figure(T or self.T, g)
+            fig.canvas.draw()
+        return fig, ax
+
+    def test_gridlines(self):
+        fig, ax = self.fig({"y": {"grid": True}, "gridWidth": 1.5, "gridColor": "#4060C0", "gridAlpha": 0.5})
+        gl = ax.yaxis.get_gridlines()[0]
+        self.assertEqual((gl.get_linewidth(), gl.get_alpha() if gl.get_alpha() is not None else gl.get_color()[3]), (1.5, 0.5))
+        self.assertFalse(ax.xaxis.get_gridlines()[0].get_visible())  # only the axis that has them on
+        fig, ax = self.fig({"y": {"grid": True}, "minorGridWidth": 0.3})
+        mn = [t for t in ax.yaxis.get_minor_ticks() if t.gridline.get_visible()]
+        self.assertTrue(mn and mn[0].gridline.get_linewidth() == 0.3)
+        self.assertEqual(ax.yaxis.get_minor_ticks()[0].tick1line.get_markersize(), 0)  # minor ticks added for the grid, their marks hidden
+        self.assertFalse(any(t.gridline.get_visible() for t in ax.xaxis.get_minor_ticks()))
+        m = {"kind": "matrix", "rows": 3, "rowTitles": [], "excluded": [], "xTitle": "X", "yTitle": "Y", "sets": [{"title": str(v), "entry": "rep", "reps": 1} for v in (1, 2, 3)], "cols": [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5]]}
+        fig, ax = self.fig({"column": "surface", "gridWidth": 1.1, "gridColor": "#C04040", "minorGridWidth": 0.4}, m)
+        self.assertEqual(ax.xaxis._axinfo["grid"]["linewidth"], 1.1)  # 3D axes too
+        self.assertIsNot(type(ax.zaxis).draw_grid, ax.zaxis.draw_grid)  # with minor gridlines drawn by their own pass
+
+    def test_frame_sides(self):
+        fig, ax = self.fig({"style": "frame", "sides": {"right": {"line": "off", "ticks": "off"}, "top": {"ticks": "off"}}})
+        self.assertFalse(ax.spines["right"].get_visible())
+        self.assertTrue(ax.spines["top"].get_visible())
+        self.assertFalse(ax.xaxis._major_tick_kw.get("tick2On") or ax.yaxis._major_tick_kw.get("tick2On"))
+        fig, ax = self.fig({"sides": {"top": {"line": "on"}, "bottom": {"dir": "inout"}}})  # an open style: a top line on request
+        self.assertTrue(ax.spines["top"].get_visible())
+        self.assertEqual(ax.xaxis._major_tick_kw.get("tickdir"), "inout")
+        fig, ax = self.fig({"style": "frame", "tickLength": 8, "sides": {"top": {"dir": "out"}}})  # frame ticks point in; the top ones out
+        sec, = ax.child_axes
+        self.assertEqual((sec.xaxis._major_tick_kw.get("tickdir"), ax.xaxis._major_tick_kw.get("tickdir", "in"), ax.xaxis._major_tick_kw.get("tick2On")), ("out", "in", False))  # the bottom keeps the style's
+        self.assertGreater(fig.bbox.y1 - ax.get_window_extent().y1, 8)  # room for them above the frame
+        # a broken axis: the sides inside the gap stay hidden whatever is asked
+        fig, ax = self.fig({"style": "frame", "y": {"breakFrom": 3.5, "breakTo": 4.5}, "sides": {"top": {"line": "on"}, "bottom": {"line": "on"}}})
+        top, low = sorted(graph.plot_axes(fig), key=lambda a: -a.get_position().y0)
+        self.assertFalse(top.spines["bottom"].get_visible() or low.spines["top"].get_visible())
+        self.assertTrue(top.spines["top"].get_visible() and low.spines["bottom"].get_visible())
+
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

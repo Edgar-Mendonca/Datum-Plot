@@ -1105,6 +1105,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.fill(lt, "2.5"); await p.press(lt, "Tab"); await p.waitForTimeout(150);
     const lw = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
     check("Format Graph › Graph sets the axis lines' width", lw?.axisWidth === 2.5 && ((await p.textContent(".dlg")) || "").includes("tick length"), JSON.stringify(lw?.axisWidth));
+    // 0.4.73 (#81, #83): gridlines and each side of the frame
+    await reset();
+    await p.fill(".dlg .gridset input[type=number] >> nth=2", "0.3"); await p.press(".dlg .gridset input[type=number] >> nth=2", "Tab"); await p.waitForTimeout(150);
+    const mg = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
+    check("Format Graph › Graph › Gridlines turns minor gridlines on by their width (0.4.73)", mg?.minorGridWidth === 0.3, JSON.stringify(mg?.minorGridWidth));
+    await reset();
+    await p.selectOption('.dlg .sides .inline >> nth=1 >> select >> nth=0', "off"); await p.waitForTimeout(150);
+    const sd = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
+    check("…and Frame sides turns one side's line off", sd?.sides?.right?.line === "off" && (await p.$$(".dlg .sides .inline")).length === 4, JSON.stringify(sd?.sides));
     // 0.4.61 (tester): heavy layers as pixels in vector files, off unless ticked
     await reset();
     await p.click('.dlg label:has-text("as pixels")'); await p.waitForTimeout(150);

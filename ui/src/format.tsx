@@ -334,6 +334,21 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <label>Lines and ticks (pt)</label><span class="inline textsizes">
               <For each={[["axisWidth", "axis lines", "1"], ["tickLength", "tick length", "4"], ["tickWidth", "tick width", "1"], ["minorLength", "minor length", "2"], ["minorWidth", "minor width", "0.6"]] as ["axisWidth" | "tickLength" | "tickWidth" | "minorLength" | "minorWidth", string, string][]}>{([k, l, d]) => <>
                 <span class="muted">{l}</span><input type="number" min="0" max="20" step="0.1" style={{ width: "58px" }} placeholder={d} title={`The ${l} in points; empty is automatic (${d})`} value={s()[k] || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x[k] = e.currentTarget.value.trim() === "" || !isFinite(v) ? 0 : Math.min(20, Math.max(0, v)); }); }} /></>}</For></span>
+            {/* 0.4.73 (#81): gridlines (each axis turns them on in its own page) */}
+            <label>Gridlines</label><span class="inline gridset">
+              <span class="muted">width</span><input type="number" min="0" max="20" step="0.1" style={{ width: "58px" }} placeholder="0.6" value={s().gridWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.gridWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} />
+              <span class="muted">colour</span><input type="color" value={s().gridColor || "#d9dde1"} onInput={e => set(x => { x.gridColor = e.currentTarget.value; })} /><Show when={s().gridColor}><button class="btn sm" onClick={() => set(x => { x.gridColor = ""; })}>Automatic</button></Show>
+              <span class="muted">opacity</span><input type="number" min="0" max="100" step="5" style={{ width: "58px" }} placeholder="100" value={s().gridAlpha ? Math.round(s().gridAlpha! * 100) : ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.gridAlpha = isFinite(v) && v > 0 ? Math.min(100, v) / 100 : 0; }); }} /><span class="muted">%</span>
+              <span class="muted">minor</span><input type="number" min="0" max="20" step="0.1" style={{ width: "58px" }} placeholder="off" title="Minor gridlines: a width above 0 turns them on, on every axis whose gridlines are on" value={s().minorGridWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.minorGridWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /></span>
+            {/* 0.4.73 (#83): each side of the frame */}
+            <label>Frame sides</label><div class="sides">
+              <For each={[["top", "Top"], ["right", "Right"], ["bottom", "Bottom"], ["left", "Left"]] as ["top" | "right" | "bottom" | "left", string][]}>{([k, l]) => {
+                const sd = () => s().sides?.[k] ?? {}, put = (f: "line" | "ticks" | "dir", v: string) => set(x => { x.sides = { ...(x.sides ?? {}), [k]: { ...(x.sides?.[k] ?? {}), [f]: v } }; });
+                return <span class="inline"><b class="sidek">{l}</b>
+                  <Pick value={sd().line ?? ""} set={v => put("line", v)} options={[["", "Line as the style"], ["on", "Line"], ["off", "No line"]]} />
+                  <Pick value={sd().ticks ?? ""} set={v => put("ticks", v)} options={[["", "Ticks as the style"], ["on", "Ticks"], ["off", "No ticks"]]} />
+                  <Pick value={sd().dir ?? ""} set={v => put("dir", v)} options={[["", "Direction as the style"], ["in", "In"], ["out", "Out"], ["inout", "Across"]]} /></span>;
+              }}</For></div>
             {/* 0.4.61 (tester): heavy layers as pixels in vector files; a style file that wins */}
             <label>Vector files</label><Check label="Heat maps, surfaces and dense layers as pixels (at the export DPI): smaller files, sharp axes and text" value={!!s().rasterize} set={v => set(x => { x.rasterize = v; })} />
             <Show when={s().mplstyle}><label>Style file</label><span class="inline"><b>{s().mplstyleName || "Imported style"}</b><span class="muted">wins over the settings here</span>
