@@ -1450,6 +1450,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.selectOption(".dlg .cbar select", "left", { timeout: 5000 }); await q.waitForTimeout(150);
     const cl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean).pop());
     check("Format Graph › Data Sets places the colour bar", cl?.cbarLoc === "left" && ((await q.textContent(".dlg")) || "").includes("Colour bar title"), JSON.stringify(cl?.cbarLoc));
+    // 0.4.72 (#79, #80): inside the plot, its gap, its own ticks
+    const cbOpts = await q.$$eval(".dlg .cbar select option", os => os.map(o => o.value));
+    await q.evaluate(() => { window.__calls = []; });
+    await q.fill(".dlg .cbargap input", "-4"); await q.press(".dlg .cbargap input", "Tab"); await q.waitForTimeout(150);
+    await q.fill(".dlg .cbarticks input >> nth=0", "6"); await q.press(".dlg .cbarticks input >> nth=0", "Tab"); await q.waitForTimeout(150);
+    const cg = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));  // the test engine keeps no changes: one per edit
+    check("…inside the plot, a gap (negative is closer) and its own ticks (0.4.72)", cbOpts.includes("inside-ur") && cbOpts.includes("inside-ll") && cg.some(c => c.cbarPad === -4) && cg.some(c => c.cbarTickLength === 6), JSON.stringify(cg.map(c => [c.cbarPad, c.cbarTickLength])));
     await q.close();
   }
   // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list

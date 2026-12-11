@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.72 — 2026-12-11
+
+Testers' fixes: layouts with colour bars, 3D axes and colour-bar settings, axis titles on broken axes.
+
+**Fixed**
+- A layout no longer fails ("SubFigure … get_size_inches") when one of its graphs has a colour-bar thickness set (#78).
+- On 3D graphs, the Graph page's tick settings now change the 3D axes, not the colour bar (#79).
+- The axis title of a broken axis is centred on the whole axis, both parts and the gap, not on the first part (#82). The legend of a graph with a broken Y axis is placed against the panels where they end up, too.
+- A style file with ticks off on the top and right keeps them off on graphs with an axis break (#84).
+
+**New**
+- **Format Graph › Data Sets › Colour bar**: a **gap** from the plot in mm (negative moves it closer, useful next to 3D graphs), four places **inside the plot** (each corner), and the colour bar's own **ticks** (length, width, direction) and outline (#79, #80).
+
 ## 0.4.71 — 2026-12-10
 
 Distribution fitting, and partial correlation.

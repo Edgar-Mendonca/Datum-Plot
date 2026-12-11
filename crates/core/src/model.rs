@@ -466,6 +466,13 @@ pub struct GraphSettings {
     pub cbar_length: f64,
     pub cbar_width: f64,
     pub cbar_title: String,
+    /// 0.4.72 (#79, #80): the colour bar's gap (mm added to the usual one; negative is closer, −30 to 30), its own
+    /// ticks (length and width in pt, 0 = 4 × 1; direction "" out, in, inout) and outline width (pt, 0 = 1).
+    pub cbar_pad: f64,
+    pub cbar_tick_length: f64,
+    pub cbar_tick_width: f64,
+    pub cbar_tick_dir: String,
+    pub cbar_line_width: f64,
     /// 0.4.61 (tester): heavy layers (heat maps, contours, surfaces, dense scatters) drawn as pixels at the export
     /// DPI inside vector files (off unless asked); and a style file (.mplstyle text, up to 64 KB) that wins over every
     /// other setting, with its name.
@@ -519,7 +526,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false,
         }
     }
@@ -857,8 +864,15 @@ impl Project {
             for z in [&mut s.axis_width, &mut s.tick_length, &mut s.tick_width, &mut s.minor_length, &mut s.minor_width] {
                 *z = fit(*z, 0.0, 20.0, 0.0);
             }
-            if !matches!(s.cbar_loc.as_str(), "" | "left" | "right" | "top" | "bottom" | "none") {
+            if !matches!(s.cbar_loc.as_str(), "" | "left" | "right" | "top" | "bottom" | "none" | "inside-ur" | "inside-ul" | "inside-lr" | "inside-ll") {
                 s.cbar_loc.clear();
+            }
+            s.cbar_pad = fit(s.cbar_pad, -30.0, 30.0, 0.0);
+            s.cbar_tick_length = fit(s.cbar_tick_length, 0.0, 20.0, 0.0);
+            s.cbar_tick_width = fit(s.cbar_tick_width, 0.0, 20.0, 0.0);
+            s.cbar_line_width = fit(s.cbar_line_width, 0.0, 20.0, 0.0);
+            if !matches!(s.cbar_tick_dir.as_str(), "" | "in" | "out" | "inout") {
+                s.cbar_tick_dir.clear();
             }
             s.cbar_length = fit(s.cbar_length, 0.0, 100.0, 0.0);
             s.cbar_width = fit(s.cbar_width, 0.0, 50.0, 0.0);

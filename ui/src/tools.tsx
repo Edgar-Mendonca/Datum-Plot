@@ -153,7 +153,7 @@ export const STYLES: [string, Look][] = [
   ["Presentation", { font: "Arial", fontSize: 18, width: 240, height: 135, style: "prism", boldTitles: true, palette: "tableau", cap: 6 }],
   ["Greyscale", { palette: "grey" }],
 ];
-const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", "height", "style", "boldTitles", "palette", "cap", "error", "column", "axisWidth", "tickLength", "tickWidth", "minorLength", "minorWidth", "mplstyle", "mplstyleName"];
+const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", "height", "style", "boldTitles", "palette", "cap", "error", "column", "axisWidth", "tickLength", "tickWidth", "minorLength", "minorWidth", "cbarTickLength", "cbarTickWidth", "cbarTickDir", "cbarLineWidth", "mplstyle", "mplstyleName"];
 export const applyStyle = (g: Graph, l: Look) => setG(g, s => {
   const { xa, ya, ...rest } = l;
   // 0.4.9 (#46): a style's look for all data sets replaces what each data set had for those settings

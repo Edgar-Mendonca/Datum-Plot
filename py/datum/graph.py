@@ -17,6 +17,7 @@ matplotlib.use("Agg")
 from matplotlib.backends.backend_agg import FigureCanvasAgg  # noqa: E402
 from matplotlib.figure import Figure  # noqa: E402
 from matplotlib.ticker import AutoMinorLocator, MultipleLocator, LogLocator, NullLocator  # noqa: E402
+from matplotlib.transforms import Bbox, BboxBase  # noqa: E402
 
 from . import stats  # noqa: E402
 from .files import write_bytes  # noqa: E402
@@ -74,23 +75,42 @@ def colormap(graph):
 def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
     """0.4.60 (tester): a colour bar where the graph asks: `cbarLoc` right (the default unless the graph type has its
     own), left, top, bottom or none; `cbarLength` in % of the plot's side; `cbarWidth` in mm; `cbarTitle` instead of
-    the automatic title. `kw` are the graph type's own defaults."""
+    the automatic title. `kw` are the graph type's own defaults. 0.4.72 (#79, #80): `cbarPad`, the gap in mm added to
+    the usual one (negative is closer); inside-ur, -ul, -lr, -ll inside the plot's corners; and the bar's own ticks
+    (`cbarTickLength`, `cbarTickWidth` in pt, `cbarTickDir` in, out or inout) and outline (`cbarLineWidth`), so the
+    graph's tick settings are the axes' (3D ones too) and no longer the colour bar's."""
     loc = graph.get("cbarLoc") or ""
     if loc == "none":
         return None
-    if loc in ("left", "right", "top", "bottom"):
-        kw["location"] = loc
-    length = float(graph.get("cbarLength") or 0)
-    if length > 0:
-        kw["shrink"] = min(length, 100) / 100
-    width = float(graph.get("cbarWidth") or 0)
-    if width > 0:
-        w, h = fig.get_size_inches() * 25.4
-        kw["aspect"] = max(2.0, (w if kw.get("location") in ("top", "bottom") else h) * 0.8 * kw.get("shrink", 1.0) / width)
-    cb = fig.colorbar(m, ax=ax, **kw)
+    mm = lambda px: px / fig.dpi * 25.4  # a layout's panel (SubFigure) has no get_size_inches (#78): its box does
+    axw, axh = mm(ax.bbox.width) or 1, mm(ax.bbox.height) or 1
+    length, width, pad = float(graph.get("cbarLength") or 0), float(graph.get("cbarWidth") or 0), float(graph.get("cbarPad") or 0)
+    if loc.startswith("inside-"):
+        L, t = (min(length, 100) or 40) / 100, (width or 3.0)
+        edge = max(0.5, 3.0 + pad)  # mm from the plot's edge
+        w = t / axw
+        x = edge / axw if loc.endswith("l") else 1 - edge / axw - w
+        y = 1 - edge / axh - L if loc[7] == "u" else edge / axh
+        cax = ax.inset_axes([x, y, w, L])
+        cb = fig.colorbar(m, cax=cax)
+        if loc.endswith("r"):  # the numbers face into the plot, away from its edge
+            cax.yaxis.set_ticks_position("left"); cax.yaxis.set_label_position("left")
+    else:
+        if loc in ("left", "right", "top", "bottom"):
+            kw["location"] = loc
+        across = kw.get("location") in ("top", "bottom")
+        if length > 0:
+            kw["shrink"] = min(length, 100) / 100
+        if width > 0:
+            kw["aspect"] = max(2.0, (mm(fig.bbox.width) if across else mm(fig.bbox.height)) * 0.8 * kw.get("shrink", 1.0) / width)
+        if pad:
+            kw["pad"] = max(-0.5, kw.get("pad", 0.15 if across else 0.05) + pad / (axh if across else axw))
+        cb = fig.colorbar(m, ax=ax, **kw)
     cb.set_label(graph.get("cbarTitle") or label, **(label_kw or {}))
-    if tick:
-        cb.ax.tick_params(labelsize=tick)
+    tl, tw = float(graph.get("cbarTickLength") or 0) or 4.0, float(graph.get("cbarTickWidth") or 0) or 1.0
+    cb.ax.tick_params(which="major", length=tl, width=tw, direction=graph.get("cbarTickDir") or "out", **({"labelsize": tick} if tick else {}))
+    cb.ax.tick_params(which="minor", length=tl / 2, width=tw * 0.6, direction=graph.get("cbarTickDir") or "out")
+    cb.outline.set_linewidth(float(graph.get("cbarLineWidth") or 0) or 1.0)
     return cb
 
 
@@ -640,25 +660,40 @@ def break_ticks(other, a, axis):
         getattr(other, axis).set_major_locator(MultipleLocator(st))
 
 
+class Both(BboxBase):
+    """The box around two panels of a broken axis, following them when the layout moves them."""
+    def __init__(self, a, b):
+        super().__init__()
+        self.a, self.b = a, b
+        self.set_children(a.bbox, b.bbox)
+
+    def get_points(self):
+        self._invalid = 0  # fresh now: later moves of the panels pass the change on to what follows this box
+        return Bbox.union([self.a.bbox, self.b.bbox]).get_points()
+
+
+def centre_title(ax, other, which):
+    """0.4.72 (#82): the axis title of a broken axis centred on both panels and the gap, not on one panel."""
+    from matplotlib.transforms import BboxTransformTo, IdentityTransform, blended_transform_factory
+    span = BboxTransformTo(Both(ax, other))
+    lab = (ax.yaxis if which == "y" else ax.xaxis).label
+    if which == "y":
+        lab.set_transform(blended_transform_factory(IdentityTransform(), span)); lab.set_y(0.5)
+    else:
+        lab.set_transform(blended_transform_factory(span, IdentityTransform())); lab.set_x(0.5)
+
+
 def both_panels_legend(fig, top, ax, leg, graph):
     """0.4.2 (#41): the legend of a graph with a Y axis break, placed against both panels together (Top left is the top
     left of the whole graph), not against the lower panel alone."""
-    from matplotlib.transforms import Bbox, BboxBase, IdentityTransform
-
-    class Both(BboxBase):  # follows the panels when the layout moves them
-        def __init__(self):
-            super().__init__()
-            self.set_children(top.bbox, ax.bbox)
-
-        def get_points(self):
-            return Bbox.union([top.bbox, ax.bbox]).get_points()
+    from matplotlib.transforms import IdentityTransform
 
     h, labels = leg.legend_handles, [t.get_text() for t in leg.get_texts()]
     leg.remove()
     lg = graph.get("legend") or {}
     if lg.get("loc") == "outside":
         return top.legend(h, labels, loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0)
-    leg = top.legend(h, labels, loc=LEGEND.get(lg.get("loc", "best"), "best"), bbox_to_anchor=Both(), bbox_transform=IdentityTransform(), frameon=False)
+    leg = top.legend(h, labels, loc=LEGEND.get(lg.get("loc", "best"), "best"), bbox_to_anchor=Both(top, ax), bbox_transform=IdentityTransform(), frameon=False)
     leg.set_in_layout(False)  # inside the graph: it must not push the panels apart
     return leg
 
@@ -690,9 +725,10 @@ def with_break(fig, ax, graph, frame, size, draw):
     top.set_ylim(bt, max(top.get_ylim()[1], bt + (bf - lo) * 0.2))
     break_ticks(top, ya, "yaxis")
     top.set_xlabel(""); top.set_ylabel("")
+    centre_title(ax, top, "y")
     top.spines["bottom"].set_visible(False); ax.spines["top"].set_visible(False)
     # 0.4.58 (tester): no ticks on the hidden sides inside the gap; the frame keeps its outer top and right ticks
-    top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame)
+    top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame and matplotlib.rcParams["xtick.top"])
     ax.tick_params(axis="x", which="both", top=False)
     d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
     top.plot([0], [0], transform=top.transAxes, **d)
@@ -992,8 +1028,9 @@ def build(table, graph, overlays=(), fig=None):
         top.set_ylim(bt, max(top.get_ylim()[1], bt + (bf - lo) * 0.2))
         break_ticks(top, ya, "yaxis")
         top.set_xlabel(""); top.set_ylabel("")
+        centre_title(ax, top, "y")
         top.spines["bottom"].set_visible(False); ax.spines["top"].set_visible(False)
-        top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame)  # 0.4.58, as in with_break
+        top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame and matplotlib.rcParams["xtick.top"])  # 0.4.58, as in with_break
         ax.tick_params(axis="x", which="both", top=False)
         d = dict(marker=[(-1, -0.6), (1, 0.6)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
         top.plot([0], [0], transform=top.transAxes, **d)
@@ -1026,8 +1063,9 @@ def build(table, graph, overlays=(), fig=None):
         rt.set_xlim(xt, max(rt.get_xlim()[1], xt + (xf - lo) * 0.2))
         break_ticks(rt, xa, "xaxis")
         rt.set_xlabel(""); rt.set_ylabel("")
+        centre_title(ax, rt, "x")
         rt.spines["left"].set_visible(False); ax.spines["right"].set_visible(False)
-        rt.tick_params(axis="y", which="both", left=False, labelleft=False, right=frame)  # 0.4.58, as in with_break
+        rt.tick_params(axis="y", which="both", left=False, labelleft=False, right=frame and matplotlib.rcParams["ytick.right"])  # 0.4.58, as in with_break
         ax.tick_params(axis="y", which="both", right=False)
         d = dict(marker=[(-0.6, -1), (0.6, 1)], markersize=7, linestyle="none", color="#222222", mec="#222222", mew=1, clip_on=False)
         ax.plot([1], [0], transform=ax.transAxes, **d)

@@ -563,6 +563,42 @@ class EmptySets(unittest.TestCase):
         self.assertEqual(r["xlim"][1], 3)
 
 
+class BrokenAxisTitles(unittest.TestCase):
+    def test_the_title_is_centred_on_the_whole_broken_axis(self):
+        # 0.4.72 (#82): it sat on the middle of one part; the box around both parts also kept old positions (0.4.2's legend)
+        import matplotlib
+        t = xy([0, 1, 2, 50, 60, 70], [1, 2, 3, 100, 110, 120])
+        c = col([1, 2, 3], [90, 95, 100])
+        for tb, gr, which in ((t, {"y": {"breakFrom": 5, "breakTo": 90, "title": "Signal"}}, "y"), (t, {"x": {"breakFrom": 3, "breakTo": 45, "title": "Time"}}, "x"),
+                              (c, {"column": "bars", "y": {"breakFrom": 5, "breakTo": 80, "title": "Count"}}, "y")):
+            with matplotlib.rc_context(graph.rc_for(gr)):
+                fig, ax, *_ = graph.figure(tb, gr)
+                fig.canvas.draw()
+                r = fig.canvas.get_renderer()
+                u = matplotlib.transforms.Bbox.union([a.get_window_extent(r) for a in fig.axes[:2]])
+                lab = (ax.yaxis if which == "y" else ax.xaxis).label.get_window_extent(r)
+                if which == "y":
+                    self.assertAlmostEqual((lab.y0 + lab.y1) / 2, (u.y0 + u.y1) / 2, delta=0.6, msg=gr)
+                else:
+                    self.assertAlmostEqual((lab.x0 + lab.x1) / 2, (u.x0 + u.x1) / 2, delta=0.6, msg=gr)
+
+
+    def test_a_style_files_tick_sides_hold_on_broken_axes(self):
+        # 0.4.72 (#84): a frame with ticks off on top and right; a break drew them on the far side again
+        import matplotlib
+        style = "axes.spines.top: True\naxes.spines.right: True\nxtick.top: False\nytick.right: False\n"
+        t = xy([0, 1, 2, 50, 60, 70], [1, 2, 3, 100, 110, 120])
+        for gr in ({"y": {"breakFrom": 5, "breakTo": 90}}, {"x": {"breakFrom": 3, "breakTo": 45}}):
+            gr = {**gr, "mplstyle": style}
+            with matplotlib.rc_context(graph.rc_for(gr)):
+                fig, ax, *_ = graph.figure(t, gr)
+                far = [tk.tick2line.get_visible() for a in fig.axes for tk in (a.xaxis.get_major_ticks() + a.yaxis.get_major_ticks())]
+                self.assertFalse(any(far), gr)
+        with matplotlib.rc_context(graph.rc_for({"style": "frame", "y": {"breakFrom": 5, "breakTo": 90}})):  # Datum's own frame: ticks all round, as before
+            fig, ax, *_ = graph.figure(t, {"style": "frame", "y": {"breakFrom": 5, "breakTo": 90}})
+            self.assertTrue(any(tk.tick2line.get_visible() for tk in fig.axes[0].xaxis.get_major_ticks()))
+
+
 class Pages(unittest.TestCase):
     def test_a_page_of_two_graphs_with_letters_and_cmyk_tiff(self):
         import io as _io
@@ -578,6 +614,14 @@ class Pages(unittest.TestCase):
         im = Image.open(_io.BytesIO(__import__("base64").b64decode(graph.page(L, panels, "tiff", dpi=150, cmyk=True)["data"])))
         self.assertEqual((im.mode, round(im.size[0] / 150 * 25.4)), ("CMYK", 174))
         self.assertTrue(graph.export(t, {}, "tiff", dpi=100, cmyk=True)["data"])
+
+    def test_a_colour_bar_of_set_width_in_a_layout(self):
+        # 0.4.72 (#78): a colour-bar width asked the panel (a sub-figure) for its size, which it has not: the layout failed
+        m = {"kind": "matrix", "rows": 3, "rowTitles": [], "excluded": [], "xTitle": "X", "yTitle": "Y", "sets": [{"title": str(v), "entry": "rep", "reps": 1} for v in (1, 2, 3)],
+             "cols": [[0, 1, 2], [1, 2, 3], [2, 3, 4], [3, 4, 5]]}
+        panels = {"1": {"table": m, "graph": {"column": "heatmap", "cbarWidth": 4}, "overlays": []}}
+        L = {"width": 100, "height": 70, "letters": "A", "items": [{"kind": "graph", "graph": 1, "x": 0, "y": 0, "w": 100, "h": 70}]}
+        self.assertIn(">A<", graph.page(L, panels)["svg"])
 
     def test_aligned_stacked_panels_and_an_inset(self):
         t, u = xy([0, 1, 2, 3], [1, 4, 2, 5]), xy([0, 1, 2], [1000, 2000, 1500])

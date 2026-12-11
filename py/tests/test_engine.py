@@ -324,6 +324,32 @@ class ColourMapsAndBars(unittest.TestCase):
         self.assertAlmostEqual(p.width / q.width, 0.5, delta=0.05)
         self.assertAlmostEqual(p.height * fig.get_size_inches()[1] * 25.4, 2, delta=0.4)
 
+    def test_gap_inside_and_own_ticks(self):
+        # 0.4.72 (#80): a gap in mm (negative is closer) and places inside the plot
+        def gap(g):
+            fig, ax = self.fig({"column": "heatmap", **g})
+            return self.bar(fig, ax)[0].get_window_extent().x0 - ax.get_window_extent().x1
+        self.assertLess(gap({"cbarPad": -3}), gap({}))
+        self.assertGreater(gap({"cbarPad": 5}), gap({}))
+        fig, ax = self.fig({"column": "heatmap", "cbarLoc": "inside-ur"})
+        cax, = ax.child_axes
+        a, b = cax.get_window_extent(), ax.get_window_extent()
+        self.assertTrue(b.x0 < a.x0 < a.x1 < b.x1 and b.y0 < a.y0 < a.y1 < b.y1)  # inside the plot
+        self.assertGreater(a.y0, (b.y0 + b.y1) / 2)  # the upper half
+        self.assertEqual(cax.yaxis.get_ticks_position(), "left")  # the numbers face into the plot
+        # 0.4.72 (#79): the colour bar's ticks are its own; the graph's tick settings no longer change it
+        tick = lambda g: self.bar(*self.fig({"column": "heatmap", **g}))[0].yaxis.get_major_ticks()[0].tick1line
+        self.assertEqual((tick({"tickLength": 9, "tickWidth": 3}).get_markersize(), tick({"tickLength": 9, "tickWidth": 3}).get_markeredgewidth()), (4.0, 1.0))
+        self.assertEqual(tick({"cbarTickLength": 7, "cbarTickWidth": 2}).get_markersize(), 7.0)
+        self.assertEqual(self.bar(*self.fig({"column": "heatmap", "cbarLineWidth": 2.5}))[0].spines["outline"].get_linewidth(), 2.5)
+
+    def test_3d_axes_take_the_graphs_tick_length(self):
+        # 0.4.72 (#79): the Graph page's tick length reached only the colour bar; now the 3D axes
+        for g, k in (({"column": "surface"}, 1.0), ({"column": "surface", "tickLength": 8}, 2.0)):
+            fig, ax = self.fig(g)
+            self.assertAlmostEqual(ax.xaxis._axinfo["tick"]["outward_factor"], 0.1 * k)
+            self.assertAlmostEqual(ax.zaxis._axinfo["tick"]["inward_factor"], 0.2 * k)
+
     def test_heat_map_numbers_stay_readable(self):
         T = {"kind": "grouped", "rows": 3, "rowTitles": ["a", "b", "c"], "excluded": [], "sets": [{"title": "A", "entry": "rep", "reps": 1}], "cols": [[None] * 3, [1, 5, 9]]}
         for rev in (False, True):

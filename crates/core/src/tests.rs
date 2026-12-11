@@ -621,6 +621,16 @@ fn colour_bar_settings_are_kept_clean() {
 }
 
 #[test]
+fn colour_bar_gap_place_and_ticks_are_kept_clean() {
+    // 0.4.72 (#79, #80)
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"cbarLoc":"inside-ur","cbarPad":-4,"cbarTickLength":6,"cbarTickWidth":1.5,"cbarTickDir":"in","cbarLineWidth":0.5}},{"id":3,"table":1,"name":"H","settings":{"cbarLoc":"inside-middle","cbarPad":-99,"cbarTickDir":"sideways","cbarTickLength":-2}}],"nextId":4}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.cbar_loc.as_str(), s.cbar_pad, s.cbar_tick_length, s.cbar_tick_width, s.cbar_tick_dir.as_str(), s.cbar_line_width), ("inside-ur", -4.0, 6.0, 1.5, "in", 0.5));
+    let t = &p.graphs[1].settings;
+    assert_eq!((t.cbar_loc.as_str(), t.cbar_pad, t.cbar_tick_dir.as_str(), t.cbar_tick_length), ("", -30.0, "", 0.0));
+}
+
+#[test]
 fn a_title_from_the_graphs_name() {
     // 0.4.14 (#56): drawn with the graph's current name; older graphs keep their own title
     let mut p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"Growth","settings":{"title":"Old","titleFromName":true,"subtitle":"24 h"}},{"id":3,"table":1,"name":"B","settings":{"title":"Mine"}}],"nextId":4}"##).unwrap();
