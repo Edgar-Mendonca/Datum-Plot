@@ -1154,6 +1154,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.click('.dlg .dtabs button:text-is("Data Sets")'); await p.waitForTimeout(100);
     const heads = await p.$$eval(".setfmt th", hs => hs.map(h => h.textContent));
     check("Data Sets has an Error bars colour", heads.some(h => /Error bars|Colour/.test(h || "")), heads.join("|"));
+    // 0.4.78 (#91): a data set's symbol size you set is yours, so a style file leaves it alone
+    await reset();
+    const sz = '.setfmt tbody tr >> nth=0 >> input[type=number][max="20"] >> nth=0';
+    await p.fill(sz, "9"); await p.press(sz, "Tab"); await p.waitForTimeout(150);
+    const ds = (await ops()).find(o => o.GraphSet)?.GraphSet.settings;
+    check("…and remembers a data set's own symbol size as yours (0.4.78)", ds?.sets?.[0]?.size === 9 && (ds?.mine ?? []).includes("sets.0.size"), JSON.stringify([ds?.sets?.[0]?.size, ds?.mine]));
     await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   }
   // 0.4.4 (B37): new t-tests, ANOVAs and correlations show a Bayes factor; the option reaches the engine.

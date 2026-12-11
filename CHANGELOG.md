@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.78 — 2026-12-11
+
+Testers' fixes: your data sets' look stays under a style file.
+
+**Fixed**
+- With an imported .mplstyle file on a graph, a data set's colour, symbol size and line width could not be changed: the style file's always won. Now what you set on a data set stays, as your other settings have since 0.4.74, unless **Format Graph › Graph › Styles › The style wins over my settings** is ticked. Changes made before this release still count as the style's; set them again once and they stay (#91).
+
 ## 0.4.77 — 2026-12-11
 
 Testers' fixes: colour bars and the order of a layout's panels.

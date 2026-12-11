@@ -932,7 +932,7 @@ impl Project {
             s.sides.clean();
             s.mine.retain(|k| !k.is_empty() && k.len() <= 40);
             s.mine.dedup();
-            s.mine.truncate(100);
+            s.mine.truncate(400); // 0.4.78 (#91): data sets' own entries too ("sets.<n>.<key>")
             s.cbar_length = fit(s.cbar_length, 0.0, 100.0, 0.0);
             s.cbar_width = fit(s.cbar_width, 0.0, 50.0, 0.0);
             clip(&mut s.cbar_title, 200);

@@ -99,4 +99,8 @@ export const LOOK_KEYS: (keyof GraphSettings)[] = ["font", "fontSize", "width", 
 export const MINE_KEYS = [...LOOK_KEYS.filter(k => k !== "mplstyle" && k !== "mplstyleName"), "titleSize", "axisTitleSize", "tickSize", "legendSize", "x.minor", "x.grid", "y.minor", "y.grid"] as string[];
 const lookValue = (s: GraphSettings, k: string) => k.includes(".") ? (s as any)[k[0]]?.[k.slice(2)] : (s as any)[k];
 /** The look settings that differ between two versions of a graph's settings. */
-export const lookChanges = (a: GraphSettings, b: GraphSettings) => MINE_KEYS.filter(k => JSON.stringify(lookValue(a, k) ?? null) !== JSON.stringify(lookValue(b, k) ?? null));
+export const lookChanges = (a: GraphSettings, b: GraphSettings) => [...MINE_KEYS.filter(k => JSON.stringify(lookValue(a, k) ?? null) !== JSON.stringify(lookValue(b, k) ?? null)), ...setChanges(a, b)];
+/** 0.4.78 (#91): a data set's colours, symbol size and line width you set yourself, as "sets.<n>.<key>" (a style file leaves them alone). */
+const SET_OWN: [keyof SetStyle, unknown][] = [["color", ""], ["fill", ""], ["edge", ""], ["size", 6], ["width", 1]];
+const setChanges = (a: GraphSettings, b: GraphSettings) => Array.from({ length: Math.max(a.sets?.length ?? 0, b.sets?.length ?? 0) }, (_, i) =>
+  SET_OWN.filter(([k, d]) => (a.sets?.[i]?.[k] ?? d) !== (b.sets?.[i]?.[k] ?? d)).map(([k]) => `sets.${i}.${k}`)).flat();

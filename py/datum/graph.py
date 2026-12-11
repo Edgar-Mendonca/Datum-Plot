@@ -129,12 +129,14 @@ def style_of(graph, k, colors=OKABE_ITO):
     """A data set's look: saved settings over the defaults for its position."""
     s = (graph.get("sets") or [])[k] if k < len(graph.get("sets") or []) else {}
     # 0.4.9 (#46): a style's look for all data sets fills what a data set leaves empty (later data sets included)
-    look = graph.get("setLook") or {}
+    look, own = graph.get("setLook") or {}, mine(graph)
     s = {**s, **{k_: v for k_, v in look.items() if k_ in ("errColor", "alpha", "edgeAlpha", "markerAlpha", "markerEdgeAlpha", "markerFilled")
                  and v not in (None, "") and s.get(k_) in (None, "")}}
     return {"show": s.get("show", True), "color": s.get("color") or colors[k % len(colors)], "symbol": s.get("symbol") or SYMBOL_ORDER[k % 8],
             # 0.4.61: a style file's line width and symbol size win over each data set's
-            "size": graph.get("_ms") or s.get("size") or 6, "filled": s.get("filled", True), "line": s.get("line"), "width": graph.get("_lw") or s.get("width") or 1.0,
+            # 0.4.78 (#91): …unless you set them on this data set yourself
+            "size": (None if f"sets.{k}.size" in own else graph.get("_ms")) or s.get("size") or 6, "filled": s.get("filled", True), "line": s.get("line"),
+            "width": (None if f"sets.{k}.width" in own else graph.get("_lw")) or s.get("width") or 1.0,
             # 0.3.21 (#38): bars, boxes and violins, and the symbols, each take their colour from the scheme unless set,
             # so changing one leaves the others (older graphs are converted on loading so they look as before).
             "fill": s.get("fill") or colors[k % len(colors)], "edge": s.get("edge") or colors[k % len(colors)],
@@ -367,7 +369,7 @@ def styled(graph):
         g[a] = ax
     cycle = st.get("axes.prop_cycle")
     if cycle is not None and cycle.by_key().get("color") and "palette" not in own:
-        g["sets"] = [dict(v or {}, color="", fill="", edge="") for v in g.get("sets") or []]
+        g["sets"] = [dict(v or {}, **{c: "" for c in ("color", "fill", "edge") if f"sets.{i}.{c}" not in own}) for i, v in enumerate(g.get("sets") or [])]  # 0.4.78 (#91): yours stay
     if "lines.linewidth" in st:
         g["_lw"] = float(st["lines.linewidth"])
     if "lines.markersize" in st:

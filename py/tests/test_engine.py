@@ -432,6 +432,16 @@ class YoursOverStyles(unittest.TestCase):
         wins = {**mine, "styleWins": True}
         self.assertEqual((rc(wins)["font.size"], graph.styled(wins)["fontSize"], graph.palette(wins, 2)[0]), (13, 13, "#e24a33"))
 
+    def test_data_sets_own_look_wins(self):
+        # 0.4.78 (#91): a data set's colour, symbol size and line width you set yourself stay under a style file
+        sets = [{"color": "#112233", "size": 11, "width": 0.5}, {"color": "#445566", "size": 11, "width": 0.5}]
+        look = lambda g, k: (lambda s: (s["color"], s["size"], s["width"]))(graph.style_of(graph.styled(g), k, graph.palette(g, 2)))
+        g = {"mplstyle": self.STYLE + "lines.markersize: 4\n", "sets": sets}
+        self.assertEqual(look(g, 0), ("#e24a33", 4.0, 3.0))  # nothing of yours recorded: the style's (as before)
+        own = {**g, "mine": ["sets.0.color", "sets.0.size", "sets.0.width"]}
+        self.assertEqual((look(own, 0), look(own, 1)), (("#112233", 11, 0.5), ("#348abd", 4.0, 3.0)))  # only that data set's
+        self.assertEqual(look({**own, "styleWins": True}, 0), ("#e24a33", 4.0, 3.0))
+
 
 class GridAndFrame(unittest.TestCase):
     """0.4.73 (#81, #83): gridlines' width, colour, opacity and minor gridlines (3D too); each side of the frame."""
