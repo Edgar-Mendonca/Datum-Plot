@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.10 — 2026-12-13
+
+Fit precision: profile-likelihood intervals, outliers found by a robust fit, Hougaard's skewness, the replicates test, parameters compared between data sets and where two lines cross.
+
+**New**
+- **Profile-likelihood intervals** (Curve Fit › Intervals): asymmetric 95 % intervals, more accurate for curves than the symmetric ones. They equal R's confint for nonlinear fits to every digit shown.
+- **Outliers** (Curve Fit › Outliers): a robust fit finds outliers by the false discovery rate Q (1 % by default) and leaves them out. Least squares then fits the rest, and the points left out are listed with their residuals.
+- **Hougaard's skewness** of each parameter: how far it is from behaving as in a linear model, in words (very close, reasonably close, apparent or considerable nonlinearity).
+- **The replicates test**: when X values repeat, is the curve as close to the data as the replicates are to each other?
+- **Each parameter compared between data sets**: the difference with its 95 % CI, t and P.
+- **Where two lines cross** (linear regression of two data sets): X and Y, with the 95 % CI of X.
+
 ## 0.5.9 — 2026-12-13
 
 Comparisons without equal SDs, compact letters, a table under the graph, and ANOVA with any number of factors.

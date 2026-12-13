@@ -9,6 +9,7 @@ are values an analysis suggests excluding (outliers). Numbers in tables are alre
 import io
 import contextvars
 import math
+from itertools import combinations
 
 import numpy as np
 from scipy import stats as st
@@ -440,6 +441,10 @@ def compare_lines(table, fits, model, o=None):
         F2, a2, b2, p2 = ftest(common_slope, one)
         rows.append(["Are the intercepts (elevations) equal?", f"F = {g(F2, 4)}", f"DFn = {int(a2)}, DFd = {int(b2)}", f"P = {pv(p2)}" if not pv(p2).startswith("<") else f"P {pv(p2)}", "No, they differ" if p2 < ALPHA else "Yes (no evidence they differ)"])
         rows.append(["Pooled slope", g(common_slope.params[-1]), "", "", ""])
+    if m == 2 and model == "line" and fits[0][4] is not None and fits[1][4] is not None:  # 0.5.10 (B54): where the two lines cross
+        cross = intersection(fits)
+        if cross:
+            rows.append(["Where the lines cross", f"X = {g(cross[0])}", f"Y = {g(cross[1])}", f"95% CI of X: {g(cross[3])} to {g(cross[4])}", f"SE of X = {g(cross[2])}"])
     return {"title": "Comparing the lines", "columns": ["Question", "F", "Degrees of freedom", "P value", "Answer"], "rows": rows}
 
 
@@ -669,7 +674,7 @@ BANDS = {"ci": "shaded bands the 95% confidence band", "pi": "dashed lines the 9
 def nonlinear(table, ks, o):
     eq, guess, mname = expression(o)
     model, py = make_model(eq)
-    tabs_rows, checks, plots, curves, answers, fits, details, done, start1 = [], [], [], [], [], [], [], [], {}
+    tabs_rows, checks, plots, curves, answers, fits, details, done, start1, per = [], [], [], [], [], [], [], [], {}, []
     for k in ks:
         name, c = name_of(table, k), COLORS[k % 8]
         sd = None
@@ -687,14 +692,35 @@ def nonlinear(table, ks, o):
             ortho = odr(r, model, x, y, o, sd) if o.get("xerr") == "odr" else None
         except Exception as e:
             checks.append((False, f"{name}: the fit failed ({e}).")); continue
+        if o.get("outliers") == "remove" and not ortho and sd is None:  # 0.5.10 (B54): a robust fit finds outliers, least squares fits the rest
+            free = [pn for pn in model.param_names if r.params[pn].vary]
+            try:
+                rv, out_mask, rsdr = robust_outliers(r, x, y, free, float(o.get("q") or 1))
+            except Exception:
+                out_mask = np.zeros(len(x), bool)
+            if out_mask.any() and (~out_mask).sum() > len(model.param_names):
+                at_r = lambda a, P=_with(r.params, free, rv): float(np.asarray(r.model.eval(params=P, x=np.array([a]))).ravel()[0])
+                details.append({"title": f"Outliers left out · {name}", "columns": ["X", "Y", "Residual from the robust fit", "Residual / robust SD"],
+                                "rows": [[g(a), g(b), g(b - at_r(a)), g(abs(b - at_r(a)) / rsdr, 3)] for a, b in zip(x[out_mask], y[out_mask])]})
+                x, y = x[~out_mask], y[~out_mask]
+                r = fit_one(model, guess, x, y, o, sd)
+                checks.append((None, f"{name}: {int(out_mask.sum())} outlier{'s' if out_mask.sum() != 1 else ''} left out (robust fit, Q = {g(float(o.get('q') or 1))} %); the fit uses the other {len(x)} points."))
+            else:
+                checks.append((True, f"{name}: no outliers found (robust fit, Q = {g(float(o.get('q') or 1))} %)."))
         n, nv = len(x), r.nvarys
         df = max(n - nv, 1)
         t = st.t.ppf(0.975, df)
         rows = []
+        prof = {}
+        if o.get("ci") == "profile" and not ortho:  # 0.5.10 (B54): profile-likelihood intervals (as R's confint for nls)
+            try:
+                prof = {k_: (float(v_[0][1]), float(v_[-1][1])) for k_, v_ in r.conf_interval(sigmas=[0.95]).items()}
+            except Exception:
+                checks.append((None, f"{name}: the profile intervals could not be found; the asymptotic ones are shown."))
         for pn in model.param_names:
             par = r.params[pn]
             se = par.stderr
-            ci = f"{g(par.value - t * se)} to {g(par.value + t * se)}" if se is not None and par.vary else ""
+            ci = f"{g(prof[pn][0])} to {g(prof[pn][1])}" if pn in prof else f"{g(par.value - t * se)} to {g(par.value + t * se)}" if se is not None and par.vary else ""
             rows.append([pn, g(par.value), g(se) if se is not None and par.vary else ("fixed" if not par.vary else "—"), ci])
         res = y - r.best_fit
         ss = wss(y, r.best_fit, o, sd)  # 0.4.32: weighted when chosen, as R's nls reports
@@ -722,6 +748,20 @@ def nonlinear(table, ks, o):
             checks.append((False, f"{name}: {', '.join(at)} stopped at {'its limit' if len(at) == 1 else 'their limits'}; the best fit may lie beyond it, and its error and CI are not reliable."))
         elif ambiguous(r, model.param_names):
             checks.append((False, f"{name}: some parameters could not be estimated (ambiguous fit); fix one or use a simpler model."))
+        lof = lack_of_fit(x, y, ss, nv) if (o.get("weight") or "none") == "none" and not ortho else None
+        if lof:  # 0.5.10 (B54): the replicates test
+            F_, d1, d2, plof, _ = lof
+            rows.append(["Replicates test (lack of fit)", f"F = {g(F_, 4)} ({d1}, {d2})", "", f"P = {pv(plof)}" if not pv(plof).startswith("<") else f"P {pv(plof)}"])
+            checks.append((plof >= ALPHA, f"{name}: the curve {'is as close to the data as the replicates are to each other' if plof >= ALPHA else 'misses the data by more than the replicates scatter (replicates test P = ' + pv(plof) + '): try another model'}."))
+        if o.get("hougaard") and not ortho:
+            free = [pn for pn in model.param_names if r.params[pn].vary]
+            try:
+                hs = hougaard(r, x, free)
+                word = lambda v: "very close to linear" if abs(v) < 0.1 else "reasonably close to linear" if abs(v) < 0.25 else "apparent nonlinearity" if abs(v) < 1 else "considerable nonlinearity"
+                details.append({"title": f"Hougaard's skewness · {name}", "columns": ["Parameter", "Skewness", "Meaning"], "rows": [[pn, g(v, 3), word(v)] for pn, v in zip(free, hs)]})
+            except Exception:
+                checks.append((None, f"{name}: Hougaard's skewness could not be found."))
+        per.append((k, {pn: (float(r.params[pn].value), r.params[pn].stderr) for pn in model.param_names if r.params[pn].vary}, df))
         runs, prun = runs_test(res[np.argsort(x)])
         checks.append((prun is None or prun >= ALPHA, f"{name}: {'residuals scatter randomly around the curve' if prun is None or prun >= ALPHA else 'the curve misses a trend in the data (runs test P = ' + pv(prun) + ')'}."))
         tabs_rows.append({"title": name, "columns": ["Parameter", "Best-fit value", "Std. error", "95% CI"], "rows": rows})
@@ -747,6 +787,8 @@ def nonlinear(table, ks, o):
         answers.append(f"{name}: " + ", ".join(f"{pn} = {g(r.params[pn].value, 4)}" for pn in main) + f" (R² = {g(r2, 4)}).")
         details.append({"title": f"Correlation of parameters · {name}", "columns": ["", *[pn for pn in model.param_names if r.params[pn].vary]],
                         "rows": [[a] + [g((r.params[a].correl or {}).get(b, 1.0 if a == b else float("nan")), 3) for b in model.param_names if r.params[b].vary] for a in model.param_names if r.params[a].vary]})
+    if len(per) > 1 and o.get("pcompare"):
+        details.insert(0, param_compare(table, per))
     tabs = [{"name": "Summary", "tables": tabs_rows}, {"name": "Details", "tables": details}]
     shared = [n.strip() for n in str(o.get("shared", "")).replace(";", ",").split(",") if n.strip() in model.param_names]
     if o.get("xerr") == "odr" and (shared or o.get("model2")):  # 0.4.62: those tests assume errors in Y only
@@ -764,9 +806,117 @@ def nonlinear(table, ks, o):
         tabs.append({"name": "Interpolated", "tables": [interpolate(table, fits, o["unknowns"])]})
     return result("Nonlinear regression", " ".join(answers) or "No fit.", tabs, checks, plots=plots, curves=curves,
                   methods=(f"Data were fitted by orthogonal distance regression (errors in X and Y, SD of X = {g(float(o.get('xyratio') or 1))} × SD of Y; {mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')} with Datum Plot (Python, SciPy least squares, as ODRPACK); standard errors from the linearised covariance; 95% confidence intervals are asymptotic." if o.get("xerr") == "odr" else
-                  f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')}{' with limits on ' + ', '.join(sorted(set(o.get('min') or {}) | set(o.get('max') or {}))) if o.get('min') or o.get('max') else ''} with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt); 95% confidence intervals are asymptotic."),
+                  f"Data were fitted by nonlinear least squares ({mname}: Y = {eq}){WEIGHTED.get(o.get('weight'), '')}{' with limits on ' + ', '.join(sorted(set(o.get('min') or {}) | set(o.get('max') or {}))) if o.get('min') or o.get('max') else ''} with Datum Plot (Python, lmfit/SciPy, Levenberg-Marquardt)"
+                  + (f"; outliers were found by a robust (Lorentzian) fit and the false discovery rate (Q = {g(float(o.get('q') or 1))} %; Motulsky & Brown 2006) and left out" if o.get("outliers") == "remove" else "")
+                  + ("; 95% confidence intervals are profile-likelihood intervals (asymmetric)." if o.get("ci") == "profile" else "; 95% confidence intervals are asymptotic.")),
                   legend=f"Curves show the best fit; {BANDS.get(o.get('bands', 'ci'), BANDS['ci'])}.",
                   code=f"import numpy as np\nfrom lmfit.models import ExpressionModel\nm = ExpressionModel('{py}')\nr = m.fit(y, m.make_params(...), x=x)\nprint(r.fit_report())")
+
+
+# ---------- 0.5.10 (B54): fit precision ----------
+def hougaard(r, x, names):
+    """Hougaard's (1985) skewness of each fitted parameter (Ratkowsky 1990): near 0 the estimate behaves as in a linear
+    model; |g1| over 0.25 means its interval is noticeably asymmetric, over 1 strongly. From the Jacobian and the
+    Hessian of the curve at each X (central differences)."""
+    v = np.array([r.params[n].value for n in names], float)
+    p = len(v)
+    f = lambda th: np.asarray(r.model.eval(params=_with(r.params, names, th), x=x), float)
+    h = np.maximum(np.abs(v) * 1e-4, 1e-8)
+    J = np.column_stack([(f(v + h[i] * np.eye(p)[i]) - f(v - h[i] * np.eye(p)[i])) / (2 * h[i]) for i in range(p)])
+    H = np.zeros((len(x), p, p))
+    for i in range(p):
+        for j in range(i, p):
+            ei, ej = h[i] * np.eye(p)[i], h[j] * np.eye(p)[j]
+            H[:, i, j] = H[:, j, i] = (f(v + ei + ej) - f(v + ei - ej) - f(v - ei + ej) + f(v - ei - ej)) / (4 * h[i] * h[j])
+    L = np.linalg.inv(J.T @ J)
+    s2 = float(np.sum((r.data - r.best_fit) ** 2)) / max(len(x) - p, 1) if getattr(r, "data", None) is not None else float(r.redchi)
+    W = np.einsum("uj,ukl->jkl", J, H)
+    S = W + W.transpose(1, 0, 2) + W.transpose(2, 1, 0)  # W_jkl + W_kjl + W_ljk
+    out = []
+    for i in range(p):
+        e3 = -s2 * s2 * np.einsum("j,k,l,jkl->", L[i], L[i], L[i], S)
+        out.append(float(e3 / (s2 * L[i, i]) ** 1.5))
+    return out
+
+
+def _with(params, names, th):
+    q = params.copy()
+    for n, t in zip(names, th):
+        q[n].value = float(t)
+    return q
+
+
+def lack_of_fit(x, y, ss, nv):
+    """The replicates test: is the curve as close to the data as the replicates are to each other? (None without
+    replicates.) Pure error from the scatter at each X; lack of fit from what remains."""
+    xs, inv = np.unique(x, return_inverse=True)
+    dfp = len(x) - len(xs)
+    dfl = len(xs) - nv
+    if dfp < 1 or dfl < 1:
+        return None
+    ssp = float(sum(np.sum((y[inv == i] - y[inv == i].mean()) ** 2) for i in range(len(xs))))
+    if ssp <= 0:
+        return None
+    F = ((ss - ssp) / dfl) / (ssp / dfp)
+    return F, dfl, dfp, float(st.f.sf(F, dfl, dfp)), ssp
+
+
+def robust_outliers(r, x, y, names, q=1.0):
+    """A robust fit (Lorentzian: least squares on log(1 + (residual/scale)²), the scale the residuals' 68th percentile
+    × n/(n − K)), then outliers found by the false discovery rate Q (%) on each residual's t (Motulsky & Brown 2006).
+    Returns (robust values, outlier mask, the scale)."""
+    from scipy.optimize import least_squares
+    v = np.array([r.params[n].value for n in names], float)
+    K, n = len(v), len(x)
+    f = lambda th: np.asarray(r.model.eval(params=_with(r.params, names, th), x=x), float) - y
+    lo = [r.params[m].min for m in names]
+    hi = [r.params[m].max for m in names]
+    scale = None
+    for _ in range(5):
+        res = f(v)
+        scale = max(float(np.percentile(np.abs(res), 68.27)) * n / max(n - K, 1), 1e-12 * max(1.0, float(np.max(np.abs(y)))))
+        v = least_squares(f, v, loss="cauchy", f_scale=scale, bounds=(lo, hi)).x
+    res = f(v)
+    scale = max(float(np.percentile(np.abs(res), 68.27)) * n / max(n - K, 1), 1e-300)
+    P = 2 * st.t.sf(np.abs(res) / scale, max(n - K, 1))
+    order = np.argsort(P)
+    ok = [i for i, k in enumerate(order) if P[k] <= (i + 1) * q / 100 / n]
+    mask = np.zeros(n, bool)
+    if ok:
+        mask[order[:ok[-1] + 1]] = True
+    return v, mask, scale
+
+
+def param_compare(table, per):
+    """Each parameter compared between every two data sets: the difference, its SE (from both fits), t and P
+    (unadjusted). `per`: [(set, {name: (value, se)}, df)]."""
+    rows = []
+    for (ka, pa, da), (kb, pb, db) in combinations(per, 2):
+        for n in pa:
+            if n in pb and pa[n][1] is not None and pb[n][1] is not None:
+                d, se = pa[n][0] - pb[n][0], math.hypot(pa[n][1], pb[n][1])
+                t = d / se if se > 0 else float("nan")
+                df = da + db
+                p = 2 * float(st.t.sf(abs(t), df)) if math.isfinite(t) else float("nan")
+                h = float(st.t.ppf(0.975, df)) * se
+                rows.append([n, f"{name_of(table, ka)} − {name_of(table, kb)}", g(d), f"{g(d - h)} to {g(d + h)}", g(t, 4), g(df), pv(p)])
+    return {"title": "Each parameter between the data sets (unadjusted)", "columns": ["Parameter", "Difference", "Value", "95% CI", "t", "DF", "P"], "rows": rows}
+
+
+def intersection(fits):
+    """Where two straight lines cross: X and Y, with the 95 % CI of X (delta method, the two fits independent)."""
+    (r1, _), (r2, _) = fits[0][4], fits[1][4]
+    a1, b1 = (float(v) for v in r1.params)
+    a2, b2 = (float(v) for v in r2.params)
+    if b1 == b2:
+        return None
+    xs = (a2 - a1) / (b1 - b2)
+    gr = lambda s: np.array([-1.0, -xs]) / (b1 - b2) * s  # d x / d (a, b) of each line
+    C1, C2 = np.asarray(r1.cov_params(), float), np.asarray(r2.cov_params(), float)
+    se = math.sqrt(float(gr(1) @ C1 @ gr(1) + gr(-1) @ C2 @ gr(-1)))
+    df = float(r1.df_resid + r2.df_resid)
+    h = float(st.t.ppf(0.975, df)) * se
+    return xs, a1 + b1 * xs, se, xs - h, xs + h
 
 
 def global_fit(table, model, guess, done, o, shared):

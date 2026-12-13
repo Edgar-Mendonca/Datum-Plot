@@ -511,6 +511,10 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   check("Curve Fit lists the model library", (await p.$$eval(".dlg select option", os => os.map(o => o.textContent))).some(t => t.includes("Exponential decay")));
   check("Curve Fit offers a global fit and a second model", ((await p.textContent(".dlg")) || "").includes("Global fit") && ((await p.textContent(".dlg")) || "").includes("Compare with"));
+  {  // 0.5.10 (B54): profile intervals, outliers, Hougaard's skewness, parameters between data sets
+    const vals = await p.$$eval(".dlg select option", os => os.map(o => o.value)), txt = (await p.textContent(".dlg")) || "";
+    check("Curve Fit offers profile intervals, robust outlier removal, Hougaard's skewness and parameter comparison (0.5.10)", vals.includes("profile") && vals.includes("remove") && txt.includes("Hougaard") && txt.includes("Compare each parameter"), txt.slice(0, 80));
+  }
   check("Curve Fit groups ~60 models by category, with a picture of the chosen one (0.4.57)", (await p.$$(".dlg optgroup")).length >= 8 && (await p.$$(".dlg option")).length >= 60 && !!(await p.$(".dlg .mshape polyline")));
   await p.selectOption('.dlg select:has(optgroup[label="Peaks"]) >> nth=0', "custom"); await p.waitForTimeout(100);
   await p.fill('.dlg input.mono', "Y = A*X/(B + X)"); await p.press('.dlg input.mono', "Tab");
