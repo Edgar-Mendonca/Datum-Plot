@@ -339,7 +339,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B54 | Fit precision (PLAN-0.5.0): Asymmetric (profile) intervals, Hougaard's skewness, runs and replicates tests, robust fits with outliers, a parameter compared between data sets, where two lines cross. | ✅ 0.5.10 |
 | B55 | Simulation and resampling (PLAN-0.5.0): Simulate a table from a model; Monte Carlo of an analysis; bootstrap intervals; PCA parallel analysis. | ✅ 0.5.11 |
 | B56 | Time series (PLAN-0.5.0): Autocorrelation, ARIMA fits and forecasts with intervals, seasonal decomposition. | ✅ 0.5.12 |
-| B57 | Differential-equation and piecewise fits (PLAN-0.5.0): Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once. | 🔜 0.5.13 |
+| B57 | Differential-equation and piecewise fits (PLAN-0.5.0): Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once. | ✅ 0.5.13 |
 | B58 | About 120 fitting models (PLAN-0.5.0): The model library doubled, in categories, each with its picture and reference. | 🔜 0.5.14 |
 | D69 | Venn and Taylor diagrams, more 3D (PLAN-0.5.0): Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map. | 🔜 0.5.17 |
 | B59 | Machine learning (PLAN-0.5.0): Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression. | 🔜 0.5.18 |
@@ -624,5 +624,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.10** ✅ | Fit precision: profile-likelihood intervals, outliers found by a robust fit, Hougaard's skewness, the replicates test, parameters compared between data sets and where two lines cross (B54) |
 | **0.5.11** ✅ | Simulation and resampling: data from a model with noise, Monte Carlo studies, bootstrap intervals for curve fits and parallel analysis for principal components (B55) |
 | **0.5.12** ✅ | Time series: autocorrelation, ARIMA models with forecasts and their intervals, and seasonal decomposition (B56) |
+| **0.5.13** ✅ | Fitting depth: differential-equation, segmented and convolution fits, and every model fitted and ranked by AICc (B57) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

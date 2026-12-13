@@ -19,7 +19,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 /** Catalogue id → analysis kind (and preset options), for the Analyze gallery and ribbon. */
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
-  B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
+  B10: ["fit", {}], B57: ["odefit", {}], B57s: ["segmented", {}], B57c: ["convfit", {}], B57r: ["rankfit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
   B16: ["correlation", {}], B21: ["multireg", {}], B56: ["timeseries", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
@@ -186,6 +186,23 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
             {/* 0.4.75 (B51) */}
             <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+          </Show>
+          {/* 0.5.13 (B57): fitting depth */}
+          <Show when={kind === "odefit" || kind === "convfit"}>
+            <label>Equation</label><input class="mono" value={o().equation ?? ""} onChange={e => put("equation", e.currentTarget.value)} />
+            <label /><span class="muted">{kind === "odefit" ? "The rate of change of Y, in X, Y and parameters: dY/dX = r*Y*(1 - Y/K). Y starts at Y0 (fitted unless fixed) at X0." : "A model in X, before the instrument blurs it; step(v) is 0 below 0 and 1 above: Y = A*exp(-(X - X0)/Tau)*step(X - X0)."}</span>
+            <label>Starting values</label><input placeholder="e.g. k=0.3, Y0=10" value={typeof o().init === "string" ? o().init : ""} onChange={e => put("init", e.currentTarget.value)} />
+            <label>Fixed</label><input placeholder="optional, e.g. Y0=0" value={typeof o().fixed === "string" ? o().fixed : ""} onChange={e => put("fixed", e.currentTarget.value)} />
+            <Show when={kind === "odefit"}><label>Start X0</label><input style={{ width: "90px" }} placeholder="the first X" value={o().x0 ?? ""} onChange={e => put("x0", e.currentTarget.value.trim())} /></Show>
+            <Show when={kind === "convfit"}><label>Instrument response</label><Pick value={String(o().irf ?? "gauss")} set={v => put("irf", v)} options={[["gauss", "A Gaussian of fitted width (Sigma)"], ...t.sets.map((s, k) => [String(k), `Measured: ${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])]} /></Show>
+          </Show>
+          <Show when={kind === "segmented"}>
+            <label>Breakpoints</label><Pick value={String(o().breaks ?? 1)} set={v => put("breaks", +v)} options={[["1", "One"], ["2", "Two"], ["3", "Three"]]} />
+            <label /><span class="muted">A continuous broken line; the breakpoints are fitted with the slopes, and the bend is tested against one straight line.</span>
+          </Show>
+          <Show when={kind === "rankfit"}>
+            <label>Models</label><Pick value={o().category ?? ""} set={v => put("category", v)} options={[["", "Every model in the library"], ...[...new Set((models() ?? []).map(m => m[4]))].map(c => [c, c] as [string, string])]} />
+            <label /><span class="muted">Each model is fitted to each data set and ranked by AICc (lower is better), with Akaike weights; the best is drawn.</span>
           </Show>
           {/* 0.5.12 (B56): time series */}
           <Show when={kind === "timeseries"}>

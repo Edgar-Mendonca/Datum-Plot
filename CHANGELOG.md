@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.13 — 2026-12-13
+
+Fitting depth: differential-equation, segmented and convolution fits, and every model fitted and ranked by AICc.
+
+**New** (Analyze › Regression)
+- **Fit and Rank**: every library model (or one category) fitted to each data set and ranked by AICc, with Akaike weights. Models that are the same curve written differently are marked, and the best is drawn.
+- **Segmented**: a broken line with one to three breakpoints, all fitted. It gives each breakpoint with its interval, each segment's slope, and an F test of whether the line bends at all.
+- **ODE Fit**: fit a differential equation, such as dY/dX = r*Y*(1 - Y/K) for growth or dY/dX = -k*Y for kinetics. It is solved numerically at each step, with the starting value Y0 fitted or fixed. It matches the fit of the closed-form solution.
+- **Convolution Fit**: fit a model blurred by the instrument response, a Gaussian of fitted width or a response measured in another data set. It recovers an exponential decay from its blurred form exactly.
+
 ## 0.5.12 — 2026-12-13
 
 Time series: autocorrelation, ARIMA models with forecasts and their intervals, and seasonal decomposition.

@@ -102,6 +102,10 @@ const ANALYSES: Choice[] = [
   { id: "B13", name: "Interpolate a standard curve", icon: "xy", group: "Regression and fitting", desc: "Read unknown samples off a calibration curve." },
   { id: "B28", name: "Arrhenius / activation energy", icon: "log", group: "Regression and fitting", desc: "Rates at several temperatures give the activation energy and the pre-factor." },
   { id: "B14", name: "Area under the curve", icon: "graph", group: "Regression and fitting", desc: "Total area, positive and negative areas and peaks above a baseline (DSC enthalpy, AUC)." },
+  { id: "B57", name: "Differential-equation fit", icon: "curve", group: "Regression and fitting", desc: "Fit dY/dX = f(X, Y): kinetics, growth, pharmacokinetics, solved numerically at each step of the fit." },
+  { id: "B57", key: "B57s", name: "Segmented regression", icon: "line", group: "Regression and fitting", desc: "A broken line with one to three fitted breakpoints, each segment's slope, and a test of the bend." },
+  { id: "B57", key: "B57c", name: "Convolution fit", icon: "curve", group: "Regression and fitting", desc: "A model blurred by the instrument: a Gaussian response of fitted width, or a measured one." },
+  { id: "B57", key: "B57r", name: "Fit and rank models", icon: "sigma", group: "Regression and fitting", desc: "Every library model fitted at once and ranked by AICc, with Akaike weights." },
   { id: "B14", key: "B14s", name: "Smooth, derivative, integral", icon: "curve", group: "Regression and fitting", desc: "Savitzky-Golay, LOWESS or moving-average smoothing; first and second derivatives; cumulative integral." },
   { id: "K7", name: "Light curve", icon: "curve", group: "Astronomy", desc: "The period of a variable star or planet transit: a weighted Lomb-Scargle periodogram, the period with its error, the false-alarm probability and the folded light curve." },
   { id: "K5", name: "Calibration", icon: "line", group: "Analytical chemistry", desc: "A calibration line (or curve) from standards, LOD and LOQ, and the unknown samples' concentrations with their 95 % intervals, flagged outside the calibrated range." },
@@ -141,7 +145,7 @@ const ANALYSES: Choice[] = [
 /** Analyze: every analysis; the ready ones open their options. */
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
-  xy: ["B9", "B10", "K5", "K7", "B56", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
+  xy: ["B9", "B10", "B57r", "B57s", "B57", "B57c", "K5", "K7", "B56", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c", "K6"],
   grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B53", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
@@ -153,7 +157,7 @@ const FITS: Record<string, string[]> = {
   A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], B50: ["column", "xy", "sheet", "multi", "grouped"], B51: ["multi", "sheet"], B51d: ["multi", "sheet"], B51f: ["multi", "sheet"], B51s: ["multi"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL, K6: ["column", "grouped"],
-  B9: XY, B10: XY, K5: XY, K7: ["xy"], B56: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
+  B9: XY, B10: XY, B57: XY, B57s: XY, B57c: XY, B57r: XY, K5: XY, K7: ["xy"], B56: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B53: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };

@@ -511,6 +511,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   check("Curve Fit lists the model library", (await p.$$eval(".dlg select option", os => os.map(o => o.textContent))).some(t => t.includes("Exponential decay")));
   check("Curve Fit offers a global fit and a second model", ((await p.textContent(".dlg")) || "").includes("Global fit") && ((await p.textContent(".dlg")) || "").includes("Compare with"));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  {  // 0.5.13 (B57): Fit and Rank, Segmented, ODE Fit and Convolution Fit on the Analyze tab
+    const names = ["Fit and Rank", "Segmented", "ODE Fit", "Convolution Fit"], found = [];
+    for (const nm of names) found.push(!!(await p.$(`.ribbon .rb:has-text("${nm}")`)));
+    await p.click('.ribbon .rb:has-text("ODE Fit")'); await p.waitForTimeout(200);
+    const odeTxt = (await p.textContent(".dlg").catch(() => "")) || "";
+    check("Analyze offers Fit and Rank, Segmented, ODE Fit and Convolution Fit; ODE Fit asks for the rate equation (0.5.13)", found.every(Boolean) && odeTxt.includes("dY/dX"), JSON.stringify(found));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    await p.click('.tabs button:text-is("Analyze")'); await p.click('.ribbon .rb.big:has-text("Curve Fit")'); await p.waitForTimeout(200);
+  }
   {  // 0.5.10 (B54): profile intervals, outliers, Hougaard's skewness, parameters between data sets
     const vals = await p.$$eval(".dlg select option", os => os.map(o => o.value)), txt = (await p.textContent(".dlg")) || "";
     check("Curve Fit offers profile intervals, robust outlier removal, Hougaard's skewness and parameter comparison (0.5.10)", vals.includes("profile") && vals.includes("remove") && txt.includes("Hougaard") && txt.includes("Compare each parameter"), txt.slice(0, 80));
