@@ -12,19 +12,20 @@ export const MODULES: [string, string, string][] = [
   ["eng", "Engineering & Materials", "Tensile tests, Weibull, Arrhenius, S–N curves, DSC / TGA, peaks, signals and wavelets, smoothing, surface fits"],
   ["quality", "Quality", "Control charts and capability, Assess a Process, two-level designs and factorial analysis"],
   ["chem", "Analytical Chemistry", "Calibration lines, LOD and LOQ, unknown samples' concentrations; Calibration and Unknowns"],
+  ["astro", "Astronomy", "Light curves: periodogram, period and its error, false-alarm probability, phase folding; Analyze a Light Curve"],
 ];
 
 /** The modules of each analysis (its Analyze key); not listed: the Core, always on. */
 const OF: Record<string, string[]> = {
   B38: ["life"], B19: ["life"], B18: ["life"], B18r: ["life"], B34c: ["life"], B14: ["life", "eng"],
   B27: ["eng"], B29: ["eng"], B28: ["eng"], B30: ["eng"], B31: ["eng"], B24: ["eng"], B48: ["eng"], B25: ["eng"], B36: ["eng"], B14s: ["eng"], B26: ["eng"],
-  B35c: ["quality"], B35d: ["quality"], newDesign: ["quality"], K6: ["quality"], K5: ["chem"],
+  B35c: ["quality"], B35d: ["quality"], newDesign: ["quality"], K6: ["quality"], K5: ["chem"], K7: ["astro"],
 };
 /** The modules of each analysis kind (as saved in projects). */
 const KIND_OF: Record<string, string[]> = {
   ic50: ["life"], survival: ["life"], roc: ["life"], blandaltman: ["life"], agreement: ["life"], auc: ["life", "eng"],
   tensile: ["eng"], weibull: ["eng"], arrhenius: ["eng"], sn: ["eng"], thermal: ["eng"], peaks: ["eng"], signal: ["eng"], smooth: ["eng"], surface: ["eng"],
-  control: ["quality"], process: ["quality"], doe: ["quality"], calibration: ["chem"],
+  control: ["quality"], process: ["quality"], doe: ["quality"], calibration: ["chem"], lightcurve: ["astro"],
 };
 /** The samples of each module (by template id); the others are Core samples. */
 const SAMPLES: Record<string, string[]> = {

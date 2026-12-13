@@ -402,7 +402,82 @@ def process_study(paths, o):
             "summary": f"{sum(map(len, groups))} measurements in {len(groups)} {'subgroups' if w > 1 else 'time-ordered values'}; the capability and control chart are in the Process assessment result."}
 
 
-KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study}
+# ---------- Astronomy › Analyze a Light Curve (K7) ----------
+TIME = ("time", "bjd", "hjd", "jd", "mjd", "btjd", "date", "t ")
+BRIGHT = ("mag", "flux", "rate", "counts", "brightness", "v ", "b ", "r ", "i ", "g ")
+ERR = ("err", "error", "sigma", "unc", "e ", "e_", "dmag", "dflux", "σ")
+FLAG = ("flag", "quality", "qual")
+
+
+def light_study(paths, o):
+    """Analyze a Light Curve: one file per object, with a time column (Time, BJD, HJD, JD, MJD…), a brightness column
+    (a magnitude or a flux), its uncertainty (err, error, sigma…) and a quality flag when there is one (a row whose flag
+    is not 0 is left out and counted). One XY table per object (the uncertainty as its SD), its light-curve analysis,
+    and a reversed brightness axis for magnitudes."""
+    tables, plan, status, rows = [], [], [], []
+    for p in paths:
+        base = os.path.splitext(os.path.basename(p))[0]
+        try:
+            sh = next((s for s in read_file(p)["sheets"] if s["rows"]), None)
+            if not sh:
+                raise ValueError("no data")
+            body = [r for r in sh["rows"] if any(str(c).strip() for c in r)]
+            head, body = body[0], body[1:]
+            key = [name_key(h) + " " for h in head]
+            pick = lambda words, skip=(): [j for j in range(len(head)) if j not in skip and any(key[j].startswith(w) for w in words)]
+            tj = pick(TIME)
+            ej = [j for j in range(len(head)) if j not in tj and (any(key[j].startswith(w) for w in ERR) or " err" in key[j] or "error" in key[j])]
+            fj = pick(FLAG, ej)
+            bj = pick(BRIGHT, tj + ej + fj) or [j for j in range(len(head)) if j not in tj + ej + fj and sum(number_or_none(r[j] if j < len(r) else "") is not None for r in body) > len(body) // 2]
+            if not tj:
+                raise ValueError("no time column (Time, BJD, HJD, JD, MJD…)")
+            if not bj:
+                raise ValueError("no brightness column (a magnitude or a flux)")
+            tj, bj = tj[0], bj[0]
+            ej = next((j for j in ej if j not in (tj, bj)), None)
+            fj = fj[0] if fj else None
+            unit = o.get("unit") or ("flux" if any(w in key[bj] for w in ("flux", "rate", "count")) else "mag")
+            cell = lambda r, j: r[j] if j < len(r) else ""
+            pts, flagged, bad = [], 0, 0
+            for r in body:
+                if fj is not None and (number_or_none(cell(r, fj)) or 0) != 0:
+                    flagged += 1
+                    continue
+                tv, yv = number_or_none(cell(r, tj)), number_or_none(cell(r, bj))
+                ev = number_or_none(cell(r, ej)) if ej is not None else None
+                if tv is None or yv is None or not (math.isfinite(tv) and math.isfinite(yv)):
+                    bad += 1
+                    continue
+                pts.append((tv, yv, ev if ev is not None and math.isfinite(ev) and ev > 0 else None))
+            if len(pts) < 10:
+                raise ValueError(f"only {len(pts)} usable rows (at least 10 needed)")
+            pts.sort()
+            errs = ej is not None and all(e is not None for _, _, e in pts)
+            ys = {"title": str(head[bj]).strip() or base, "entry": "msn" if errs else "rep", "reps": 3 if errs else 1}
+            cols = [[a for a, _, _ in pts], [b for _, b, _ in pts]] + ([[e for _, _, e in pts], [None] * len(pts)] if errs else [])
+            tables.append({"name": base, "kind": "xy", "xTitle": str(head[tj]).strip(), "yTitle": str(head[bj]).strip(), "rows": len(pts), "excluded": [], "rowTitles": [], "sets": [ys], "cols": cols})
+            opts = {"unit": unit, **{k: o[k] for k in ("pmin", "pmax") if str(o.get(k, "")).strip() not in ("", "None")}}
+            plan.append({"analysis": "lightcurve", "title": "Light curve", "options": opts, **({"graph": {"y": {"reverse": True}}} if unit == "mag" else {})})
+            note = [f"{len(pts)} points of {head[bj]} ({'magnitude' if unit == 'mag' else 'flux'})", f"uncertainties from {head[ej]}" if errs else "no uncertainties (equal weights)" if ej is None else f"{head[ej]} incomplete: equal weights"]
+            if flagged:
+                note.append(f"{flagged} flagged row{'s' if flagged != 1 else ''} left out ({head[fj]} ≠ 0)")
+            if bad:
+                note.append(f"{bad} row{'s' if bad != 1 else ''} without a number left out")
+            status.append([base, "", "used with a note" if flagged or bad else "used", "; ".join(note)])
+            rows.append([base, str(len(pts)), g_(pts[-1][0] - pts[0][0])])
+        except (ValueError, OSError, IndexError) as ex:
+            status.append([base, "", "skipped", str(ex)])
+    if not tables:
+        raise ValueError("No file had a usable light curve. " + "; ".join(f"{s[0]}: {s[3]}" for s in status))
+    return {"tables": tables, "plan": plan, "status": status, "rows": rows, "columns": ["Object", "Points", "Baseline"],
+            "summary": f"{len(tables)} light curve{'s' if len(tables) != 1 else ''}; each table's period is in its Light curve result."}
+
+
+def g_(v):
+    return f"{v:.6g}"
+
+
+KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study, "light": light_study}
 
 
 def run(kind, paths, o):

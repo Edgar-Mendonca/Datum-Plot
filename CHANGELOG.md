@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.8 — 2026-12-13
+
+A new module, Astronomy: a light curve's period with its error and false-alarm probability, and its guided task.
+
+**New**
+- **A new module: Astronomy** (on for everyone; switch it off in File › Options like the others).
+- **Light Curve** (Modules › Astronomy, or Analyze): in an XY table, X is the time and a data set the brightness, a magnitude or a flux. A Mean/SD/N data set gives each point's uncertainty as its SD, used as weights.
+  - The generalised Lomb-Scargle periodogram (floating mean, weighted), over an automatic period range or the one you type.
+  - The best period with its standard error, the semi-amplitude and the time of greatest brightness.
+  - The false-alarm probability of the highest peak (Baluev 2008), and the five highest peaks with theirs.
+  - The folded light curve over two cycles with the model, the periodogram and the light curve with the model. Magnitudes are drawn with the axis reversed.
+  - Warnings when the data cover fewer than three cycles, when a period may be an alias, or when a second peak is nearly as high.
+  - The power and false-alarm probability equal those of the reference implementation in astronomy to six digits.
+- **Analyze a Light Curve**, a guided task: one file per object, with a time column (BJD, HJD, MJD…), a magnitude or flux, its error and a quality flag. Rows with a flag other than 0 are left out and counted. Each object gets its table, analysis and graph, and every file gets a status.
+
 ## 0.5.7 — 2026-12-13
 
 Assess a Process: control chart, capability, parts per million and normality on one page, and its guided task.

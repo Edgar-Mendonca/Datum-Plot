@@ -82,6 +82,21 @@ export const calibTask = () => openDialog(() => {
   );
 });
 
+/** Astronomy › Analyze a Light Curve (K7, 0.5.8). */
+export const lightTask = () => openDialog(() => {
+  const [unit, setUnit] = createSignal(""), [pmin, setPmin] = createSignal(""), [pmax, setPmax] = createSignal("");
+  return (
+    <Dialog title="Analyze a Light Curve" help="astro" okText="Choose Files…" ok={() => runTask("light", "Analyze a Light Curve", { unit: unit(), pmin: pmin().trim(), pmax: pmax().trim() })}>
+      <div class="form lighttask">
+        <label>Brightness</label><Pick value={unit()} set={setUnit} options={[["", "From the heading (flux, rate or counts; otherwise magnitude)"], ["mag", "Magnitude"], ["flux", "Flux"]]} />
+        <label>Shortest period</label><input placeholder="automatic" value={pmin()} onInput={e => setPmin(e.currentTarget.value)} />
+        <label>Longest period</label><input placeholder="automatic" value={pmax()} onInput={e => setPmax(e.currentTarget.value)} />
+      </div>
+      <p class="muted">Choose one file per object: a time column (Time, BJD, HJD, JD, MJD…), a brightness column (a magnitude such as V, or a flux), its uncertainty (err, error, sigma…) and a quality flag if there is one. Rows with a flag other than 0 are left out and counted. Each object gets its table, its periodogram, the period with its error and false-alarm probability, and the folded curve.</p>
+    </Dialog>
+  );
+});
+
 /** Quality › Assess a Process (K6, 0.5.7). */
 export const processTask = () => openDialog(() => {
   const [lsl, setLsl] = createSignal(""), [usl, setUsl] = createSignal(""), [target, setTarget] = createSignal("");

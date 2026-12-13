@@ -576,6 +576,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const pw = (await calls("workflow"))[0];
   check("Quality offers Process Assessment and Assess a Process, which needs a limit and sends LSL and USL (0.5.7)", procBtn && procNone && pw?.kind === "process" && pw?.opts?.lsl === "24.94" && pw?.opts?.usl === "25.06", JSON.stringify(pw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  // 0.5.8 (K7): the Astronomy module: Light Curve and Analyze a Light Curve
+  await reset(); await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+  const astroGroup = !!(await p.$('.ribbon .rb.big:has(span:text-is("Light Curve"))'));
+  await p.click('.ribbon .rb.big:has-text("Analyze a Light Curve")'); await p.waitForTimeout(150);
+  await p.selectOption(".dlg .lighttask select", "flux"); await p.fill(".dlg .lighttask input >> nth=1", "20");
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
+  const lw = (await calls("workflow"))[0];
+  check("Modules › Astronomy offers Light Curve and Analyze a Light Curve, which sends its unit and period range (0.5.8)", astroGroup && lw?.kind === "light" && lw?.opts?.unit === "flux" && lw?.opts?.pmax === "20" && lw?.opts?.pmin === "", JSON.stringify(lw));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();
