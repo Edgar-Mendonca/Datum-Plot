@@ -112,6 +112,7 @@ const ANALYSES: Choice[] = [
   { id: "B37", name: "Bayesian tests", icon: "err", group: "Compare groups", desc: "Bayes factors beside the P values of t-tests, one-way ANOVA and correlation: how strongly the data favour a difference, or no difference." },
   { id: "B7", name: "Multiple comparisons", icon: "list", group: "Compare groups", desc: "Which groups differ after ANOVA: Tukey, Dunnett, Holm-Šidák…" },
   { id: "B8", name: "Effect sizes", icon: "sigma", group: "Compare groups", desc: "Cohen's d and Hedges' g with the t-test; η² and ω² with ANOVA." },
+  { id: "B53", name: "N-way ANOVA", icon: "table", group: "Compare groups", desc: "Any number of factors, each a variable of a multiple-variable table, with their interactions, partial η² and ω², and the cell means." },
   { id: "B15", name: "Two-way ANOVA", icon: "table", group: "Compare groups", desc: "Two factors at once, such as alloy and temperature." },
   { id: "B35", key: "B35c", name: "Control chart", icon: "line", group: "Quality", desc: "Individuals, X̄–R, X̄–S or p charts with 3σ limits, rule checks and process capability (Cp, Cpk)." },
   { id: "K6", name: "Process assessment", icon: "sigma", group: "Quality", desc: "Control chart, capability histogram, normal probability plot and Cp, Cpk, Pp, Ppk, Cpm with parts per million outside the specification, and how every number was found." },
@@ -141,7 +142,7 @@ const ANALYSES: Choice[] = [
 const SUITS: Record<string, string[]> = {
   xy: ["B9", "B10", "K5", "K7", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c", "K6"],
-  grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
+  grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B53", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
 };
 /** 0.4.38 (#73): the table types each Analyze-tab analysis works with; the others are greyed out on the ribbon, with
@@ -153,7 +154,7 @@ const FITS: Record<string, string[]> = {
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL, K6: ["column", "grouped"],
   B9: XY, B10: XY, K5: XY, K7: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
-  B21: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
+  B21: ["multi"], B53: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };
 const TABLE_NAME: Record<string, string> = { xy: "an XY table", sheet: "a worksheet", column: "a column table", grouped: "a grouped table", contingency: "a contingency table", parts: "a parts-of-whole table", survival: "a survival table", multi: "a many-variables table", matrix: "a matrix table", nested: "a nested table" };
 /** Does the analysis `id` work with tables of this kind? (No table open: everything is offered.) */

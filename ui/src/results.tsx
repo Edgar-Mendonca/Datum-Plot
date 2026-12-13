@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -107,7 +107,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
     const Bayes = (q: { width?: boolean }) => <><label>Bayes factor</label><span class="inline"><Check label="Show BF₁₀ beside the P value" value={!!o().bayes} set={v => put("bayes", v)} />
       <Show when={q.width && o().bayes}><span class="muted">prior</span><Pick value={o().prior ?? "medium"} set={v => put("prior", v)} options={[["medium", "Medium (default)"], ["wide", "Wide"], ["ultrawide", "Ultrawide"]]} /></Show></span></>;
     const Alpha = () => <><label>Significance level α</label><Pick value={String(o().alpha)} set={v => put("alpha", +v)} options={[["0.01", "0.01"], ["0.05", "0.05"], ["0.1", "0.10"]]} /></>;
-    const Brackets = () => <Show when={t.kind === "column" || t.kind === "grouped"}><label>On the graph</label><span class="inline"><Pick value={o().brackets} set={v => put("brackets", v)} options={[["sig", "Brackets for significant pairs"], ["all", "Brackets for every pair"], ["none", "No brackets"]]} />
+    const Brackets = () => <Show when={t.kind === "column" || t.kind === "grouped"}><label>On the graph</label><span class="inline"><Pick value={o().brackets} set={v => put("brackets", v)} options={[["sig", "Brackets for significant pairs"], ["all", "Brackets for every pair"], ["letters", "Compact letters (a, b, ab)"], ["none", "No brackets"]]} />
       <Pick value={o().ptext} set={v => put("ptext", v)} options={[["stars", "Stars (*, **, ***)"], ["stars4", "Stars (*, **, ***, ****: P ≤ 0.0001)"], ["p", "P values"]]} /></span></Show>;
     return (
       <Dialog title={existing ? `Change · ${existing.name}` : KINDS[kind][0]} wide help="options" okText={existing ? "OK" : "Analyze"} ok={ok}>
@@ -186,6 +186,13 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
             {/* 0.4.75 (B51) */}
             <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+          </Show>
+          {/* 0.5.9 (B53): N-way ANOVA */}
+          <Show when={kind === "nway"}>
+            <label>Outcome (Y)</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
+            <label>Interactions up to</label><Pick value={String(o().order ?? "")} set={v => put("order", v)} options={[["", "Every interaction"], ["1", "None: main effects only"], ["2", "Two factors at a time"], ["3", "Three factors at a time"]]} />
+            <label>Sums of squares</label><Pick value={String(o().ss ?? "3")} set={v => put("ss", v)} options={[["3", "Type III (each effect after all the others)"], ["2", "Type II (main effects after each other, not after their interactions)"]]} />
+            <label /><span class="muted">The other ticked variables are the factors: each different value is a level (type the levels as numbers, 1, 2, 3…). Rows with a missing value are left out.</span>
           </Show>
           {/* 0.5.6 (K5): calibration and unknowns */}
           <Show when={kind === "calibration"}>

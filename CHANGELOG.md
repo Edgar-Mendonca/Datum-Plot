@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.9 — 2026-12-13
+
+Comparisons without equal SDs, compact letters, a table under the graph, and ANOVA with any number of factors.
+
+**New**
+- **Comparisons without equal SDs**: after a one-way ANOVA (Welch's, for example), **Games-Howell**, **Tamhane's T2** and **Dunnett's T3** compare the groups, each pair with its own standard error and degrees of freedom. Games-Howell matches a reference implementation to every digit shown.
+- **Compact letters** (Graph › Compact letters): letters over the groups instead of brackets. Groups that share a letter do not differ, and the highest gets a. They need every pair to be compared.
+- **Table under the graph** (Format Graph, column graphs): n, the mean, SD, SEM, median or the 95 % CI written under each group.
+- **N-way ANOVA** (Analyze, multiple-variable tables): any number of factors, each a variable whose values are its levels.
+  - Interactions up to the order you choose, and Type II or III sums of squares.
+  - Each effect's F, P, partial η² and partial ω², and the cell means.
+  - A warning for unbalanced designs and single-value cells.
+
 ## 0.5.8 — 2026-12-13
 
 A new module, Astronomy: a light curve's period with its error and false-alarm probability, and its guided task.

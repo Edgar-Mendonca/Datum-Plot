@@ -293,6 +293,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "scatter"].includes(s().column || "")}><label>Subjects</label><Check label="Join each subject across the rows (a replicate column is one subject)" value={!!s().joinReps} set={v => set(x => { x.joinReps = v; })} /></Show>
               {/* 0.4.41 (D39): values written on the bars */}
               <Show when={["bars", ""].includes(s().column || "") && t()?.kind !== "parts" && t()?.kind !== "column" || s().column === "bars"}><label>Values on bars</label><Pick value={s().barLabels ?? ""} set={v => set(x => { x.barLabels = v; })} options={[["", "None"], ["mean", "The mean"], ["n", "n"], ["meann", "The mean and n"]]} /></Show>
+              {/* 0.5.9 (B53): a small table under a column graph */}
+              <Show when={t()?.kind === "column" && !s().horizontal}><label>Table under the graph</label><span class="inline undertable"><For each={[["n", "n"], ["mean", "Mean"], ["sd", "SD"], ["sem", "SEM"], ["median", "Median"], ["ci", "95 % CI"]]}>{([k, l]) =>
+                <Check label={l} value={(s().underTable ?? "").split(",").includes(k)} set={v => set(x => { const on = (x.underTable ?? "").split(",").filter(r => r && r !== k); x.underTable = ["n", "mean", "sd", "sem", "median", "ci"].filter(r => r === k ? v : on.includes(r)).join(","); })} />}</For></span></Show>
               {/* 0.4.24 (#66): box plots have whiskers, not error bars; violins neither */}
               <Show when={!boxy()}><label>Error bars</label><Pick value={s().error} set={v => set(x => { x.error = v; })} options={ERRORS} /></Show>
               <Show when={(s().column || "") === "box"}><label>Whiskers</label><Pick value={s().whiskers ?? ""} set={v => set(x => { x.whiskers = v; })} options={WHISKERS} /></Show>
@@ -478,7 +481,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Check label={`Show ${a.name.split(" · ")[0]}`} value={s().overlays.includes(a.id)} set={v => act({ Overlay: { graph: g().id, analysis: a.id, on: v } })} />
               {/* 0.4.7 (#51): this graph's own brackets for the analysis; "As the analysis" follows its options */}
               <Show when={KINDS[a.kind]?.[2] === "brackets" && s().overlays.includes(a.id)}>
-                <Pick value={s().bracketOpts?.[a.id]?.brackets ?? ""} set={v => bracket(a.id, "brackets", v)} options={[["", `As the analysis (${({ all: "every pair", none: "no brackets" } as Record<string, string>)[a.options?.brackets] ?? "significant pairs"})`], ["sig", "Significant pairs"], ["all", "Every pair"], ["none", "No brackets"]]} />
+                <Pick value={s().bracketOpts?.[a.id]?.brackets ?? ""} set={v => bracket(a.id, "brackets", v)} options={[["", `As the analysis (${({ all: "every pair", none: "no brackets" } as Record<string, string>)[a.options?.brackets] ?? "significant pairs"})`], ["sig", "Significant pairs"], ["all", "Every pair"], ["letters", "Compact letters (a, b, ab)"], ["none", "No brackets"]]} />
                 <Pick value={s().bracketOpts?.[a.id]?.ptext ?? ""} set={v => bracket(a.id, "ptext", v)} options={[["", `As the analysis (${a.options?.ptext === "p" ? "P values" : a.options?.ptext === "stars4" ? "stars to ****" : "stars"})`], ["stars", "Stars (to ***)"], ["stars4", "Stars (to ****)"], ["p", "P values"]]} />
               </Show></span>}</For>
               <span class="muted">Ticked analyses are drawn on this graph only; the others keep their own choice. Brackets can differ from graph to graph.</span></span></Show>

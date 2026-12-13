@@ -547,7 +547,7 @@ def anova(table, ks, o):
                   code="from scipy import stats\nprint(stats.f_oneway(a, b, c))\nprint(stats.tukey_hsd(a, b, c))")
 
 
-POSTNAME = {"tukey": "Tukey's", "dunnett": "Dunnett's", "bonferroni": "Bonferroni", "sidak": "Šidák", "holm": "Holm-Šidák", "lsd": "Fisher's LSD (unadjusted)",
+POSTNAME = {"gameshowell": "Games-Howell", "t2": "Tamhane's T2", "t3": "Dunnett's T3", "tukey": "Tukey's", "dunnett": "Dunnett's", "bonferroni": "Bonferroni", "sidak": "Šidák", "holm": "Holm-Šidák", "lsd": "Fisher's LSD (unadjusted)",
             "fdr": "Benjamini-Hochberg false discovery rate (q values)"}
 
 
@@ -661,7 +661,10 @@ def posthoc(table, ks, sm_, post, mse, dfe, kind, o=None, names=None):
     else:
         pairs = [(c, j) for j in range(kk) if j != c] if vs == "control" else list(combinations(range(kk), 2))
     if kind == "rm" or (post == "tukey" and vs != "all") or (post == "dunnett" and vs != "control"):
-        post = "holm" if post in ("tukey", "dunnett") else post
+        post = "holm" if post in ("tukey", "dunnett", *UNEQUAL) else post
+    if post in UNEQUAL:  # 0.5.9 (B53): without equal SDs
+        against = f", each against {names[c]}" if vs == "control" and names else " of the chosen pairs" if vs == "pairs" else ""
+        return unequal(sm_, pairs, post, kk), f"{UNEQUAL[post]} multiple comparisons{against} (SDs not assumed equal)"
     if post == "tukey" and raw:
         r = st.tukey_hsd(*[s[0] for s in sm_])
         ci = r.confidence_interval(0.95)
@@ -692,6 +695,52 @@ def posthoc(table, ks, sm_, post, mse, dfe, kind, o=None, names=None):
         h = st.t.ppf(1 - a / 2, df) * se
         res.append((i, j, diff, ci_text(diff - h, diff + h), float(q)))
     return res, f"{POSTNAME.get(post, 'Holm-Šidák')} multiple comparisons{against}"
+
+
+def smm_cdf(c, m, df):
+    """The studentized maximum modulus: P(max of m |t| ≤ c) for independent normals over one chi with df degrees of
+    freedom (Dunnett's T3)."""
+    if not math.isfinite(df) or df > 1e5:
+        return float((2 * st.norm.cdf(c) - 1) ** m)
+    from scipy.integrate import quad
+    lg = 0.5 * df * math.log(df / 2) - math.lgamma(df / 2) + math.log(2)
+    f = lambda s: (2 * st.norm.cdf(c * s) - 1) ** m * math.exp(lg + (df - 1) * math.log(s) - df * s * s / 2) if s > 0 else 0.0
+    sd = 1 / math.sqrt(2 * df)
+    return min(1.0, quad(f, 0, 1, limit=200)[0] + quad(f, 1, 1 + 40 * sd + 10, limit=200)[0])
+
+
+def smm_ppf(q, m, df):
+    from scipy.optimize import brentq
+    return brentq(lambda c: smm_cdf(c, m, df) - q, 0.01, 100)
+
+
+UNEQUAL = {"gameshowell": "Games-Howell", "t2": "Tamhane's T2", "t3": "Dunnett's T3"}
+
+
+def unequal(sm_, pairs, post, kk):
+    """0.5.9 (B53): comparisons that do not assume equal SDs: each pair's Welch t (its own SE and Welch-Satterthwaite
+    df), with P and 95 % intervals from the studentized range (Games-Howell), Šidák over the comparisons (Tamhane's
+    T2) or the studentized maximum modulus (Dunnett's T3). [(i, j, difference, CI text, adjusted P)]."""
+    m_ = len(pairs)
+    out = []
+    for i, j in pairs:
+        (_, ni, mi, si), (_, nj, mj, sj) = sm_[i][:4], sm_[j][:4]
+        vi, vj = si * si / ni, sj * sj / nj
+        se = math.sqrt(vi + vj)
+        df = (vi + vj) ** 2 / (vi * vi / (ni - 1) + vj * vj / (nj - 1)) if vi + vj > 0 else float("inf")
+        d = mi - mj
+        t = abs(d) / se if se > 0 else float("inf")
+        if post == "gameshowell":
+            p = float(st.studentized_range.sf(t * math.sqrt(2), kk, df))
+            h = float(st.studentized_range.ppf(0.95, kk, df)) / math.sqrt(2) * se
+        elif post == "t2":
+            p = float(-math.expm1(m_ * math.log1p(-min(1.0, 2 * float(st.t.sf(t, df))))) if t > 0 else 1.0)
+            h = float(st.t.ppf(1 - (1 - 0.95 ** (1 / m_)) / 2, df)) * se
+        else:
+            p = 1 - smm_cdf(t, m_, df)
+            h = smm_ppf(0.95, m_, df) * se
+        out.append((i, j, d, ci_text(d - h, d + h), min(1.0, max(0.0, p))))
+    return out
 
 
 # ---------- correlation (B16) ----------

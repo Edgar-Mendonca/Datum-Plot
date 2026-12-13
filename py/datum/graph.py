@@ -393,6 +393,43 @@ def rasterize(fig, graph):
         o.set_rasterized(True)
 
 
+def letters(order, sig):
+    """0.5.9 (B53): compact letter display (Piepho 2004, insert and absorb): groups sharing a letter do not differ.
+    `order` the groups, the first getting "a"; `sig` the significant pairs."""
+    cols = [frozenset(order)]
+    for a, b in sig:
+        new = []
+        for c in cols:
+            new += [c - {a}, c - {b}] if a in c and b in c else [c]
+        new = list(dict.fromkeys(new))
+        cols = [c for c in new if c and not any(c < d for d in new)]
+    rank = {k: i for i, k in enumerate(order)}
+    cols.sort(key=lambda c: sorted(rank[k] for k in c))
+    abc = "abcdefghijklmnopqrstuvwxyz"
+    return {k: "".join(abc[i % 26] for i, c in enumerate(cols) if k in c) for k in order}
+
+
+def draw_letters(ax, brackets, pos, tops, size, o):
+    """0.5.9 (B53): letters over each group instead of brackets, when every pair was compared (False otherwise)."""
+    br = [b for b in brackets if len(b) == 3 and b[0] in pos and b[1] in pos]
+    ks = sorted({k for b in br for k in b[:2]})
+    if len(ks) < 2 or len({frozenset(b[:2]) for b in br}) < len(ks) * (len(ks) - 1) // 2:
+        return False
+    order = sorted(ks, key=lambda k: -tops[pos[k]])  # the highest gets a
+    lab = letters(order, [tuple(b[:2]) for b in br if b[2] < 0.05])
+    lo, hi = ax.get_ylim()
+    room = ax.bbox.height * 72 / ax.figure.dpi
+    fs, top = size * 0.85, hi
+    for _ in range(3):
+        per_pt = (top - lo) / room
+        ys = {k: tops[pos[k]] + (fs * 0.4 + float(o.get("_lift") or 0)) * per_pt for k in ks}
+        top = max(hi, max(ys.values()) + fs * 1.5 * per_pt)
+    for k in ks:
+        ax.text(pos[k], ys[k], lab[k], ha="center", va="bottom", fontsize=fs, zorder=4)
+    ax.set_ylim(lo, top)
+    return True
+
+
 def draw_brackets(ax, brackets, pos, tops, size, o):
     """Significance brackets over a column or grouped graph: stars (or P values), stacked so they never
     overlap. A bracket is [set, set, P], [set, set, P, row] within a row of a grouped graph, or
@@ -400,6 +437,9 @@ def draw_brackets(ax, brackets, pos, tops, size, o):
     maps set (or (set, row)) to its x position and `tops` maps x positions to the top of the data."""
     from .analysis import pv, stars
     show = o.get("brackets", "sig")
+    if show == "letters" and draw_letters(ax, brackets, pos, tops, size, o):
+        return
+    show = "sig" if show == "letters" else show
     # 0.4.19 (#61): [set, set, P, row, row] joins one data set (or two) across rows of a grouped graph
     keys = lambda b: ((b[0], b[3]), (b[1], b[4])) if len(b) > 4 else ((b[0], b[3]), (b[1], b[3])) if len(b) > 3 else (b[0], b[1])
     br = [(pos[ka], pos[kb], b[2]) for b in brackets for ka, kb in [keys(b)] if ka in pos and kb in pos and show != "none" and (show == "all" or b[2] < 0.05)]
@@ -1047,6 +1087,28 @@ def with_break(fig, ax, graph, frame, size, draw):
     ax.tick_params(axis="x", which="both", top=False)
     break_marks(top, ax, "y", gs)
     return fig, ax, leg, points
+
+
+UNDER = {"n": "n", "mean": "Mean", "sd": "SD", "sem": "SEM", "median": "Median", "ci": "95 % CI"}
+
+
+def under_table(ax, data, rows, size):
+    """0.5.9 (B53): a small table under a column graph, a column under each group: n, mean, SD, SEM, median or the
+    95 % CI of the mean (`rows`, comma-separated), its row names at the left."""
+    from scipy import stats as sst
+    from matplotlib.transforms import blended_transform_factory
+    tr = blended_transform_factory(ax.transData, ax.transAxes)
+    fs = size * 0.8
+    fmt = lambda x: f"{x:.3g}".replace("-", "−") if math.isfinite(x) else ""
+    for j, row in enumerate(r for r in str(rows).split(",") if r in UNDER):
+        dy = -(size * 2.4 + j * fs * 1.45)
+        ax.annotate(UNDER[row], (-0.6, 0), xycoords=tr, xytext=(-4, dy), textcoords="offset points", ha="right", va="top", fontsize=fs, color="#333333", annotation_clip=False)
+        for i, (k, v, n, m, sd) in enumerate(data):
+            sem = sd / math.sqrt(n) if n > 1 else float("nan")
+            h = float(sst.t.ppf(0.975, n - 1)) * sem if n > 1 else float("nan")
+            text = {"n": str(n), "mean": fmt(m), "sd": fmt(sd), "sem": fmt(sem), "median": fmt(float(np.median(v))) if v is not None and len(v) else "",
+                    "ci": f"{fmt(m - h)} to {fmt(m + h)}" if math.isfinite(h) else ""}[row]
+            ax.annotate(text, (i, 0), xycoords=tr, xytext=(0, dy), textcoords="offset points", ha="center", va="top", fontsize=fs, color="#333333", annotation_clip=False)
 
 
 def bar_label(ax, x, top, m, n, graph, size):
@@ -1799,6 +1861,8 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
     ax.set_xlim(-0.6, len(data) - 0.4)
     ax.tick_params(axis="x", length=0)
     axes(ax, table, graph, [[0, 0, float(allv.min()) if len(allv) else 0]], only_y=True)
+    if graph.get("underTable") and data and not isinstance(ax, Turn):
+        under_table(ax, data, graph["underTable"], size)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     if overlays and points:

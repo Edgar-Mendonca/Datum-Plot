@@ -749,6 +749,14 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn table_under_graph_and_letters_are_kept() {
+    // 0.5.9 (B53): the rows of the table under a column graph (unknown ones dropped) and compact letters round-trip
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"analyses":[{"id":5,"table":1,"name":"A","kind":"anova"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"underTable":"n,x,mean,ci","overlays":[5],"bracketOpts":{"5":{"brackets":"letters"}}}}],"nextId":6}"##).unwrap();
+    assert_eq!(p.graphs[0].settings.under_table, "n,mean,ci");
+    assert_eq!(p.graphs[0].settings.bracket_opts[&5].brackets, "letters");
+}
+
+#[test]
 fn joined_subjects_and_error_bands_are_kept() {
     // 0.4.42: both settings round-trip and default to off
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"joinReps":true,"errorBand":true}},{"id":3,"table":1,"name":"H","settings":{}}],"nextId":4}"##).unwrap();

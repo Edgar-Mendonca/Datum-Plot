@@ -213,3 +213,64 @@ def bootstrap(table, ks, o):
                   [(None, "Bootstrap intervals need no assumption about the distribution, but with fewer than about 15 values they can be too narrow.")] if any(int(r[1]) < 15 for r in rows) else [],
                   methods=f"95% confidence intervals of the {what if what != 'sd' else 'SD'} were obtained by the bias-corrected and accelerated (BCa) bootstrap with {nres} resamples (fixed seed), in Datum Plot (SciPy).",
                   code=f"from scipy import stats\nimport numpy as np\nr = stats.bootstrap((v,), np.{what if what != 'sd' else 'std'}, n_resamples={nres}, method='BCa')\nprint(r.confidence_interval)")
+
+
+def nway(table, ks, o):
+    """0.5.9 (B53): ANOVA with any number of factors. A multiple-variable table: the outcome variable (`y`, its
+    number from 0) and the chosen factors, each distinct value a level. Interactions up to `order` (default: all,
+    at most 4), Type II or III sums of squares (`ss`, sum-to-zero coding for III, as R's car::Anova), and each
+    effect's partial η² and ω²."""
+    import pandas as pd
+    import statsmodels.formula.api as smf
+    from statsmodels.stats.anova import anova_lm
+    from .regress import frame
+    y = int(o.get("y", 0))
+    fs = [k for k in ks if k != y]
+    if not 0 <= y < len(table["sets"]) or not fs:
+        raise ValueError("Choose the outcome variable and at least one factor besides it.")
+    yv, X, _, left = frame(table, y, fs)
+    names = [name_of(table, k) for k in fs]
+    df = pd.DataFrame({"y": yv, **{f"F{i}": [g(v) for v in X[:, i]] for i in range(len(fs))}})
+    for i, nm in enumerate(names):
+        if df[f"F{i}"].nunique() < 2:
+            raise ValueError(f"{nm} has one level only: a factor needs two or more.")
+    order = min(int(o.get("order") or len(fs)), len(fs), 4)
+    typ = 2 if str(o.get("ss", "3")) == "2" else 3
+    terms = [":".join(f"C(F{i}, Sum)" for i in c) for r in range(1, order + 1) for c in combinations(range(len(fs)), r)]
+    fit = smf.ols("y ~ " + " + ".join(terms), data=df).fit()
+    if fit.df_resid < 1:
+        raise ValueError("No residual degrees of freedom: add replicates, or leave out the highest interaction (Interactions up to).")
+    a = anova_lm(fit, typ=typ).drop(index="Intercept", errors="ignore")
+    mse, dfe, N = float(fit.mse_resid), float(fit.df_resid), len(yv)
+    label = lambda term: " × ".join(names[int(p[3:p.index(",")])] for p in term.split(":"))
+    rows, sig = [], []
+    for term, r in a.iterrows():
+        ss, d = float(r["sum_sq"]), float(r["df"])
+        if term == "Residual":
+            rows.append(["Residual", g(ss), g(d), g(ss / d), "", "", "", ""])
+            continue
+        F, p = float(r["F"]), float(r["PR(>F)"])
+        eta = ss / (ss + mse * dfe)
+        omega = max(0.0, (ss - d * mse) / (ss + (N - d) * mse))
+        rows.append([label(term), g(ss), g(d), g(ss / d), g(F, 4), pv(p), g(eta, 3), g(omega, 3)])
+        if p < float(o.get("alpha", ALPHA)):
+            sig.append(label(term))
+    cells_ = df.groupby([f"F{i}" for i in range(len(fs))])["y"].agg(["mean", "std", "count"]).reset_index()
+    means = [[*[str(v) for v in r[:len(fs)]], g(r["mean"]), g(r["std"]) if r["count"] > 1 else "", str(int(r["count"]))] for _, r in cells_.iterrows()]
+    checks = []
+    if cells_["count"].nunique() > 1:
+        checks.append((None, f"The design is unbalanced (cells of {int(cells_['count'].min())} to {int(cells_['count'].max())}): Type {'III' if typ == 3 else 'II'} sums of squares are used; they differ from Type I's."))
+    if (cells_["count"] < 2).any():
+        checks.append((False, "Some cells have a single value: the interaction is tested against the other cells' scatter only."))
+    if left:
+        checks.append((None, f"{left} row{'s' if left != 1 else ''} with a missing value left out."))
+    res = fit.resid
+    if len(res) >= 3:
+        sw = st.shapiro(res)
+        checks.append((sw.pvalue > 0.05, f"The residuals {'look' if sw.pvalue > 0.05 else 'do not look'} normally distributed (Shapiro-Wilk {p_text(sw.pvalue)})."))
+    ans = f"{len(fs)}-way ANOVA of {name_of(table, y)}: " + (f"significant: {', '.join(sig)}." if sig else "no effect is significant.")
+    tabs = [{"name": "ANOVA", "tables": [{"title": f"ANOVA table (Type {'III' if typ == 3 else 'II'} sums of squares)", "columns": ["Source", "SS", "DF", "MS", "F", "P", "Partial η²", "Partial ω²"], "rows": rows},
+                                         {"title": "Cell means", "columns": [*names, "Mean", "SD", "n"], "rows": means}]}]
+    return result(f"{len(fs)}-way ANOVA", ans, tabs, checks,
+                  methods=f"Data were analysed by {len(fs)}-way ANOVA ({' × '.join(names)}{'' if order == len(fs) else f', interactions up to order {order}'}; Type {'III' if typ == 3 else 'II'} sums of squares, sum-to-zero contrasts) with partial η² and ω², in Datum Plot (statsmodels).",
+                  code="import statsmodels.formula.api as smf\nfrom statsmodels.stats.anova import anova_lm\nfit = smf.ols('y ~ C(A, Sum) * C(B, Sum) * C(C, Sum)', data=df).fit()\nprint(anova_lm(fit, typ=3))")

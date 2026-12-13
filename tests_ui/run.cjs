@@ -675,6 +675,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   // 0.4.27: both Brown-Forsythe versions offered, and a ? that explains each one-way ANOVA
   const anovaKinds = await p.$$eval('.dlg select:has(option[value="bfm"]) option', os => os.map(o => o.value)).catch(() => []);
   check("One-way ANOVA offers Brown-Forsythe and its Mehrotra version", anovaKinds.includes("bf") && anovaKinds.includes("bfm"), JSON.stringify(anovaKinds));
+  // 0.5.9 (B53): comparisons without equal SDs
+  await p.click('.dlg .ftabs button:text-is("Comparisons")'); await p.waitForTimeout(100);
+  const corr = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  check("One-way ANOVA offers Games-Howell, Tamhane's T2 and Dunnett's T3 (0.5.9)", ["gameshowell", "t2", "t3"].every(v => corr.includes(v)), JSON.stringify(corr));
+  await p.click('.dlg .ftabs button:text-is("Model")'); await p.waitForTimeout(100);
   await p.click('.dlg .form label:has-text("ANOVA") .help'); await p.waitForTimeout(200);
   const hc = (await p.textContent(".dlg >> nth=-1").catch(() => "")) || "";
   check("…and its ? explains every choice", hc.includes("Which one-way ANOVA?") && hc.includes("Mehrotra") && hc.includes("Welch"), hc.slice(0, 120));

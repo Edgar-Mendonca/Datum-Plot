@@ -39,6 +39,7 @@ export const Comparisons = (p: { t: Table; two: boolean; o: () => Record<string,
   };
   // each correction for the design it was made for (0.4.22: and the false discovery rate): Tukey for every pair, Dunnett against a control (one-way)
   const posts = (): [string, string][] => [...(!p.two && vs() === "all" ? [["tukey", "Tukey (recommended for every pair)"] as [string, string]] : []), ...(!p.two && vs() === "control" ? [["dunnett", "Dunnett (recommended against a control)"] as [string, string]] : []),
+    ...(!p.two && p.o().anova !== "rm" ? [["gameshowell", "Games-Howell (SDs not assumed equal)"], ["t2", "Tamhane's T2 (SDs not assumed equal)"], ["t3", "Dunnett's T3 (SDs not assumed equal)"]] as [string, string][] : []),
     ["holm", "Holm-Šidák"], ["sidak", "Šidák"], ["bonferroni", "Bonferroni"], ["fdr", "False discovery rate (Benjamini-Hochberg)"], ["lsd", "None (Fisher's LSD)"], ["none", "No comparisons"]];
   const setVs = (v: string) => {
     const keep = v === "all" ? p.o().posthoc !== "dunnett" : v === "control" ? p.o().posthoc !== "tukey" : !["tukey", "dunnett"].includes(p.o().posthoc);
@@ -126,7 +127,7 @@ const Diagram = (p: { t: Table; two: boolean; ks: number[]; rows: number[]; fams
   </div>;
 }}</>;
 
-const POST: Record<string, string> = { tukey: "Tukey", dunnett: "Dunnett", holm: "Holm-Šidák", sidak: "Šidák", bonferroni: "Bonferroni", fdr: "the false discovery rate (Benjamini-Hochberg)", lsd: "no correction (Fisher's LSD)" };
+const POST: Record<string, string> = { gameshowell: "Games-Howell (SDs not assumed equal)", t2: "Tamhane's T2 (SDs not assumed equal)", t3: "Dunnett's T3 (SDs not assumed equal)", tukey: "Tukey", dunnett: "Dunnett", holm: "Holm-Šidák", sidak: "Šidák", bonferroni: "Bonferroni", fdr: "the false discovery rate (Benjamini-Hochberg)", lsd: "no correction (Fisher's LSD)" };
 const DESIGN: Record<string, string> = {
   none: "Ordinary two-way ANOVA: every value is a different subject", rows: "Two-way repeated-measures ANOVA: each sub-column is one subject, measured in every row",
   sets: "Two-way repeated-measures ANOVA: each row's sub-column is one subject, measured in every data set", both: "Two-way repeated-measures ANOVA: each sub-column is one subject, measured in every row and data set" };
@@ -140,7 +141,7 @@ export const Plan = (p: { t: Table; two: boolean; o: () => Record<string, any>; 
     const sname = (k: number) => p.t.sets[k]?.title || `Data set ${letter(k)}`, rname = (r: number) => p.t.rowTitles?.[r] || `Row ${r + 1}`;
     const vs = o.vs ?? (o.posthoc === "dunnett" ? "control" : "all"), fams = famsOf(o.compare), nP = (o.pairs ?? []).length;
     let post = o.posthoc ?? (p.two ? "sidak" : "tukey");
-    if ((post === "tukey" && vs !== "all") || (post === "dunnett" && vs !== "control") || (o.anova === "rm" && ["tukey", "dunnett"].includes(post))) post = "holm";
+    if ((post === "tukey" && vs !== "all") || (post === "dunnett" && vs !== "control") || (o.anova === "rm" && ["tukey", "dunnett", "gameshowell", "t2", "t3"].includes(post))) post = "holm";
     const out: string[] = [];
     if (p.two) {
       const rm = o.rm ?? "none";
@@ -155,7 +156,7 @@ export const Plan = (p: { t: Table; two: boolean; o: () => Record<string, any>; 
     }
     if (!p.two && o.trend) out.push("A test for a linear trend across the groups in their order.");
     if (!p.two && o.bayes) out.push("A Bayes factor beside the P value.");
-    out.push(o.brackets === "none" || post === "none" ? "No brackets on the graph." : `Brackets with ${o.ptext === "p" ? "P values" : o.ptext === "stars4" ? "stars (up to ****)" : "stars"} on the graph for ${o.brackets === "all" ? "every pair compared" : "the significant pairs"}.`);
+    out.push(o.brackets === "letters" && post !== "none" ? "Compact letters over the groups (groups sharing a letter do not differ; a for the highest), when every pair is compared." : o.brackets === "none" || post === "none" ? "No brackets on the graph." : `Brackets with ${o.ptext === "p" ? "P values" : o.ptext === "stars4" ? "stars (up to ****)" : "stars"} on the graph for ${o.brackets === "all" ? "every pair compared" : "the significant pairs"}.`);
     if (o.resplots) out.push("Residual plots (residuals, spread, normal QQ) on the results sheet.");
     return out;
   };
