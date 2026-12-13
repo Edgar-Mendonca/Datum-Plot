@@ -252,6 +252,396 @@ LIBRARY = [
     ["constant", "Baselines", "Constant", "A + 0*X", lambda x, y: {"A": float(np.mean(y))}, "A flat line at A (the mean, with its standard error).", {"A": 5}, (0, 10)],
 ]
 
+
+# ---------- 0.5.14 (B58): sixty more models, each with its picture and, where there is one, its reference ----------
+def _lin(x, y):
+    b, a = np.polyfit(x, y, 1) if len(x) > 1 else (0.0, float(np.mean(y)))
+    return float(a), float(b)
+
+
+def g_halflife(x, y):
+    d = g_decay(x, y)
+    return {"Y0": d["Y0"], "Plateau": d["Plateau"], "HalfLife": 0.693 / d["K"]}
+
+
+def g_assoc_half(x, y):
+    d = g_assoc(x, y)
+    return {"Y0": d.get("Y0", 0.0), "Plateau": d.get("Plateau", 1.0), "HalfTime": 0.693 / d["K"] if d.get("K") else 1.0}
+
+
+def g_growth_c(x, y):
+    d = g_growth(x, y)
+    return {"Y0": d["Y0"], "K": d["K"], "C": 0.0}
+
+
+def g_doubling(x, y):
+    d = g_growth(x, y)
+    return {"Y0": d["Y0"], "Td": 0.693 / d["K"] if d["K"] > 0 else 1.0}
+
+
+def g_zero(x, y):
+    a, b = _lin(x, y)
+    return {"A0": a, "k": -b}
+
+
+def g_nth(x, y):
+    d = g_decay(x, y)
+    return {"A0": max(d["Y0"], 1e-9), "k": d["K"] / max(d["Y0"], 1e-9) ** 0.5, "n": 1.5}
+
+
+def g_consec(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    tm = float(x[np.argmax(y)]) or w / 4
+    return {"A0": 2.5 * hi, "k1": 2 / tm, "k2": 0.5 / tm}
+
+
+def g_pso(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"qe": hi * 1.1, "k": 2 / (hi * w)}
+
+
+def g_elovich(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"a": 10 * hi / w, "b": 3 / hi}
+
+
+def g_sqrt_line(x, y):
+    m = x >= 0
+    b, a = np.polyfit(np.sqrt(x[m]), y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"Kid": float(b), "C": float(a)}
+
+
+def g_lnarrh(x, y):
+    m = x > 0
+    b, a = np.polyfit(1 / x[m], y[m], 1) if m.sum() > 1 else (-5000.0, 10.0)
+    return {"lnA": float(a), "Ea": float(-b * R)}
+
+
+def g_zwiet(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    s = np.gradient(y, x) if len(x) > 2 else np.ones_like(y)
+    i = int(np.argmax(s))
+    mu = float(s[i]) or hi / w
+    lag = float(x[i] - (y[i] - lo) / mu) if mu else float(x[0])
+    return {"A": hi - lo if lo > 0.05 * hi else hi, "Mu": mu, "Lambda": lag}
+
+
+def g_jan(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"A": hi * 1.05, "B": lo, "k": (2 / w) ** 2, "c": 2.0}
+
+
+def g_mmf(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"A": hi * 1.1, "B": lo, "K": (w / 2) ** 2, "d": 2.0}
+
+
+def g_brody(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"A": hi * 1.1, "B": 1 - lo / (hi * 1.1) if hi else 0.9, "k": 2 / w}
+
+
+def g_logdose_ic(x, y):
+    d = g_logdose(x, y)
+    return {**d, "Hill": abs(d.get("Hill", 1.0)), "LogIC50": d.get("LogEC50", float(np.median(x)))}
+
+
+def g_twocomp(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"Bottom": lo, "Top": hi, "Frac": 0.5, "LogIC50a": float(np.percentile(x, 35)), "LogIC50b": float(np.percentile(x, 70))}
+
+
+def g_emax(x, y):
+    s = g_sat(x, y)
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"E0": lo, "Emax": hi - lo, "EC50": s["K"]}
+
+
+def g_semax(x, y):
+    return {**g_emax(x, y), "n": 1.5}
+
+
+def g_oral(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    tm = float(x[np.argmax(y)]) or w / 4
+    return {"A": 2 * hi, "ka": 2.5 / tm, "ke": 0.4 / tm}
+
+
+def g_iv2(x, y):
+    d = g_decay(x, y)
+    return {"A": 0.7 * d["Y0"], "alpha": 4 * d["K"], "B": 0.3 * d["Y0"], "beta": 0.5 * d["K"]}
+
+
+def g_bigauss(x, y):
+    p = g_peak(x, y)
+    return {**p, "W1": p["Width"], "W2": p["Width"]}
+
+
+def g_peak_area(x, y):
+    p = g_peak(x, y)
+    return {"Baseline": p["Baseline"], "Area": p["Amplitude"] * p["Width"] * np.pi, "Center": p["Center"], "Width": p["Width"]}
+
+
+def g_peak3(x, y):
+    x, y, lo, hi, w = _span(x, y)
+    return {"Baseline": lo, "A1": hi - lo, "C1": x[0] + 0.25 * w, "W1": w / 15, "A2": hi - lo, "C2": x[0] + 0.5 * w, "W2": w / 15, "A3": hi - lo, "C3": x[0] + 0.75 * w, "W3": w / 15}
+
+
+def g_peak_line(x, y):
+    p = g_peak(x, y)
+    return {"A": p["Baseline"], "B": 0.0, "Amplitude": p["Amplitude"], "Center": p["Center"], "Width": p["Width"]}
+
+
+def g_log10(x, y):
+    m = x > 0
+    b, a = np.polyfit(np.log10(x[m]), y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"A": float(a), "B": float(b)}
+
+
+def g_isq(x, y):
+    m = x != 0
+    b, a = np.polyfit(1 / x[m] ** 2, y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"A": float(a), "B": float(b)}
+
+
+def g_lin2(x, y):
+    a, b = _lin(x, y)
+    return {"A": a, "B": b}
+
+
+def g_sqrt2(x, y):
+    m = x >= 0
+    b, a = np.polyfit(np.sqrt(x[m]), y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"A": float(a), "B": float(b)}
+
+
+def g_hoerl(x, y):
+    m = (x > 0) & (y > 0)
+    if m.sum() > 3:
+        c = np.linalg.lstsq(np.column_stack([np.ones(m.sum()), x[m], np.log(x[m])]), np.log(y[m]), rcond=None)[0]
+        return {"A": float(np.exp(c[0])), "B": float(np.exp(c[1])), "C": float(c[2])}
+    return {"A": 1.0, "B": 1.0, "C": 1.0}
+
+
+def g_powx0(x, y):
+    """The onset X0 by a search below the first X, each with its log-log line."""
+    w, best = float(np.ptp(x)) or 1.0, None
+    for f in (0.001, 0.01, 0.03, 0.1, 0.2, 0.4, 0.7, 1.0, 1.5, 2.5):
+        x0 = float(np.min(x)) - f * w
+        m = y > 0
+        if m.sum() < 3:
+            break
+        b, a = np.polyfit(np.log(x[m] - x0), np.log(y[m]), 1)
+        ss = float(np.sum((np.exp(a) * (x[m] - x0) ** b - y[m]) ** 2))
+        if best is None or ss < best[0]:
+            best = (ss, float(np.exp(a)), x0, float(b))
+    return {"A": best[1], "X0": best[2], "B": best[3]} if best else {"A": 1.0, "X0": float(np.min(x)) - 0.1 * w, "B": 1.0}
+
+
+def g_poly(k):
+    def f(x, y):
+        c = np.polyfit(x, y, k) if len(x) > k else np.zeros(k + 1)
+        return dict(zip("EDCBA"[4 - k:], map(float, c)))
+    return f
+
+
+def g_ro(x, y):
+    m = (x > 0) & (y > 0)
+    E = float(np.median(x[m][: max(3, m.sum() // 4)] / y[m][: max(3, m.sum() // 4)])) if m.sum() > 2 else 1.0
+    return {"E": E, "Sy": float(np.median(x)), "n": 8.0}
+
+
+def g_planck(x, y):
+    i = int(np.argmax(y))
+    T = 2897.77 / float(x[i]) if x[i] > 0 else 5000.0
+    return {"T": T, "A": float(y[i]) * float(x[i]) ** 5 * (np.exp(14387.77 / (x[i] * T)) - 1)}
+
+
+def g_einstein(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"A": hi * 1.05, "TE": float(np.median(x))}
+
+
+def g_cauchy(x, y):
+    m = x != 0
+    c = np.linalg.lstsq(np.column_stack([np.ones(m.sum()), 1 / x[m] ** 2, 1 / x[m] ** 4]), y[m], rcond=None)[0] if m.sum() > 2 else (1.5, 0.004, 0.0)
+    return {"A": float(c[0]), "B": float(c[1]), "C": float(c[2])}
+
+
+def g_sellmeier(x, y):
+    return {"B": float(np.mean(y)) ** 2 - 1 if np.mean(y) > 1 else 1.0, "C": float(np.min(np.abs(x))) ** 2 / 4}
+
+
+def g_antoine(x, y):
+    m = y > 0
+    if m.sum() > 3:
+        best = None
+        for C in (150.0, 200.0, 230.0, 273.15):
+            b, a = np.polyfit(1 / (C + x[m]), np.log10(y[m]), 1)
+            ss = float(np.sum((a + b / (C + x[m]) - np.log10(y[m])) ** 2))
+            if best is None or ss < best[0]:
+                best = (ss, a, -b, C)
+        return {"A": float(best[1]), "B": float(best[2]), "C": best[3]}
+    return {"A": 8.0, "B": 1700.0, "C": 230.0}
+
+
+def g_wlf(x, y):
+    return {"C1": 17.4, "C2": 51.6, "Tr": float(x[np.argmin(np.abs(y))])}
+
+
+def g_malus(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"I0": hi - lo, "Phi": float(x[np.argmax(y)]) * np.pi / 180, "Bg": lo}
+
+
+def g_rayleigh(x, y):
+    m = x != 0
+    b, a = np.polyfit(1 / x[m] ** 4, y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"A": float(b), "B": float(a)}
+
+
+def g_dh(x, y):
+    return {"A": 0.51, "B": 1.0}
+
+
+def g_langevin(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"Ms": float(np.max(np.abs(y))) * 1.1, "a": float(np.max(np.abs(x))) / 5 or 1.0}
+
+
+def g_debye(x, y):
+    i = int(np.argmax(y))
+    return {"A": 2 * float(y[i]), "Tau": 1 / float(x[i]) if x[i] else 1.0}
+
+
+def g_temkin(x, y):
+    m = x > 0
+    b, a = np.polyfit(np.log(x[m]), y[m], 1) if m.sum() > 1 else (1.0, 0.0)
+    return {"B": float(b), "A": float(np.exp(a / b)) if b else 1.0}
+
+
+def g_toth(x, y):
+    s = g_sat(x, y)
+    return {"Qm": s["Ymax"], "K": 1 / s["K"], "t": 1.0}
+
+
+def g_rp(x, y):
+    s = g_sat(x, y)
+    return {"K": s["Ymax"] / s["K"], "A": 1 / s["K"], "g": 1.0}
+
+
+def g_lang2(x, y):
+    s = g_sat(x, y)
+    return {"Q1": s["Ymax"] / 2, "K1": 3 / s["K"], "Q2": s["Ymax"] / 2, "K2": 0.3 / s["K"]}
+
+
+def g_sine2(x, y):
+    s = g_sine(x, y)
+    return {"Y0": s["Y0"], "A1": s["A"], "P1": 0.0, "A2": s["A"] / 3, "P2": 0.0, "W": s["W"]}
+
+
+def g_sinesq(x, y):
+    s = g_sine(x, y)
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"Y0": lo, "A": hi - lo, "Xc": s["Xc"], "W": s["W"]}
+
+
+def g_boltz(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"Bottom": lo, "Top": hi, "V50": float(x2[np.argmin(np.abs(y2 - (lo + hi) / 2))]), "Slope": w / 10 * (1 if y2[-1] >= y2[0] else -1)}
+
+
+def g_q10(x, y):
+    m = y > 0
+    b, a = np.polyfit(x[m], np.log(y[m]), 1) if m.sum() > 1 else (0.07, 0.0)
+    return {"R20": float(np.exp(a + 20 * b)), "Q10": float(np.exp(10 * b))}
+
+
+def g_ricker(x, y):
+    i = int(np.argmax(y))
+    b = 1 / float(x[i]) if x[i] else 1.0
+    return {"a": float(y[i]) * b * np.e, "b": b}
+
+
+def g_holling3(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"a": 4 / w ** 2, "h": 1 / max(hi, 1e-9)}
+
+
+def g_platt(x, y):
+    x2, y2, lo, hi, w = _span(x, y)
+    return {"Ps": hi * 1.05, "alpha": 3 * hi / w}
+
+
+def g_monod(x, y):
+    s = g_sat(x, y)
+    return {"MuMax": s["Ymax"], "Ks": s["K"], "kd": 0.0}
+
+
+MORE = [
+    ["exp_decay_half", "Exponential", "Exponential decay (half-life)", "(Y0 - Plateau)*exp(-0.6931471805599453*X/HalfLife) + Plateau", g_halflife, "One-phase decay written with its half-life.", {"Y0": 100, "Plateau": 10, "HalfLife": 2}, (0, 10)],
+    ["exp_assoc_half", "Exponential", "One-phase association (half-time)", "Y0 + (Plateau - Y0)*(1 - exp(-0.6931471805599453*X/HalfTime))", g_assoc_half, "A rise to a plateau written with its half-time.", {"Y0": 5, "Plateau": 80, "HalfTime": 1.5}, (0, 10)],
+    ["exp_growth_c", "Exponential", "Exponential growth with offset", "Y0*exp(K*X) + C", g_growth_c, "Growth from a background C.", {"Y0": 2, "K": 0.35, "C": 5}, (0, 10)],
+    ["exp_doubling", "Exponential", "Exponential growth (doubling time)", "Y0*2**(X/Td)", g_doubling, "Growth written with its doubling time Td.", {"Y0": 3, "Td": 2.5}, (0, 10)],
+    ["zero_order", "Kinetics", "Zero-order reaction", "A0 - k*X", g_zero, "A constant rate: the amount falls in a straight line.", {"A0": 100, "k": 8}, (0, 10)],
+    ["nth_order", "Kinetics", "n-th order reaction", "(A0**(1 - n) + (n - 1)*k*X)**(1/(1 - n))", g_nth, "Any reaction order n (not 1): first, second and between.", {"A0": 10, "k": 0.05, "n": 1.6}, (0, 10)],
+    ["consecutive", "Kinetics", "Consecutive reactions, intermediate", "A0*k1/(k2 - k1)*(exp(-k1*X) - exp(-k2*X))", g_consec, "A → B → C: the intermediate B rises and falls (Atkins).", {"A0": 100, "k1": 1.2, "k2": 0.3}, (0, 10)],
+    ["pso", "Kinetics", "Pseudo-second-order adsorption", "qe**2*k*X/(1 + qe*k*X)", g_pso, "Uptake with time toward qe (Ho & McKay 1999).", {"qe": 50, "k": 0.01}, (0, 10)],
+    ["elovich", "Kinetics", "Elovich", "log(1 + a*b*X)/b", g_elovich, "Chemisorption slowing with coverage.", {"a": 40, "b": 0.1}, (0, 10)],
+    ["intraparticle", "Kinetics", "Intraparticle diffusion", "Kid*sqrt(X) + C", g_sqrt_line, "Uptake controlled by diffusion in the pores (Weber & Morris 1963).", {"Kid": 12, "C": 3}, (0, 10)],
+    ["arrhenius_ln", "Kinetics", "Arrhenius (ln k against T)", "lnA - Ea/(8.314462618*X)", g_lnarrh, "The logarithm of a rate against the temperature in K.", {"lnA": 20, "Ea": 50000}, (280, 380)],
+    ["gompertz_zw", "Growth and sigmoidal", "Modified Gompertz (lag, rate, plateau)", "A*exp(-exp(Mu*2.718281828459045/A*(Lambda - X) + 1))", g_zwiet, "Microbial growth: plateau A, maximum rate Mu and lag Lambda (Zwietering 1990).", {"A": 8, "Mu": 2, "Lambda": 2}, (0, 10)],
+    ["logistic_zw", "Growth and sigmoidal", "Modified logistic (lag, rate, plateau)", "A/(1 + exp(4*Mu/A*(Lambda - X) + 2))", g_zwiet, "Growth with plateau A, maximum rate Mu and lag Lambda (Zwietering 1990).", {"A": 8, "Mu": 2, "Lambda": 2}, (0, 10)],
+    ["janoschek", "Growth and sigmoidal", "Janoschek", "A - (A - B)*exp(-k*X**c)", g_jan, "A flexible sigmoid from B to A.", {"A": 90, "B": 5, "k": 0.05, "c": 2}, (0, 10)],
+    ["mmf", "Growth and sigmoidal", "Morgan-Mercer-Flodin", "(B*K + A*X**d)/(K + X**d)", g_mmf, "A sigmoid growth curve from B to A (Morgan et al. 1975).", {"A": 90, "B": 5, "K": 20, "d": 2.5}, (0, 10)],
+    ["brody", "Growth and sigmoidal", "Brody", "A*(1 - B*exp(-k*X))", g_brody, "Growth slowing toward mature size A (Brody 1945).", {"A": 80, "B": 0.9, "k": 0.4}, (0, 10)],
+    ["logdose4_ic", "Pharmacology", "log(inhibitor) against response, variable slope", "Bottom + (Top - Bottom)/(1 + 10**((X - LogIC50)*Hill))", g_logdose_ic, "Inhibition: from Top down to Bottom; IC50 = 10^LogIC50.", {"Bottom": 5, "Top": 100, "LogIC50": -6, "Hill": 1}, (-9, -3)],
+    ["two_site_comp", "Pharmacology", "Competition at two sites", "Bottom + (Top - Bottom)*(Frac/(1 + 10**(X - LogIC50a)) + (1 - Frac)/(1 + 10**(X - LogIC50b)))", g_twocomp, "A competitor binding two sites of different affinity.", {"Bottom": 2, "Top": 100, "Frac": 0.4, "LogIC50a": -8, "LogIC50b": -5.5}, (-10, -3)],
+    ["emax", "Pharmacology", "Emax model", "E0 + Emax*X/(EC50 + X)", g_emax, "Effect from a baseline E0 to E0 + Emax.", {"E0": 5, "Emax": 80, "EC50": 2}, (0, 10)],
+    ["sigmoid_emax", "Pharmacology", "Sigmoid Emax model", "E0 + Emax*X**n/(EC50**n + X**n)", g_semax, "Emax with a Hill coefficient n.", {"E0": 5, "Emax": 80, "EC50": 3, "n": 2}, (0, 10)],
+    ["pk_oral1", "Pharmacology", "One compartment, oral dose", "A*ka/(ka - ke)*(exp(-ke*X) - exp(-ka*X))", g_oral, "Concentration after an oral dose: absorption ka, elimination ke (Bateman).", {"A": 100, "ka": 1.5, "ke": 0.2}, (0, 24)],
+    ["pk_iv2", "Pharmacology", "Two compartments, IV bolus", "A*exp(-alpha*X) + B*exp(-beta*X)", g_iv2, "Distribution (alpha) then elimination (beta) after an injection.", {"A": 80, "alpha": 1.5, "B": 20, "beta": 0.15}, (0, 24)],
+    ["bigauss", "Peaks", "Asymmetric Gaussian (bi-Gaussian)", "Baseline + Amplitude*exp(-0.5*((X - Center)/(W1 + (W2 - W1)*(X > Center)))**2)", g_bigauss, "A peak with different widths on its two sides (tailing).", {"Baseline": 2, "Amplitude": 50, "Center": 4, "W1": 0.6, "W2": 1.5}, (0, 10)],
+    ["logistic_peak", "Peaks", "Logistic peak", "Baseline + 4*Amplitude*exp(-(X - Center)/Width)/(1 + exp(-(X - Center)/Width))**2", g_peak, "The bell of a logistic's slope: heavier tails than a Gaussian.", {"Baseline": 2, "Amplitude": 50, "Center": 5, "Width": 0.6}, (0, 10)],
+    ["sech_peak", "Peaks", "Hyperbolic secant peak", "Baseline + Amplitude/cosh((X - Center)/Width)", g_peak, "A peak with exponential tails (optical pulses).", {"Baseline": 2, "Amplitude": 50, "Center": 5, "Width": 0.8}, (0, 10)],
+    ["lorentz_area", "Peaks", "Lorentzian peak (area)", "Baseline + Area/(pi*Width*(1 + ((X - Center)/Width)**2))", g_peak_area, "A Lorentzian written with its area; FWHM = 2·Width.", {"Baseline": 1, "Area": 100, "Center": 5, "Width": 0.7}, (0, 10)],
+    ["gauss3", "Peaks", "Three Gaussian peaks", "Baseline + A1*exp(-0.5*((X - C1)/W1)**2) + A2*exp(-0.5*((X - C2)/W2)**2) + A3*exp(-0.5*((X - C3)/W3)**2)", g_peak3, "Three overlapping bell-shaped peaks.", {"Baseline": 1, "A1": 40, "C1": 2.5, "W1": 0.6, "A2": 60, "C2": 5, "W2": 0.7, "A3": 30, "C3": 7.5, "W3": 0.6}, (0, 10)],
+    ["gauss_line", "Peaks", "Gaussian on a sloping baseline", "A + B*X + Amplitude*exp(-0.5*((X - Center)/Width)**2)", g_peak_line, "A peak on a straight background.", {"A": 5, "B": 1.5, "Amplitude": 40, "Center": 5, "Width": 0.8}, (0, 10)],
+    ["log10", "Power and rational", "Logarithmic (base 10)", "A + B*log10(X)", g_log10, "Y rises by B for each tenfold X.", {"A": 2, "B": 5}, (0.1, 10)],
+    ["inv_square", "Power and rational", "Inverse square", "A + B/X**2", g_isq, "Intensity falling with the square of the distance.", {"A": 1, "B": 50}, (1, 10)],
+    ["line", "Power and rational", "Straight line", "A + B*X", g_lin2, "A straight line (for comparing with the curves).", {"A": 2, "B": 3}, (0, 10)],
+    ["sqrt", "Power and rational", "Square root", "A + B*sqrt(X)", g_sqrt2, "Diffusion-like growth with √X.", {"A": 2, "B": 6}, (0, 10)],
+    ["hoerl", "Power and rational", "Hoerl", "A*B**X*X**C", g_hoerl, "A power law times an exponential.", {"A": 5, "B": 0.8, "C": 1.5}, (0.1, 10)],
+    ["power_x0", "Power and rational", "Power law with an onset", "A*(X - X0)**B", g_powx0, "A power law starting at X0.", {"A": 2, "X0": -1, "B": 1.5}, (0, 10)],
+    ["cubic", "Baselines", "Cubic", "A + B*X + C*X**2 + D*X**3", g_poly(3), "A third-order polynomial.", {"A": 5, "B": -2, "C": 0.6, "D": -0.04}, (0, 10)],
+    ["quartic", "Baselines", "Quartic", "A + B*X + C*X**2 + D*X**3 + E*X**4", g_poly(4), "A fourth-order polynomial.", {"A": 5, "B": -2, "C": 0.6, "D": -0.04, "E": 0.001}, (0, 10)],
+    ["ramberg_osgood", "Materials and physics", "Ramberg-Osgood (strain from stress)", "X/E + 0.002*(X/Sy)**n", g_ro, "Strain from stress X: elastic plus plastic, 0.2 % offset at Sy (Ramberg & Osgood 1943).", {"E": 200000, "Sy": 300, "n": 10}, (10, 400)],
+    ["planck", "Materials and physics", "Planck's law (X in µm)", "A/X**5/(exp(14387.77/(X*T)) - 1)", g_planck, "Black-body spectrum against wavelength in µm; T in K.", {"A": 1e8, "T": 3000}, (0.3, 5)],
+    ["einstein_cv", "Materials and physics", "Einstein heat capacity", "A*(TE/X)**2*exp(TE/X)/(exp(TE/X) - 1)**2", g_einstein, "Heat capacity against temperature; Einstein temperature TE (A = 3R per mole of atoms).", {"A": 24.94, "TE": 300}, (20, 800)],
+    ["cauchy_n", "Materials and physics", "Cauchy dispersion", "A + B/X**2 + C/X**4", g_cauchy, "Refractive index against wavelength (in µm).", {"A": 1.5, "B": 0.004, "C": 0.0001}, (0.4, 1.6)],
+    ["sellmeier1", "Materials and physics", "Sellmeier (one term)", "sqrt(1 + B*X**2/(X**2 - C))", g_sellmeier, "Refractive index against wavelength in µm, one resonance at √C.", {"B": 1.1, "C": 0.01}, (0.4, 1.6)],
+    ["antoine", "Materials and physics", "Antoine vapour pressure", "10**(A - B/(C + X))", g_antoine, "Vapour pressure against temperature in °C (Antoine 1888).", {"A": 8.07, "B": 1730.6, "C": 233.4}, (10, 100)],
+    ["wlf", "Materials and physics", "WLF shift factor", "-C1*(X - Tr)/(C2 + X - Tr)", g_wlf, "log aT of a polymer against temperature (Williams, Landel & Ferry 1955).", {"C1": 17.4, "C2": 51.6, "Tr": 100}, (90, 160)],
+    ["malus", "Materials and physics", "Malus's law (X in degrees)", "I0*cos(X*pi/180 - Phi)**2 + Bg", g_malus, "Light through a polariser at angle X.", {"I0": 100, "Phi": 0.5, "Bg": 2}, (0, 360)],
+    ["rayleigh", "Materials and physics", "Rayleigh scattering", "A/X**4 + B", g_rayleigh, "Scattering falling with the fourth power of the wavelength.", {"A": 50, "B": 2}, (0.4, 1)],
+    ["debye_huckel", "Materials and physics", "Extended Debye-Hückel", "-A*sqrt(X)/(1 + B*sqrt(X))", g_dh, "log of an activity coefficient against ionic strength.", {"A": 0.51, "B": 1.5}, (0.001, 0.5)],
+    ["langevin", "Materials and physics", "Langevin (magnetisation)", "Ms*(1/tanh(X/a) - a/X)", g_langevin, "Paramagnetic magnetisation against field: saturation Ms.", {"Ms": 50, "a": 2}, (0.1, 20)],
+    ["debye_loss", "Materials and physics", "Debye relaxation (loss)", "A*X*Tau/(1 + (X*Tau)**2)", g_debye, "Dielectric loss against angular frequency; its peak is at 1/Tau.", {"A": 10, "Tau": 0.5}, (0.05, 20)],
+    ["temkin", "Adsorption", "Temkin isotherm", "B*log(A*X)", g_temkin, "Adsorption heat falling with coverage.", {"A": 5, "B": 10}, (0.5, 10)],
+    ["toth", "Adsorption", "Tóth isotherm", "Qm*K*X/(1 + (K*X)**t)**(1/t)", g_toth, "A Langmuir with a heterogeneity t (t = 1: Langmuir).", {"Qm": 60, "K": 0.8, "t": 0.6}, (0, 10)],
+    ["redlich_peterson", "Adsorption", "Redlich-Peterson isotherm", "K*X/(1 + A*X**g)", g_rp, "Between Langmuir (g = 1) and Henry.", {"K": 20, "A": 0.5, "g": 0.85}, (0, 10)],
+    ["langmuir2", "Adsorption", "Dual-site Langmuir", "Q1*K1*X/(1 + K1*X) + Q2*K2*X/(1 + K2*X)", g_lang2, "Two kinds of site with different affinities.", {"Q1": 30, "K1": 3, "Q2": 40, "K2": 0.15}, (0, 10)],
+    ["sine2", "Waveforms", "Sine with its second harmonic", "Y0 + A1*sin(2*pi*X/W + P1) + A2*sin(4*pi*X/W + P2)", g_sine2, "A periodic signal with a distorted shape.", {"Y0": 5, "A1": 10, "P1": 0.3, "A2": 4, "P2": 1.0, "W": 4}, (0, 10)],
+    ["sine_sq", "Waveforms", "Squared sine", "Y0 + A*sin(pi*(X - Xc)/W)**2", g_sinesq, "Intensity of an oscillation (fringes), period W.", {"Y0": 2, "A": 20, "Xc": 0.5, "W": 3}, (0, 10)],
+    ["boltzmann", "Biology", "Boltzmann (activation)", "Bottom + (Top - Bottom)/(1 + exp((V50 - X)/Slope))", g_boltz, "Channel activation against voltage: half-activation V50, slope factor in mV.", {"Bottom": 0, "Top": 1, "V50": -30, "Slope": 6}, (-80, 20)],
+    ["q10", "Biology", "Q10 temperature coefficient", "R20*Q10**((X - 20)/10)", g_q10, "A rate against temperature in °C: ×Q10 every 10 °C, R20 at 20 °C.", {"R20": 5, "Q10": 2.3}, (0, 40)],
+    ["ricker", "Biology", "Ricker stock-recruitment", "a*X*exp(-b*X)", g_ricker, "Recruits against stock, falling at high density (Ricker 1954).", {"a": 5, "b": 0.3}, (0, 15)],
+    ["holling3", "Biology", "Holling type III", "a*X**2/(1 + a*h*X**2)", g_holling3, "A predator's sigmoid functional response: attack rate a, handling time h.", {"a": 0.4, "h": 0.1}, (0, 10)],
+    ["platt", "Biology", "Photosynthesis–light (Platt)", "Ps*(1 - exp(-alpha*X/Ps))", g_platt, "Photosynthesis against light: initial slope alpha, maximum Ps (Platt et al. 1980).", {"Ps": 20, "alpha": 0.15}, (0, 1000)],
+    ["monod_death", "Biology", "Monod with death rate", "MuMax*X/(Ks + X) - kd", g_monod, "Specific growth rate against substrate, less a death rate kd.", {"MuMax": 1.2, "Ks": 2, "kd": 0.05}, (0, 20)],
+]
+LIBRARY += MORE
+
 MODELS = {m[0]: (m[2], m[3], m[4], m[5]) for m in LIBRARY}
 CATEGORY = {m[0]: m[1] for m in LIBRARY}
 

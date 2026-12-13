@@ -1,4 +1,4 @@
-"""0.4.57 (B45): every model of the library fits data made from its own curve (with 0.5 % noise) from its automatic
+"""0.4.57 (B45), 0.5.14 (B58, 120 models): every model of the library fits data made from its own curve (with 0.5 % noise) from its automatic
 starting values, and has a small picture."""
 import os
 import sys
@@ -11,8 +11,9 @@ from datum import analysis as A, models as M  # noqa: E402
 
 
 class Library(unittest.TestCase):
-    def test_sixty_models_in_categories(self):
-        self.assertGreaterEqual(len(M.LIBRARY), 60)
+    def test_120_models_in_categories(self):
+        self.assertGreaterEqual(len(M.LIBRARY), 120)  # 0.5.14 (B58)
+        self.assertGreaterEqual(len({m[1] for m in M.LIBRARY}), 11)
         self.assertEqual(len({m[0] for m in M.LIBRARY}), len(M.LIBRARY))
         self.assertEqual(len(A.model_list()[0]), 6)  # id, name, equation, what, category, picture
 

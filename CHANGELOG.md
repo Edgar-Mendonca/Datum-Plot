@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.14 — 2026-12-13
+
+About 120 fitting models, in eleven categories.
+
+**New**
+- **About 120 fitting models** (Curve Fit), up from about 60, in eleven categories. Each has its equation, a small picture and its automatic starting values.
+- New categories: **Materials and physics** (Ramberg-Osgood, Planck's law, Einstein heat capacity, Cauchy and Sellmeier dispersion, Antoine vapour pressure, the WLF shift, Malus's law, Rayleigh scattering, Debye-Hückel, Langevin, Debye relaxation) and **Biology** (Boltzmann activation, Q10, Ricker, Holling type III, photosynthesis–light, Monod with death).
+- More in every category:
+  - Half-life and doubling-time forms of the exponentials.
+  - Zero-order, n-th order and consecutive reactions, and adsorption kinetics.
+  - Growth curves with lag, rate and plateau.
+  - Inhibition curves, two-site competition, Emax models and pharmacokinetic models.
+  - Asymmetric, logistic and three-Gaussian peaks.
+  - Polynomials, more isotherms and waveforms.
+- The source of a model is named in its description where there is one.
+- Every model is checked to recover its own curve from its automatic starting values.
+
 ## 0.5.13 — 2026-12-13
 
 Fitting depth: differential-equation, segmented and convolution fits, and every model fitted and ranked by AICc.
