@@ -2,6 +2,8 @@
 
 Questions first; building starts after the answers.
 
+**Answers (the user, 2026-12-13):** a **Legend page** in Format Graph with a Legend… button in the ribbon; **every entry** (data sets, fits, curves, overlays), each with **its own text** (empty follows the name); **all optional parts are in**: several legends and dragging (0.4.83), text styling in every text field (0.4.84), layout insets without the white card (0.4.81); building starts with **0.4.81** next, in the order 0.4.81 → 0.4.84.
+
 **The tester (#96, 2026-12-12):** a legend window: choose and reorder the entries (fewer than the data sets), custom
 entries (a line, a symbol, a patch), a legend title, several columns (the title kept centred across them), the frame
 (on or off, line width and colour, rounded corners, background colour and opacity); optionally several legends on one
