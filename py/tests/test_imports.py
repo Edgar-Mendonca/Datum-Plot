@@ -132,3 +132,36 @@ class ImportAccounting(unittest.TestCase):
             self.assertEqual(len(tables), 1)
             self.assertTrue(any("two.xlsx" in n and "“Run” used" in n and "“Other”" in n for n in notes), notes)
             self.assertTrue(any(n.startswith("empty.csv: skipped") for n in notes), notes)
+
+
+class ColumnsByMeaning(unittest.TestCase):
+    """0.5.3 (A31): Batch Process finds X by the template's X title wherever it is, and can take every sheet as a run."""
+
+    def test_x_by_its_heading_and_every_sheet(self):
+        from openpyxl import Workbook
+        with tempfile.TemporaryDirectory() as d:
+            a, b = os.path.join(d, "a.csv"), os.path.join(d, "b.csv")
+            with open(a, "w") as f:
+                f.write("Time (s),Force\n0,1\n1,3\n2,5\n")
+            with open(b, "w") as f:  # the same columns, in another order
+                f.write("Force,time\n2,0\n4,1\n6,2\n")
+            notes = []
+            ts = imports.read_many([a, b], True, notes, x_name="Time (min)")
+            self.assertEqual([t["cols"][0] for t in ts], [[0, 1, 2], [0, 1, 2]])  # X found by name (units and case aside)
+            self.assertEqual(ts[1]["cols"][1], [2, 4, 6])
+            self.assertTrue(any("b.csv: X is the column “time” (column 2)" in n for n in notes), notes)
+            notes = []
+            imports.read_many([a], True, notes, x_name="Strain")
+            self.assertTrue(any("no column is called “Strain”" in n for n in notes), notes)
+            w = os.path.join(d, "w.xlsx")
+            wb = Workbook()
+            wb.active.title = "Run 1"
+            for r in ([0, 1], [1, 2]):
+                wb.active.append(r)
+            ws = wb.create_sheet("Run 2")
+            for r in ([0, 5], [1, 7]):
+                ws.append(r)
+            wb.save(w)
+            self.assertEqual(len(imports.read_many([w], True, [])), 1)
+            ts = imports.read_many([w], True, [], sheets="all")
+            self.assertEqual([t["name"] for t in ts], ["w Run 1", "w Run 2"])

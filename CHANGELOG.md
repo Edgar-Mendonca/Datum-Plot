@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.3 — 2026-12-13
+
+Templates and batch processing that find data sets by name, not by place.
+
+**Changed**
+- **Analysis Template and Batch Process find data sets by name, not by place.** A table or file whose columns come in another order now gets the right data sets: names are compared without regard to case, spaces or units in brackets. Before, a different column order could silently change what an analysis used. Untitled data sets still go by place.
+- **Analysis Template previews what each table gets** before you apply it: each analysis found (and how), or skipped because a data set is missing or appears twice, with the reason. A unit that differs between tables (mg here, g there) is pointed out.
+- **Batch Process** takes X from the column with the template's X title, wherever it is in each file (or the first column, with a note); **Every sheet with numbers is a run** uses all of a workbook's sheets; and the summary lists each run's status (done, done with warnings, skipped and why) beside its answer, with what happened to each file.
+- The AI Link's import of several files takes the same X title and sheet choice, and returns what happened to each file.
+
 ## 0.5.2 — 2026-12-13
 
 Studies: the whole project in one file that anyone can replay and check, in the window, from a command line or through the AI Link.

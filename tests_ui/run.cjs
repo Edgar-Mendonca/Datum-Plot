@@ -35,6 +35,20 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   check("no text in the window names another company's product", named.length === 0, [...new Set(named)].join(", "));
 }
 
+// 0.5.3 (A31): templates and batch find data sets by name (ui/src/match.ts, compiled here with TypeScript)
+{
+  const ts = require("typescript"), m = { exports: {} };
+  new Function("module", "exports", "require", ts.transpileModule(fs.readFileSync(path.join(__dirname, "../ui/src/match.ts"), "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText)(m, m.exports, require);
+  const { matchSets } = m.exports, tb = (...names) => ({ sets: names.map(n => ({ title: n })) });
+  const src = tb("Control", "Drug (mg)", "Placebo");
+  const moved = matchSets(src, tb("placebo", "drug (g)", "CONTROL"), [0, 1]);
+  check("templates find data sets by name, whatever their order, case or units (0.5.3)", moved.ok && moved.sets.join() === "2,1" && moved.note.includes("A→C") && moved.note.includes("mg here, g there"), JSON.stringify(moved));
+  const lost = matchSets(src, tb("Control", "Vehicle"), [0, 1]), twice = matchSets(src, tb("Control", "Control", "Drug"), [0]);
+  check("…and skip a table that lacks one or has it twice, saying why", !lost.ok && lost.note.includes("no data set called “Drug (mg)”") && !twice.ok && twice.note.includes("two data sets called “Control”"), JSON.stringify([lost, twice]));
+  const plain = matchSets(tb("", ""), tb("", "", ""), [1]), every = matchSets(src, tb("x"), []);
+  check("…untitled data sets go by place, and “all data sets” stays all", plain.ok && plain.sets.join() === "1" && plain.how === "places" && every.ok && every.sets.length === 0, JSON.stringify([plain, every]));
+}
+
 (async () => {
   await new Promise(ok => srv.listen(0, ok));
   const url = `http://localhost:${srv.address().port}/`;

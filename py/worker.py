@@ -74,7 +74,7 @@ def main():
         if cmd == "read_many":
             from datum import imports
             notes = []
-            return {"tables": imports.read_many(q["paths"], q.get("separate", False), notes), "notes": notes}  # 0.5.0: each file's outcome
+            return {"tables": imports.read_many(q["paths"], q.get("separate", False), notes, q.get("x_name") or "", q.get("sheets") or "first"), "notes": notes}  # 0.5.0: each file's outcome
         if cmd == "region":
             from datum import region
             return region.gadget(q["table"], q["x0"], q["x1"], q.get("y0"), q.get("y1"), q.get("mode") or "stats", q.get("model") or "line")

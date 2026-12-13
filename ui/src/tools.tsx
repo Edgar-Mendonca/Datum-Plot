@@ -5,6 +5,7 @@ import { Graph, GraphSettings, Table, letter, num, spans, invoke, SetLook, LOOK_
 import { act, call, curTable, graph, opts, setOpts, setOut, toast, openDialog, closeDialog, P, setGoto, openMenu, open } from "./store";
 import { Out } from "./api";
 import { setG } from "./format";
+import { matchSets, Match } from "./match";
 import { analysisDialog } from "./results";
 import { Dialog, Pick, Check } from "./ui";
 
@@ -322,14 +323,26 @@ export const significance = (e?: MouseEvent) => {
   openMenu(e ?? { x: 400, y: 160 }, order.map(([l, kind, pre]) => ({ label: l, run: () => analysisDialog(kind, t, undefined, pre, kind === "ttest" ? full.slice(0, 2) : sets) })));
 };
 
-/** Tools › Analysis Template (H3): the analyses (and the graph's look) of one table, repeated on others. */
+
+/** What a template does to each target table: each analysis found (by name) or skipped (why). */
+export type Plan = { table: Table; rows: { analysis: string; m: Match }[] };
+export const planFor = (src: Table, targets: Table[]): Plan[] => {
+  const as = P().analyses.filter(a => a.table === src.id);
+  return targets.map(t => ({ table: t, rows: as.map(a => ({ analysis: a.name.split(" · ")[0], m: matchSets(src, t, a.sets) })) }));
+};
+/** Tools › Analysis Template (H3): the analyses (and the graph's look) of one table, repeated on others; 0.5.3 (A31):
+ * each analysis's data sets are found by name in each table, and one that cannot be found is skipped, with the reason. */
 const repeat = (src: Table, targets: Table[], look: boolean) => {
   const p = P(), as = p.analyses.filter(a => a.table === src.id), g0 = p.graphs.find(g => g.table === src.id);
-  const ops: object[] = targets.flatMap(t => as.map(a => ({ AddAnalysis: { analysis: { ...a, id: 0, table: t.id, name: `${a.name.split(" · ")[0]} · ${t.name}` }, overlay: !!g0?.settings.overlays.includes(a.id) } })));
+  const ops: object[] = targets.flatMap(t => as.flatMap(a => { const m = matchSets(src, t, a.sets); return m.ok ? [{ AddAnalysis: { analysis: { ...a, id: 0, table: t.id, sets: m.sets, name: `${a.name.split(" · ")[0]} · ${t.name}` }, overlay: !!g0?.settings.overlays.includes(a.id) } }] : []; }));
   const to = p.graphs.filter(g => targets.some(t => t.id === g.table)).map(g => g.id);
   if (look && g0 && to.length) ops.push({ CopyLook: { from: g0.id, to } });
   return ops.length ? act({ Batch: ops }) : Promise.resolve(false);
 };
+/** 0.5.3: the plan as a table: one row per table and analysis, found or skipped and why. */
+const PlanTable = (p: { plans: Plan[] }) => <table class="tbl planned"><thead><tr><th>Table</th><th>Analysis</th><th>Data sets</th></tr></thead><tbody>
+  <For each={p.plans.flatMap(pl => pl.rows.map(r => ({ t: pl.table.name, ...r })))}>{r => <tr classList={{ bad: !r.m.ok }}><td>{r.t}</td><td>{r.analysis}</td><td>{r.m.ok ? "✓ " : "✗ skipped: "}{r.m.note}</td></tr>}</For>
+</tbody></table>;
 export const templateDialog = () => {
   const p = P(), srcs = p.tables.filter(t => p.analyses.some(a => a.table === t.id));
   if (!srcs.length) return toast("First analyse one table: its analyses become the template for the others.");
@@ -345,7 +358,8 @@ export const templateDialog = () => {
           <label>Apply to</label><span class="stackr"><For each={others()}>{t => <Check label={`${t.name}${t.kind !== s().kind ? ` (a ${t.kind} table)` : ""}`} value={to().includes(t.id)} set={v => setTo(v ? [...to(), t.id] : to().filter(x => x !== t.id))} />}</For></span>
           <label>Graphs</label><Check label="Give their graphs the template graph's look" value={look()} set={setLook} />
         </div>
-        <p class="muted">Each ticked table gets the same analyses with the same options ({P().analyses.filter(a => a.table === src()).map(a => a.name.split(" · ")[0]).join(", ")}), linked to its own data.</p>
+        <p class="muted">Each ticked table gets the same analyses with the same options ({P().analyses.filter(a => a.table === src()).map(a => a.name.split(" · ")[0]).join(", ")}), linked to its own data. Data sets are found by name (case, spaces and units in brackets do not matter), so their order may differ; an analysis whose data sets a table lacks is skipped.</p>
+        <Show when={to().length}><PlanTable plans={planFor(s(), others().filter(t => to().includes(t.id)))} /></Show>
       </Dialog>
     );
   });
@@ -356,20 +370,28 @@ export const batchProcess = () => {
   const p = P(), srcs = p.tables.filter(t => p.analyses.some(a => a.table === t.id));
   if (!srcs.length) return toast("First analyse one table the way you want every file analysed: it becomes the template.");
   openDialog(() => {
-    const [src, setSrc] = createSignal(curTable() && srcs.some(t => t.id === curTable()!.id) ? curTable()!.id : srcs[0].id);
+    const [src, setSrc] = createSignal(curTable() && srcs.some(t => t.id === curTable()!.id) ? curTable()!.id : srcs[0].id), [all, setAll] = createSignal(false);
     const go = async () => {
-      const before = new Set(P().tables.map(t => t.id));
-      const o = await call<any>("import_files", { separate: true });
+      const before = new Set(P().tables.map(t => t.id)), s = P().tables.find(t => t.id === src())!;
+      // 0.5.3 (A31): X is found by the template's X title, data sets by name; every sheet can be a run
+      const o = await call<any>("import_files", { separate: true, xName: s.kind === "xy" ? s.xTitle ?? "" : "", sheets: all() ? "all" : "first" });
       if (!o) return false;
       setOut(o);
-      const fresh = P().tables.filter(t => !before.has(t.id)), s = P().tables.find(t => t.id === src())!;
-      if (!fresh.length || !await repeat(s, fresh, true)) return false;
+      const fresh = P().tables.filter(t => !before.has(t.id)), plans = planFor(s, fresh);
+      if (!fresh.length) return false;
+      await repeat(s, fresh, true);
       const made = P().analyses.filter(a => fresh.some(t => t.id === a.table));
-      const rows: [string, string, string][] = [];
-      for (const a of made) { const r = await call<{ answer: string }>("result", { id: a.id }); rows.push([P().tables.find(t => t.id === a.table)?.name ?? "", a.name.split(" · ")[0], r?.answer ?? "—"]); }
+      const rows: [string, string, string, string][] = [];
+      for (const pl of plans) for (const r of pl.rows) {
+        const a = made.find(x => x.table === pl.table.id && x.name.split(" · ")[0] === r.analysis);
+        const res = a ? await call<{ answer: string; checks?: [boolean | null, string][] }>("result", { id: a.id }) : null;
+        rows.push([pl.table.name, r.analysis, !r.m.ok ? "skipped" : res?.checks?.some(c => c[0] === false) ? "done, with warnings" : "done", !r.m.ok ? r.m.note : res?.answer ?? "—"]);
+      }
+      const notes: string[] = o.notes ?? [];
       openDialog(() => (
-        <Dialog title={`Batch · ${fresh.length} files`} help="automate" wide cancel="Close" extra={<button class="btn" onClick={() => call("copy_text", { text: rows.map(r => r.join("\t")).join("\n") }).then(() => toast("Copied.", true))}>Copy</button>}>
-          <table class="tbl"><thead><tr><th>File</th><th>Analysis</th><th>Answer</th></tr></thead><tbody><For each={rows}>{r => <tr><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td></tr>}</For></tbody></table>
+        <Dialog title={`Batch · ${fresh.length} runs`} help="automate" wide cancel="Close" extra={<button class="btn" onClick={() => call("copy_text", { text: rows.map(r => r.join("\t")).join("\n") }).then(() => toast("Copied.", true))}>Copy</button>}>
+          <table class="tbl batchres"><thead><tr><th>Run</th><th>Analysis</th><th>Status</th><th>Answer or reason</th></tr></thead><tbody><For each={rows}>{r => <tr classList={{ bad: r[2] === "skipped" }}><td>{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>}</For></tbody></table>
+          <Show when={notes.length}><p class="muted">Files:</p><ul class="importnotes"><For each={notes}>{n => <li>{n}</li>}</For></ul></Show>
         </Dialog>
       ));
       return true;
@@ -377,7 +399,8 @@ export const batchProcess = () => {
     return (
       <Dialog title="Batch Process" help="automate" okText="Choose Files…" ok={go}>
         <div class="form"><label>Analyse like</label><Pick value={String(src())} set={v => setSrc(+v)} options={srcs.map(t => [String(t.id), `${t.name} (${P().analyses.filter(a => a.table === t.id).map(a => a.name.split(" · ")[0]).join(", ")})`] as [string, string])} /></div>
-        <p class="muted">Choose the files next: each becomes a table (first column X), gets these analyses and a graph with the same look, and the answers are listed together at the end.</p>
+        <div class="form"><label>Workbooks</label><Check label="Every sheet with numbers is a run (otherwise the first)" value={all()} set={setAll} /></div>
+        <p class="muted">Choose the files next: each becomes a table, gets these analyses and a graph with the same look, and every run's status and answer are listed at the end. X is the column with the template's X title wherever it is (else the first), and each analysis's data sets are found by name, so files may order their columns differently; a run that lacks a data set is skipped, with the reason.</p>
       </Dialog>
     );
   });

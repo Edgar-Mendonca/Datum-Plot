@@ -247,9 +247,10 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
         }
         "import_files" => {
             let paths = a["paths"].as_array().ok_or("paths is a list of full paths.")?.iter().map(|p| in_file(p.as_str()).map(|p| p.display().to_string())).collect::<Result<Vec<_>, _>>()?;
-            let r = draw(app, &json!({ "cmd": "read_many", "paths": paths, "separate": a["separate"].as_bool() == Some(true) }))?;
+            let r = draw(app, &json!({ "cmd": "read_many", "paths": paths, "separate": a["separate"].as_bool() == Some(true), "x_name": a["x_name"].as_str().unwrap_or(""), "sheets": a["sheets"].as_str().unwrap_or("first") }))?;
             let ts: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;
-            return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>() })) });
+            let notes = r["notes"].clone();  // 0.5.0, 0.5.3: what happened to each file
+            return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>(), "notes": notes })) });
         }
         "export_study" => {  // 0.5.2 (G10)
             let (path, _) = out_file(a, "path", &["zip"])?;

@@ -192,10 +192,11 @@ fn import_now(a: &mut App, tables: Vec<Table>) -> R<()> {
 /// File › Import Several Files: one run per file, joined when they share X (A14); with `separate`, one table
 /// per file (Tools › Batch Process).
 #[tauri::command]
-async fn import_files(app: AppHandle, st: State<'_, St>, separate: Option<bool>) -> R<Option<Value>> {
+async fn import_files(app: AppHandle, st: State<'_, St>, separate: Option<bool>, x_name: Option<String>, sheets: Option<String>) -> R<Option<Value>> {
     let Some(files) = app.dialog().file().add_filter("Data files", &["csv", "tsv", "txt", "dat", "prn", "xlsx", "xlsm"]).blocking_pick_files() else { return Ok(None) };
     let paths: Vec<String> = files.into_iter().filter_map(|f| f.into_path().ok()).map(|p| p.display().to_string()).collect();
-    let q = json!({ "cmd": "read_many", "paths": paths, "separate": separate.unwrap_or(false) });
+    // 0.5.3 (A31): Batch Process picks X by the template's X title, and may take every sheet as a run
+    let q = json!({ "cmd": "read_many", "paths": paths, "separate": separate.unwrap_or(false), "x_name": x_name.unwrap_or_default(), "sheets": sheets.unwrap_or_else(|| "first".into()) });
     let h = app.clone();
     let r = tauri::async_runtime::spawn_blocking(move || h.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
     let tables: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;

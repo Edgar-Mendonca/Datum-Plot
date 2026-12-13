@@ -2,6 +2,7 @@
 several files at once (one run per file). Each returns tables in the engine's JSON, ready to add."""
 import math
 import os
+import re
 import xml.etree.ElementTree as ET
 
 from .io import read_file
@@ -112,9 +113,16 @@ def numeric_table(rows):
     return ([head[j] if head and j < len(head) else "" for j in keep] if head else None), [cols[j] for j in keep]
 
 
-def read_many(paths, separate=False, notes=None):
+def name_key(s):
+    """0.5.3 (A31): a column name as compared: lower case, units in brackets left out, spaces and marks run together."""
+    s = re.sub(r"\s*[([{][^)\]}]*[)\]}]\s*", " ", str(s or "").lower())
+    return re.sub(r"[\s_\-.:]+", " ", s).strip()
+
+
+def read_many(paths, separate=False, notes=None, x_name="", sheets="first"):
     """Several files: one data set per file (per Y column) in one XY table when they share their X values,
-    otherwise one table per file."""
+    otherwise one table per file. 0.5.3 (A31): `x_name` (the template's X title) picks the X column by its heading
+    wherever it is (else the first column, with a note); `sheets` "all" makes every sheet with numbers a run of its own."""
     runs = []
     notes = notes if notes is not None else []  # 0.5.0: what happened to each file (the window shows it)
     for p in paths:
@@ -125,23 +133,34 @@ def read_many(paths, separate=False, notes=None):
             notes.append(f"{base}: skipped, {e}")
             continue
         full = [s for s in shs if s["rows"]]
-        sh = full[0] if full else None
-        if not sh:
+        if not full:
             notes.append(f"{base}: skipped, no data")
             continue
-        if len(full) > 1:
-            notes.append(f"{base}: sheet “{sh['name']}” used (one run per file); {', '.join('“' + s['name'] + '”' for s in full[1:])} left out: import the workbook with File › Import to choose")
-        if sh.get("note"):
-            notes.append(f"{base}: {sh['note']}")
-        head, cols = numeric_table(sh["rows"])
-        if not cols:
-            notes.append(f"{base}: skipped, no numbers")
-            continue
-        name = os.path.splitext(base)[0]
-        if len(cols) == 1:
-            cols = [[float(i + 1) for i in range(len(cols[0]))]] + cols
-            head = ["Row", *(head or [""])]
-        runs.append((name, head, cols))
+        if len(full) > 1 and sheets != "all":
+            notes.append(f"{base}: sheet “{full[0]['name']}” used (one run per file); {', '.join('“' + s['name'] + '”' for s in full[1:])} left out: choose “every sheet is a run” to use them")
+        for sh in (full if sheets == "all" else full[:1]):
+            label = base if len(full) == 1 or sheets != "all" else f"{base} › {sh['name']}"
+            if sh.get("note"):
+                notes.append(f"{label}: {sh['note']}")
+            head, cols = numeric_table(sh["rows"])
+            if not cols:
+                notes.append(f"{label}: skipped, no numbers")
+                continue
+            if x_name and head:  # 0.5.3: X by its heading, wherever it is
+                at = [j for j, h in enumerate(head) if name_key(h) == name_key(x_name)]
+                if len(at) == 1 and at[0] != 0:
+                    j = at[0]
+                    head, cols = [head[j]] + head[:j] + head[j + 1:], [cols[j]] + cols[:j] + cols[j + 1:]
+                    notes.append(f"{label}: X is the column “{head[0]}” (column {j + 1})")
+                elif len(at) > 1:
+                    notes.append(f"{label}: two columns are called “{x_name}”; the first column is X")
+                elif not at:
+                    notes.append(f"{label}: no column is called “{x_name}”; the first column (“{head[0]}”) is X")
+            name = os.path.splitext(base)[0] + ("" if len(full) == 1 or sheets != "all" else f" {sh['name']}")
+            if len(cols) == 1:
+                cols = [[float(i + 1) for i in range(len(cols[0]))]] + cols
+                head = ["Row", *(head or [""])]
+            runs.append((name, head, cols))
     if not runs:
         raise ValueError("None of those files has numbers in it." + (" " + "; ".join(notes) if notes else ""))
     same = not separate and len(runs) > 1 and all(len(r[2][0]) == len(runs[0][2][0]) and all(a == b for a, b in zip(r[2][0], runs[0][2][0])) for r in runs)

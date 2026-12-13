@@ -329,7 +329,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D68 | Legends that follow data sets (PLAN-0.5.0): Legend settings stay with their data set when it is renamed or moved; older files keep working. | ✅ 0.5.1 |
 | B52 | Honest fit status (PLAN-0.5.0): Every fit says how it stopped and whether its uncertainty is usable; automatic starting values for your own equations; Try Several Starts. | ✅ 0.5.1 |
 | G10 | Study bundle and replay (PLAN-0.5.0): Export Study: the project, its inputs, every setting and version, full-precision results and figures in one file; Replay Study reruns it and lists what matches, from the window, a command line or the AI Link. | ✅ 0.5.2 |
-| A31 | Columns by meaning (PLAN-0.5.0): Templates and batch find columns by role, name and unit (with a preview), stop with a reason when unsure, and show a status per file. | 🔜 0.5.3 |
+| A31 | Columns by meaning (PLAN-0.5.0): Templates and batch find columns by role, name and unit (with a preview), stop with a reason when unsure, and show a status per file. | ✅ 0.5.3 |
 | K3 | Compare Tensile Tests (PLAN-0.5.0): Engineering & Materials: specimens from files, modulus range and offset yield shown, a status per specimen, overlaid curves, a results table and a study bundle. | 🔜 0.5.4 |
 | K4 | Compare Dose–Response Curves (PLAN-0.5.0): Life Sciences: groups and replicates, normalisation, log dose, shared or free parameters, EC50s compared. | 🔜 0.5.5 |
 | K5 | Calibration and Unknowns (PLAN-0.5.0): Analytical Chemistry: standards and blanks, weighting, range checks, unknowns with intervals, LOD and LOQ. | 🔜 0.5.6 |
@@ -614,5 +614,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.0** ✅ | A lighter installer, notebooks that run, import accounting (I11, H6, I12) |
 | **0.5.1** ✅ | Legends that follow their data sets, and fits that say whether their uncertainty can be used (D68, B52) |
 | **0.5.2** ✅ | Studies: the whole project in one file that anyone can replay and check, in the window, from a command line or through the AI Link (G10) |
+| **0.5.3** ✅ | Templates and batch processing that find data sets by name, not by place (A31) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |
