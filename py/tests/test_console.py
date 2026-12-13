@@ -104,13 +104,11 @@ class Notebook(unittest.TestCase):
         auc = next(row for t in r["tabs"][0]["tables"] for row in t["rows"] if str(row[0]).startswith("Area"))
         self.assertAlmostEqual(ns["auc"], float(str(auc[1]).split()[0]), places=3)
 
-    def test_notebooks_of_other_tables_and_the_sample_project_run(self):
+    def test_notebooks_of_other_tables_run(self):
         G = {"id": 1, "name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["Low", "High"], "excluded": [], "xTitle": "", "yTitle": "",
              "sets": [{"title": "M", "entry": "rep", "reps": 3}, {"title": "F", "entry": "rep", "reps": 3}], "cols": [[None, None], [1, 4], [2, 5], [3, 7], [2, 6], [3, 8], [4, 9]]}
         C = {"id": 3, "name": "C", "kind": "column", "rows": 4, "rowTitles": [], "excluded": [], "xTitle": "", "yTitle": "",
              "sets": [{"title": "a", "entry": "rep", "reps": 1}, {"title": "b", "entry": "rep", "reps": 1}], "cols": [[None] * 4, [1, 2, 3, None], [2, 3, 5, 6]]}
         run_all(export({"name": "p", "tables": [G, C], "graphs": [], "analyses": [{"id": 4, "table": 1, "name": "Two-way", "kind": "anova2", "sets": [], "options": {}},
                                                                                   {"id": 5, "table": 3, "name": "t", "kind": "ttest", "sets": [], "options": {}}]}))
-        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tests_ui", "fixture.json"), encoding="utf-8") as f:
-            fx = json.load(f)
-        run_all(export(fx["state"]["project"]))
+        # every sample project's notebook is run by the smoke test (py/tests/smoke.py), in CI and on the shipped Python

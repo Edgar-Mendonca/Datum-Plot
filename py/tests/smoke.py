@@ -13,6 +13,27 @@ KINDS = ["scatter", "line", "bars", "box", "violin", "mean", "paired", "stacked"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+def run_notebook(path):
+    """Runs a notebook's code cells in order (plots closed, output kept out); "" or what failed."""
+    import contextlib
+    import io
+    import warnings
+    import matplotlib
+    matplotlib.use("Agg")
+    with open(path, encoding="utf-8") as f:
+        nb = json.load(f)
+    ns = {}
+    for c in nb["cells"]:
+        if c["cell_type"] == "code":
+            try:
+                with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
+                    warnings.simplefilter("ignore")
+                    exec(c["source"].replace("plt.show()", "plt.close('all')"), ns)
+            except Exception as e:  # noqa: BLE001
+                return f"{type(e).__name__}: {e}"[:200]
+    return ""
+
+
 def main(fixture):
     projects = json.load(open(fixture, encoding="utf-8"))
     w = subprocess.Popen([sys.executable, "-W", "ignore", os.path.join(ROOT, "worker.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
@@ -60,7 +81,10 @@ def main(fixture):
                 for kind in KINDS:  # every graph type on every kind of table: wrong ones fall back, never fail
                     ask(f"{name} › {kind} graph", {"cmd": "render", "table": t, "graph": {**g, "column": kind}, "overlays": []}, explained=True)  # or say why not
             ask(f"{name} › .xlsx", {"cmd": "workbook", "project": p, "analyses": p["analyses"], "path": os.path.join(d, f"p{i}.xlsx")})
-            ask(f"{name} › .ipynb", {"cmd": "notebook", "project": p, "path": os.path.join(d, f"p{i}.ipynb")})
+            if ask(f"{name} › .ipynb", {"cmd": "notebook", "project": p, "path": os.path.join(d, f"p{i}.ipynb")}).get("ok"):
+                ran = run_notebook(os.path.join(d, f"p{i}.ipynb"))  # 0.5.0: every exported notebook must run as it stands
+                if ran:
+                    failed.append(f"{name} › .ipynb runs: {ran}")
             ask(f"{name} › console", {"cmd": "console", "project": p, "code": "len(tables)"})
         ask("slides", {"cmd": "report", "kind": "slides", "project": projects[0], "path": os.path.join(d, "r.pptx")})
         ask("report", {"cmd": "report", "kind": "word", "project": projects[0], "path": os.path.join(d, "r.docx")})
