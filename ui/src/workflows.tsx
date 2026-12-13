@@ -2,7 +2,7 @@
 // what happened to every input and the results. The tables, analyses and graphs it makes are ordinary ones: edit
 // them as any other, and the project still opens with the module switched off.
 import { For, Show, createSignal, JSX } from "solid-js";
-import { act, call, open, openDialog, setOut, toast, P } from "./store";
+import { act, call, open, openDialog, setOut, P } from "./store";
 import { Dialog, Pick, Check } from "./ui";
 import { setG } from "./format";
 
@@ -78,21 +78,6 @@ export const calibTask = () => openDialog(() => {
         <label>Weighting</label><Pick value={weight()} set={setWeight} options={[["none", "None (equal scatter at every concentration)"], ["1/x", "1/x"], ["1/x2", "1/x² (scatter grows with the concentration)"]]} />
       </div>
       <p class="muted">Choose the files next: a Sample (or Name) column, a Concentration (or Standard) column with its unit, and one or more Response columns (Signal, Area, Absorbance…; several are replicates). Rows with a concentration are standards (a row named Blank counts as 0); rows without one are the unknown samples. Datum Plot fits the line, gives LOD and LOQ, and reads each unknown off it with its 95 % interval, flagging those below the limits or outside the standards.</p>
-    </Dialog>
-  );
-});
-
-/** Quality › Assess a Process (K6, 0.5.7). */
-export const processTask = () => openDialog(() => {
-  const [lsl, setLsl] = createSignal(""), [usl, setUsl] = createSignal(""), [target, setTarget] = createSignal("");
-  return (
-    <Dialog title="Assess a Process" help="quality" okText="Choose Files…" ok={() => lsl().trim() || usl().trim() ? runTask("process", "Assess a Process", { lsl: lsl().trim(), usl: usl().trim(), target: target().trim() }) : (toast("Type at least one specification limit (LSL or USL)."), false)}>
-      <div class="form processtask">
-        <label>Lower limit (LSL)</label><input value={lsl()} onInput={e => setLsl(e.currentTarget.value)} />
-        <label>Upper limit (USL)</label><input value={usl()} onInput={e => setUsl(e.currentTarget.value)} />
-        <label>Target</label><input placeholder="optional, for Cpm" value={target()} onInput={e => setTarget(e.currentTarget.value)} />
-      </div>
-      <p class="muted">Type at least one specification limit, then choose the files in time order: a measurement column (Value, Measurement, Result, Diameter…) and, if the parts were measured in subgroups, a Subgroup (or Batch, Lot) column. Datum Plot draws the control chart, gives Cp, Cpk, Pp, Ppk and Cpm with the parts per million outside the specification, tests normality, and shows how each number was found.</p>
     </Dialog>
   );
 });

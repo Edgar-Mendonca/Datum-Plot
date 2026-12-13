@@ -565,17 +565,6 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const cw = (await calls("workflow"))[0];
   check("Modules › Analytical Chemistry offers Calibration and the Calibration and Unknowns task (0.5.6)", chemGroup && cw?.kind === "calib" && cw?.opts?.weight === "1/x2" && cw?.opts?.model === "linear", JSON.stringify(cw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
-  // 0.5.7 (K6): Quality › Process Assessment and the Assess a Process task
-  await reset(); await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
-  const procBtn = !!(await p.$('.ribbon .rb:has-text("Process Assessment")'));
-  await p.click('.ribbon .rb:has-text("Assess a Process")'); await p.waitForTimeout(150);
-  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
-  const procNone = (await calls("workflow")).length === 0 && !!(await p.$(".dlg .processtask"));
-  await p.fill(".dlg .processtask input >> nth=0", "24.94"); await p.fill(".dlg .processtask input >> nth=1", "25.06");
-  await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
-  const pw = (await calls("workflow"))[0];
-  check("Quality offers Process Assessment and Assess a Process, which needs a limit and sends LSL and USL (0.5.7)", procBtn && procNone && pw?.kind === "process" && pw?.opts?.lsl === "24.94" && pw?.opts?.usl === "25.06", JSON.stringify(pw));
-  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();

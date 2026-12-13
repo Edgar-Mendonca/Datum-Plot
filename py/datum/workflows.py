@@ -341,68 +341,7 @@ def calib_study(paths, o):
             "summary": f"{len(std)} standards at {len({c for c, _ in std})} concentrations and {len(unk)} unknown samples; their concentrations are in the Calibration result."}
 
 
-# ---------- Quality › Assess a Process (K6) ----------
-VALUE = ("value", "measurement", "measured", "result", "reading", "diameter", "thickness", "weight", "length", "width", "height")
-GROUP = ("subgroup", "batch", "lot", "group", "shift")
-SKIP = ("time", "date", "sample", "id", "operator", "part", "comment", "note")
-
-
-def process_study(paths, o):
-    """Assess a Process: the files in time order (as listed), each with a measurement column (found by its heading, or
-    the first numeric column that is not a time, a date or an ID) and, when there is one, a subgroup column whose
-    consecutive equal values form subgroups. One table with the subgroups as rows (one value per row without
-    subgroups), and the process assessment against the specification limits."""
-    groups, status, title = [], [], ""
-    for p in paths:
-        base = os.path.splitext(os.path.basename(p))[0]
-        try:
-            sh = next((s for s in read_file(p)["sheets"] if s["rows"]), None)
-            if not sh:
-                raise ValueError("no data")
-            rows = [r for r in sh["rows"] if any(str(c).strip() for c in r)]
-            head, body = rows[0], rows[1:]
-            key = [name_key(h) for h in head]
-            cell = lambda r, j: r[j] if j < len(r) else ""
-            numeric = [j for j in range(len(head)) if sum(number_or_none(cell(r, j)) is not None for r in body) >= max(1, len(body) // 2)]
-            vj = [j for j in numeric if any(k.startswith(w) for w in VALUE for k in [key[j]])]
-            gj = [j for j in range(len(head)) if any(key[j].startswith(w) for w in GROUP)]
-            vj = vj or [j for j in numeric if j not in gj and not any(key[j].startswith(w) for w in SKIP)]
-            if not vj:
-                raise ValueError("no measurement column (Value, Measurement, Result…)")
-            vj, gj = vj[0], (gj[0] if gj else None)
-            title = title or str(head[vj]).strip()
-            n0, last = len(groups), object()
-            for r in body:
-                v = number_or_none(cell(r, vj))
-                if v is None or not math.isfinite(v):
-                    continue
-                g_ = (base, str(cell(r, gj)).strip()) if gj is not None else object()
-                if gj is not None and g_ == last:
-                    groups[-1].append(v)
-                else:
-                    groups.append([v])
-                last = g_
-            got = groups[n0:]
-            if not got:
-                raise ValueError("no numbers in the measurement column")
-            sizes = sorted({len(x) for x in got})
-            how = f"{len(got)} subgroups of {sizes[0] if len(sizes) == 1 else f'{sizes[0]}–{sizes[-1]}'} by {head[gj]}" if gj is not None else f"{len(got)} individual values"
-            status.append([base, "", "used", f"{sum(map(len, got))} values of {head[vj]}: {how}"])
-        except (ValueError, OSError, IndexError) as ex:
-            status.append([base, "", "skipped", str(ex)])
-    if sum(map(len, groups)) < 10:
-        raise ValueError("Assessing a process needs at least ten measurements. " + "; ".join(f"{s[0]}: {s[3]}" for s in status))
-    w = max(map(len, groups))
-    table = {"name": "Process", "kind": "grouped", "rows": len(groups), "excluded": [], "rowTitles": [str(i + 1) for i in range(len(groups))],
-             "sets": [{"title": title or "Value", "entry": "rep", "reps": w}],
-             "cols": [[None] * len(groups)] + [[x[k] if k < len(x) else None for x in groups] for k in range(w)]}
-    opts = {k: o[k] for k in ("lsl", "usl", "target") if str(o.get(k, "")).strip() not in ("", "None")}
-    plan = [{"analysis": "process", "title": "Process assessment", "options": opts}]
-    return {"tables": [table], "plan": plan, "status": status, "rows": [], "columns": [],
-            "summary": f"{sum(map(len, groups))} measurements in {len(groups)} {'subgroups' if w > 1 else 'time-ordered values'}; the capability and control chart are in the Process assessment result."}
-
-
-KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study}
+KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study}
 
 
 def run(kind, paths, o):
