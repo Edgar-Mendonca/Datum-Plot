@@ -384,6 +384,18 @@ export const batchProcess = () => {
 };
 
 /** Tools › Notebook (H5): the project as a Jupyter notebook. */
+/** 0.5.2 (G10): a study bundle: the project, its data, versions and settings, results and figures in one .zip. */
+export const exportStudy = async () => { const p = await call<string | null>("export_study"); if (p) toast(`Saved the study ${p}. Anyone can check it with File › Replay Study (or DatumPlot --replay).`, true); };
+/** 0.5.2 (G10): runs a study's analyses again on its own data and lists what agrees. */
+export const replayStudy = async () => {
+  const r = await call<{ agrees: boolean; summary: string; checks: [boolean | null, string][]; made?: string; app?: string } | null>("replay_study");
+  if (!r) return;
+  openDialog(() => <Dialog title={r.agrees ? "The study replays" : "The study does not fully replay"} okText="OK" ok={() => true} wide>
+    <p class="muted">Made {r.made?.replace("T", " ").replace("+00:00", " UTC")} with Datum Plot {r.app}. Every analysis was run again on the study's own data and each value compared with the one saved (values agree within 1 part in 10 000).</p>
+    <ul class="replay"><For each={r.checks}>{c => <li classList={{ ok: c[0] === true, bad: c[0] === false, note: c[0] === null }}><span>{c[0] === true ? "✓" : c[0] === false ? "✗" : "·"}</span> {c[1]}</li>}</For></ul>
+    <p><b>{r.summary}</b></p>
+  </Dialog>);
+};
 export const exportNotebook = async () => { const p = await call<string | null>("export_notebook"); if (p) toast(`Saved ${p}`, true); };
 
 // ---------- Analyze › New Design (B35) ----------

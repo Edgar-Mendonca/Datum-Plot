@@ -8,7 +8,7 @@ import * as D from "./dialogs";
 import { Icon, Text, Pick, Check } from "./ui";
 import { listen, invoke } from "./api";
 import { ERRORS, FONTS, SIZES } from "./format";
-import { STYLES } from "./tools";
+import { STYLES, exportStudy, replayStudy } from "./tools";
 import { RoadmapPage, importFile, newTable } from "./roadmap";
 import { MODULES, sampleShown, sampleModules, moduleOn } from "./modules";
 
@@ -150,6 +150,12 @@ const Export = () => (
         <button class="tile" onClick={() => setBackstage("print")}><div class="pic"><svg class="ic"><use href="#i-print" /></svg></div><b>Print or save as PDF</b><span>A page with the graph, headers and footers.</span></button>
       </div>
     </>}</Show>
+    {/* 0.5.2 (G10): the whole project as a study anyone can check */}
+    <h2>Study</h2>
+    <div class="tiles">
+      <button class="tile" onClick={() => { setBackstage(null); exportStudy(); }}><div class="pic"><svg class="ic"><use href="#i-export" /></svg><small>.zip</small></div><b>Export Study</b><span>The project, its data, versions, settings, results and figures in one file that anyone can replay.</span></button>
+      <button class="tile" onClick={() => { setBackstage(null); replayStudy(); }}><div class="pic"><svg class="ic"><use href="#i-check" /></svg><small>.zip</small></div><b>Replay Study</b><span>Run a study's analyses again on its own data and check every value.</span></button>
+    </div>
   </div>
 );
 

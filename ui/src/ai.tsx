@@ -17,6 +17,7 @@ const DID: Record<string, string> = {
   apply_template: "repeated analyses on other tables", add_layout: "added a layout", set_layout: "changed a layout", results_to_table: "made a table from results",
   import_file: "imported a file", import_files: "imported files", new_project: "started a new project", open_project: "opened a project",
   undo: "undid a change", redo: "redid a change", apply_operation: "changed the project", save_project: "saved the project", save_project_as: "saved the project as a new file",
+  export_study: "exported a study", replay_study: "replayed a study",
 };
 
 /** At start: the link's state, and the assistant's changes shown as they come. */

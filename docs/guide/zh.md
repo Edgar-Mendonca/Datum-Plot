@@ -311,7 +311,7 @@ Python 控制台可以在项目数据上运行您自己编写的 Python 代码�
 
 ![Tools 选项卡。](img/tools-tab.png)
 
-1. **Python**。**Python Console**（Python 控制台）、**My Analyses**（我的分析，即用 **Save As My Analysis**（另存为我的分析）保存的代码）和 **Notebook**（笔记本，把项目作为 Jupyter 笔记本；每项分析的代码都在它所用的数据集上运行，需要先填入数据的代码以示意形式给出）。
+1. **Python**。**Python Console**（Python 控制台）、**My Analyses**（我的分析，即用 **Save As My Analysis**（另存为我的分析）保存的代码）和 **Notebook**（笔记本，把项目作为 Jupyter 笔记本；每项分析的代码都在它所用的数据集上运行，需要先填入数据的代码以示意形式给出）。**Study › Export Study**（导出研究，File › Export 中也有）把整个项目保存为一项研究：一个 .zip，内含项目、每个表格的数据（.csv）、记录版本以及每项分析的设置和数据集并带校验和的清单、显示的每项结果和每个图表（.svg）。**Replay Study**（重放研究）打开一项研究，核对数据，重新运行每项分析，并列出一致之处（✓）、不一致之处（✗）以及如库版本变化等说明；数值在万分之一以内视为一致。无需窗口：`DatumPlot.exe --replay study.zip` 会在研究旁写出同样的列表，全部一致时以 0 结束。您的 AI 助手也可以通过 AI Link 完成这两项操作。
 
 - **Analysis Template**（分析模板）把一张表的分析（连同选项）及其图表外观套用到其他表上。
 - **Batch Process**（批处理）以一张表为模板，处理许多文件：每个文件生成一张表，带有相同的分析和一张图表，所有结论汇总列在一起。

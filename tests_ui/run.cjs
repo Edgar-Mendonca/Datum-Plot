@@ -50,7 +50,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     f.state.project.ui = { ...(f.state.project.ui ?? {}), nav: { folder: { "98": "Figures" }, color: {} } };  // 0.4.8 (#44): a folder to colour
     f.state.project.graphs.push({ ...f.state.project.graphs[0], id: 97, name: "Growth copy" });  // 0.3.14: Format Graph follows the graph shown
     const opts = { theme: "light", modulesAsked: true, autosave: 0, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism", dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: { "Black bars": { palette: "okabe", setLook: { errColor: "#000000", markerAlpha: 0.35 } } } };
-    const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, console: { out: "42", figures: [], tables: [], error: false, state: f.state }, result: ln.result, models: { models: ln.models }, engine: { versions: { python: "3", numpy: "2" }, error: null }, new_project: f.state, new_design: f.state,
+    const m = { state: f.state, options: opts, startup_file: null, recovery: null, check_update: null, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, export_study: "C:/data/p study.zip", replay_study: { agrees: false, summary: "1 of 3 checks do not agree.", made: "2026-12-13T10:00:00+00:00", app: "0.5.2", checks: [[true, "table “Growth”: the data are the same (5 rows)"], [null, "numpy 2.5.4 when made, 2.5.5 now"], [false, "Line B: 1 of 9 values differ: Slope Best-fit value: 10 → 12.5"]] }, console: { out: "42", figures: [], tables: [], error: false, state: f.state }, result: ln.result, models: { models: ln.models }, engine: { versions: { python: "3", numpy: "2" }, error: null }, new_project: f.state, new_design: f.state,
       region: { x0: 1, x1: 2, columns: ["Data set", "Points", "Area"], rows: [["Control", "5", "12.5"]], curves: [], marks: [] },  // 0.4.66: the region tool
       pick_picture: { name: "scan", data: "data:image/svg+xml," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='400' height='300' fill='white'/></svg>") },
       import_file: { name: "tensile", sheets: [{ name: "tensile", rows: [["Strain", "Sample 1", "", "Sample 2", ""], ["0", "0", "0.2", "0", "0.1"], ["0.002", "140", "138", "150", "148"]] }] } };
@@ -412,6 +412,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.setViewportSize({ width: 1440, height: 900 });
   await p.click('.tabs button:text-is("Tools")');
   check("every ribbon command is ready (none planned any more)", (await p.$$(".ribbon .rb.soonb")).length === 0);
+  // 0.5.2 (G10): Export Study and Replay Study
+  await reset();
+  await p.click('.ribbon .rb:has-text("Replay Study")'); await p.waitForTimeout(200);
+  const rp = (await p.textContent(".dlg")) || "";
+  check("Tools › Replay Study lists what agrees and what does not (0.5.2)", rp.includes("does not fully replay") && rp.includes("✗") && rp.includes("Line B") && !!(await p.$(".dlg .replay li.note")) && !!(await p.$('.ribbon .rb:has-text("Export Study")')), rp.slice(0, 160));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   await reset();
   await p.click('.ribbon .rb:has-text("Python Console")');
   await p.waitForTimeout(150);

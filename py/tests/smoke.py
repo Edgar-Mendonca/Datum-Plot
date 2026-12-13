@@ -86,6 +86,12 @@ def main(fixture):
                 if ran:
                     failed.append(f"{name} › .ipynb runs: {ran}")
             ask(f"{name} › console", {"cmd": "console", "project": p, "code": "len(tables)"})
+            # 0.5.2 (G10): every sample project as a study, replayed: everything must agree
+            sp = os.path.join(d, f"s{i}.zip")
+            if ask(f"{name} › study", {"cmd": "study", "project": p, "path": sp, "app": "smoke"}).get("ok"):
+                rr = ask(f"{name} › replay", {"cmd": "study", "replay": True, "path": sp})
+                if rr.get("ok") and not rr.get("agrees"):
+                    failed.append(f"{name} › replay: " + "; ".join(c[1] for c in rr.get("checks", []) if c[0] is False)[:300])
         ask("slides", {"cmd": "report", "kind": "slides", "project": projects[0], "path": os.path.join(d, "r.pptx")})
         ask("report", {"cmd": "report", "kind": "word", "project": projects[0], "path": os.path.join(d, "r.docx")})
         ask("slides .odp", {"cmd": "report", "kind": "slides", "project": projects[0], "path": os.path.join(d, "r.odp")})

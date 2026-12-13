@@ -60,6 +60,14 @@ def main():
         if cmd == "notebook":
             from datum import console
             return console.notebook(q["project"], q["path"])
+        if cmd == "study":  # 0.5.2 (G10): a study bundle, or its replay
+            from datum import study
+            if q.get("replay"):
+                r = study.replay(q["path"])
+                r["text"] = study.report_text(r, q["path"])
+                r["agrees"] = r.pop("ok")  # the answer's own "ok" says whether the engine worked
+                return r
+            return study.export(q["project"], q["path"], q.get("app", ""))
         if cmd == "report":
             from datum import report
             return (report.slides if q.get("kind") == "slides" else report.word)(q["project"], q["path"])

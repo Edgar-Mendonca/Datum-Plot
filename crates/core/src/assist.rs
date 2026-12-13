@@ -113,6 +113,8 @@ pub fn tools() -> Value {
         { "name": "import_file", "description": "Import a data file (a full path: .csv, .tsv, .txt, .dat, .prn, .xlsx, .xlsm, or a .pzfx project) into a new table. sheet: a workbook sheet's name or number; x: the column to use as X (default 0); header: the first row holds titles (default: when it is words); reps: replicate columns per data set (default 1); dates: \"\", date or datetime (the X column); plate: a plate reader's sheet as a grouped table. Returns the new table ids.", "inputSchema": obj(json!({ "path": { "type": "string" }, "name": { "type": "string" }, "sheet": { "type": ["string", "integer"] }, "x": { "type": "integer" }, "header": { "type": "boolean" }, "reps": { "type": "integer" }, "dates": { "type": "string" }, "plate": { "type": "boolean" } }), &["path"]) },
         { "name": "import_files", "description": "Import Several Files (full paths): one run per file, joined in one table when they share X; with separate true one table per file (for Batch Process with apply_template).", "inputSchema": obj(json!({ "paths": { "type": "array", "items": { "type": "string" } }, "separate": { "type": "boolean" } }), &["paths"]) },
         { "name": "export_project", "description": "Export the whole project to a file by its extension: .xlsx or .ods (a workbook: every table and result), .pptx or .odp (slides, one graph each), .docx or .odt (a document: graphs, results, methods), .ipynb (a notebook that redoes the analyses in Python). Only where the user says; overwrite only after asking.", "inputSchema": obj(json!({ "path": { "type": "string" }, "overwrite": { "type": "boolean" } }), &["path"]) },
+        { "name": "export_study", "description": "Export the project as a study bundle (.zip, 0.5.2): the project, each table's data (.csv), a manifest (the app's and libraries' versions, every analysis's settings and data sets, a checksum of every table and file), every result as shown (.json and one .csv) and every graph (.svg). Anyone can replay it to check that the results come from the data. Only where the user says; overwrite only after asking.", "inputSchema": obj(json!({ "path": { "type": "string" }, "overwrite": { "type": "boolean" } }), &["path"]) },
+        { "name": "replay_study", "description": "Replay a study bundle (.zip made by Datum Plot): check its data against the checksums, run every analysis again and compare each value with the saved one. Returns agrees, a list of checks (true, false, or null for a note such as a library version that differs) and a summary. Reads the file only; the open project is not changed.", "inputSchema": obj(json!({ "path": { "type": "string" } }), &["path"]) },
         { "name": "export_all_graphs", "description": "Save every graph of the project into a folder (a full path the user gives) as png, tif, svg, pdf or eps, named after the graphs.", "inputSchema": obj(json!({ "folder": { "type": "string" }, "format": { "type": "string" }, "dpi": { "type": "integer" }, "overwrite": { "type": "boolean" } }), &["folder", "format"]) },
         { "name": "new_project", "description": "Start a new project in the window: blank (an XY table and graph), or template: an id from list_templates. The open project is replaced, so if it has unsaved changes this is refused unless discard is true: ask the user first (or save it).", "inputSchema": obj(json!({ "template": { "type": "string" }, "discard": { "type": "boolean" } }), &[]) },
         { "name": "open_project", "description": "Open a .dplot project (a full path) in the window, replacing the open one; refused when that has unsaved changes unless discard is true (ask the user first).", "inputSchema": obj(json!({ "path": { "type": "string" }, "discard": { "type": "boolean" } }), &["path"]) },
@@ -121,16 +123,17 @@ pub fn tools() -> Value {
     for t in &mut all {
         let n = t["name"].as_str().unwrap_or("").to_string();
         t["annotations"] = json!({ "readOnlyHint": !changes(&n) && !WRITES.contains(&n.as_str()) && n != "show_item",
-            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as" | "export_graph" | "export_layout" | "export_project" | "export_all_graphs" | "new_project" | "open_project"), "openWorldHint": false });
+            "destructiveHint": n.starts_with("delete_") || matches!(n.as_str(), "apply_operation" | "save_project_as" | "export_graph" | "export_layout" | "export_project" | "export_all_graphs" | "export_study" | "new_project" | "open_project"), "openWorldHint": false });
     }
     Value::Array(all)
 }
 
 /// The tools the window runs itself (what it shows, files, the Python engine); `call` does not know them.
-pub const WINDOW_TOOLS: [&str; 18] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula", "see_graph", "export_graph",
-    "see_layout", "export_layout", "results_to_table", "import_file", "import_files", "export_project", "export_all_graphs", "new_project", "open_project"];
+pub const WINDOW_TOOLS: [&str; 20] = ["get_view", "show_item", "save_project", "save_project_as", "get_results", "list_fit_models", "set_formula", "see_graph", "export_graph",
+    "see_layout", "export_layout", "results_to_table", "import_file", "import_files", "export_project", "export_all_graphs", "new_project", "open_project",
+    "export_study", "replay_study"];
 /// Window tools that write a file.
-pub const WRITES: [&str; 6] = ["save_project", "save_project_as", "export_graph", "export_layout", "export_project", "export_all_graphs"];
+pub const WRITES: [&str; 7] = ["save_project", "save_project_as", "export_graph", "export_layout", "export_project", "export_all_graphs", "export_study"];
 
 /// Does a tool change the project?
 pub fn changes(name: &str) -> bool {

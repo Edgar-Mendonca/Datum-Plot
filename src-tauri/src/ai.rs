@@ -251,6 +251,18 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
             let ts: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;
             return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>() })) });
         }
+        "export_study" => {  // 0.5.2 (G10)
+            let (path, _) = out_file(a, "path", &["zip"])?;
+            let project = { let st = app.state::<St>(); let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner); serde_json::to_value(&ap.doc.p).map_err(|e| e.to_string())? };
+            let f = path.display().to_string();
+            let r = calc_ask(app, &json!({ "cmd": "study", "project": project, "path": f, "app": env!("CARGO_PKG_VERSION") }))?;
+            return Ok(json!({ "exported": f, "tables": r["tables"], "analyses": r["analyses"], "figures": r["figures"] }));
+        }
+        "replay_study" => {
+            let path = in_file(a["path"].as_str())?;
+            let r = calc_ask(app, &json!({ "cmd": "study", "replay": true, "path": path.display().to_string() }))?;
+            return Ok(json!({ "agrees": r["agrees"], "summary": r["summary"], "checks": r["checks"] }));
+        }
         "export_project" => {
             let (path, ext) = out_file(a, "path", &["xlsx", "ods", "pptx", "odp", "docx", "odt", "ipynb"])?;
             let project = { let st = app.state::<St>(); let ap = st.0.lock().unwrap_or_else(PoisonError::into_inner); serde_json::to_value(&ap.doc.p).map_err(|e| e.to_string())? };

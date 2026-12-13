@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.2 — 2026-12-13
+
+Studies: the whole project in one file that anyone can replay and check, in the window, from a command line or through the AI Link.
+
+**New**
+- **Export Study** (Tools › Study, or File › Export) saves the whole project as a study: one .zip with the project, each table's data (.csv), a manifest (the versions of Datum Plot and its libraries, every analysis's settings and data sets, a checksum of every table and file), every result as shown (.json and one .csv) and every graph (.svg).
+- **Replay Study** opens a study, checks its data against the checksums, runs every analysis again and lists what agrees (✓), what does not (✗), and notes such as a library version that changed. Values agree within 1 part in 10 000, since the last of five digits can differ between computers.
+- **From a command line**: `DatumPlot.exe --replay study.zip` replays without the window, writes the list beside the study (or to a file you name) and ends with 0 when everything agrees, 1 when something differs and 2 when it cannot replay. Start Datum Plot once first, so it can prepare its Python engine.
+- **Through the AI Link**: your AI assistant can export and replay studies (two new tools).
+
+**Tests**
+- Every sample project is exported as a study and replayed in the release checks, on the exact Python that ships.
+
 ## 0.5.1 — 2026-12-13
 
 Legends that follow their data sets, and fits that say whether their uncertainty can be used.

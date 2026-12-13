@@ -311,7 +311,7 @@ Ready to use: `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `scipy` and `p
 
 ![The Tools tab.](img/tools-tab.png)
 
-1. **Python.** **Python Console**, **My Analyses** (code you saved with **Save As My Analysis**) and **Notebook** (the project as a Jupyter notebook: each analysis's code runs on the data sets that analysis used; code that needs data filled in first is shown as a sketch).
+1. **Python.** **Python Console**, **My Analyses** (code you saved with **Save As My Analysis**) and **Notebook** (the project as a Jupyter notebook: each analysis's code runs on the data sets that analysis used; code that needs data filled in first is shown as a sketch). **Study › Export Study** (also File › Export) saves the whole project as a study: one .zip with the project, each table's data (.csv), a manifest of the versions and of every analysis's settings and data sets with checksums, every result as shown and every graph (.svg). **Replay Study** opens one, checks the data against the checksums, runs every analysis again and lists what agrees (✓), what does not (✗) and notes such as a library version that changed; values agree within 1 part in 10 000. Without the window: `DatumPlot.exe --replay study.zip` writes the same list beside the study and ends with 0 when everything agrees. Your AI assistant can do both through the AI Link.
 
 - **Analysis Template** repeats one table's analyses (with their options) and its graph's look on other tables.
 - **Batch Process** takes a template table and many files: each file becomes a table with those analyses and a graph, and the answers are listed together.

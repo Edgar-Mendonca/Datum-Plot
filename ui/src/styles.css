@@ -821,3 +821,12 @@ input.mono { font-family: var(--mono) !important; }
 /* 0.4.73 (#83): the frame sides, one row each */
 .sides { display: flex; flex-direction: column; gap: 4px; }
 .sides .sidek { display: inline-block; width: 52px; font-weight: 600; }
+/* 0.5.0: what an import left out; 0.5.2: a study's replay check list */
+.importnotes, .replay { margin: 6px 0; padding-left: 0; list-style: none; max-height: 52vh; overflow: auto; }
+.importnotes li { padding: 3px 0; border-bottom: 1px solid var(--line); }
+.importnote { color: var(--warn, #9a6200); }
+.replay li { padding: 3px 0; display: flex; gap: 6px; }
+.replay li > span { width: 1.2em; flex: none; font-weight: 700; }
+.replay li.ok > span { color: #2e9d57; }
+.replay li.bad { color: var(--err, #c0392b); }
+.replay li.note { color: var(--muted, #6b7785); }

@@ -220,6 +220,72 @@ async fn console(app: AppHandle, st: State<'_, St>, code: String, reset: Option<
     Ok(r)
 }
 
+/// File › Export Study (G10, 0.5.2): the project, its data, the versions and settings, the results and the figures in
+/// one .zip that Replay Study (or `DatumPlot --replay`) checks.
+#[tauri::command]
+async fn export_study(app: AppHandle, st: State<'_, St>) -> R<Option<String>> {
+    let (name, project) = { let a = st.0.lock().unwrap_or_else(PoisonError::into_inner); (a.doc.p.name.clone(), serde_json::to_value(&a.doc.p).map_err(|e| e.to_string())?) };
+    let Some(path) = app.dialog().file().add_filter("Datum Plot study", &["zip"]).set_file_name(format!("{name} study.zip")).blocking_save_file().and_then(|f| f.into_path().ok()) else { return Ok(None) };
+    let q = json!({ "cmd": "study", "project": project, "path": path.display().to_string(), "app": env!("CARGO_PKG_VERSION") });
+    let h = app.clone();
+    tauri::async_runtime::spawn_blocking(move || h.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
+    Ok(Some(path.display().to_string()))
+}
+
+/// File › Replay Study (G10): runs every analysis of a study again and compares each value with the saved one.
+#[tauri::command]
+async fn replay_study(app: AppHandle) -> R<Option<Value>> {
+    let Some(path) = app.dialog().file().add_filter("Datum Plot study", &["zip"]).blocking_pick_file().and_then(|f| f.into_path().ok()) else { return Ok(None) };
+    let q = json!({ "cmd": "study", "replay": true, "path": path.display().to_string() });
+    let h = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || h.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
+    Ok(Some(r))
+}
+
+/// `DatumPlot --replay study.zip [report.txt]` (G10, 0.5.2): replays a study without a window, writes the check list
+/// beside the study (or to report.txt), and exits 0 when everything agrees, 1 when something differs, 2 when it
+/// cannot replay. The installed app uses the Python engine it prepared on its first start.
+fn replay_cli(args: &[String]) -> i32 {
+    let Some(zip) = args.first() else {
+        eprintln!("Usage: DatumPlot --replay study.zip [report.txt]");
+        return 2;
+    };
+    let report = args.get(1).cloned().unwrap_or_else(|| format!("{zip}.replay.txt"));
+    let fail = |msg: String| {
+        let _ = std::fs::write(&report, &msg);
+        eprintln!("{msg}");
+        2
+    };
+    let here = std::env::current_exe().ok().and_then(|p| p.parent().map(Path::to_path_buf));
+    let script = here.map(|d| d.join("py").join("replay.py")).filter(|p| p.exists()).unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../py/replay.py"));
+    let python = if cfg!(windows) && !cfg!(debug_assertions) {
+        let exe = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).unwrap_or_default().join("com.edgarmendonca.datumplot").join("runtime").join(runtime::number().to_string()).join("python.exe");
+        if !exe.exists() {
+            return fail("Start Datum Plot once first: it prepares its Python engine on the first start.".into());
+        }
+        exe
+    } else {
+        PathBuf::from(if cfg!(windows) { "python" } else { "python3" })
+    };
+    let mut cmd = std::process::Command::new(python);
+    cmd.args(["-X", "utf8"]).arg(&script).arg(zip).arg(&report);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    match cmd.output() {
+        Ok(o) => {
+            print!("{}", String::from_utf8_lossy(&o.stdout));
+            if o.status.code() == Some(2) && !std::path::Path::new(&report).exists() {
+                let _ = std::fs::write(&report, String::from_utf8_lossy(&o.stdout).as_bytes());
+            }
+            o.status.code().unwrap_or(2)
+        }
+        Err(e) => fail(format!("Could not start the Python engine: {e}")),
+    }
+}
+
 /// Tools › Notebook: the project as a Jupyter notebook (.ipynb) (H5).
 #[tauri::command]
 async fn export_notebook(app: AppHandle, st: State<'_, St>) -> R<Option<String>> {
@@ -923,6 +989,10 @@ fn main() {
         ai::bridge();
         return;
     }
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--replay") {
+        std::process::exit(replay_cli(&args[i + 1..]));
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
@@ -979,7 +1049,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])
