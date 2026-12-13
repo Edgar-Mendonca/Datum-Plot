@@ -1162,6 +1162,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     check("…and remembers a data set's own symbol size as yours (0.4.78)", ds?.sets?.[0]?.size === 9 && (ds?.mine ?? []).includes("sets.0.size"), JSON.stringify([ds?.sets?.[0]?.size, ds?.mine]));
     await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   }
+  // 0.4.79 (#95): the keys zoom a graph as far as the slider goes (400 %)
+  {
+    for (let i = 0; i < 20; i++) await p.keyboard.press("Control+=");
+    await p.waitForTimeout(100);
+    const zmax = await p.$eval("input.zoom", e => e.value).catch(() => "");
+    await p.keyboard.press("Control+0"); await p.waitForTimeout(100);
+    check("Ctrl+= zooms a graph up to 400 %, as the slider (0.4.79)", zmax === "400", zmax);
+  }
   // 0.4.4 (B37): new t-tests, ANOVAs and correlations show a Bayes factor; the option reaches the engine.
   {
     await p.keyboard.press("Escape"); await p.waitForTimeout(100);

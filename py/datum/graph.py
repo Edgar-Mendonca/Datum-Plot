@@ -577,7 +577,8 @@ def texts(ax, graph):
         if holder.get_title():
             holder.set_title(holder.get_title(), fontweight="bold", fontsize=size, pad=6 + sz * 1.35)
         from matplotlib.transforms import offset_copy
-        st_ = holder.text(0.5, 1.0, sub, transform=offset_copy(holder.transAxes, fig=fig, y=4, units="points"), ha="center", va="bottom", fontsize=sz, color="#3B4859")
+        put = getattr(holder, "text2D", holder.text)  # 0.4.79 (#99): 3D axes' own text() wants x, y and z
+        st_ = put(0.5, 1.0, sub, transform=offset_copy(holder.transAxes, fig=fig, y=4, units="points"), ha="center", va="bottom", fontsize=sz, color="#3B4859")
         st_.datum_subtitle = True
     try:
         r = fig.get_figure(root=True).canvas.get_renderer() if hasattr(fig, "get_figure") else fig.canvas.get_renderer()
@@ -585,25 +586,46 @@ def texts(ax, graph):
         return
     fb = fig.bbox
     heads = []  # (title or subtitle, its text, its axes): centred over the plot, so they may need a second look
+    from matplotlib.transforms import Bbox
+    centred = getattr(fig, "_centred", [])
+
+    def span(a, which):
+        """0.4.79 (#94): a broken axis' titles (and the graph's over an X break) are centred on both parts: as wide."""
+        return next((Bbox.union([x.bbox, o.bbox]) for x, o, w in centred if a in (x, o) and w in which), a.bbox)  # reversed: either part
+
+    def sub_pad():
+        """0.4.79 (#97): the title sits above the subtitle, however many lines that has."""
+        if sub and holder.get_title():
+            st = next((x for x in holder.texts if getattr(x, "datum_subtitle", False)), None)
+            n = st.get_text().count("\n") + 1 if st is not None else 1
+            holder._set_title_offset_trans(6 + sz * 1.35 * n)
+    sub_pad()
+    mids = {}  # where each title will be centred (on both parts of a broken X axis)
     for a in fig.axes:
-        ab = a.bbox
+        ab = span(a, ("title", "x"))
         mid = (ab.x0 + ab.x1) / 2
         room = 2 * min(mid - fb.x0, fb.x1 - mid) * 0.92  # a title is centred over the plot: as wide as fits both ways, with a margin
-        for t, width in [(a.title, room), (a.xaxis.label, ab.width), (a.yaxis.label, ab.height)] + [(x, room) for x in a.texts if sub and x.get_text() == sub]:
+        for t, width in [(a.title, room), (a.xaxis.label, span(a, ("x",)).width), (a.yaxis.label, span(a, ("y",)).height)] + [(x, room) for x in a.texts if sub and x.get_text() == sub]:
             if t is a.title or t in a.texts:
-                heads.append((t, t.get_text(), room))
+                heads.append((t, t.get_text(), room)); mids[id(t)] = a
             wrap_to(t, width, r)
+    sub_pad()
     # The final layout moves the plot (to make room for the axis titles), so a long title can still stick out: lay out
     # once, and wrap narrower by what sticks out (only graphs with a long title pay for this). 0.4.37 (#75): also a
     # title that fitted on one line at first (it was never looked at again, and ran off the edge on narrow graphs).
     def near(t, room):
-        return any(r.get_text_width_height_descent(line, t.get_fontproperties(), ismath=False)[0] > 0.6 * room for line in t.get_text().split("\n") if line)
+        return any(text_width(r, line, t.get_fontproperties()) > 0.6 * room for line in t.get_text().split("\n") if line)
     for _ in range(3):
         if not any("\n" in t.get_text() or near(t, room) for t, _, room in heads):
             break
         root = fig.get_figure(root=True) if hasattr(fig, "get_figure") else fig
         root.canvas.draw()
-        out = [(t, text, room, max(0.0, fb.x0 + 3 - t.get_window_extent(r).x0, t.get_window_extent(r).x1 - (fb.x1 - 3))) for t, text, room in heads if t.get_text()]
+        def over(t):
+            e = t.get_window_extent(r)
+            b = span(mids[id(t)], ("title",)) if id(t) in mids else e
+            d = (b.x0 + b.x1) / 2 - (e.x0 + e.x1) / 2  # 0.4.79 (#94): as it will be drawn (on both parts of an X break)
+            return max(0.0, fb.x0 + 3 - (e.x0 + d), (e.x1 + d) - (fb.x1 - 3))
+        out = [(t, text, room, over(t)) for t, text, room in heads if t.get_text()]
         if not any(o > 0 for *_, o in out):
             break
         heads = []
@@ -611,6 +633,7 @@ def texts(ax, graph):
             room = room - 2 * o - 8 if o > 0 else room
             t.set_text(text); wrap_to(t, room, r)
             heads.append((t, text, room))
+        sub_pad()
     labels = [t for t in ax.get_xticklabels() if t.get_text()]
     angle = graph.get("xAngle") or ""
     if angle == "":
@@ -642,17 +665,33 @@ def legend_for(lg, n):
     return lg.get("show", True) and (n > 1 or (n == 1 and bool(lg.get("single"))))
 
 
+def text_width(r, s, fp):
+    """A line's width as drawn: 0.4.79 (#94) equations ($…$) measured as typeset, not as their commands."""
+    math = s.count("$") >= 2 and s.count("$") % 2 == 0
+    try:
+        return r.get_text_width_height_descent(s, fp, ismath=math)[0]
+    except Exception:
+        return r.get_text_width_height_descent(s, fp, ismath=False)[0]
+
+
 def wrap_to(t, room, r):
-    """Wrap a title onto more lines when it is wider than `room` (display pixels), measuring each line; words stay whole."""
+    """Wrap a title onto more lines when it is wider than `room` (display pixels), measuring each line; words stay
+    whole, and so do equations (0.4.79, #94: an equation's spaces are not places to break)."""
     s = t.get_text()
     if not s or "\n" in s or room <= 0:
         return
     fp = t.get_fontproperties()
-    wide = lambda line: r.get_text_width_height_descent(line, fp, ismath=False)[0]
+    wide = lambda line: text_width(r, line, fp)
     if wide(s) <= room:
         return
-    lines, cur = [], ""
+    words = []
     for w in s.split():
+        if words and words[-1].count("$") % 2:  # inside an equation: keep with it
+            words[-1] += " " + w
+        else:
+            words.append(w)
+    lines, cur = [], ""
+    for w in words:
         if cur and wide(cur + " " + w) > room:
             lines.append(cur); cur = w
         else:

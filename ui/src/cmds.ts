@@ -31,7 +31,7 @@ export const C = {
   /** 0.3.18: a graph a document, slides or a workbook can open again in Datum Plot (double-click it there). */
   copyEmbedded: () => { const g = need(graph(), "a graph"); if (g) copyEmbedded(g.id); },
   updateDocument: async () => { if ((await call("ole_update")) !== undefined) toast(`Updated in ${out()?.embedded ?? "the document"}.`, true); },
-  zoom: (f: number) => setZoomG(z => Math.min(4, Math.max(0.5, f ? z * f : 1.5))),
+  zoom: (f: number) => setZoomG(z => Math.min(6, Math.max(0.75, f ? z * f : 1.5))),  // 0.4.79 (#95): 50–400 % as the slider (100 % = 1.5)
   rename: () => {
     const it = item(), cur = it.s === "data" ? table() : it.s === "results" ? analysis() : it.s === "layouts" ? layout() : graph();
     if (!cur) return;

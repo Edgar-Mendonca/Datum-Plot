@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.79 — 2026-12-13
+
+Testers' fixes: titles, subtitles and zoom.
+
+**Fixed**
+- A subtitle on a 3D graph stopped the graph from drawing, with an error; 3D graphs now show it (#99).
+- A subtitle long enough to wrap onto a second line ran into the title; the title now sits above it, however many lines it has (#97).
+- Ctrl+= and Ctrl+mouse wheel stopped zooming a graph at 267 %; they now go to 400 %, as the slider does (#95).
+- On a graph with an X axis break, a long title wrapped at the width of the first part (narrower still when the axis was reversed); it now wraps at the width of the whole axis. An equation between $ signs is measured as it is drawn, so commands like \mathrm{} no longer make the line break early, and it is never split across lines (#94).
+
 ## 0.4.78 — 2026-12-11
 
 Testers' fixes: your data sets' look stays under a style file.

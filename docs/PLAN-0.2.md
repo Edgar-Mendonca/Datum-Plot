@@ -317,6 +317,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D59 | Testers' fixes (GitHub #85–#88): broken axes keep each part's share (0.4.72's centred title took the room), Reverse turns a broken axis as a whole, the graph title centred over an X break, break marks in the axis lines' width and colour. (testers, 2026-12-11) | ✅ 0.4.76 |
 | D60 | Testers' fixes (GitHub #89, #80, #90): colour-bar gradients as vector shapes (pixels only with Rasterize), a colour bar's direction (horizontal or vertical) in the automatic place or inside the plot, a layout's panel order from a panel's menu (Earlier / Later in Order, Letters by Position) and new layouts in the navigator's order. (testers, 2026-12-11) | ✅ 0.4.77 |
 | D61 | Testers' fix (GitHub #91): `mine` reaches the data sets ("sets.<n>.color/fill/edge/size/width"), so a style file's colour cycle, line width and symbol size leave what you set on a data set alone. (testers, 2026-12-11) | ✅ 0.4.78 |
+| D62 | Testers' fixes (GitHub #94, #95, #97, #99): 3D subtitles (text2D), the title's pad grows with a wrapped subtitle, graph zoom 50–400 % from the keys and the wheel, titles wrapped to both parts of an X break (reversed too) with $…$ measured as mathtext and never split. (testers, 2026-12-13) | ✅ 0.4.79 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -578,5 +579,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.76** ✅ | Testers' fixes: axis breaks (D59) |
 | **0.4.77** ✅ | Testers' fixes: colour bars, layout panel order (D60) |
 | **0.4.78** ✅ | Testers' fix: data sets' look under style files (D61) |
+| **0.4.79** ✅ | Testers' fixes: titles, subtitles and zoom (D62) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

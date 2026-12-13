@@ -678,3 +678,54 @@ class Pages(unittest.TestCase):
         svg = graph.page(L, panels)["svg"]
         self.assertTrue(">A<" in svg and ">B<" in svg and ">C<" not in svg, "insets have no letter")
         self.assertNotEqual(svg, graph.page({**L, "align": False}, panels)["svg"], "lining up moves the frames (Y numbers of different widths)")
+
+
+class TitlesAndSubtitles(unittest.TestCase):
+    """0.4.79 (#94, #97, #99): titles over broken axes, equations, wrapped subtitles, 3D subtitles."""
+    LONG = "A rather long graph title that needs more than one line on a single-column figure of this size"
+
+    def draw(self, gr, T=None):
+        import matplotlib
+        t = T or xy([0, 1, 2, 50, 60, 70], [1, 3, 2, 5, 4, 6])
+        with matplotlib.rc_context(graph.rc_for(gr)):
+            fig, ax, *_ = graph.figure(t, gr)
+            fig.canvas.draw()
+        return fig, ax
+
+    def shown(self, fig, text=None):
+        """The title as drawn (the centred one on broken axes), and the subtitle."""
+        ts = [x for a in fig.axes for x in a.texts if getattr(x, "datum_centred", False) and x.get_fontsize() == a.title.get_fontsize() and a.title.get_alpha() == 0] or [a.title for a in fig.axes if a.get_title()]
+        subs = [x for a in fig.axes for x in a.texts if getattr(x, "datum_subtitle", False)]
+        return ts[0], (subs[0] if subs else None)
+
+    def test_title_wraps_to_the_whole_broken_axis(self):
+        # #94: it wrapped at the first part's width (narrower still reversed)
+        base = {"title": self.LONG, "width": 120}
+        lines = lambda g: self.shown(self.draw(g)[0])[0].get_text().count("\n") + 1
+        brk = lambda at, rev=False: lines({**base, "x": {"breakFrom": 3, "breakTo": 45, "breakAt": at, "reverse": rev}})
+        whole = brk(50)
+        self.assertEqual(whole, 2)
+        self.assertEqual((brk(25), brk(75), brk(25, True)), (whole, whole, whole))  # not the first part's width
+
+    def test_equations_measured_as_drawn_and_kept_whole(self):
+        fig, ax = self.draw({"title": r"Energy $\mathrm{E}_{\mathrm{kin}} = \frac{1}{2} m v^2$ of the particles in the beam", "width": 85})
+        t = self.shown(fig)[0].get_text()
+        for line in t.split("\n"):
+            self.assertEqual(line.count("$") % 2, 0, t)  # never broken inside the equation
+        self.assertIn(r"$\mathrm{E}_{\mathrm{kin}} = \frac{1}{2} m v^2$", t)
+
+    def test_wrapped_subtitle_stays_under_the_title(self):
+        # #97: a subtitle on two lines ran into the title
+        for g in ({}, {"x": {"breakFrom": 3, "breakTo": 45}}):
+            fig, ax = self.draw({"title": "Title", "subtitle": self.LONG + " and then some more words", "width": 85, **g})
+            r = fig.canvas.get_renderer()
+            t, s = self.shown(fig)
+            self.assertIn("\n", s.get_text())
+            self.assertGreaterEqual(t.get_window_extent(r).y0, s.get_window_extent(r).y1 - 0.5, g)
+
+    def test_3d_graphs_take_a_subtitle(self):
+        # #99: Axes3D.text() wants x, y and z
+        M = {"name": "M", "kind": "matrix", "rows": 3, "xTitle": "X", "yTitle": "Z", "excluded": [], "sets": [{"title": str(j), "entry": "rep", "reps": 1} for j in range(3)],
+             "cols": [[0, 1, 2]] + [[float(i + j) for i in range(3)] for j in range(3)]}
+        fig, ax = self.draw({"column": "surface", "title": "Surface", "subtitle": "Made-up values"}, M)
+        self.assertEqual(self.shown(fig)[1].get_text(), "Made-up values")
