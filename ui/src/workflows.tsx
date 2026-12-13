@@ -6,7 +6,7 @@ import { act, call, open, openDialog, setOut, P } from "./store";
 import { Dialog, Pick, Check } from "./ui";
 import { setG } from "./format";
 
-type Done = { plan?: { analysis: string; title?: string; options: Record<string, unknown>; graph?: { x?: Record<string, unknown>; y?: Record<string, unknown> } }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
+type Done = { plan?: { analysis: string; title?: string; sets?: number[]; options: Record<string, unknown>; graph?: { x?: Record<string, unknown>; y?: Record<string, unknown> } }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
 
 /** Runs a task: the engine makes the tables (one undo step), then each gets its analysis, drawn on its graph. */
 export const runTask = async (kind: string, title: string, opts: Record<string, unknown>, files = true) => {
@@ -15,7 +15,7 @@ export const runTask = async (kind: string, title: string, opts: Record<string, 
   if (!o) return false;
   setOut(o);
   const r: Done = o, fresh = P().tables.filter(t => !before.has(t.id));
-  const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: [], options: pl.options }, overlay: true } }] : []; });
+  const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: pl.sets ?? [], options: pl.options }, overlay: true } }] : []; });
   if (ops.length) await act({ Batch: ops });
   for (const [i, t] of fresh.entries()) {  // the graph as the task needs it (a log dose axis)
     const pl = r.plan?.[i], g = P().graphs.find(x => x.table === t.id);
@@ -64,6 +64,20 @@ export const doseTask = () => openDialog(() => {
         <label>Model</label><Pick value={model()} set={setModel} options={[["4", "4 parameters (variable Hill slope)"], ["3", "3 parameters (Hill slope fixed at 1)"]]} />
       </div>
       <p class="muted">Choose the files next: a dose column (Dose or Concentration, with its unit: nM, µM, M or ng/mL, µg/mL…) and response columns. Columns of one compound share its name with a replicate number (Drug A rep 1, Drug A rep 2); a file with one response column is the compound named by the file. Vehicle or DMSO columns (or dose 0) are the 100 % control and Blank or Positive columns the 0 % control. Doses are brought to one unit, every compound is fitted, their IC50s are compared, and every file gets a status.</p>
+    </Dialog>
+  );
+});
+
+/** Analytical Chemistry › Calibration and Unknowns (K5, 0.5.6). */
+export const calibTask = () => openDialog(() => {
+  const [model, setModel] = createSignal("linear"), [weight, setWeight] = createSignal("none");
+  return (
+    <Dialog title="Calibration and Unknowns" help="tasks" okText="Choose Files…" ok={() => runTask("calib", "Calibration and Unknowns", { model: model(), weight: weight() })}>
+      <div class="form calibtask">
+        <label>Line</label><Pick value={model()} set={setModel} options={[["linear", "Straight line"], ["origin", "Straight line through zero"], ["quadratic", "Quadratic"]]} />
+        <label>Weighting</label><Pick value={weight()} set={setWeight} options={[["none", "None (equal scatter at every concentration)"], ["1/x", "1/x"], ["1/x2", "1/x² (scatter grows with the concentration)"]]} />
+      </div>
+      <p class="muted">Choose the files next: a Sample (or Name) column, a Concentration (or Standard) column with its unit, and one or more Response columns (Signal, Area, Absorbance…; several are replicates). Rows with a concentration are standards (a row named Blank counts as 0); rows without one are the unknown samples. Datum Plot fits the line, gives LOD and LOQ, and reads each unknown off it with its 95 % interval, flagging those below the limits or outside the standards.</p>
     </Dialog>
   );
 });

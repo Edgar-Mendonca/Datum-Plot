@@ -332,7 +332,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | A31 | Columns by meaning (PLAN-0.5.0): Templates and batch find columns by role, name and unit (with a preview), stop with a reason when unsure, and show a status per file. | ✅ 0.5.3 |
 | K3 | Compare Tensile Tests (PLAN-0.5.0): Engineering & Materials: specimens from files, modulus range and offset yield shown, a status per specimen, overlaid curves, a results table and a study bundle. | ✅ 0.5.4 |
 | K4 | Compare Dose–Response Curves (PLAN-0.5.0): Life Sciences: groups and replicates, normalisation, log dose, shared or free parameters, EC50s compared. | ✅ 0.5.5 |
-| K5 | Calibration and Unknowns (PLAN-0.5.0): Analytical Chemistry: standards and blanks, weighting, range checks, unknowns with intervals, LOD and LOQ. | 🔜 0.5.6 |
+| K5 | Calibration and Unknowns (PLAN-0.5.0): Analytical Chemistry: standards and blanks, weighting, range checks, unknowns with intervals, LOD and LOQ. | ✅ 0.5.6 |
 | K6 | Assess a Process (PLAN-0.5.0): Quality: control chart, capability histogram, probability plot and capability summary on one page, with how the limits were derived. | 🔜 0.5.7 |
 | K7 | Analyze a Light Curve (PLAN-0.5.0): Astronomy: times, uncertainties and flags, a periodogram and phase folding. | 🔜 0.5.8 |
 | B53 | More ANOVA follow-ups (PLAN-0.5.0): Games-Howell, Tamhane T2 and Dunnett T3 without equal SDs; ANOVA with any number of factors and effect sizes; compact letters over bars; a results table under the graph. | 🔜 0.5.9 |
@@ -617,5 +617,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.3** ✅ | Templates and batch processing that find data sets by name, not by place (A31) |
 | **0.5.4** ✅ | The first guided task: Compare Tensile Tests, from specimen files to lots compared (K3) |
 | **0.5.5** ✅ | A second guided task: Compare Dose–Response Curves, from files to compared IC50s (K4) |
+| **0.5.6** ✅ | A new module, Analytical Chemistry: calibration with LOD, LOQ and unknown samples, and its guided task (K5) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

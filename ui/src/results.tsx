@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -175,6 +175,12 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
             {/* 0.4.75 (B51) */}
             <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+          </Show>
+          {/* 0.5.6 (K5): calibration and unknowns */}
+          <Show when={kind === "calibration"}>
+            <label>Line</label><Pick value={o().model ?? "linear"} set={v => put("model", v)} options={[["linear", "Straight line"], ["origin", "Straight line through zero"], ["quadratic", "Quadratic"]]} />
+            <label>Weighting</label><Pick value={o().weight ?? "none"} set={v => put("weight", v)} options={[["none", "None (equal scatter at every concentration)"], ["1/x", "1/x"], ["1/x2", "1/x² (scatter grows with the concentration)"]]} />
+            <label /><span class="muted">Tick the standards first, then the unknowns (one sample per row, its row title the sample's name, X left empty).</span>
           </Show>
           {/* 0.4.75 (B51): MANOVA, discriminant and factor analysis */}
           <Show when={kind === "manova" || kind === "lda"}>

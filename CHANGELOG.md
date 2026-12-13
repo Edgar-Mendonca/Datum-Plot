@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.6 — 2026-12-13
+
+A new module, Analytical Chemistry: calibration with LOD, LOQ and unknown samples, and its guided task.
+
+**New**
+- **A new module: Analytical Chemistry** (on for everyone; switch it off in File › Options like the others).
+- **Calibration** (Modules › Analytical Chemistry, or Analyze): in an XY table, X is the standards' concentration, one data set their responses (replicates allowed) and another the unknown samples' responses (one sample per row, its row title the sample's name, X empty).
+  - A straight line, a line through zero or a quadratic, weighted 1/x or 1/x² when the scatter grows with the concentration.
+  - The slope and intercept with their standard errors and 95 % intervals, R², the residual SD, and a lack-of-fit test when standards are replicated.
+  - The limits of detection and quantitation, LOD = 3.3σ/S and LOQ = 10σ/S (ICH Q2).
+  - Each unknown's concentration with its standard deviation (s_x0) and 95 % interval, flagged when below the LOD or LOQ or outside the standards (dilute and measure again).
+  - It reproduces the textbook worked example of Miller & Miller to every digit shown.
+- **Calibration and Unknowns**, a guided task: choose files with a Sample, a Concentration and one or more Response columns. Rows with a concentration are standards (a row named Blank counts as 0) and rows without one are unknowns. The table and its calibration are made for you, and every file gets a status.
+
 ## 0.5.5 — 2026-12-13
 
 A second guided task: Compare Dose–Response Curves, from files to compared IC50s.

@@ -272,7 +272,76 @@ def dose_study(paths, o):
             "columns": ["Compound", "Replicates", "Doses"], "summary": f"{used} of {len(status)} files used: {len(names)} compound{'s' if len(names) > 1 else ''}" + (", their IC50s compared" if len(names) > 1 else "") + "."}
 
 
-KINDS = {"tensile": tensile_study, "dose": dose_study}
+
+# ---------- Analytical Chemistry › Calibration and Unknowns (K5) ----------
+SAMPLE = ("sample", "name", "id", "vial", "label")
+CONC = ("conc", "concentration", "standard", "std", "known", "amount", "spiked")
+RESPONSE = ("response", "signal", "area", "absorbance", "abs", "intensity", "height", "counts", "peak", "fluorescence", "reading", "od")
+
+
+def number_or_none(c):
+    from .imports import number
+    return number(c)
+
+
+def calib_study(paths, o):
+    """Calibration and Unknowns: each file's rows are standards (a known concentration; a row named Blank counts as 0)
+    or unknown samples (no concentration); the sample, concentration and response columns are found by their headings
+    (several response columns are replicates). One XY table: the standards (X their concentration) and the unknowns
+    (one per row, X empty, the row titled by the sample), and the calibration of the standards with the unknowns read
+    off it."""
+    std, unk, status, unit = [], [], [], ""
+    for p in paths:
+        base = os.path.splitext(os.path.basename(p))[0]
+        try:
+            sh = next((s for s in read_file(p)["sheets"] if s["rows"]), None)
+            if not sh:
+                raise ValueError("no data")
+            rows = [r for r in sh["rows"] if any(str(c).strip() for c in r)]
+            head, body = rows[0], rows[1:]
+            find = lambda words: [j for j, h in enumerate(head) if any(name_key(h) == w or name_key(h).startswith(w + " ") or name_key(h).startswith(w) for w in words)]
+            cj, rj, sj = find(CONC), [j for j in find(RESPONSE)], find(SAMPLE)
+            rj = [j for j in rj if j not in cj and j not in sj]
+            if len(cj) != 1:
+                raise ValueError("no concentration column (Concentration, Conc or Standard)" if not cj else "two columns could be the concentration")
+            if not rj:
+                raise ValueError("no response column (Response, Signal, Area, Absorbance…)")
+            cj, sj = cj[0], (sj[0] if sj else None)
+            unit = unit or (re.search(r"[([{]([^)\]}]*)[)\]}]", str(head[cj])) or [None, ""])[1].strip()  # as written
+            n_std = n_unk = 0
+            for i, r in enumerate(body):
+                cell = lambda j: r[j] if j < len(r) else ""
+                name = str(cell(sj)).strip() if sj is not None else ""
+                ys = [number_or_none(cell(j)) for j in rj]
+                if all(v is None for v in ys):
+                    continue
+                c = number_or_none(cell(cj))
+                if c is None and "blank" in name.lower():
+                    c = 0.0
+                if c is None:
+                    unk.append((name or f"{base} row {i + 2}", ys)); n_unk += 1
+                else:
+                    std.append((c, ys)); n_std += 1
+            status.append([base, "", "used", f"{n_std} standard{'s' if n_std != 1 else ''} and {n_unk} unknown{'s' if n_unk != 1 else ''}; {len(rj)} response column{'s' if len(rj) > 1 else ''} ({', '.join(head[j] for j in rj)})"])
+        except (ValueError, OSError, IndexError) as ex:
+            status.append([base, "", "skipped", str(ex)])
+    if len({c for c, _ in std}) < 3:
+        raise ValueError("The calibration needs standards at three concentrations or more. " + "; ".join(f"{s[0]}: {s[3]}" for s in status))
+    w = max(len(ys) for _, ys in std + unk)
+    n = len(std) + len(unk)
+    cols = [[c for c, _ in std] + [None] * len(unk)]
+    for k in range(w):
+        cols.append([ys[k] if k < len(ys) else None for _, ys in std] + [None] * len(unk))
+    for k in range(w):
+        cols.append([None] * len(std) + [ys[k] if k < len(ys) else None for _, ys in unk])
+    table = {"name": "Calibration", "kind": "xy", "xTitle": "Concentration", "xUnits": unit, "yTitle": "Response", "rows": n, "excluded": [],
+             "rowTitles": [""] * len(std) + [nm for nm, _ in unk], "sets": [{"title": "Standards", "entry": "rep", "reps": w}, {"title": "Unknowns", "entry": "rep", "reps": w}], "cols": cols}
+    plan = [{"analysis": "calibration", "title": "Calibration", "sets": [0, 1] if unk else [0], "options": {"model": o.get("model") or "linear", "weight": o.get("weight") or "none"}}]
+    return {"tables": [table], "plan": plan, "status": status, "rows": [[nm, str(sum(v is not None for v in ys))] for nm, ys in unk], "columns": ["Unknown sample", "Replicates"],
+            "summary": f"{len(std)} standards at {len({c for c, _ in std})} concentrations and {len(unk)} unknown samples; their concentrations are in the Calibration result."}
+
+
+KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study}
 
 
 def run(kind, paths, o):

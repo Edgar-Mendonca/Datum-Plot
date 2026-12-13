@@ -556,6 +556,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
   const dw = (await calls("workflow"))[0];
   check("Compare Dose–Response Curves sends its normalising and model (0.5.5)", dw?.kind === "dose" && dw?.opts?.normalize === "controls" && dw?.opts?.fix === true && fixOn && dw?.opts?.model === "4", JSON.stringify(dw));
+  await p.keyboard.press("Escape"); await reset();
+  // 0.5.6 (K5): the Analytical Chemistry module: Calibration and the guided task
+  await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+  const chemGroup = !!(await p.$('.ribbon .rb.big:has-text("Calibration and Unknowns")')) && !!(await p.$('.ribbon .rb.big:has(span:text-is("Calibration"))'));
+  await p.click('.ribbon .rb.big:has-text("Calibration and Unknowns")'); await p.waitForTimeout(150);
+  await p.selectOption(".dlg .calibtask select >> nth=1", "1/x2"); await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
+  const cw = (await calls("workflow"))[0];
+  check("Modules › Analytical Chemistry offers Calibration and the Calibration and Unknowns task (0.5.6)", chemGroup && cw?.kind === "calib" && cw?.opts?.weight === "1/x2" && cw?.opts?.model === "linear", JSON.stringify(cw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
