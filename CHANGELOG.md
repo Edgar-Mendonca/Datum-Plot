@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.12 — 2026-12-13
+
+Time series: autocorrelation, ARIMA models with forecasts and their intervals, and seasonal decomposition.
+
+**New**
+- **Time Series** (Analyze): for an XY table whose X holds evenly spaced times.
+  - **Autocorrelation**: the ACF and PACF with the white-noise band, and the Ljung-Box test of whether the series is white noise.
+  - **ARIMA**: a model fitted by maximum likelihood. Type the order (with a seasonal part if you like) or let AICc choose it. The forecast is drawn on the graph with its 95 % interval, and the residuals are tested.
+  - **Seasonal decomposition**: trend, season and remainder by STL (robust) or moving averages, with the strength of the trend and of the season and each step's seasonal effect.
+  - The models, standard errors and forecasts equal R's arima and predict on its classic examples.
+
 ## 0.5.11 — 2026-12-13
 
 Simulation and resampling: data from a model with noise, Monte Carlo studies, bootstrap intervals for curve fits and parallel analysis for principal components.

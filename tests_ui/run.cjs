@@ -598,6 +598,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const simw = (await calls("workflow"))[0];
   check("Analyze › Simulate sends the equation, parameters and seed, without files (0.5.11)", simw?.kind === "simulate" && simw?.files === false && simw?.opts?.equation === "Y = A*X + B" && simw?.opts?.params === "A=2, B=1" && simw?.opts?.seed === "7", JSON.stringify(simw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  // 0.5.12 (B56): Analyze › Time Series and its views
+  {
+    await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(100);
+    const tsBtn = !!(await p.$('.ribbon .rb:has-text("Time Series")'));
+    check("Analyze offers Time Series (0.5.12)", tsBtn);
+  }
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();

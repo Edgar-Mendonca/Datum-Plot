@@ -20,7 +20,7 @@ export const draws = (kind: string, t?: Table) => { const d = KINDS[kind]?.[2]; 
 export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
-  B16: ["correlation", {}], B21: ["multireg", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B16: ["correlation", {}], B21: ["multireg", {}], B56: ["timeseries", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -186,6 +186,21 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
             {/* 0.4.75 (B51) */}
             <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+          </Show>
+          {/* 0.5.12 (B56): time series */}
+          <Show when={kind === "timeseries"}>
+            <label>Show</label><Pick value={o().view ?? "acf"} set={v => put("view", v)} options={[["acf", "Autocorrelation (ACF, PACF and the Ljung-Box test)"], ["arima", "ARIMA model and forecast"], ["decompose", "Seasonal decomposition (trend, season, remainder)"]]} />
+            <Show when={(o().view ?? "acf") === "acf"}><label>Lags</label><input style={{ width: "80px" }} placeholder="automatic" value={o().lags ?? ""} onChange={e => put("lags", e.currentTarget.value.trim())} /></Show>
+            <Show when={o().view === "arima"}>
+              <label>Order (p, d, q)</label><span class="inline"><input style={{ width: "90px" }} placeholder="by AICc" value={o().order ?? ""} onChange={e => put("order", e.currentTarget.value.trim())} /><span class="muted">e.g. 1,0,0; empty: the best of p, q 0–2 and d 0–1 by AICc</span></span>
+              <label>Seasonal (P, D, Q)</label><span class="inline"><input style={{ width: "90px" }} placeholder="none" value={o().sorder ?? ""} onChange={e => put("sorder", e.currentTarget.value.trim())} /><span class="muted">every</span><input style={{ width: "60px" }} value={o().season ?? ""} onChange={e => put("season", e.currentTarget.value.trim())} /><span class="muted">steps</span></span>
+              <label>Forecast</label><span class="inline"><input type="number" min="1" max="500" style={{ width: "80px" }} value={o().ahead ?? 10} onChange={e => put("ahead", Math.max(1, Math.min(500, +e.currentTarget.value || 10)))} /><span class="muted">steps ahead, drawn with its 95 % interval</span></span>
+            </Show>
+            <Show when={o().view === "decompose"}>
+              <label>Season length</label><span class="inline"><input style={{ width: "70px" }} value={o().season ?? ""} onChange={e => put("season", e.currentTarget.value.trim())} /><span class="muted">steps (12 for months in a year, 7 for days in a week)</span></span>
+              <label>Method</label><Pick value={o().method ?? "stl"} set={v => put("method", v)} options={[["stl", "STL (robust; recommended)"], ["add", "Moving averages, additive"], ["mult", "Moving averages, multiplicative (the season grows with the level)"]]} />
+            </Show>
+            <label /><span class="muted">X holds the times, evenly spaced, one value per time (replicates are averaged).</span>
           </Show>
           {/* 0.5.9 (B53): N-way ANOVA */}
           <Show when={kind === "nway"}>

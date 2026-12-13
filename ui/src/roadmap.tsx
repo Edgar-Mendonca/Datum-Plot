@@ -79,6 +79,7 @@ const TABLES: Choice[] = [
 export const newTable = () => openDialog(() => <Gallery title="New Data Table" help="newtable" items={TABLES} ok="Create" run={c => C.newTable(c.id === "A2" ? "column" : c.id === "A3" ? "grouped" : c.id === "A4" ? "contingency" : c.id === "A6" ? "parts" : c.id === "A7" ? "multi" : c.id === "A5" ? "survival" : c.id === "A8" ? "nested" : c.id === "A9" ? "sheet" : c.id === "A10" ? "matrix" : undefined)} />);
 
 const ANALYSES: Choice[] = [
+  { id: "B56", name: "Time series", icon: "curve", group: "Statistics", desc: "Autocorrelation with the Ljung-Box test, an ARIMA model with its forecast and 95 % interval, or a seasonal decomposition into trend, season and remainder." },
   { id: "B1", name: "Descriptive statistics", icon: "sigma", group: "Statistics", desc: "Summarise each data set." },
   { id: "B2", name: "Normality tests", icon: "check", group: "Statistics", desc: "Is the data consistent with a normal distribution?" },
   { id: "B3", name: "Outliers", icon: "exclude", group: "Statistics", desc: "Find values that do not belong." },
@@ -140,7 +141,7 @@ const ANALYSES: Choice[] = [
 /** Analyze: every analysis; the ready ones open their options. */
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
-  xy: ["B9", "B10", "K5", "K7", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
+  xy: ["B9", "B10", "K5", "K7", "B56", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c", "K6"],
   grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B53", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
@@ -152,7 +153,7 @@ const FITS: Record<string, string[]> = {
   A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], B50: ["column", "xy", "sheet", "multi", "grouped"], B51: ["multi", "sheet"], B51d: ["multi", "sheet"], B51f: ["multi", "sheet"], B51s: ["multi"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL, K6: ["column", "grouped"],
-  B9: XY, B10: XY, K5: XY, K7: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
+  B9: XY, B10: XY, K5: XY, K7: ["xy"], B56: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B53: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };
