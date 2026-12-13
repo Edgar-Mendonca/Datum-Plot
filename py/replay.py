@@ -9,6 +9,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
 def main(argv):
+    try:  # a Windows console's own encoding cannot show ✓ and ✗
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
     if not argv or argv[0] in ("-h", "--help"):
         print(__doc__)
         return 2
