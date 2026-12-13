@@ -113,6 +113,7 @@ const ANALYSES: Choice[] = [
   { id: "B8", name: "Effect sizes", icon: "sigma", group: "Compare groups", desc: "Cohen's d and Hedges' g with the t-test; η² and ω² with ANOVA." },
   { id: "B15", name: "Two-way ANOVA", icon: "table", group: "Compare groups", desc: "Two factors at once, such as alloy and temperature." },
   { id: "B35", key: "B35c", name: "Control chart", icon: "line", group: "Quality", desc: "Individuals, X̄–R, X̄–S or p charts with 3σ limits, rule checks and process capability (Cp, Cpk)." },
+  { id: "K6", name: "Process assessment", icon: "sigma", group: "Quality", desc: "Control chart, capability histogram, normal probability plot and Cp, Cpk, Pp, Ppk, Cpm with parts per million outside the specification, and how every number was found." },
   { id: "B35", key: "B35d", name: "Factorial analysis", icon: "table", group: "Quality", desc: "Effects of two-level factors on a response, with a Pareto chart and main-effect plot. Analyze › New Design makes the table." },
   { id: "B34", key: "B34a", name: "Three-way ANOVA", icon: "table", group: "Compare groups", desc: "Three factors at once: rows, and data sets named by two levels (“Young / Drug”)." },
   { id: "B34", key: "B34b", name: "ANCOVA", icon: "line", group: "Compare groups", desc: "Compare groups while allowing for a covariate (X): adjusted means and parallel lines." },
@@ -138,8 +139,8 @@ const ANALYSES: Choice[] = [
 /** 0.4.21 (J10, #61): the analyses that suit each kind of table, listed first as "Suggested" (the others stay available). */
 const SUITS: Record<string, string[]> = {
   xy: ["B9", "B10", "K5", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
-  column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c"],
-  grouped: ["B15", "B34a", "B33", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
+  column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c", "K6"],
+  grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
 };
 /** 0.4.38 (#73): the table types each Analyze-tab analysis works with; the others are greyed out on the ribbon, with
@@ -148,7 +149,7 @@ const XY = ["xy", "sheet"], COL = ["column"];
 const FITS: Record<string, string[]> = {
   A15: ["xy", "sheet", "column", "grouped"], A28: ["xy", "sheet", "column", "grouped", "multi"], A29: ["xy", "sheet", "column", "grouped", "multi"], A30: ["matrix", "multi", "sheet", "xy"], B50: ["column", "xy", "sheet", "multi", "grouped"], B51: ["multi", "sheet"], B51d: ["multi", "sheet"], B51f: ["multi", "sheet"], B51s: ["multi"], A16: ["xy", "sheet", "column", "grouped"], A6: ["parts", "contingency"],
   B1: ["xy", "sheet", "column", "grouped", "nested", "multi"], B2: ["xy", "sheet", "column", "grouped", "multi"], B3: ["xy", "sheet", "column"], D4: ["xy", "sheet", "column", "multi"],
-  B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL,
+  B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL, K6: ["column", "grouped"],
   B9: XY, B10: XY, K5: XY, B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],

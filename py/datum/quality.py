@@ -177,6 +177,110 @@ def control(table, ks, o):
                   code="import numpy as np\nmr = np.abs(np.diff(x)); sigma = mr.mean() / 1.128\nlimits = x.mean() - 3 * sigma, x.mean() + 3 * sigma")
 
 
+
+# ---------- Quality › Assess a Process (K6, 0.5.7) ----------
+def process(table, ks, o):
+    """A process on one page: its control chart (individuals or subgroups, as the rows hold one value or several),
+    capability within subgroups (Cp, Cpk) and overall (Pp, Ppk, Cpm with a target), the parts per million outside
+    the specification (observed and expected), a capability histogram with both normal curves, a normal probability
+    plot with the Anderson–Darling test, and how every number was found."""
+    lsl, usl, target = (float(o[k]) if str(o.get(k, "")).strip() not in ("", "None") else None for k in ("lsl", "usl", "target"))
+    if lsl is None and usl is None:
+        raise ValueError("Type the specification limits (at least one of LSL and USL) to assess the process.")
+    if lsl is not None and usl is not None and lsl >= usl:
+        raise ValueError("The lower specification limit must be below the upper one.")
+    groups = [r for r in rows_of(table, ks[0]) if r]
+    sizes = sorted({len(r) for r in groups})
+    x = np.array([v for r in groups for v in r], float)
+    if len(x) < 10:
+        raise ValueError("Assessing a process needs at least ten values in time order.")
+    mean, s_all = float(x.mean()), float(np.std(x, ddof=1))
+    how = []
+    if sizes == [1]:
+        mr = np.abs(np.diff(x))
+        sigma = float(mr.mean()) / D2[2]
+        how.append(["σ within", f"MR̄ / d₂ = {g(mr.mean(), 4)} / {D2[2]} = {g(sigma, 4)}", "the average moving range of neighbouring values"])
+        lo, hi, centre, pts = mean - 3 * sigma, mean + 3 * sigma, mean, x
+        chart_name, ylab = "Individuals", name_of(table, ks[0])
+    else:
+        n = sizes[0] if len(sizes) == 1 else None
+        m = np.array([np.mean(r) for r in groups])
+        if n and n <= 10:
+            rr = np.array([max(r) - min(r) for r in groups])
+            sigma = float(rr.mean()) / D2[n]
+            how.append(["σ within", f"R̄ / d₂ = {g(rr.mean(), 4)} / {D2[n]} = {g(sigma, 4)}", f"the average range of subgroups of {n}"])
+        else:
+            sd = np.array([np.std(r, ddof=1) for r in groups if len(r) > 1])
+            ns = np.array([len(r) for r in groups if len(r) > 1])
+            sigma = float(math.sqrt(np.sum((ns - 1) * sd ** 2) / np.sum(ns - 1)))
+            how.append(["σ within", f"pooled SD of the subgroups = {g(sigma, 4)}", "subgroups of " + (f"{n} (over 10)" if n else "different sizes")])
+        nn = n or float(np.mean([len(r) for r in groups]))
+        lo, hi, centre, pts = mean - 3 * sigma / math.sqrt(nn), mean + 3 * sigma / math.sqrt(nn), mean, m
+        chart_name, ylab = f"X̄ (subgroup means{', n = ' + str(n) if n else ''})", name_of(table, ks[0])
+    how.append(["σ overall", f"SD of all {len(x)} values = {g(s_all, 4)}", "includes any drift between subgroups"])
+    bad, runs = flags(pts, centre, lo, hi)
+    rows, ok = [], []
+    def cap(name, val, formula):
+        rows.append([name, g(val, 3), formula])
+        return val
+    tol = (usl - lsl) if lsl is not None and usl is not None else None
+    if tol is not None:
+        cap("Cp", tol / (6 * sigma), "(USL − LSL) / 6σ within")
+        cap("Pp", tol / (6 * s_all), "(USL − LSL) / 6σ overall")
+    sides = lambda s: ([(usl - mean) / (3 * s)] if usl is not None else []) + ([(mean - lsl) / (3 * s)] if lsl is not None else [])
+    cpk = cap("Cpk", min(sides(sigma)), "the nearer limit's distance from the mean / 3σ within")
+    ppk = cap("Ppk", min(sides(s_all)), "the same with σ overall")
+    if target is not None and tol is not None:
+        cap("Cpm", tol / (6 * math.sqrt(s_all ** 2 + (mean - target) ** 2)), "(USL − LSL) / 6√(σ² + (mean − target)²)")
+    out_lo = int(np.sum(x < lsl)) if lsl is not None else 0
+    out_hi = int(np.sum(x > usl)) if usl is not None else 0
+    exp = lambda s: 1e6 * ((st.norm.cdf((lsl - mean) / s) if lsl is not None else 0) + (st.norm.sf((usl - mean) / s) if usl is not None else 0))
+    ppm = [["Observed", g(1e6 * (out_lo + out_hi) / len(x), 4), f"{out_lo + out_hi} of {len(x)} values outside"], ["Expected (within)", g(exp(sigma), 4), "from the normal curve with σ within"],
+           ["Expected (overall)", g(exp(s_all), 4), "from the normal curve with σ overall"]]
+    ad = st.anderson(x, "norm")
+    A2 = float(ad.statistic) * (1 + 0.75 / len(x) + 2.25 / len(x) ** 2)  # D'Agostino and Stephens' adjustment, for the P value
+    p_ad = (1 - math.exp(-13.436 + 101.14 * A2 - 223.73 * A2 ** 2) if A2 < 0.2 else 1 - math.exp(-8.318 + 42.796 * A2 - 59.938 * A2 ** 2) if A2 < 0.34
+            else math.exp(0.9177 - 4.279 * A2 - 1.38 * A2 ** 2) if A2 < 0.6 else math.exp(1.2937 - 5.709 * A2 + 0.0186 * A2 ** 2))
+    p_ad = min(max(p_ad, 0.0), 1.0)
+    how += [["Mean", g(mean, 5), f"of all {len(x)} values"], ["Normality (Anderson–Darling)", f"A² = {g(float(ad.statistic), 4)}, P = {g(p_ad, 3)}", "capability indices assume a normal process"]]
+    lim = " and ".join(f"{n_} {g(v)}" for n_, v in (("LSL", lsl), ("USL", usl)) if v is not None)
+    def hist(ax):
+        ax.hist(x, bins="auto", density=True, color=COLORS[0], alpha=0.55, edgecolor="white")
+        span = [v for v in (lsl, usl, x.min(), x.max()) if v is not None]
+        xs = np.linspace(min(span) - 0.1 * (max(span) - min(span)), max(span) + 0.1 * (max(span) - min(span)), 300)
+        ax.plot(xs, st.norm.pdf(xs, mean, sigma), color="#222222", lw=1.0, label="within")
+        ax.plot(xs, st.norm.pdf(xs, mean, s_all), color="#D55E00", lw=1.0, ls="--", label="overall")
+        for v, t_ in ((lsl, "LSL"), (usl, "USL"), (target, "Target")):
+            if v is not None:
+                ax.axvline(v, color="#C0392B" if t_ != "Target" else "#2E7D32", lw=1.0, ls=":")
+                ax.text(v, ax.get_ylim()[1] * 0.98, t_, ha="center", va="top", fontsize=6, color="#C0392B" if t_ != "Target" else "#2E7D32")
+        ax.legend(fontsize=6, frameon=False, loc="upper right")
+        ax.set_xlabel(ylab)
+        ax.set_yticks([])
+    def prob(ax):
+        (osm, osr), (slope, inter, _) = st.probplot(x, dist="norm")
+        ax.plot(osr, osm, "o", ms=2.5, color=COLORS[0])
+        ax.plot(slope * np.array(osm) + inter, osm, color="#222222", lw=0.8)
+        ax.set_xlabel(ylab)
+        ax.set_ylabel("Normal quantile")
+    plots = [chart(chart_name, ylab, pts, centre, lo, hi, bad, runs), small_plot("Capability histogram", hist, 120, 60), small_plot("Normal probability plot", prob, 120, 60)]
+    verdict = "capable" if cpk >= 1.33 else "marginally capable" if cpk >= 1.0 else "not capable"
+    if bad:
+        state = f"{len(bad)} point{'s' if len(bad) != 1 else ''} beyond the limits" + (" and a run on one side" if runs else "")
+    else:
+        state = "within the limits, with a run on one side" if runs else "in control"
+    checks = [(not bad and not runs, f"The process is {state}: capability is only meaningful for a stable process." if bad or runs else "The process is in control (no point beyond the limits, no run of 8)."),
+              (p_ad >= 0.05, f"Normality: Anderson–Darling P = {g(p_ad, 3)}" + (": the indices assume a normal process; treat them with care (or transform the data)." if p_ad < 0.05 else "."))]
+    ans = f"The process is {state} and {verdict} (Cpk = {g(cpk, 3)}, Ppk = {g(ppk, 3)}; {lim}); about {g(exp(s_all), 3)} parts per million expected outside the specification."
+    tabs = [{"name": "Process", "tables": [{"title": "Capability", "columns": ["Index", "Value", "How"], "rows": rows},
+                                           {"title": "Parts per million outside the specification", "columns": ["", "PPM", ""], "rows": ppm},
+                                           {"title": "How the numbers were found", "columns": ["", "Value", "Meaning"], "rows": how},
+                                           {"title": "Control limits (3σ)", "columns": ["Chart", "Centre line", "Lower limit", "Upper limit"], "rows": [[chart_name, g(centre, 5), g(lo, 5), g(hi, 5)]]}]}]
+    return result("Process assessment", ans, tabs, checks, plots=plots,
+                  methods=f"The process was charted ({chart_name.lower()}, 3σ limits, σ within subgroups) and its capability assessed against {lim}: Cp and Cpk with σ within, Pp and Ppk with the overall SD; expected parts per million from the normal distribution; normality by the Anderson–Darling test (P after D'Agostino and Stephens). Datum Plot (NumPy, SciPy).",
+                  code=f"import numpy as np\nfrom scipy import stats\nx = np.asarray(v, float)  # in time order\nlsl, usl = {lsl!r}, {usl!r}\ns = x.std(ddof=1)\nppk = min(d for d in ((usl - x.mean()) if usl is not None else None, (x.mean() - lsl) if lsl is not None else None) if d is not None) / (3 * s)\nprint('Ppk', ppk, stats.anderson(x, 'norm'))")
+
+
 # ---------- design of experiments ----------
 def doe(table, ks, o):
     """Effects of two-level factors (all variables but the last) on the response (the last variable)."""
