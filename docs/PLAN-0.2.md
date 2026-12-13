@@ -337,7 +337,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | K7 | Analyze a Light Curve (PLAN-0.5.0): Astronomy: times, uncertainties and flags, a periodogram and phase folding. | ✅ 0.5.8 |
 | B53 | More ANOVA follow-ups (PLAN-0.5.0): Games-Howell, Tamhane T2 and Dunnett T3 without equal SDs; ANOVA with any number of factors and effect sizes; compact letters over bars; a results table under the graph. | ✅ 0.5.9 |
 | B54 | Fit precision (PLAN-0.5.0): Asymmetric (profile) intervals, Hougaard's skewness, runs and replicates tests, robust fits with outliers, a parameter compared between data sets, where two lines cross. | ✅ 0.5.10 |
-| B55 | Simulation and resampling (PLAN-0.5.0): Simulate a table from a model; Monte Carlo of an analysis; bootstrap intervals; PCA parallel analysis. | 🔜 0.5.11 |
+| B55 | Simulation and resampling (PLAN-0.5.0): Simulate a table from a model; Monte Carlo of an analysis; bootstrap intervals; PCA parallel analysis. | ✅ 0.5.11 |
 | B56 | Time series (PLAN-0.5.0): Autocorrelation, ARIMA fits and forecasts with intervals, seasonal decomposition. | 🔜 0.5.12 |
 | B57 | Differential-equation and piecewise fits (PLAN-0.5.0): Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once. | 🔜 0.5.13 |
 | B58 | About 120 fitting models (PLAN-0.5.0): The model library doubled, in categories, each with its picture and reference. | 🔜 0.5.14 |
@@ -622,5 +622,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.8** ✅ | A new module, Astronomy: a light curve's period with its error and false-alarm probability, and its guided task (K7) |
 | **0.5.9** ✅ | Comparisons without equal SDs, compact letters, a table under the graph, and ANOVA with any number of factors (B53) |
 | **0.5.10** ✅ | Fit precision: profile-likelihood intervals, outliers found by a robust fit, Hougaard's skewness, the replicates test, parameters compared between data sets and where two lines cross (B54) |
+| **0.5.11** ✅ | Simulation and resampling: data from a model with noise, Monte Carlo studies, bootstrap intervals for curve fits and parallel analysis for principal components (B55) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

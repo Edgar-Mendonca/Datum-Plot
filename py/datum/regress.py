@@ -215,11 +215,32 @@ def pca(table, ks, o):
     S = U * s
     sc_rows = [[label_of(table, r)] + [g(S[i, c], 4) for c in range(min(show, 4))] for i, r in enumerate(rows[:200])]
     rule = "eigenvalue above 1 (Kaiser)" if scaled else "80% of the variance"
+    par_rows, par_keep = [], None
+    if o.get("parallel", True) and n > 2:  # 0.5.11 (B55): Horn's parallel analysis
+        sims = 500 if n * p <= 20000 else 100
+        rng = np.random.default_rng(20261213)
+        sd = Z.std(axis=0, ddof=1)
+        R = np.empty((sims, m))
+        for i in range(sims):
+            E = rng.standard_normal((n, p)) * (1.0 if scaled else sd)
+            E = E - E.mean(0)
+            if scaled:
+                E = E / E.std(0, ddof=1)
+            R[i] = (np.linalg.svd(E, compute_uv=False) ** 2 / (n - 1))[:m]
+        q95, mean_r = np.percentile(R, 95, axis=0), R.mean(0)
+        par_keep = int(np.argmax(ev <= q95)) if np.any(ev <= q95) else m
+        par_rows = [[pcs[i], g(ev[i], 4), g(mean_r[i], 4), g(q95[i], 4), "Yes" if i < par_keep else "No"] for i in range(m)]
     ans = (f"PC1 explains {100 * share[0]:.1f}% of the variation{f' and PC2 {100 * share[1]:.1f}%' if m > 1 else ''}; {keep} component{'s' * (keep > 1)} "
-           f"({100 * share[:keep].sum():.0f}% together) {'are' if keep > 1 else 'is'} worth keeping ({rule}). PC1 is mostly {', '.join(names[j] for j in np.argsort(-np.abs(Vt[0]))[:2])}.")
+           f"({100 * share[:keep].sum():.0f}% together) {'are' if keep > 1 else 'is'} worth keeping ({rule})" + (f"; parallel analysis keeps {par_keep}" if par_keep is not None else "") + f". PC1 is mostly {', '.join(names[j] for j in np.argsort(-np.abs(Vt[0]))[:2])}.")
     c = COLORS[0]
 
     def scree(ax):
+        if par_rows:  # eigenvalues against those of random data (0.5.11)
+            ax.plot(range(1, m + 1), ev, "o-", ms=3.5, color=c, lw=1, label="Data")
+            ax.plot(range(1, m + 1), q95, "--", color="#D55E00", lw=0.9, label="Random (95th percentile)")
+            ax.legend(fontsize=6, frameon=False)
+            ax.set_xticks(range(1, m + 1)); ax.set_xlabel("Component"); ax.set_ylabel("Eigenvalue")
+            return
         ax.plot(range(1, m + 1), 100 * share, "o-", ms=3.5, color=c, lw=1)
         ax.set_xticks(range(1, m + 1)); ax.set_xlabel("Component"); ax.set_ylabel("% of variance")
 
@@ -241,11 +262,12 @@ def pca(table, ks, o):
     tb = scores_table(table, f"{table.get('name') or 'Data'} PC scores", rows, pcs[:show], [S[:, i] for i in range(show)])
     return result("Principal component analysis", ans, [
         {"name": "Summary", "tables": [{"title": "Variance explained", "columns": ["Component", "Eigenvalue", "SD", "% of variance", "Cumulative"], "rows": var_rows},
-                                       {"title": "Loadings (eigenvectors)", "columns": ["Variable", *pcs[:show]], "rows": load_rows}]},
+                                       {"title": "Loadings (eigenvectors)", "columns": ["Variable", *pcs[:show]], "rows": load_rows}]
+         + ([{"title": "Parallel analysis (Horn 1965): keep a component while its eigenvalue beats random data's", "columns": ["Component", "Eigenvalue", "Random: mean", "Random: 95th percentile", "Keep?"], "rows": par_rows}] if par_rows else [])},
         {"name": "Details", "tables": [{"title": "Correlation of each variable with each component", "columns": ["Variable", *pcs[:show]], "rows": cor_rows},
                                        {"title": "Scores" + (f" (first 200 of {n} rows)" if n > 200 else ""), "columns": ["Row", *pcs[:min(show, 4)]], "rows": sc_rows}]}],
         checks, plots=plots, table=tb, legend=f"Principal component analysis of {', '.join(names)} (n = {n}).",
-        methods=f"Principal component analysis of {p} variables ({', '.join(names)}; n = {n}) was performed on the {'correlation' if scaled else 'covariance'} matrix by singular value decomposition in Datum Plot (numpy); components were retained by the {rule} rule.",
+        methods=f"Principal component analysis of {p} variables ({', '.join(names)}; n = {n}) was performed on the {'correlation' if scaled else 'covariance'} matrix by singular value decomposition in Datum Plot (numpy); components were retained by the {rule} rule" + (" and by parallel analysis (Horn 1965; 95th percentile of the eigenvalues of random normal data of the same size)." if par_rows else "."),
         code="import numpy as np\nZ = (X - X.mean(0)) / X.std(0, ddof=1)\nU, s, Vt = np.linalg.svd(Z, full_matrices=False)\nprint(s**2 / (len(Z) - 1), Vt)")
 
 

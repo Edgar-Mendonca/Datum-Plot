@@ -82,6 +82,37 @@ export const calibTask = () => openDialog(() => {
   );
 });
 
+/** Analyze › Simulate (B55, 0.5.11): data from a model, and a Monte Carlo study of its analysis; no files. */
+export const simulateTask = () => openDialog(() => {
+  const [kind, setKind] = createSignal("xy"), [eq, setEq] = createSignal("Y = Top*exp(-k*X)"), [pars, setPars] = createSignal("Top=100, k=0.3");
+  const [x0, setX0] = createSignal("0"), [x1, setX1] = createSignal("10"), [pts, setPts] = createSignal("10"), [reps, setReps] = createSignal("2");
+  const [noise, setNoise] = createSignal("3"), [nk, setNk] = createSignal("sd"), [means, setMeans] = createSignal("10, 11, 12"), [sd, setSd] = createSignal("2"), [n, setN] = createSignal("10");
+  const [runs, setRuns] = createSignal("0"), [seed, setSeed] = createSignal("");
+  const I = (v: () => string, s: (x: string) => void, w = "90px", ph = "") => <input style={{ width: w }} placeholder={ph} value={v()} onInput={e => s(e.currentTarget.value)} />;
+  return (
+    <Dialog title="Simulate Data" help="simulate" okText="Simulate" ok={() => runTask("simulate", "Simulate Data", kind() === "xy"
+      ? { kind: "xy", equation: eq(), params: pars(), xmin: +x0(), xmax: +x1(), points: +pts() || 10, reps: +reps() || 1, noise: +noise() || 0, noiseKind: nk(), runs: +runs() || 0, seed: seed().trim() }
+      : { kind: "groups", means: means(), sd: +sd() || 1, n: +n() || 10, runs: +runs() || 0, seed: seed().trim() }, false)}>
+      <div class="form simtask">
+        <label>Simulate</label><Pick value={kind()} set={setKind} options={[["xy", "A curve: Y from an equation, with noise"], ["groups", "Groups: values from means and an SD"]]} />
+        <Show when={kind() === "xy"} fallback={<>
+          <label>Group means</label>{I(means, setMeans, "200px", "e.g. 10, 11, 12")}
+          <label>SD, n per group</label><span class="inline">{I(sd, setSd)}{I(n, setN, "70px")}</span>
+        </>}>
+          <label>Equation</label>{I(eq, setEq, "260px")}
+          <label>Parameters</label>{I(pars, setPars, "260px", "e.g. Top=100, k=0.3")}
+          <label>X from, to</label><span class="inline">{I(x0, setX0)}{I(x1, setX1)}</span>
+          <label>Points, replicates</label><span class="inline">{I(pts, setPts, "70px")}{I(reps, setReps, "70px")}</span>
+          <label>Noise</label><span class="inline">{I(noise, setNoise)}<Pick value={nk()} set={setNk} options={[["sd", "SD (the same everywhere)"], ["pct", "% of Y (grows with Y)"]]} /></span>
+        </Show>
+        <label>Monte Carlo</label><span class="inline">{I(runs, setRuns, "80px")}<span class="muted">data sets analysed (0 = just one table; up to 2000)</span></span>
+        <label>Seed</label>{I(seed, setSeed, "90px", "random")}
+      </div>
+      <p class="muted">A curve is fitted with its own equation; groups are compared by a t-test (two) or one-way ANOVA. With a Monte Carlo study, the same analysis runs on every simulated data set: for a curve, each parameter's mean, SD, bias and how often its 95 % CI holds the true value; for groups, how often P &lt; 0.05 (the power). The same seed gives the same data.</p>
+    </Dialog>
+  );
+});
+
 /** Astronomy › Analyze a Light Curve (K7, 0.5.8). */
 export const lightTask = () => openDialog(() => {
   const [unit, setUnit] = createSignal(""), [pmin, setPmin] = createSignal(""), [pmax, setPmax] = createSignal("");

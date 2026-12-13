@@ -215,6 +215,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
               <label>Clusters</label><N k="k" w={70} />
             </Show>
             <label>Scale</label><Check label="Scale each variable to SD 1 (recommended when the units differ)" value={o().scale !== false} set={v => put("scale", v)} />
+            {/* 0.5.11 (B55) */}
+            <Show when={kind === "pca"}><label>How many</label><Check label="Parallel analysis: keep the components that beat random data (Horn)" value={o().parallel !== false} set={v => put("parallel", v)} /></Show>
             <label /><span class="muted">The ticked data sets are the variables; each row is one sample. Rows with a missing value are left out.</span>
           </Show>
           <Show when={kind === "peaks"}>
@@ -452,6 +454,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Intervals</label><Pick value={o().ci ?? ""} set={v => put("ci", v)} options={[["", "Asymptotic (symmetric, from the standard errors)"], ["profile", "Profile likelihood (asymmetric, more accurate for curves)"]]} />
             <label>Outliers</label><span class="inline"><Pick value={o().outliers ?? ""} set={v => put("outliers", v)} options={[["", "Keep every point"], ["remove", "Find them with a robust fit and leave them out"]]} />
               <Show when={o().outliers === "remove"}><span class="muted">Q</span><input type="number" min="0.1" max="10" step="0.1" style={{ width: "70px" }} value={o().q ?? 1} onChange={e => put("q", +e.currentTarget.value || 1)} /><span class="muted">% (false discovery rate)</span></Show></span>
+            <label>Bootstrap</label><span class="inline"><input type="number" min="0" max="5000" step="100" style={{ width: "80px" }} value={o().boot ?? 0} onChange={e => put("boot", Math.max(0, Math.min(5000, +e.currentTarget.value || 0)))} /><span class="muted">resamples of the residuals for each parameter's 95 % interval (0 = none; 1000 is usual)</span></span>
             <label>Precision</label><span class="inline"><Check label="Hougaard's skewness of each parameter" value={!!o().hougaard} set={v => put("hougaard", v)} /><Check label="Compare each parameter between the data sets" value={!!o().pcompare} set={v => put("pcompare", v)} /></span>
             <label>Global fit</label><span class="inline"><input placeholder="shared parameters, e.g. k" value={o().shared ?? ""} onChange={e => put("shared", e.currentTarget.value)} /><span class="muted">one value for every data set, and an F test of whether it differs</span></span>
             <label>Compare with</label><span class="inline"><ModelPick none="No second model" value={o().model2 ?? ""} set={v => put("model2", v)} />

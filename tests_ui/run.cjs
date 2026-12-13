@@ -589,6 +589,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const lw = (await calls("workflow"))[0];
   check("Modules › Astronomy offers Light Curve and Analyze a Light Curve, which sends its unit and period range (0.5.8)", astroGroup && lw?.kind === "light" && lw?.opts?.unit === "flux" && lw?.opts?.pmax === "20" && lw?.opts?.pmin === "", JSON.stringify(lw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  // 0.5.11 (B55): Analyze › Simulate, a curve with a Monte Carlo study; no files asked for
+  await reset(); await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(100);
+  await p.click('.ribbon .rb:has-text("Simulate")'); await p.waitForTimeout(150);
+  await p.fill(".dlg .simtask input >> nth=0", "Y = A*X + B"); await p.fill(".dlg .simtask input >> nth=1", "A=2, B=1");
+  await p.fill('.dlg .simtask input[placeholder="random"]', "7");
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
+  const simw = (await calls("workflow"))[0];
+  check("Analyze › Simulate sends the equation, parameters and seed, without files (0.5.11)", simw?.kind === "simulate" && simw?.files === false && simw?.opts?.equation === "Y = A*X + B" && simw?.opts?.params === "A=2, B=1" && simw?.opts?.seed === "7", JSON.stringify(simw));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();

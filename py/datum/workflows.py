@@ -477,7 +477,102 @@ def g_(v):
     return f"{v:.6g}"
 
 
-KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study, "light": light_study}
+# ---------- Analyze › Simulate Data (B55, 0.5.11) ----------
+def pairs_of(s):
+    out = {}
+    for part in re.split(r"[;,]", str(s or "")):
+        if "=" in part:
+            k, v = part.split("=", 1)
+            out[k.strip()] = float(v.strip())
+    return out
+
+
+def simulate_study(paths, o):
+    """Simulate Data: an XY table from an equation with chosen parameters and noise (Gaussian, constant SD or a % of Y),
+    fitted with the same equation; or a column table of groups from their means, SD and n, compared by a t-test or
+    ANOVA. With `runs` > 0, a Monte Carlo study: the analysis repeated on that many simulated data sets, summarised
+    (each parameter's mean, SD, bias and how often its 95 % CI holds the truth; how often P < 0.05)."""
+    from . import analysis
+    rng = np.random.default_rng(int(o["seed"]) if str(o.get("seed", "")).strip() not in ("", "None") else None)
+    kind, runs = o.get("kind", "xy"), min(int(o.get("runs") or 0), 2000)
+    if kind == "groups":
+        means = [float(v) for v in re.split(r"[;, ]+", str(o.get("means", ""))) if v.strip()]
+        sd, n = float(o.get("sd") or 1), int(o.get("n") or 10)
+        if len(means) < 2 or sd <= 0 or n < 2:
+            raise ValueError("Give two or more group means, an SD above 0 and n of at least 2.")
+        names = [f"Group {chr(65 + i)}" for i in range(len(means))]
+        make = lambda: {"name": "Simulated groups", "kind": "column", "rows": n, "rowTitles": [], "excluded": [], "sets": [{"title": nm, "entry": "rep", "reps": 1} for nm in names],
+                        "cols": [[None] * n] + [list(m + sd * rng.standard_normal(n)) for m in means]}
+        an, opts = ("ttest", {"welch": True}) if len(means) == 2 else ("anova", {"posthoc": "tukey"})
+        truth = {}
+        what = f"{len(means)} groups of {n} (means {', '.join(g_(m) for m in means)}; SD {g_(sd)})"
+    else:
+        eq = str(o.get("equation", "")).split("=", 1)[-1].strip()
+        truth = pairs_of(o.get("params"))
+        if not eq or not truth:
+            raise ValueError("Type the equation (Y = …) and its parameters' values (e.g. A=100, k=0.3).")
+        x0, x1, npt, reps = float(o.get("xmin", 0)), float(o.get("xmax", 10)), int(o.get("points") or 10), int(o.get("reps") or 1)
+        if npt < 3 or x1 <= x0 or not 1 <= reps <= 20:
+            raise ValueError("Use at least 3 X values over a range (X to above X from), and 1 to 20 replicates.")
+        noise, how = float(o.get("noise") or 0), o.get("noiseKind", "sd")
+        xs = np.geomspace(x0, x1, npt) if o.get("xlog") and x0 > 0 else np.linspace(x0, x1, npt)
+        m = analysis.make_model(eq)[0]
+        miss = [p_ for p_ in m.param_names if p_ not in truth]
+        if miss:
+            raise ValueError(f"Give a value for {', '.join(miss)}.")
+        y0 = np.asarray(m.eval(x=xs, **{p_: truth[p_] for p_ in m.param_names}), float) * np.ones_like(xs)
+        if not np.all(np.isfinite(y0)):
+            raise ValueError("The equation gives values that are not finite over this X range.")
+        def make():
+            ys = [y0 + (noise * np.abs(y0) / 100 if how == "pct" else noise) * rng.standard_normal(npt) for _ in range(reps)]
+            return {"name": "Simulated data", "kind": "xy", "rows": npt, "rowTitles": [], "excluded": [], "xTitle": "X", "yTitle": "Y",
+                    "sets": [{"title": "Simulated", "entry": "rep", "reps": reps}], "cols": [list(xs)] + [list(y) for y in ys]}
+        an, opts = "fit", {"model": "custom", "equation": "Y = " + eq, "init": truth}
+        what = f"Y = {eq} with {', '.join(f'{k} = {g_(v)}' for k, v in truth.items())}, {npt} X values from {g_(x0)} to {g_(x1)}" + (f" × {reps} replicates" if reps > 1 else "") + \
+               (f", noise SD {g_(noise)}" if how != "pct" else f", noise {g_(noise)} % of Y")
+    tables = [make()]
+    plan = [{"analysis": an, "title": {"fit": "Curve fit", "ttest": "t-test", "anova": "One-way ANOVA"}[an], "options": opts}]
+    status = [["Simulation", "", "used", what]]
+    rows, columns, summary = [], [], f"Simulated {what}."
+    if runs:
+        est, cover, sig, failed = {}, {}, 0, 0
+        for _ in range(runs):
+            try:
+                if an == "fit":
+                    r = analysis.run(an, make(), [], opts)
+                else:  # the same tests as the analyses (Welch's t-test; ordinary one-way ANOVA), quicker without their pictures
+                    from scipy import stats as st
+                    v = [np.array(c, float) for c in make()["cols"][1:]]
+                    r = float(st.ttest_ind(v[0], v[1], equal_var=False).pvalue if len(v) == 2 else st.f_oneway(*v).pvalue)
+            except Exception:
+                failed += 1
+                continue
+            if an == "fit":
+                for row in r["tabs"][0]["tables"][0]["rows"]:
+                    if row[0] in truth and " to " in str(row[3]):
+                        v = float(row[1])
+                        lo, hi = (float(z) for z in row[3].split(" to "))
+                        est.setdefault(row[0], []).append(v)
+                        cover[row[0]] = cover.get(row[0], 0) + (lo <= truth[row[0]] <= hi)
+            else:
+                sig += r < 0.05
+        done = runs - failed
+        if an == "fit":
+            columns = ["Parameter", "True value", "Mean of the estimates", "SD of the estimates", "Bias", "95% CI holds the truth"]
+            rows = [[k, g_(truth[k]), g_(float(np.mean(v))), g_(float(np.std(v, ddof=1))), g_(float(np.mean(v)) - truth[k]), f"{100 * cover[k] / len(v):.1f}%"] for k, v in est.items() if len(v) > 1]
+            summary += f" Monte Carlo: {done} of {runs} simulated data sets fitted."
+            tables.append({"name": "Monte Carlo estimates", "kind": "column", "rows": max(len(v) for v in est.values()) if est else 0, "rowTitles": [], "excluded": [],
+                           "sets": [{"title": k, "entry": "rep", "reps": 1} for k in est], "cols": [[None] * max((len(v) for v in est.values()), default=0)] + [list(v) for v in est.values()]})
+            plan.append({"analysis": "describe", "title": "Estimates", "options": {}})
+        else:
+            columns = ["Test", "Data sets", "P < 0.05 (power)"]
+            rows = [[plan[0]["title"], str(done), f"{100 * sig / max(done, 1):.1f}%"]]
+            summary += f" Monte Carlo: the {plan[0]['title']} found P < 0.05 in {100 * sig / max(done, 1):.1f}% of {done} simulated data sets (the power)."
+        status.append(["Monte Carlo", "", "used" if not failed else "used with a note", f"{runs} simulated data sets" + (f"; {failed} could not be analysed" if failed else "")])
+    return {"tables": tables, "plan": plan, "status": status, "rows": rows, "columns": columns, "summary": summary}
+
+
+KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study, "light": light_study, "simulate": simulate_study}
 
 
 def run(kind, paths, o):

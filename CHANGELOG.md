@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.11 — 2026-12-13
+
+Simulation and resampling: data from a model with noise, Monte Carlo studies, bootstrap intervals for curve fits and parallel analysis for principal components.
+
+**New**
+- **Simulate** (Analyze): a table made from a model with random noise.
+  - A curve: an equation with its parameters' values, the X range, points, replicates, and noise as an SD or a % of Y. It is fitted with the same equation.
+  - Groups: their means, an SD and n each, compared by a t-test or one-way ANOVA.
+  - A seed gives the same data every time.
+- **Monte Carlo**: the analysis repeated on up to 2000 simulated data sets.
+  - For a curve: each parameter's mean, SD, bias and how often its 95 % CI holds the true value, with a table of every estimate.
+  - For groups: how often P < 0.05, the power. It agrees with the textbook power formulas.
+- **Bootstrap intervals** for curve fits (Curve Fit › Bootstrap): the residuals are resampled for each parameter's 95 % interval.
+- **Parallel analysis** for principal components (on by default): the components whose eigenvalues beat those of random data of the same size are kept. The scree plot shows both.
+
 ## 0.5.10 — 2026-12-13
 
 Fit precision: profile-likelihood intervals, outliers found by a robust fit, Hougaard's skewness, the replicates test, parameters compared between data sets and where two lines cross.

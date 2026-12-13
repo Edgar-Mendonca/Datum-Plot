@@ -762,6 +762,11 @@ def nonlinear(table, ks, o):
             except Exception:
                 checks.append((None, f"{name}: Hougaard's skewness could not be found."))
         per.append((k, {pn: (float(r.params[pn].value), r.params[pn].stderr) for pn in model.param_names if r.params[pn].vary}, df))
+        if int(o.get("boot") or 0) > 0 and not ortho:  # 0.5.11 (B55): residual bootstrap of the parameters
+            bt = boot_params(model, guess, x, y, r, o, int(o["boot"]))
+            if bt:
+                details.append({"title": f"Bootstrap 95% intervals · {name} ({bt[1]} of {int(o['boot'])} resamples fitted)", "columns": ["Parameter", "Best-fit value", "Bootstrap SE", "95% interval (percentile)"],
+                                "rows": [[pn, g(r.params[pn].value), g(float(np.std(v_, ddof=1))), f"{g(float(np.percentile(v_, 2.5)))} to {g(float(np.percentile(v_, 97.5)))}"] for pn, v_ in bt[0].items()]})
         runs, prun = runs_test(res[np.argsort(x)])
         checks.append((prun is None or prun >= ALPHA, f"{name}: {'residuals scatter randomly around the curve' if prun is None or prun >= ALPHA else 'the curve misses a trend in the data (runs test P = ' + pv(prun) + ')'}."))
         tabs_rows.append({"title": name, "columns": ["Parameter", "Best-fit value", "Std. error", "95% CI"], "rows": rows})
@@ -814,6 +819,28 @@ def nonlinear(table, ks, o):
 
 
 # ---------- 0.5.10 (B54): fit precision ----------
+def boot_params(model, guess, x, y, r, o, n):
+    """The residual bootstrap: n data sets made of the fitted curve plus resampled residuals (scaled up by
+    √(n/(n − K))), each fitted from the best fit; ({parameter: values}, fits that converged)."""
+    free = [pn for pn in model.param_names if r.params[pn].vary]
+    fit_y, res = np.asarray(r.best_fit, float), y - np.asarray(r.best_fit, float)
+    res = res * math.sqrt(len(y) / max(len(y) - len(free), 1))
+    rng = np.random.default_rng(20261213)
+    o2 = {**o, "init": {pn: float(r.params[pn].value) for pn in model.param_names}, "starts": 0}
+    out = {pn: [] for pn in free}
+    ok = 0
+    for _ in range(min(n, 5000)):
+        try:
+            b = fit_one(model, guess, x, fit_y + rng.choice(res, len(res), replace=True), o2)
+        except Exception:
+            continue
+        if b.success:
+            ok += 1
+            for pn in free:
+                out[pn].append(float(b.params[pn].value))
+    return ({pn: np.array(v_) for pn, v_ in out.items()}, ok) if ok >= 20 else None
+
+
 def hougaard(r, x, names):
     """Hougaard's (1985) skewness of each fitted parameter (Ratkowsky 1990): near 0 the estimate behaves as in a linear
     model; |g1| over 0.25 means its interval is noticeably asymmetric, over 1 strongly. From the Jacobian and the
