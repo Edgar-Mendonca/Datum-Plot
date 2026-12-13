@@ -742,7 +742,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` â†’ CHANGELOG `## x.y.z â
 - **0.4.81** (D64, GitHub #96): Legend manager I; tests (LegendManager: untouched, entries, title/columns/frame/Custom place, other graph types and broken axes; the Rust legend test; UI tests), the ? card and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS. Its guide PDFs were 0.4.80's: the commit went in before the guide rebuild finished, because the wait saw the previous run's DONE in checks.txt; the rebuilt PDFs were committed after. Lesson: clear checks.txt before a run.)
 - **0.4.82** (D65, GitHub #96): Legend manager II, your own entries; tests (LegendManager.test_your_own_entries, the Rust custom-entry test, a UI test), the ? card and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
 - **0.4.83** (D66, GitHub #96): Legend manager III, several legends and dragging; tests (LegendManager.test_several_legends_and_their_boxes, the Rust more-legends test, UI tests for dragging and Add Another Legend), the ? card and the guide in three languages. (released after CI green; installer, three guides, SHA256SUMS).
-- **0.4.84** (D67, GitHub #96): text styling in every text field; tests (TextStyling: the marks, every text of a graph, serif fonts), hover hints, the ? card and the guide in three languages. PLAN-0.4.81 is complete.
+- **0.4.84** (D67, GitHub #96): text styling in every text field; tests (TextStyling: the marks, every text of a graph, serif fonts), hover hints, the ? card and the guide in three languages. PLAN-0.4.81 is complete. (released after CI green; installer, three guides, SHA256SUMS).
 
 ## 5. Known limits and next steps
 
