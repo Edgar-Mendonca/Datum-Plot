@@ -607,6 +607,33 @@ pub struct Legend {
     pub x: f64,
     pub y: f64,
     pub entries: Vec<LegendEntry>,
+    /// 0.4.82 (#96): your own entries (their place in the order: `entries` with key "custom:<id>").
+    pub custom: Vec<CustomEntry>,
+}
+
+/// 0.4.82 (#96): a legend entry you build: kind (line, symbol, linesymbol, box, text), its text, colour, line style
+/// (solid, dashed, dotted, dashdot), line width (pt, 0 = 1.5), symbol and size (pt, 0 = 6), filled, border colour ("" =
+/// the colour) and a box's fill pattern; `id` stays when others are added or removed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct CustomEntry {
+    pub id: String,
+    pub kind: String,
+    pub text: String,
+    pub color: String,
+    pub line: String,
+    pub width: f64,
+    pub symbol: String,
+    pub size: f64,
+    pub filled: bool,
+    pub edge: String,
+    pub pattern: String,
+}
+
+impl Default for CustomEntry {
+    fn default() -> Self {
+        Self { id: String::new(), kind: "line".into(), text: String::new(), color: String::new(), line: "solid".into(), width: 0.0, symbol: "circle".into(), size: 0.0, filled: true, edge: String::new(), pattern: String::new() }
+    }
 }
 
 /// 0.4.81 (#96): one legend entry, known by the text the graph gives it (`key`): shown or not, its own text ("" = as
@@ -628,7 +655,7 @@ impl Default for LegendEntry {
 impl Default for Legend {
     fn default() -> Self {
         Self { show: true, loc: "best".into(), groups: false, single: false, title: String::new(), cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(),
-               round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![] }
+               round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![], custom: vec![] }
     }
 }
 
@@ -962,6 +989,22 @@ impl Project {
                 clip(&mut e.key, 200);
                 clip(&mut e.text, 200);
             }
+            lg.custom.truncate(50);
+            for c in &mut lg.custom {
+                if !matches!(c.kind.as_str(), "line" | "symbol" | "linesymbol" | "box" | "text") {
+                    c.kind = "line".into();
+                }
+                if !matches!(c.line.as_str(), "solid" | "dashed" | "dotted" | "dashdot") {
+                    c.line = "solid".into();
+                }
+                c.width = fit(c.width, 0.0, 20.0, 0.0);
+                c.size = fit(c.size, 0.0, 40.0, 0.0);
+                for (f, n) in [(&mut c.id, 20), (&mut c.text, 200), (&mut c.color, 20), (&mut c.edge, 20), (&mut c.symbol, 20), (&mut c.pattern, 20)] {
+                    clip(f, n);
+                }
+            }
+            let mut ids = std::collections::BTreeSet::new();
+            lg.custom.retain(|c| !c.id.is_empty() && ids.insert(c.id.clone()));  // an entry needs its own id
             if !matches!(s.cbar_loc.as_str(), "" | "left" | "right" | "top" | "bottom" | "none" | "inside-ur" | "inside-ul" | "inside-lr" | "inside-ll") {
                 s.cbar_loc.clear();
             }

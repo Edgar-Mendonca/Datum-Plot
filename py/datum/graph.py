@@ -558,6 +558,23 @@ _AXES_LEGEND = _Axes.legend
 _Axes.legend = _recorded_legend
 
 
+def custom_handle(c):
+    """0.4.82 (#96): the symbol of an entry you built: a line, a symbol, both, a box (filled or not, with a pattern),
+    or nothing (a text row, such as a heading)."""
+    from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch
+    kind, col = c.get("kind") or "line", c.get("color") or "#222222"
+    edge, filled = c.get("edge") or col, c.get("filled", True) is not False
+    if kind == "box":
+        return Patch(facecolor=col if filled else "none", edgecolor=edge, hatch=HATCH.get(c.get("pattern") or ""), linewidth=float(c.get("width") or 0) or 0.8)
+    if kind == "text":
+        return Line2D([], [], linestyle="none", marker="")
+    ls = {"dashed": "--", "dotted": ":", "dashdot": "-."}.get(c.get("line") or "", "-")
+    return Line2D([], [], color=col, linestyle="none" if kind == "symbol" else ls, linewidth=float(c.get("width") or 0) or 1.5,
+                  marker="" if kind == "line" else (SYMBOLS.get(c.get("symbol") or "circle") or "o"), markersize=float(c.get("size") or 0) or 6,
+                  markerfacecolor=col if filled else "none", markeredgecolor=edge)
+
+
 def finish_legend(fig, graph):
     """0.4.81 (#96): the legend as you set it in Format Graph › Legend: the entries in your order, hidden ones out,
     each with its own text; a title, columns, a frame (width, colour, rounded corners, background and its opacity) and
@@ -575,13 +592,19 @@ def finish_legend(fig, graph):
         if not hasattr(fig, "_legend_entries"):
             fig._legend_entries = [x for x in labs if not x.startswith("_")]
         ents = [e for e in lg.get("entries") or [] if isinstance(e, dict)]
-        if not (ents or lg.get("title") or int(lg.get("cols") or 0) > 1 or lg.get("frame") or lg.get("loc") == "custom"):
+        own = [c for c in lg.get("custom") or [] if isinstance(c, dict) and c.get("id")]
+        if own and a is not next((x for x in fig.axes if x.get_legend() is not None), None):
+            own = []  # your entries join one legend: the first
+        hs, labs = list(hs) + [custom_handle(c) for c in own], list(labs) + [f"custom:{c['id']}" for c in own]
+        heads = {f"custom:{c['id']}" for c in own if c.get("kind") == "text"}
+        texts = {f"custom:{c['id']}": c.get("text") or " " for c in own}
+        if not (ents or own or lg.get("title") or int(lg.get("cols") or 0) > 1 or lg.get("frame") or lg.get("loc") == "custom"):
             continue
         by = {e.get("key"): e for e in ents}
         keyed = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
         rank = {e.get("key"): i for i, e in enumerate(ents)}
         keyed.sort(key=lambda hl: rank.get(hl[1], len(rank)))  # yours in your order; new ones follow as drawn
-        keep = [(h, (by.get(l_) or {}).get("text") or l_) for h, l_ in keyed if (by.get(l_) or {}).get("show", True)]
+        keep = [(h, (by.get(l_) or {}).get("text") or texts.get(l_, l_), l_ in heads) for h, l_ in keyed if (by.get(l_) or {}).get("show", True)]
         kw = dict(kw)
         if lg.get("loc") == "custom":
             kw.update(loc="upper left", bbox_to_anchor=(float(lg.get("x") or 0) / 100, 1 - float(lg.get("y") or 0) / 100), bbox_transform=a.transAxes, borderaxespad=0)
@@ -598,7 +621,19 @@ def finish_legend(fig, graph):
         made = None
         if not keep:
             continue
-        made = _AXES_LEGEND(a, [h for h, _ in keep], [t for _, t in keep], **kw)
+        made = _AXES_LEGEND(a, [h for h, *_ in keep], [t for _, t, _ in keep], **kw)
+        heads_ = {id(t) for t, (_, _, head) in zip(made.get_texts(), keep) if head}
+        for t in made.get_texts():
+            if id(t) in heads_:
+                t.set_fontweight("bold")  # a text row reads as a heading, from the left edge (no empty symbol space)
+        try:
+            for col in made._legend_handle_box.get_children():
+                for row in col.get_children():
+                    box, txt = row.get_children()
+                    if id(txt._text) in heads_:
+                        box.width, row.sep = 0, 0
+        except (AttributeError, ValueError):
+            pass
         if lg.get("frame"):
             made.get_frame().set_linewidth(float(lg.get("frameWidth") or 0) or 0.8)
         made._datum_src = src

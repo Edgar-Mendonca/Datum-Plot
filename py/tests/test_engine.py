@@ -898,6 +898,20 @@ class LegendManager(unittest.TestCase):
         self.assertAlmostEqual(e.x0, b.x0 + 0.5 * b.width, delta=2)  # its top-left corner at (50 %, 10 %) of the plot
         self.assertAlmostEqual(e.y1, b.y1 - 0.1 * b.height, delta=2)
 
+    def test_your_own_entries(self):
+        # 0.4.82 (#96): built entries: a heading, a line, a box, a line with a symbol; placed by the order list
+        own = [{"id": "h", "kind": "text", "text": "Measured"}, {"id": "a", "kind": "line", "text": "Model", "color": "#C0392B", "line": "dashed", "width": 2},
+               {"id": "b", "kind": "box", "text": "Range", "color": "#AED6F1", "pattern": "diag"}, {"id": "c", "kind": "linesymbol", "text": "Ref", "symbol": "diamond", "filled": False}]
+        fig, ax, leg = self.leg({"custom": own, "entries": [{"key": "custom:h", "text": "", "show": True}, {"key": "custom:b", "text": "", "show": False}]})
+        texts = [t.get_text() for t in leg.get_texts()]
+        self.assertEqual(texts, ["Measured", "Alpha", "Beta", "Gamma", "Model", "Ref"])  # the heading first; the box hidden; the rest after
+        self.assertEqual(leg.get_texts()[0].get_fontweight(), "bold")
+        h = dict(zip(texts, leg.legend_handles))
+        self.assertEqual((h["Model"].get_linestyle(), h["Model"].get_linewidth(), h["Ref"].get_marker(), h["Ref"].get_markerfacecolor()), ("--", 2.0, "D", "none"))
+        box = graph.custom_handle(own[2])
+        self.assertEqual((box.get_hatch(), matplotlib.colors.to_hex(box.get_facecolor())), ("///", "#aed6f1"))
+        self.assertEqual(graph.render(self.T, {"legend": {"show": True, "loc": "best", "custom": own}})["entries"], ["Alpha", "Beta", "Gamma"])  # the window lists yours itself
+
     def test_other_graph_types_keep_their_legends(self):
         G = {"name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["r1", "r2"], "excluded": [], "xTitle": "", "yTitle": "",
              "sets": [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}], "cols": [[None, None], [1, 2], [2, 3], [3, 4], [4, 5]]}

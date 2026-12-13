@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.82 — 2026-12-13
+
+The legend manager, part two: legend entries of your own.
+
+**New**
+- **Format Graph › Legend › Add Entry…** builds a legend entry of your own, with a preview: a line (solid, dashed, dotted or dash-dot), a symbol, a line with a symbol, a filled box (with a fill pattern) or text only. You choose its colours, line width, symbol and size. A text-only entry reads as a bold heading starting at the legend's left edge (#96).
+- Your entries join the list on the Legend page: move them with ↑ ↓, hide them, change their text, **Edit…** them again or remove them with ×.
+- Adding an entry shows the legend also on a graph with a single data set.
+
+**Fixed**
+- The guide PDFs in 0.4.81 were still 0.4.80's; this release brings the current ones.
+
 ## 0.4.81 — 2026-12-13
 
 The legend manager, part one: choose, order and rename the legend's entries; title, columns and frame.

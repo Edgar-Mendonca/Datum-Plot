@@ -850,3 +850,13 @@ fn legend_settings_are_kept_clean() {
     assert_eq!((p.graphs[1].settings.legend.loc.as_str(), p.graphs[1].settings.legend.entries.len()), ("best", 0));
     assert!(p.layouts[0].items[0].no_card);
 }
+
+#[test]
+fn custom_legend_entries_are_kept_clean() {
+    // 0.4.82 (#96): your own entries: known kinds and styles, sizes in range, each with its own id
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"legend":{"show":true,"loc":"best","custom":[{"id":"c1","kind":"box","text":"Range","pattern":"diag","width":99},{"id":"c1","kind":"symbol"},{"id":"","kind":"line"},{"id":"c2","kind":"spiral","line":"wavy","size":-3}]}}}],"nextId":3}"##).unwrap();
+    let c = &p.graphs[0].settings.legend.custom;
+    assert_eq!(c.len(), 2, "a repeated or missing id is dropped");
+    assert_eq!((c[0].kind.as_str(), c[0].text.as_str(), c[0].pattern.as_str(), c[0].width), ("box", "Range", "diag", 20.0));
+    assert_eq!((c[1].kind.as_str(), c[1].line.as_str(), c[1].size, c[1].filled), ("line", "solid", 0.0, true));
+}

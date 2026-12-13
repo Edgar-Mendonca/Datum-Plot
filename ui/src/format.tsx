@@ -2,7 +2,7 @@
 // so the graph behind the dialog shows it.
 import { For, Show, createSignal, createEffect, on, onCleanup, JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
+import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
@@ -93,6 +93,46 @@ export const formatGraph = (g0: Graph, page = "sets") => {
   open1 = { id: gid, set: setGid, d, tab: setTab };
   openDialog(d);
 };
+/** 0.4.82 (#96): a small picture of an entry you build (the engine draws the real one). */
+const EntryPreview = (p: { c: CustomEntry }) => {
+  const dash = () => ({ dashed: "6 3", dotted: "1.5 3", dashdot: "6 3 1.5 3" } as Record<string, string>)[p.c.line] ?? "";
+  const col = () => p.c.color || "#222222", edge = () => p.c.edge || col(), fill = () => (p.c.filled ? col() : "none");
+  const mark = () => { const r = Math.max(2, (p.c.size || 6) / 2), sym = p.c.symbol || "circle";
+    return sym === "square" ? <rect x={30 - r} y={12 - r} width={2 * r} height={2 * r} fill={fill()} stroke={edge()} /> : sym === "triangle" ? <polygon points={`30,${12 - r} ${30 + r},${12 + r} ${30 - r},${12 + r}`} fill={fill()} stroke={edge()} />
+      : sym === "diamond" ? <polygon points={`30,${12 - r} ${30 + r},12 30,${12 + r} ${30 - r},12`} fill={fill()} stroke={edge()} /> : sym === "none" ? null : <circle cx="30" cy="12" r={r} fill={fill()} stroke={edge()} />; };
+  return <svg class="entrypv" width="60" height="24" viewBox="0 0 60 24">
+    <Show when={p.c.kind === "box"}><rect x="14" y="5" width="32" height="14" fill={fill()} stroke={edge()} stroke-width={p.c.width || 0.8} /></Show>
+    <Show when={p.c.kind === "line" || p.c.kind === "linesymbol"}><line x1="6" y1="12" x2="54" y2="12" stroke={col()} stroke-width={p.c.width || 1.5} stroke-dasharray={dash()} /></Show>
+    <Show when={p.c.kind === "symbol" || p.c.kind === "linesymbol"}>{mark()}</Show>
+  </svg>;
+};
+/** 0.4.82 (#96): Legend › Add Entry… or Edit…: build an entry (no code): kind, text, colours, line, symbol, pattern. */
+export const entryDialog = (start: CustomEntry, done: (c: CustomEntry) => void) => openDialog(() => {
+  const [c, setC] = createSignal<CustomEntry>({ ...start });
+  const put = (p: Partial<CustomEntry>) => setC({ ...c(), ...p });
+  const k = () => c().kind;
+  return (
+    <Dialog title={start.text ? `Legend entry · ${start.text}` : "New legend entry"} okText="OK" ok={() => { done(c()); return true; }}>
+      <div class="form entryform">
+        <label>Kind</label><Pick value={k()} set={v => put({ kind: v as CustomEntry["kind"] })} options={[["line", "A line"], ["symbol", "A symbol"], ["linesymbol", "A line with a symbol"], ["box", "A filled box"], ["text", "Text only (a heading)"]]} />
+        <label>Text</label><input class="entrytext" value={c().text} placeholder="What the entry says" onInput={e => put({ text: e.currentTarget.value })} />
+        <Show when={k() !== "text"}>
+          <label>Colour</label><span class="inline"><input type="color" value={c().color || "#222222"} onChange={e => put({ color: e.currentTarget.value })} />
+            <Check label="Filled" value={c().filled} set={v => put({ filled: v })} /><span class="muted">border</span><input type="color" value={c().edge || c().color || "#222222"} onChange={e => put({ edge: e.currentTarget.value })} /></span>
+        </Show>
+        <Show when={k() === "line" || k() === "linesymbol"}><label>Line</label><span class="inline"><Pick value={c().line} set={v => put({ line: v })} options={[["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} />
+          <input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1.5" value={c().width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
+        <Show when={k() === "symbol" || k() === "linesymbol"}><label>Symbol</label><span class="inline"><Pick value={c().symbol} set={v => put({ symbol: v })} options={SYMBOLS.filter(x => x[0] !== "none")} />
+          <input type="number" min="0" max="40" step="0.5" style={{ width: "55px" }} placeholder="6" value={c().size || ""} onChange={e => { const v = +e.currentTarget.value; put({ size: isFinite(v) ? Math.min(40, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
+        <Show when={k() === "box"}><label>Pattern</label><span class="inline"><Pick value={c().pattern} set={v => put({ pattern: v })} options={PATTERNS} />
+          <span class="muted">border</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="0.8" value={c().width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
+        <label>Preview</label><span class="inline"><EntryPreview c={c()} /><Show when={k() === "text"}><b>{c().text || "Heading"}</b></Show><Show when={k() !== "text"}><span>{c().text}</span></Show></span>
+      </div>
+      <p class="muted">The entry joins the legend's list on the Legend page, where you can move it, hide it or edit it again. A text-only entry starts at the legend's left edge, in bold.</p>
+    </Dialog>
+  );
+});
+
 const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, tab: () => string, setTab: (p: string) => void, close: () => void) => {
   createEffect(on(item, it => { if (it.s !== "graphs" || !out()?.project.graphs.some(x => x.id === it.id)) close(); else { setGid(it.id); if (tab() === "y2") setTab("y"); } }, { defer: true }));
   let last: Graph | undefined = g0;  // a deleted graph: keep showing it until the window closes
@@ -101,11 +141,16 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const set = (f: (s: GraphSettings) => void) => setG(g(), x => { f(x); return x; });
   /** 0.4.81 (#96): the legend's entries: yours in your order (those still drawn), then new ones as drawn. */
   const legendRows = (): LegendEntry[] => {
-    const drawn = lastRender(g().id)?.entries ?? [], mine = (s().legend.entries ?? []).filter(e => drawn.includes(e.key));
+    const drawn = [...(lastRender(g().id)?.entries ?? []), ...(s().legend.custom ?? []).map(c => `custom:${c.id}`)], mine = (s().legend.entries ?? []).filter(e => drawn.includes(e.key));
     return [...mine, ...drawn.filter(k => !mine.some(e => e.key === k)).map(k => ({ key: k, text: "", show: true }))];
   };
   const putEntries = (es: LegendEntry[]) => set(x => { x.legend.entries = [...es, ...(x.legend.entries ?? []).filter(e => !es.some(f => f.key === e.key))]; });
   const moveEntry = (i: number, d: number) => { const es = [...legendRows()]; [es[i], es[i + d]] = [es[i + d], es[i]]; putEntries(es); };
+  /** 0.4.82 (#96): your own entries. */
+  const own = (key: string) => key.startsWith("custom:") ? (s().legend.custom ?? []).find(c => `custom:${c.id}` === key) : undefined;
+  const putCustom = (c: CustomEntry) => set(x => { const cs = x.legend.custom ?? []; x.legend.custom = cs.some(y => y.id === c.id) ? cs.map(y => (y.id === c.id ? c : y)) : [...cs, c]; if (t()?.kind !== "column") { x.legend.show = true; x.legend.single = true; } });  // your entry shows, even beside one data set
+  const dropCustom = (id: string) => set(x => { x.legend.custom = (x.legend.custom ?? []).filter(c => c.id !== id); x.legend.entries = (x.legend.entries ?? []).filter(e => e.key !== `custom:${id}`); });
+  const newEntry = () => { const ids = (s().legend.custom ?? []).map(c => +c.id.slice(1)).filter(isFinite); entryDialog({ id: `c${Math.max(0, ...ids) + 1}`, kind: "line", text: "", color: "#222222", line: "solid", width: 0, symbol: "circle", size: 0, filled: true, edge: "", pattern: "" }, putCustom); };
   /** 0.4.9 (#46): rows picked (Ctrl/Shift+click a row's letter): a change to one of them applies to all of them. */
   const [picked, setPicked] = createSignal<number[]>([]);
   const pick = (e: MouseEvent, k: number) => {
@@ -344,12 +389,13 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <span class="muted">background</span><input type="color" title="Background colour" value={s().legend.fill || "#ffffff"} onChange={e => set(x => { x.legend.fill = e.currentTarget.value; })} />
                 <input type="number" min="0" max="100" step="5" style={{ width: "55px" }} placeholder="80" title="Opacity of the background" value={s().legend.fillAlpha ? Math.round(s().legend.fillAlpha! * 100) : ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.fillAlpha = isFinite(v) && v > 0 ? Math.min(1, v / 100) : 0; }); }} /><span class="muted">% opaque</span></Show></span>
           </div>
+          <p><button class="btn sm addentry" onClick={newEntry}>Add Entry…</button> <span class="muted">a line, a symbol, a box or a heading of your own</span></p>
           <Show when={legendRows().length} fallback={<p class="muted">The entries appear here once the graph shows a legend (tick Show above; some graphs need two data sets or more).</p>}>
             <table class="setfmt legentries"><thead><tr><th>Show</th><th>Entry as drawn</th><th>Its text</th><th>Order</th></tr></thead><tbody>
               <For each={legendRows()}>{(e, i) => <tr>
                 <td><input type="checkbox" checked={e.show} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, show: ev.currentTarget.checked } : x)))} /></td>
-                <td class="muted">{e.key}</td>
-                <td><input value={e.text} placeholder={e.key} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} /></td>
+                <td class="muted"><Show when={own(e.key)} fallback={e.key}>{c => <span class="inline"><EntryPreview c={c()} /><button class="btn sm" onClick={() => entryDialog(c(), putCustom)}>Edit…</button><button class="btn sm" title="Remove this entry" onClick={() => dropCustom(c().id)}>×</button></span>}</Show></td>
+                <td><Show when={own(e.key)} fallback={<input value={e.text} placeholder={e.key} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} />}>{c => <input value={c().text} placeholder="Its text" onChange={ev => putCustom({ ...c(), text: ev.currentTarget.value })} />}</Show></td>
                 <td><button class="btn sm" title="Earlier in the legend" disabled={i() === 0} onClick={() => moveEntry(i(), -1)}>↑</button><button class="btn sm" title="Later in the legend" disabled={i() === legendRows().length - 1} onClick={() => moveEntry(i(), 1)}>↓</button></td>
               </tr>}</For>
             </tbody></table>

@@ -146,6 +146,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const lopts = await p.$$eval(".dlg .legendpage select >> nth=0", ss => [...ss[0].options].map(o => o.value)).catch(() => []);
     const ltxt = (await p.textContent(".dlg")) || "";
     check("Format Graph › Legend sets its title, frame and place, and lists its entries (0.4.81)", lt?.title === "Runs" && lf?.frame === true && lopts.includes("custom") && (ltxt.includes("Entry as drawn") || ltxt.includes("entries appear here")), JSON.stringify([lt?.title, lf?.frame, lopts]));
+    // 0.4.82 (#96): your own entry from the builder
+    await reset();
+    await p.click(".dlg .addentry"); await p.waitForTimeout(150);
+    await p.selectOption(".dlg .entryform select >> nth=0", "box"); await p.fill(".dlg .entrytext", "Range"); await p.waitForTimeout(100);
+    const pv = !!(await p.$(".dlg .entryform svg.entrypv rect"));
+    await p.click('.dlg:has(.entryform) .btn.pri'); await p.waitForTimeout(200);
+    const lc = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    check("Legend › Add Entry… builds an entry of your own, with a preview (0.4.82)", pv && lc?.custom?.[0]?.kind === "box" && lc.custom[0].text === "Range" && lc.custom[0].id === "c1", JSON.stringify(lc?.custom));
   }
   await p.click('.dlg .dtabs button:has-text("Data Sets")');
   await p.waitForTimeout(100);

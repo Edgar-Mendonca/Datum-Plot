@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.4.81";
+export const VERSION_NOW = "0.4.82";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -260,7 +260,7 @@ export const FEATURES: Feature[] = [
   ["D62", "Testers' fixes (0.4.79)", "0.4.79", "Subtitles on 3D graphs, wrapped subtitles under the title, zoom to 400 % with the keys, titles wrapped to the whole broken axis with equations measured as drawn.", "matplotlib"],
   ["D63", "Testers' fixes (0.4.80)", "0.4.80", "The cursor on both parts of a broken axis, the right Y axis drawing only its side of the frame, three formulas (mean, SD, N) for mean/SD/N data sets.", "matplotlib"],
   ["D64", "Legend manager I", "0.4.81", "Format Graph › Legend: every entry shown or not, its own text and order; a title, columns, a frame (line, colour, rounded, background); a Custom place; layout insets without their card.", "matplotlib"],
-  ["D65", "Legend manager II", "0.4.82", "Your own legend entries from a builder: a line, a symbol, a box or a text heading, with a preview; headings across the columns.", "matplotlib"],
+  ["D65", "Legend manager II", "0.4.82", "Your own legend entries from a builder: a line, a symbol, both, a box with a pattern or a bold text heading, with a preview.", "matplotlib"],
   ["D66", "Legend manager III", "0.4.83", "Several legends on one graph, each with its entries, title and frame; drag a legend on the graph to place it.", "matplotlib"],
   ["D67", "Text styling", "0.4.84", "Bold, italic, superscript and subscript typed in every text field (titles, axis titles, notes, legend).", "matplotlib"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
