@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.0 — 2026-12-13
+
+The 0.5 series begins: a lighter installer, notebooks that run, and imports that never cut a file without saying so.
+
+**Changed**
+- **A lighter installer.** The Python libraries inside are packed so the installer compresses them all at once, and they are shipped as compiled files only. The download is smaller and the libraries take about 60 MB less on disk. Before each release, every sample project now runs through the exact Python that is shipped.
+
+**Fixed**
+- **Notebook export (Tools › Notebook) now runs on the right data.** Each analysis's code used the table's first two columns, whatever data sets the analysis used: a regression on data set B gave data set A's slope. Now each analysis gets exactly the data sets it used, with excluded values left out. Code that cannot run on them as it stands is shown as a method sketch rather than as code that would fail.
+- **A missing value no longer breaks the notebook.** It was written in a form Python cannot read; the tests now run every exported notebook, not only read it.
+- **Imports never cut a file without saying so.** A file with more than 500 columns or a million rows was cut silently. Now the import says how many rows and columns the file has and what was left out.
+- **Import Several Files** reports what it did with each file: a workbook's other sheets left out (only the first sheet with data is used; File › Import lets you choose), and files skipped because they hold no numbers.
+
 ## 0.4.84 — 2026-12-13
 
 Text styling in every text field, the last part of the legend manager plan.

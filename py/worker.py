@@ -65,7 +65,8 @@ def main():
             return (report.slides if q.get("kind") == "slides" else report.word)(q["project"], q["path"])
         if cmd == "read_many":
             from datum import imports
-            return {"tables": imports.read_many(q["paths"], q.get("separate", False))}
+            notes = []
+            return {"tables": imports.read_many(q["paths"], q.get("separate", False), notes), "notes": notes}  # 0.5.0: each file's outcome
         if cmd == "region":
             from datum import region
             return region.gadget(q["table"], q["x0"], q["x1"], q.get("y0"), q.get("y1"), q.get("mode") or "stats", q.get("model") or "line")

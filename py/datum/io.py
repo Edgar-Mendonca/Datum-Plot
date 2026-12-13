@@ -26,6 +26,16 @@ def cell(v):
     return str(v).strip()
 
 
+def cut_note(rows_all, cols_all, rows, cols):
+    """0.5.0 (the review): what a file holds and what was loaded; nothing is left out without a word."""
+    parts = []
+    if cols_all > cols:
+        parts.append(f"{cols_all:,} columns: the first {cols:,} are loaded ({MAX_COLS:,} is the most a table takes), {cols_all - cols:,} left out")
+    if rows_all > rows:
+        parts.append(f"{rows_all:,} rows: the first {rows:,} are loaded, {rows_all - rows:,} left out")
+    return ("The file has " + "; ".join(parts) + ". Split it, or keep the columns you need, to load the rest.") if parts else ""
+
+
 def read_text(path):
     """A delimited text file: the delimiter is guessed; 1,5 becomes 1.5 when ; separates columns."""
     with open(path, "rb") as f:
@@ -41,21 +51,29 @@ def read_text(path):
         delim = csv.Sniffer().sniff(sample, delimiters=",;\t| ").delimiter
     except csv.Error:
         delim = "\t" if "\t" in sample else ","
-    rows = []
+    rows, all_rows, all_cols = [], 0, 0
     try:
-        lines = list(itertools.islice(csv.reader(io.StringIO(text.replace("\x00", ""), newline=""), delimiter=delim, skipinitialspace=delim == " "), MAX_ROWS))
+        reader = csv.reader(io.StringIO(text.replace("\x00", ""), newline=""), delimiter=delim, skipinitialspace=delim == " ")
+        lines = []
+        for r in reader:  # 0.5.0: every row counted, the first MAX_ROWS kept
+            if any(c.strip() for c in r):
+                all_rows += 1
+                all_cols = max(all_cols, max((i + 1 for i, c in enumerate(r) if c.strip()), default=0))
+            if len(lines) < MAX_ROWS:
+                lines.append(r)
     except csv.Error as e:
         raise ValueError(f"That file could not be read as text columns ({e}).")
     for r in lines:
-        if len(rows) >= MAX_ROWS:
-            break
         r = [c.strip() for c in r[:MAX_COLS]]
         if delim == ";":
             r = [c.replace(",", ".") if DECIMAL_COMMA.match(c) else c for c in r]
         rows.append(r)
     while rows and not any(rows[-1]):
         rows.pop()
-    return [{"name": os.path.splitext(os.path.basename(path))[0], "rows": rows, "delimiter": delim}]
+    kept = sum(1 for r in rows if any(r))
+    width = max((max((i + 1 for i, c in enumerate(r) if c), default=0) for r in rows), default=0)
+    return [{"name": os.path.splitext(os.path.basename(path))[0], "rows": rows, "delimiter": delim, "size": [all_rows, all_cols],
+             "note": cut_note(all_rows, all_cols, kept, width)}]
 
 
 def read_xlsx(path):
@@ -63,15 +81,19 @@ def read_xlsx(path):
     wb = load_workbook(path, read_only=True, data_only=True)
     out = []
     for ws in wb.worksheets:
-        rows = []
-        for r in ws.iter_rows(values_only=True, max_col=MAX_COLS):
-            if len(rows) >= MAX_ROWS:
-                break
-            rows.append([cell(v) for v in r])
+        rows, all_rows, all_cols = [], 0, 0
+        for r in ws.iter_rows(values_only=True):  # 0.5.0: every row and column counted, the first MAX_ROWS × MAX_COLS kept
+            vals = [cell(v) for v in r]
+            if any(vals):
+                all_rows += 1
+                all_cols = max(all_cols, max((i + 1 for i, c in enumerate(vals) if c), default=0))
+            if len(rows) < MAX_ROWS:
+                rows.append(vals[:MAX_COLS])
         while rows and not any(rows[-1]):
             rows.pop()
         width = max((max((i + 1 for i, c in enumerate(r) if c), default=0) for r in rows), default=0)
-        out.append({"name": ws.title, "rows": [r[:width] for r in rows]})
+        kept = sum(1 for r in rows if any(r))
+        out.append({"name": ws.title, "rows": [r[:width] for r in rows], "size": [all_rows, all_cols], "note": cut_note(all_rows, all_cols, kept, width)})
     wb.close()
     return out
 

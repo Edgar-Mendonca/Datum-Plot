@@ -9,6 +9,7 @@ import io
 import json
 import math
 import os
+import re
 import traceback
 from collections.abc import Mapping
 
@@ -157,6 +158,81 @@ def reset():
 
 
 # ---------- notebook export (H5) ----------
+def _arr(vals):
+    """A list of numbers as Python source (missing values as nan, defined in the notebook's first cell)."""
+    return "np.array([" + ", ".join("nan" if v is None or v != v else repr(float(v)) for v in vals) + "])"
+
+
+def bound(t, a):
+    """0.5.0: Python lines that give an analysis's code the data it used: its own data sets (all when none are chosen),
+    excluded values left out, under the names the code uses (x and y; a, b, c …; v; before and after; df for grouped
+    tables), and the values as plain lists so the lines can also be run here. Returns (source, namespace)."""
+    ex = {tuple(c) for c in t.get("excluded", [])}
+    spans, n, kind = stats.set_columns(t), t.get("rows", 0), t.get("kind", "xy")
+    used = [k for k in (a.get("sets") or range(len(t["sets"]))) if isinstance(k, int) and 0 <= k < len(t["sets"])]
+    name = lambda k: t["sets"][k].get("title") or f"Data set {chr(65 + k)}"
+    col = lambda c: [stats.value(t, r, c, ex) for r in range(n)]
+    own = {}
+    for k in used:
+        c0, w = spans[k]
+        w = w if t["sets"][k]["entry"] == "rep" else 1  # mean/SD/N: the means
+        own[name(k)] = [v for j in range(w) for v in col(c0 + j) if v is not None]
+    lines = [f"# The data this analysis used: {', '.join(map(repr, own)) or 'none'} (excluded values left out)",
+             "sets = {" + ", ".join(f"{k!r}: {_arr(v)}" for k, v in own.items()) + "}"]
+    keys = list(own)
+    letters = "abcdefgh"
+    if keys:
+        lines.append(", ".join(letters[:len(keys[:8])]) + " = " + ", ".join(f"sets[{k!r}]" for k in keys[:8]))
+        lines.append(f"v = sets[{keys[0]!r}]")
+        if len(keys) > 1:
+            lines.append(f"before, after = sets[{keys[0]!r}], sets[{keys[1]!r}]")
+    if kind in ("xy", "survival") and used:
+        c0 = spans[used[0]][0]
+        pairs = [(xv, yv) for xv, yv in zip(col(0), col(c0)) if xv is not None and yv is not None]
+        lines.append(f"x, y = {_arr([p_[0] for p_ in pairs])}, {_arr([p_[1] for p_ in pairs])}  # X and {keys[0]!r}")
+    elif len(keys) > 1:
+        lines.append(f"x, y = sets[{keys[0]!r}], sets[{keys[1]!r}]")
+    if kind in ("xy", "survival") and used:  # the names the field's own code uses for X and Y
+        lines.append("conc, response = x, y  # dose-response\nT, k = x, y  # Arrhenius\nN, S = x, y  # S-N curves\nstrain, stress = x, y\nbase = np.zeros_like(y)  # peaks: no baseline")
+    if kind == "survival" and used:  # each data set's Y: 1 = event, 0 = censored; the group is the data set
+        surv = [(xv, yv, name(k)) for k in used for xv, yv in zip(col(0), col(spans[k][0])) if xv is not None and yv is not None]
+        lines.append(f"time, status, group = {_arr([s_[0] for s_ in surv])}, {_arr([s_[1] for s_ in surv])}, np.array({[s_[2] for s_ in surv]!r})")
+    if keys:
+        lines.append("strengths = v")
+        if len(keys) > 1:
+            lines.append("controls, cases = a, b  # ROC: the controls first, as in the analysis")
+    if kind == "contingency" and used:
+        lines.append("M = np.array([" + ", ".join(_arr([stats.value(t, r, spans[k][0], ex) or 0 for k in used])[9:-1] for r in range(n)) + "])  # rows × data sets")
+    if kind == "nested" and used:
+        nest = [(v, name(k), f"{name(k)} {j + 1}") for k in used for j in range(spans[k][1]) for r in range(n) for v in [stats.value(t, r, spans[k][0] + j, ex)] if v is not None]
+        lines.append("df = pd.DataFrame({'y': " + _arr([x[0] for x in nest]) + f", 'group': {[x[1] for x in nest]!r}, 'subgroup': {[x[2] for x in nest]!r}}})")
+    if kind == "grouped" and used:
+        rows = t.get("rowTitles") or []
+        long = [(v, rows[r] if r < len(rows) and rows[r] else f"Row {r + 1}", name(k)) for k in used for j in range(spans[k][1] if t["sets"][k]["entry"] == "rep" else 1)
+                for r in range(n) for v in [stats.value(t, r, spans[k][0] + j, ex)] if v is not None]
+        lines.append("df = pd.DataFrame({'y': " + _arr([x[0] for x in long]) + f", 'A': {[x[1] for x in long]!r}, 'B': {[x[2] for x in long]!r}}})")
+    src = "\n".join(lines)
+    import pandas as pd
+    ns = {"np": np, "pd": pd, "nan": float("nan")}
+    exec(src, ns)  # our own lines, values only
+    return src, ns
+
+
+def runs(snippet, ns):
+    """Whether an analysis's code runs on its bound data (it is then exported to run; otherwise as a sketch)."""
+    import contextlib
+    import io as io_
+    import warnings
+    try:
+        with contextlib.redirect_stdout(io_.StringIO()), warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            exec(snippet, dict(ns))
+        return True
+    except Exception:  # noqa: BLE001
+        return False
+
+
+
 def notebook(project, path):
     """The project as a Jupyter notebook: its tables as DataFrames (large ones in CSV files beside it), each
     analysis's answer and the Python behind it, and a graph of each table."""
@@ -165,7 +241,7 @@ def notebook(project, path):
     code = lambda s: cells.append({"cell_type": "code", "metadata": {}, "execution_count": None, "outputs": [], "source": s})
     info = project.get("info") or {}
     md(f"# {info.get('title') or project.get('name') or 'Datum Plot project'}\n\n{info.get('experiment') or ''}\n\nExported from Datum Plot.")
-    code("import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats")
+    code("import numpy as np\nimport pandas as pd\nimport matplotlib.pyplot as plt\nfrom scipy import stats\nnan = np.nan  # a missing value")
     import pandas as pd
     base, names = os.path.splitext(path)[0], {}
     for i, t in enumerate(project.get("tables", [])):
@@ -180,7 +256,10 @@ def notebook(project, path):
                 out.to_csv(tmp, index=not isinstance(df.index, pd.RangeIndex))
             code(f"{var} = pd.read_csv({os.path.basename(csv)!r})\n{var}.head()")
         else:
-            code(f"{var} = pd.DataFrame({json.dumps({c: [None if v != v else v for v in df[c].tolist()] for c in df.columns})})\n{var}")
+            # 0.5.0: Python, not JSON (a missing value was written as `null`, which Python cannot run)
+            body = "{" + ", ".join(f"{c!r}: {_arr(df[c].tolist())}" for c in df.columns) + "}"
+            idx = "" if isinstance(df.index, pd.RangeIndex) else f", index={list(map(str, df.index))!r}"
+            code(f"{var} = pd.DataFrame({body}{idx})\n{var}")
         if df.shape[1] > 1 and t.get("kind", "xy") == "xy":
             code(f"{var}.plot(x={df.columns[0]!r}, style='o-')\nplt.show()")
     for a in project.get("analyses", []):
@@ -194,7 +273,19 @@ def notebook(project, path):
         var = names[t["id"]]
         md(f"## {a.get('name') or a['kind']}\n\n{r.get('answer', '')}\n\n*{r.get('methods', '')}*")
         if r.get("code"):
-            code(f"# Data: {var}; x is its first column, y the next (adapt as needed)\nx, y = {var}.iloc[:, 0].to_numpy(), {var}.iloc[:, 1].to_numpy()\n" + "\n".join(l for l in r["code"].splitlines() if "[...]" not in l))  # the snippets' placeholders would overwrite the data
+            # 0.5.0: the code gets the data sets this analysis used (it took the table's first two columns before);
+            # code that does not run on them as it stands is shown as a sketch, not as code that would fail
+            snippet = "\n".join(l for l in r["code"].splitlines() if "[...]" not in l)  # placeholders would overwrite the data
+            # a placeholder line that also converts (T = np.array([...]) + 273.15) cannot be dropped: a sketch then
+            pure = all(re.fullmatch(r"[\w\s,=]*", re.sub(r"np\.array\(\[\.\.\.\]\)|\[\.\.\.\]", "", l.split("#")[0])) for l in r["code"].splitlines() if "[...]" in l)
+            try:
+                src, ns = bound(t, a)
+            except Exception:  # noqa: BLE001
+                src, ns = "", None
+            if ns is not None and pure and "..." not in snippet and runs(snippet, ns):
+                code(f"{src}\n\n{snippet}")
+            else:
+                md(f"*The method in Python (a sketch, not run: fill in the data first):*\n\n```python\n{r['code']}\n```")
     nb = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"}, "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
     with atomic(path) as tmp:
         with open(tmp, "w", encoding="utf-8") as f:

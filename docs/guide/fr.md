@@ -118,7 +118,7 @@ Pour exclure une valeur des graphiques et des analyses sans la supprimer, sélec
 
 ### Importer
 
-**Data › Import** (Données › Importer), ou **File › Import** (Fichier › Importer), lit les fichiers CSV, TXT et TSV, les classeurs .xlsx et les projets .pzfx. Un aperçu montre comment les colonnes seront lues ; choisissez la ligne d’en-tête et les réplicats, puis cliquez sur **Import**. Quand la colonne X contient des dates, **The X column holds dates** (La colonne X contient des dates) est coché pour vous. **Data › Several Files** (Données › Plusieurs fichiers) importe de nombreuses séries de mesures d’un coup : une série de données par fichier dans un seul tableau lorsqu’ils partagent les mêmes valeurs X, sinon un tableau par fichier. Les plans de microplaques (96 et 384 puits) sont reconnus.
+**Data › Import** (Données › Importer), ou **File › Import** (Fichier › Importer), lit les fichiers CSV, TXT et TSV, les classeurs .xlsx et les projets .pzfx. Un aperçu montre comment les colonnes seront lues ; choisissez la ligne d’en-tête et les réplicats, puis cliquez sur **Import**. Quand la colonne X contient des dates, **The X column holds dates** (La colonne X contient des dates) est coché pour vous. **Data › Several Files** (Données › Plusieurs fichiers) importe de nombreuses séries de mesures d’un coup : une série de données par fichier dans un seul tableau lorsqu’ils partagent les mêmes valeurs X, sinon un tableau par fichier. Toute importation indique combien de lignes et de colonnes contient le fichier et ce qui a été laissé de côté (un tableau prend au plus 500 colonnes et un million de lignes) ; **Several Files** liste aussi le sort de chaque fichier (autres feuilles d’un classeur laissées de côté, fichiers ignorés). Les plans de microplaques (96 et 384 puits) sont reconnus.
 
 ### Les points d’une image de graphique
 
@@ -311,7 +311,7 @@ Prêts à l’emploi : `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `sci
 
 ![L’onglet Tools.](img/tools-tab.png)
 
-1. **Python.** **Python Console** (Console Python), **My Analyses** (Mes analyses : le code enregistré avec **Save As My Analysis**, Enregistrer comme mon analyse) et **Notebook** (Notebook : le projet sous forme de notebook Jupyter).
+1. **Python.** **Python Console** (Console Python), **My Analyses** (Mes analyses : le code enregistré avec **Save As My Analysis**, Enregistrer comme mon analyse) et **Notebook** (Notebook : le projet sous forme de notebook Jupyter ; le code de chaque analyse s’exécute sur les séries qu’elle a utilisées, et celui qui demande d’abord des données est montré comme esquisse).
 
 - **Analysis Template** (Modèle d’analyse) reproduit sur d’autres tableaux les analyses d’un tableau (avec leurs options) et l’apparence de son graphique.
 - **Batch Process** (Traitement par lots) prend un tableau modèle et de nombreux fichiers : chaque fichier devient un tableau avec ces analyses et un graphique, et les réponses sont regroupées dans une même liste.

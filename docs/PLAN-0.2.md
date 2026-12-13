@@ -323,6 +323,27 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D65 | Legend manager II (GitHub #96): your own entries from a builder (line, symbol, both, box with a pattern, bold text heading from the left edge), with a preview; edited and removed from the Legend page. (testers, 2026-12-13) | ✅ 0.4.82 |
 | D66 | Legend manager III (GitHub #96): up to six legends on one graph (an entry's `group`, `legend.more` with title, place, columns, frame), and dragging any legend on the graph to a Custom place. (testers, 2026-12-13) | ✅ 0.4.83 |
 | D67 | Text styling (GitHub #96): **bold**, *italic*, ^superscript^ and ~subscript~ typed in any text, drawn as math text in the graph's font; $…$ equations as before. (testers, 2026-12-13) | ✅ 0.4.84 |
+| I11 | A lighter installer (PLAN-0.5.0): The Python libraries packed so the installer compresses them at once and shipped compiled only: a smaller download and less disk; every sample project runs on the shipped Python before each release. | ✅ 0.5.0 |
+| H6 | Notebooks that run (PLAN-0.5.0): Each analysis's code in an exported notebook gets the data sets it used (excluded values left out); code that cannot run on them is shown as a sketch; missing values written as Python can read them; the tests run every notebook. | ✅ 0.5.0 |
+| I12 | Import accounting (PLAN-0.5.0): No file is cut without a word: each import says how many rows and columns the file has and what was left out; Import Several Files reports each file (sheets left out, files skipped). | ✅ 0.5.0 |
+| D68 | Legends that follow data sets (PLAN-0.5.0): Legend settings stay with their data set when it is renamed or moved; older files keep working. | 🔜 0.5.1 |
+| B52 | Honest fit status (PLAN-0.5.0): Every fit says how it stopped and whether its uncertainty is usable; automatic starting values for your own equations; Try Several Starts. | 🔜 0.5.1 |
+| G10 | Study bundle and replay (PLAN-0.5.0): Export Study: the project, its inputs, every setting and version, full-precision results and figures in one file; Replay Study reruns it and lists what matches, from the window, a command line or the AI Link. | 🔜 0.5.2 |
+| A31 | Columns by meaning (PLAN-0.5.0): Templates and batch find columns by role, name and unit (with a preview), stop with a reason when unsure, and show a status per file. | 🔜 0.5.3 |
+| K3 | Compare Tensile Tests (PLAN-0.5.0): Engineering & Materials: specimens from files, modulus range and offset yield shown, a status per specimen, overlaid curves, a results table and a study bundle. | 🔜 0.5.4 |
+| K4 | Compare Dose–Response Curves (PLAN-0.5.0): Life Sciences: groups and replicates, normalisation, log dose, shared or free parameters, EC50s compared. | 🔜 0.5.5 |
+| K5 | Calibration and Unknowns (PLAN-0.5.0): Analytical Chemistry: standards and blanks, weighting, range checks, unknowns with intervals, LOD and LOQ. | 🔜 0.5.6 |
+| K6 | Assess a Process (PLAN-0.5.0): Quality: control chart, capability histogram, probability plot and capability summary on one page, with how the limits were derived. | 🔜 0.5.7 |
+| K7 | Analyze a Light Curve (PLAN-0.5.0): Astronomy: times, uncertainties and flags, a periodogram and phase folding. | 🔜 0.5.8 |
+| B53 | More ANOVA follow-ups (PLAN-0.5.0): Games-Howell, Tamhane T2 and Dunnett T3 without equal SDs; ANOVA with any number of factors and effect sizes; compact letters over bars; a results table under the graph. | 🔜 0.5.9 |
+| B54 | Fit precision (PLAN-0.5.0): Asymmetric (profile) intervals, Hougaard's skewness, runs and replicates tests, robust fits with outliers, a parameter compared between data sets, where two lines cross. | 🔜 0.5.10 |
+| B55 | Simulation and resampling (PLAN-0.5.0): Simulate a table from a model; Monte Carlo of an analysis; bootstrap intervals; PCA parallel analysis. | 🔜 0.5.11 |
+| B56 | Time series (PLAN-0.5.0): Autocorrelation, ARIMA fits and forecasts with intervals, seasonal decomposition. | 🔜 0.5.12 |
+| B57 | Differential-equation and piecewise fits (PLAN-0.5.0): Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once. | 🔜 0.5.13 |
+| B58 | About 120 fitting models (PLAN-0.5.0): The model library doubled, in categories, each with its picture and reference. | 🔜 0.5.14 |
+| D69 | Venn and Taylor diagrams, more 3D (PLAN-0.5.0): Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map. | 🔜 0.5.17 |
+| B59 | Machine learning (PLAN-0.5.0): Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression. | 🔜 0.5.18 |
+| A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.5.19 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -590,5 +611,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.82** ✅ | Legend manager II: your own entries (D65) |
 | **0.4.83** ✅ | Legend manager III: several legends, dragging (D66) |
 | **0.4.84** ✅ | Text styling (D67) |
+| **0.5.0** ✅ | A lighter installer, notebooks that run, import accounting (I11, H6, I12) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

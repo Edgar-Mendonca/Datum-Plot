@@ -118,7 +118,7 @@ To leave a value out of graphs and analyses without deleting it, select it and p
 
 ### Import
 
-**Data › Import** (or **File › Import**) reads CSV, TXT and TSV files, .xlsx workbooks and .pzfx projects. A preview shows how the columns will be read; choose the header row and the replicates and click **Import**. When the X column holds dates, **The X column holds dates** is ticked for you. **Data › Several Files** imports many runs at once: one data set per file in one table when they share their X values, otherwise one table per file. Plate-reader layouts (96 and 384 wells) are recognised.
+**Data › Import** (or **File › Import**) reads CSV, TXT and TSV files, .xlsx workbooks and .pzfx projects. A preview shows how the columns will be read; choose the header row and the replicates and click **Import**. When the X column holds dates, **The X column holds dates** is ticked for you. **Data › Several Files** imports many runs at once: one data set per file in one table when they share their X values, otherwise one table per file. Any import says how many rows and columns the file has and what was left out (a table takes at most 500 columns and a million rows); **Several Files** also lists each file's outcome (a workbook's other sheets left out, files skipped). Plate-reader layouts (96 and 384 wells) are recognised.
 
 ### Points from a picture of a graph
 
@@ -311,7 +311,7 @@ Ready to use: `np` (numpy), `pd` (pandas), `stats` (scipy.stats), `scipy` and `p
 
 ![The Tools tab.](img/tools-tab.png)
 
-1. **Python.** **Python Console**, **My Analyses** (code you saved with **Save As My Analysis**) and **Notebook** (the project as a Jupyter notebook).
+1. **Python.** **Python Console**, **My Analyses** (code you saved with **Save As My Analysis**) and **Notebook** (the project as a Jupyter notebook: each analysis's code runs on the data sets that analysis used; code that needs data filled in first is shown as a sketch).
 
 - **Analysis Template** repeats one table's analyses (with their options) and its graph's look on other tables.
 - **Batch Process** takes a template table and many files: each file becomes a table with those analyses and a graph, and the answers are listed together.

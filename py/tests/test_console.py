@@ -2,6 +2,7 @@
 value, figures, new tables, errors reported with their line, a namespace that lasts, and a notebook that
 is valid JSON. Run: python -m unittest discover -s py/tests"""
 import json
+import math
 import os
 import sys
 import tempfile
@@ -14,6 +15,32 @@ T = {"id": 1, "name": "Growth", "kind": "xy", "xTitle": "Time", "rows": 4, "rowT
      "sets": [{"title": "Control", "entry": "rep", "reps": 2}, {"title": "Drug", "entry": "rep", "reps": 1}],
      "cols": [[0, 1, 2, None], [1.0, 2.0, 4.0, None], [1.2, 2.2, 3.8, None], [1.0, 1.5, 2.0, None]]}
 P = {"name": "P", "tables": [T], "graphs": [], "analyses": [{"id": 2, "table": 1, "name": "Fit", "kind": "linear", "sets": [], "options": {}}]}
+
+
+def export(project):
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "p.ipynb")
+        r = console.notebook(project, p)
+        with open(p, encoding="utf-8") as f:
+            nb = json.load(f)
+    assert nb["nbformat"] == 4 and r["cells"] == len(nb["cells"])
+    return nb
+
+
+def run_all(nb):
+    """Runs every code cell in order, as a reader of the notebook would (plots closed, output kept out)."""
+    import contextlib
+    import io
+    import warnings
+    import matplotlib
+    matplotlib.use("Agg")
+    ns = {}
+    for c in nb["cells"]:
+        if c["cell_type"] == "code":
+            with contextlib.redirect_stdout(io.StringIO()), warnings.catch_warnings():
+                warnings.simplefilter("ignore")
+                exec(c["source"].replace("plt.show()", "plt.close('all')"), ns)
+    return ns
 
 
 class Console(unittest.TestCase):
@@ -51,15 +78,39 @@ class Console(unittest.TestCase):
 
 class Notebook(unittest.TestCase):
     def test_notebook_is_valid_and_has_the_data_and_analyses(self):
-        with tempfile.TemporaryDirectory() as d:
-            p = os.path.join(d, "p.ipynb")
-            r = console.notebook(P, p)
-            nb = json.load(open(p, encoding="utf-8"))
-        self.assertEqual((nb["nbformat"], r["cells"]), (4, len(nb["cells"])))
-        src = "\n".join(c["source"] for c in nb["cells"])
-        for words in ("t1 = pd.DataFrame", "Control 1", "## Fit", "sm.OLS"):
-            self.assertNotIn("[...]", src)
+        nb = export(P)
+        src = "\n".join(c["source"] for c in nb["cells"] if c["cell_type"] == "code")
+        for words in ("t1 = pd.DataFrame", "Control 1", "sm.OLS"):
             self.assertIn(words, src)
-        for c in nb["cells"]:
-            if c["cell_type"] == "code" and "pd.DataFrame" in c["source"]:
-                compile(c["source"], "cell", "exec")
+        self.assertNotIn("[...]", src)
+        self.assertIn("## Fit", "\n".join(c["source"] for c in nb["cells"]))
+
+    def test_notebook_runs_on_the_data_each_analysis_used(self):
+        # 0.5.0 (the review): the code took the table's first two columns (B's regression gave A's slope), and a
+        # missing value was written as JSON null, which Python cannot run; now every code cell is run here
+        T2 = {"id": 1, "name": "T", "kind": "xy", "rows": 5, "xTitle": "X", "yTitle": "Y", "excluded": [[4, 2]], "rowTitles": [],
+              "sets": [{"title": "A", "entry": "rep", "reps": 1}, {"title": "B", "entry": "rep", "reps": 1}], "cols": [[0, 1, 2, 3, 4], [0, 2, 4, 6, 8], [0, 10, 20, None, 999]]}
+        ns = run_all(export({"name": "p", "tables": [T2], "graphs": [], "analyses": [{"id": 2, "table": 1, "name": "Lin", "kind": "linear", "sets": [1], "options": {}}]}))
+        self.assertAlmostEqual(ns["r"].params[1], 10.0)  # B's slope, the missing value and the excluded 999 left out
+        self.assertTrue(math.isnan(ns["t1"]["B"].iloc[3]))
+
+    def test_notebook_gives_the_numbers_of_the_app(self):
+        # the cell's result equals the analysis's own (ROC: the first data set holds the controls)
+        from datum import analysis
+        C = {"id": 1, "name": "C", "kind": "column", "rows": 5, "rowTitles": [], "excluded": [], "xTitle": "", "yTitle": "",
+             "sets": [{"title": "neg", "entry": "rep", "reps": 1}, {"title": "pos", "entry": "rep", "reps": 1}], "cols": [[None] * 5, [1, 2, 3, 2.5, 4], [3, 5, 4, 6, 5.5]]}
+        ns = run_all(export({"name": "p", "tables": [C], "graphs": [], "analyses": [{"id": 2, "table": 1, "name": "ROC", "kind": "roc", "sets": [], "options": {}}]}))
+        r = analysis.run("roc", C, [], {}, None)
+        auc = next(row for t in r["tabs"][0]["tables"] for row in t["rows"] if str(row[0]).startswith("Area"))
+        self.assertAlmostEqual(ns["auc"], float(str(auc[1]).split()[0]), places=3)
+
+    def test_notebooks_of_other_tables_and_the_sample_project_run(self):
+        G = {"id": 1, "name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["Low", "High"], "excluded": [], "xTitle": "", "yTitle": "",
+             "sets": [{"title": "M", "entry": "rep", "reps": 3}, {"title": "F", "entry": "rep", "reps": 3}], "cols": [[None, None], [1, 4], [2, 5], [3, 7], [2, 6], [3, 8], [4, 9]]}
+        C = {"id": 3, "name": "C", "kind": "column", "rows": 4, "rowTitles": [], "excluded": [], "xTitle": "", "yTitle": "",
+             "sets": [{"title": "a", "entry": "rep", "reps": 1}, {"title": "b", "entry": "rep", "reps": 1}], "cols": [[None] * 4, [1, 2, 3, None], [2, 3, 5, 6]]}
+        run_all(export({"name": "p", "tables": [G, C], "graphs": [], "analyses": [{"id": 4, "table": 1, "name": "Two-way", "kind": "anova2", "sets": [], "options": {}},
+                                                                                  {"id": 5, "table": 3, "name": "t", "kind": "ttest", "sets": [], "options": {}}]}))
+        with open(os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "tests_ui", "fixture.json"), encoding="utf-8") as f:
+            fx = json.load(f)
+        run_all(export(fx["state"]["project"]))

@@ -4,6 +4,11 @@
       "../py/worker.py": "py/worker.py",
       "../py/datum/*.py": "py/datum/",
       "runtime.zip": "runtime.zip"
+    },
+    "windows": {
+      "nsis": {
+        "compression": "lzma"
+      }
     }
   }
 }

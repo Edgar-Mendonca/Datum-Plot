@@ -118,7 +118,7 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 ### 导入
 
-**Data › Import**（数据 › 导入，或 **File › Import**）可读取 CSV、TXT 和 TSV 文件、工作簿（.xlsx）以及 .pzfx 项目。预览会显示各列将被如何读取；选择表头所在行和重复值设置后点击 **Import**（导入）。如果 X 列是日期，**The X column holds dates**（X 列为日期）会自动勾选。**Data › Several Files**（数据 › 多个文件）可一次导入多次测量：如果各文件的 X 值相同，每个文件作为一个数据集放在同一张表中，否则每个文件生成一张表。软件能识别酶标仪的板布局（96 孔和 384 孔）。
+**Data › Import**（数据 › 导入，或 **File › Import**）可读取 CSV、TXT 和 TSV 文件、工作簿（.xlsx）以及 .pzfx 项目。预览会显示各列将被如何读取；选择表头所在行和重复值设置后点击 **Import**（导入）。如果 X 列是日期，**The X column holds dates**（X 列为日期）会自动勾选。**Data › Several Files**（数据 › 多个文件）可一次导入多次测量：如果各文件的 X 值相同，每个文件作为一个数据集放在同一张表中，否则每个文件生成一张表。每次导入都会说明文件的行数和列数以及未载入的部分（一个表格最多 500 列、一百万行）；**Several Files** 还会列出每个文件的结果（工作簿中未用的其他工作表、被跳过的文件）。软件能识别酶标仪的板布局（96 孔和 384 孔）。
 
 ### 从图表图片读取数据点
 
@@ -311,7 +311,7 @@ Python 控制台可以在项目数据上运行您自己编写的 Python 代码�
 
 ![Tools 选项卡。](img/tools-tab.png)
 
-1. **Python**。**Python Console**（Python 控制台）、**My Analyses**（我的分析，即用 **Save As My Analysis**（另存为我的分析）保存的代码）和 **Notebook**（笔记本，把项目作为 Jupyter 笔记本）。
+1. **Python**。**Python Console**（Python 控制台）、**My Analyses**（我的分析，即用 **Save As My Analysis**（另存为我的分析）保存的代码）和 **Notebook**（笔记本，把项目作为 Jupyter 笔记本；每项分析的代码都在它所用的数据集上运行，需要先填入数据的代码以示意形式给出）。
 
 - **Analysis Template**（分析模板）把一张表的分析（连同选项）及其图表外观套用到其他表上。
 - **Batch Process**（批处理）以一张表为模板，处理许多文件：每个文件生成一张表，带有相同的分析和一张图表，所有结论汇总列在一起。

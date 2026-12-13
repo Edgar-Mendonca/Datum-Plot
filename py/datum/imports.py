@@ -112,24 +112,38 @@ def numeric_table(rows):
     return ([head[j] if head and j < len(head) else "" for j in keep] if head else None), [cols[j] for j in keep]
 
 
-def read_many(paths, separate=False):
+def read_many(paths, separate=False, notes=None):
     """Several files: one data set per file (per Y column) in one XY table when they share their X values,
     otherwise one table per file."""
     runs = []
+    notes = notes if notes is not None else []  # 0.5.0: what happened to each file (the window shows it)
     for p in paths:
-        sh = next((s for s in read_file(p)["sheets"] if s["rows"]), None)
-        if not sh:
+        base = os.path.basename(p)
+        try:
+            shs = read_file(p)["sheets"]
+        except ValueError as e:
+            notes.append(f"{base}: skipped, {e}")
             continue
+        full = [s for s in shs if s["rows"]]
+        sh = full[0] if full else None
+        if not sh:
+            notes.append(f"{base}: skipped, no data")
+            continue
+        if len(full) > 1:
+            notes.append(f"{base}: sheet “{sh['name']}” used (one run per file); {', '.join('“' + s['name'] + '”' for s in full[1:])} left out: import the workbook with File › Import to choose")
+        if sh.get("note"):
+            notes.append(f"{base}: {sh['note']}")
         head, cols = numeric_table(sh["rows"])
         if not cols:
+            notes.append(f"{base}: skipped, no numbers")
             continue
-        name = os.path.splitext(os.path.basename(p))[0]
+        name = os.path.splitext(base)[0]
         if len(cols) == 1:
             cols = [[float(i + 1) for i in range(len(cols[0]))]] + cols
             head = ["Row", *(head or [""])]
         runs.append((name, head, cols))
     if not runs:
-        raise ValueError("None of those files has numbers in it.")
+        raise ValueError("None of those files has numbers in it." + (" " + "; ".join(notes) if notes else ""))
     same = not separate and len(runs) > 1 and all(len(r[2][0]) == len(runs[0][2][0]) and all(a == b for a, b in zip(r[2][0], runs[0][2][0])) for r in runs)
     title = lambda name, head, j, ny: name if ny == 1 else f"{name} {(head[j] if head and head[j] else f'Y{j}')}"
     if same:

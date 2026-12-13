@@ -199,7 +199,9 @@ async fn import_files(app: AppHandle, st: State<'_, St>, separate: Option<bool>)
     let h = app.clone();
     let r = tauri::async_runtime::spawn_blocking(move || h.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
     let tables: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;
-    import_tables(st, tables).map(Some)
+    let mut v = import_tables(st, tables)?;
+    v["notes"] = r["notes"].clone();  // 0.5.0: what happened to each file
+    Ok(Some(v))
 }
 
 /// Tools › Python Console (H1): runs the user's code on the project's tables; tables it makes are added

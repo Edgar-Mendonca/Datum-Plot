@@ -83,3 +83,52 @@ class Reports(unittest.TestCase):
             for words in ("Heat treatment", "Figure 1. Yield graph", "t-test", "Methods"):
                 self.assertIn(words, text)
             self.assertGreater(len(doc.tables[0].rows), 1)
+
+
+class ImportAccounting(unittest.TestCase):
+    """0.5.0 (the review): a file is never cut without a word, and batch import says what it did with each file."""
+
+    def test_wide_and_long_files_say_what_was_left_out(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "wide.csv")
+            with open(p, "w") as f:
+                f.write(",".join(f"c{i}" for i in range(501)) + "\n" + ",".join(str(i) for i in range(501)) + "\n")
+            sh = io.read_file(p)["sheets"][0]
+            self.assertEqual((len(sh["rows"][0]), sh["size"]), (500, [2, 501]))
+            self.assertIn("501 columns", sh["note"])
+            self.assertIn("1 left out", sh["note"])
+            p2 = os.path.join(d, "exact.csv")  # exactly at the limit: no note
+            with open(p2, "w") as f:
+                f.write(",".join(str(i) for i in range(500)) + "\n")
+            self.assertEqual(io.read_file(p2)["sheets"][0]["note"], "")
+            old = io.MAX_ROWS
+            try:
+                io.MAX_ROWS = 3
+                p3 = os.path.join(d, "long.csv")
+                with open(p3, "w") as f:
+                    f.write("x,y\n" + "".join(f"{i},{i}\n" for i in range(5)))
+                sh = io.read_file(p3)["sheets"][0]
+                self.assertEqual((len(sh["rows"]), sh["size"][0]), (3, 6))
+                self.assertIn("6 rows: the first 3 are loaded, 3 left out", sh["note"])
+            finally:
+                io.MAX_ROWS = old
+
+    def test_workbooks_report_their_size_and_batch_notes_each_file(self):
+        from openpyxl import Workbook
+        with tempfile.TemporaryDirectory() as d:
+            p = os.path.join(d, "two.xlsx")
+            wb = Workbook()
+            wb.active.title = "Run"
+            for r in ([1, 2], [2, 4], [3, 6]):
+                wb.active.append(r)
+            wb.create_sheet("Other").append([9, 9])
+            wb.save(p)
+            sheets = io.read_file(p)["sheets"]
+            self.assertEqual([(s["name"], s["size"], s["note"]) for s in sheets], [("Run", [3, 2], ""), ("Other", [1, 2], "")])
+            empty = os.path.join(d, "empty.csv")
+            open(empty, "w").close()
+            notes = []
+            tables = imports.read_many([p, empty], notes=notes)
+            self.assertEqual(len(tables), 1)
+            self.assertTrue(any("two.xlsx" in n and "“Run” used" in n and "“Other”" in n for n in notes), notes)
+            self.assertTrue(any(n.startswith("empty.csv: skipped") for n in notes), notes)

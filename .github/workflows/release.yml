@@ -50,13 +50,21 @@ jobs:
           # Leave out what the app never runs: test suites, pip's scripts, sample data.
           find rt/Lib/site-packages -type d \( -name tests -o -name __pycache__ \) -prune -exec rm -rf {} +
           rm -rf rt/Lib/site-packages/bin rt/Lib/site-packages/matplotlib/mpl-data/sample_data
-          rt/python.exe -m compileall -q -j 0 rt/Lib/site-packages
+          # 0.5.0: the libraries as compiled files only (beside where the .py was), the sources left out: about 60 MB
+          # less on disk; the whole engine test suite passes this way, and the smoke test below runs on it.
+          rt/python.exe -m compileall -q -b -j 0 rt/Lib/site-packages
+          find rt/Lib/site-packages -name '*.py' -delete
           printf '{"cmd":"ping"}\n' | rt/python.exe -X utf8 py/worker.py | tee ping.txt
           grep -q '"matplotlib"' ping.txt
           rt/python.exe -c "import pptx, docx, statsmodels, lmfit; print('slides, reports and statistics load')"
+          # Every sample project through the shipped Python (drawing, exports, analyses)
+          cargo run -q -p datum-core --example dump all > all.json
+          rt/python.exe -X utf8 py/tests/smoke.py all.json
           du -sh rt
           mkdir -p out
-          python -c "import shutil; shutil.make_archive('src-tauri/runtime', 'zip', 'rt')"
+          # 0.5.0: stored, not deflated: the installer's LZMA then compresses the whole runtime at once (about a
+          # third smaller than LZMA over deflated files); the app deletes the zip once it has unpacked it.
+          python -c "import os, zipfile; z = zipfile.ZipFile('src-tauri/runtime.zip', 'w', zipfile.ZIP_STORED); [z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), 'rt')) for r, _, fs in os.walk('rt') for f in fs]; z.close()"
           ls -la src-tauri/runtime.zip
       - run: cargo test -p datum-core
       - name: Installer (the app with the Python runtime inside; first installs and updates)

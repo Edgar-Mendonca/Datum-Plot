@@ -271,10 +271,16 @@ const addTables = async (tables: any[], what: string) => {
 /** File › Import Several Files: one run per file, in one table when they share X (A14). */
 export const importFiles = async () => {
   const o = await call<any>("import_files");
-  if (o) { setOut(o); const ts = o.project.tables; open("data", ts[ts.length - 1].id); toast("Imported the files.", true); }
+  if (o) {
+    setOut(o); const ts = o.project.tables; open("data", ts[ts.length - 1].id);
+    // 0.5.0: what happened to each file (a sheet left out, a file skipped, a part of a big file not loaded)
+    const notes: string[] = o.notes ?? [];
+    if (notes.length) openDialog(() => <Dialog title="Imported, with notes" okText="OK" ok={() => true}><ul class="importnotes"><For each={notes}>{n => <li>{n}</li>}</For></ul></Dialog>);
+    else toast("Imported the files.", true);
+  }
 };
 export const importFile = async () => {
-  const r = await call<{ name: string; sheets: { name: string; rows: string[][] }[]; tables?: any[]; plates?: any[] } | null>("import_file");
+  const r = await call<{ name: string; sheets: { name: string; rows: string[][]; note?: string }[]; tables?: any[]; plates?: any[] } | null>("import_file");
   if (!r) return;
   if (r.tables?.length) return addTables(r.tables, `${r.tables.length} table${r.tables.length > 1 ? "s" : ""} from ${r.name}`);
   if (!r.sheets.some(s => s.rows.length)) return toast("That file has no data.");
@@ -295,7 +301,7 @@ export const importFile = async () => {
     const go = async () => {
       if (plate() && r.plates?.length) return addTables(r.plates, `${r.plates.length > 1 ? `${r.plates.length} plates` : "The plate"} as a grouped table (rows ${r.plates[0].rowTitles[0]}–${r.plates[0].rowTitles[r.plates[0].rows - 1]})`);
       const ok = await act({ Import: { name: name() || "Imported", entry: entry(), reps: entry() === "rep" ? reps() : 3, header: head(), rows: arranged(), graph: null, dates: dates() } });
-      if (ok) { const p = out()!.project; open("data", p.tables[p.tables.length - 1].id); toast(`Imported ${rows().length - (head() ? 1 : 0)} rows.`, true); }
+      if (ok) { const p = out()!.project; open("data", p.tables[p.tables.length - 1].id); toast(`Imported ${rows().length - (head() ? 1 : 0)} rows.${r.sheets[k()].note ? " " + r.sheets[k()].note : ""}`, true); }
       return ok;
     };
     return (
@@ -312,6 +318,7 @@ export const importFile = async () => {
         </div>
         <div class="impprev"><table class="tbl"><tbody><For each={arranged().slice(0, 14)}>{(l, i) => <tr classList={{ hd: head() && i() === 0 }}><For each={l.slice(0, 12)}>{(c, j) => <td classList={{ xcol: j() === 0, r: !isNaN(+c) && c !== "" }}>{!isNaN(+c) && c !== "" ? num(+c) : c}</td>}</For></tr>}</For></tbody></table></div>
         <p class="muted">{rows().length} rows × {ncols()} columns. The first column of the preview becomes X; text that is not a number is left empty.</p>
+        <Show when={r.sheets[k()].note}><p class="importnote warn">{r.sheets[k()].note}</p></Show>
       </Dialog>
     );
   });
