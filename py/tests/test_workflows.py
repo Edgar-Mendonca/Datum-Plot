@@ -72,5 +72,35 @@ class TensileTask(unittest.TestCase):
             W.run("tensile", [os.path.join(d, "odd.csv")], {})  # nothing usable: says why
 
 
+
+class DoseTask(unittest.TestCase):
+    """0.5.5 (K4): dose-response files read by their headings and units, each compound fitted, their IC50s compared."""
+
+    def test_compounds_units_controls_and_fits(self):
+        from datum import analysis
+        doses = [0, 1, 3, 10, 30, 100, 300, 1000]
+        f = lambda c, ic: 100 / (1 + c / ic) if c > 0 else 100.0
+        with tempfile.TemporaryDirectory() as d:
+            with open(os.path.join(d, "plate.csv"), "w") as fh:  # raw signal: vehicle 2100, blank 100
+                fh.write("Dose (nM),Drug A rep1,Drug A rep2,Drug B 1,Drug B 2,Vehicle,Blank\n")
+                for c in doses:
+                    fh.write(f"{c},{20 * f(c, 30) + 100},{20 * f(c, 30) + 100},{20 * f(c, 200) + 100},{20 * f(c, 200) + 100},2100,100\n")
+            with open(os.path.join(d, "Drug C.csv"), "w") as fh:  # already in %, in µM
+                fh.write("Concentration (µM),Response\n" + "".join(f"{c / 1000},{f(c, 80)}\n" for c in doses))
+            with open(os.path.join(d, "bad.csv"), "w") as fh:
+                fh.write("Time,Response\n1,2\n")
+            r = W.run("dose", [os.path.join(d, x) for x in ("plate.csv", "Drug C.csv", "bad.csv")], {"normalize": "controls"})
+        t = r["tables"][0]
+        self.assertEqual(([s_["title"] for s_ in t["sets"]], t["xUnits"], t["cols"][0][0]), (["Drug A", "Drug B", "Drug C"], "nM", 1.0))  # dose 0 left out
+        st = {x[0]: x for x in r["status"]}
+        self.assertIn("0 % = blank mean 100, 100 % = vehicle mean 2100", st["plate"][3])
+        self.assertIn("dose in µM, shown in nM", st["Drug C"][3])
+        self.assertEqual(st["bad"][2], "skipped")
+        self.assertEqual((r["plan"][0]["analysis"], r["plan"][0]["options"]["compare"], r["plan"][0]["graph"]), ("ic50", True, {"x": {"scale": "log"}}))
+        ans = analysis.run("ic50", t, [], r["plan"][0]["options"], None)["answer"]
+        for name, ic in (("Drug A", "30"), ("Drug B", "200"), ("Drug C", "80")):
+            self.assertIn(f"{name}: IC50 = {ic} nM", ans)
+
+
 if __name__ == "__main__":
     unittest.main()

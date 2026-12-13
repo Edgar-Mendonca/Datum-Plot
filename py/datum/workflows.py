@@ -154,7 +154,125 @@ def tensile_study(paths, o):
             "summary": f"{used} of {len(status)} specimens used, in {len(lots)} lot{'s' if len(lots) > 1 else ''}" + (f"; {len(status) - used} skipped (see why below)" if used < len(status) else "") + "."}
 
 
-KINDS = {"tensile": tensile_study}
+# ---------- Life Sciences › Compare Dose–Response Curves (K4) ----------
+MOLAR = {"m": 1e9, "mm": 1e6, "µm": 1e3, "um": 1e3, "μm": 1e3, "nm": 1.0, "pm": 1e-3}  # to nM
+MASS = {"g/l": 1e6, "mg/l": 1e3, "mg/ml": 1e6, "µg/ml": 1e3, "ug/ml": 1e3, "μg/ml": 1e3, "µg/l": 1.0, "ug/l": 1.0, "ng/ml": 1.0}  # to ng/mL (= µg/L)
+DOSE = ("dose", "conc", "concentration", "concn")
+HUNDRED = ("vehicle", "dmso", "untreated", "negative", "no drug", "solvent")
+ZERO = ("blank", "background", "positive", "full inhibition", "max inhibition", "kill")
+
+
+def compound_of(head):
+    """A response column's compound: its heading without a replicate number ("Drug A rep 2", "Drug A_2" → "Drug A")."""
+    return re.sub(r"[\s_\-]*(?:rep(?:licate)?|r|#)?[\s_\-]*\d+$", "", str(head or "").strip(), flags=re.I).strip(" _-") or str(head or "").strip()
+
+
+def dose_unit(h):
+    u = unit_of(h).replace(" ", "")
+    if u in MOLAR:
+        return "molar", MOLAR[u], u
+    if u in MASS:
+        return "mass", MASS[u], u
+    return ("", 1.0, u) if not u else (None, 1.0, u)
+
+
+def dose_study(paths, o):
+    """Compare Dose–Response Curves: every file read by its headings (a dose column; response columns grouped into
+    compounds by name, replicates numbered; or the file is one compound); doses brought to one unit (nM, or ng/mL for
+    masses); optionally each file normalised to its own controls; one XY table of all compounds with an IC50/EC50 fit
+    of each and, with two or more, the comparison of their IC50s; the X axis logarithmic."""
+    norm = o.get("normalize") or "none"
+    groups, status, kind_seen = {}, [], set()
+    for p in paths:
+        base = os.path.splitext(os.path.basename(p))[0]
+        try:
+            sh = next((s for s in read_file(p)["sheets"] if s["rows"]), None)
+            if not sh:
+                raise ValueError("no data")
+            head, cols = numeric_table(sh["rows"])
+            if not cols or not head:
+                raise ValueError("no column headings (name the dose column, e.g. Dose (nM), and the responses)")
+            dj = [j for j, h in enumerate(head) if any(w == name_key(h) or name_key(h).startswith(w) for w in DOSE)]
+            if len(dj) != 1:
+                raise ValueError("no dose column (a heading such as Dose or Concentration)" if not dj else "two columns could be the dose")
+            dj = dj[0]
+            kind, f, u = dose_unit(head[dj])
+            if kind is None:
+                raise ValueError(f"the dose unit “{u}” is not known (nM, µM, M; ng/mL, µg/mL, mg/L…)")
+            if kind:
+                kind_seen.add(kind)
+            if len(kind_seen) > 1:
+                raise ValueError("molar and mass concentrations cannot share one axis; use one kind of unit")
+            dose = np.asarray(cols[dj], float) * f
+            shown = (re.search(r"[([{]([^)\]}]*)[)\]}]", head[dj]) or [None, u])[1].strip()  # as written
+            notes = [f"dose in {shown}, shown in {'nM' if kind == 'molar' else 'ng/mL'}"] if kind and f != 1.0 else ([] if kind else ["the dose column has no unit"])
+            resp = [(j, h) for j, h in enumerate(head) if j != dj]
+            lower = lambda h: name_key(h)
+            hund = [j for j, h in resp if any(w in lower(h) for w in HUNDRED)]
+            zero = [j for j, h in resp if any(w in lower(h) for w in ZERO)]
+            data = [(j, h) for j, h in resp if j not in hund and j not in zero]
+            if not data:
+                raise ValueError("no response columns besides the controls")
+            z0 = h0 = None
+            if norm == "controls":
+                vals = lambda js: [v for j in js for v in cols[j] if v is not None and math.isfinite(v)]
+                top = vals(hund) or [v for j, _ in data for d, v in zip(dose, cols[j]) if d == 0 and v is not None]
+                if not top:
+                    raise ValueError("normalising needs a 100 % control: a vehicle (or DMSO) column, or rows at dose 0")
+                h0 = float(np.mean(top))
+                z0 = float(np.mean(vals(zero))) if zero else 0.0
+                notes.append(f"normalised: 0 % = {'blank mean ' + format(z0, '.4g') if zero else 'a response of 0'}, 100 % = {'vehicle' if hund else 'dose 0'} mean {h0:.4g}")
+            zeros = int(np.sum(dose <= 0))
+            if zeros:
+                notes.append(f"{zeros} row{'s' if zeros > 1 else ''} at dose 0 left out of the curve (no place on a log axis)")
+            names = list(dict.fromkeys(compound_of(h) for _, h in data))
+            single = len(names) == 1
+            generic = ("response", "signal", "y", "activity", "inhibition", "viability", "")
+            for nm in names:
+                js = [j for j, h in data if compound_of(h) == nm]
+                key = base if single and name_key(nm) in generic else nm  # a file of one unnamed compound is named after the file
+                reps = []
+                for j in js:
+                    y = np.asarray([np.nan if v is None else v for v in cols[j]], float)
+                    if norm == "controls":
+                        y = (y - z0) / (h0 - z0) * 100.0
+                    reps.append(y)
+                g = groups.setdefault(key, {"dose": [], "reps": []})
+                ok = dose > 0
+                g["dose"].append(dose[ok])
+                g["reps"].append([r[ok] for r in reps])
+            status.append([base, ", ".join(dict.fromkeys(names)), "used", "; ".join(notes) or "read as it is"])
+        except (ValueError, OSError) as ex:
+            status.append([base, "", "skipped", str(ex)])
+    if not groups:
+        raise ValueError("None of the files could be used: " + "; ".join(f"{s[0]}: {s[3]}" for s in status))
+    doses = sorted({float(f"{d:.10g}") for g in groups.values() for ds in g["dose"] for d in ds})
+    at = {d: i for i, d in enumerate(doses)}
+    names = list(groups)
+    width = {nm: max(len(r) for r in groups[nm]["reps"]) for nm in names}
+    cols = [doses]
+    for nm in names:
+        for k in range(width[nm]):
+            col = [None] * len(doses)
+            for ds, reps in zip(groups[nm]["dose"], groups[nm]["reps"]):
+                if k < len(reps):
+                    for d, v in zip(ds, reps[k]):
+                        if math.isfinite(v):
+                            col[at[float(f"{d:.10g}")]] = float(f"{v:.6g}")
+            cols.append(col)
+    unit = "nM" if kind_seen == {"molar"} else "ng/mL" if kind_seen == {"mass"} else ""
+    table = {"name": "Dose–response", "kind": "xy", "xTitle": "Dose", "xUnits": unit, "yTitle": "Response" + (" (%)" if norm == "controls" else ""), "yUnits": "%" if norm == "controls" else "",
+             "rows": len(doses), "rowTitles": [], "excluded": [], "sets": [{"title": nm, "entry": "rep", "reps": width[nm]} for nm in names], "cols": cols}
+    opts = {"model": o.get("model") or "4", "unit": unit, "compare": len(names) > 1, "normalize": "range" if norm == "range" else "none"}
+    if norm == "controls" and o.get("fix"):
+        opts.update(normalize="values", zero=0, hundred=100, fix=True)
+    rows = [[nm, str(width[nm]), str(sum(1 for ds in groups[nm]["dose"] for _ in ds))] for nm in names]
+    used = sum(1 for s in status if s[2] == "used")
+    return {"tables": [table], "plan": [{"analysis": "ic50", "title": "IC50 / EC50", "options": opts, "graph": {"x": {"scale": "log"}}}], "status": status, "rows": rows,
+            "columns": ["Compound", "Replicates", "Doses"], "summary": f"{used} of {len(status)} files used: {len(names)} compound{'s' if len(names) > 1 else ''}" + (", their IC50s compared" if len(names) > 1 else "") + "."}
+
+
+KINDS = {"tensile": tensile_study, "dose": dose_study}
 
 
 def run(kind, paths, o):

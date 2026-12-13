@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.5 — 2026-12-13
+
+A second guided task: Compare Dose–Response Curves, from files to compared IC50s.
+
+**New**
+- **Modules › Life Sciences › Compare Dose–Response**, a guided task. Choose the files:
+  - A dose column (Dose or Concentration, with its unit: nM, µM, M, or ng/mL, µg/mL, mg/L) and response columns are found by their headings.
+  - The columns of one compound share its name with a replicate number (Drug A rep 1, Drug A rep 2). A file with a single response column is the compound named after the file.
+  - Doses from different files are brought to one unit (nM, or ng/mL for masses); molar and mass units are not mixed.
+  - **Normalise** each file to its own controls: Vehicle or DMSO columns (or the rows at dose 0) are 100 %, Blank or Positive columns 0 %, with the curves' bottom and top fixed at 0 and 100 % if you like. Or normalise each compound to its own range, or not at all.
+  - Every compound is fitted (4 or 3 parameters), their IC50s or EC50s are compared, and the graph's dose axis is logarithmic. Rows at dose 0 are left out of the curve, with a note.
+  - Every file gets a status: used (and how it was read), or skipped with the reason.
+
 ## 0.5.4 — 2026-12-13
 
 The first guided task: Compare Tensile Tests, from specimen files to lots compared.

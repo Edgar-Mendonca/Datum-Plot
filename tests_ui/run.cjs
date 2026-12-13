@@ -547,6 +547,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
   const wf = (await calls("workflow"))[0], wt = (await p.textContent(".dlg")) || "";
   check("Compare Tensile Tests sends the geometry and lists every specimen's status (0.5.4)", wf?.kind === "tensile" && wf?.opts?.area === 20 && wf?.opts?.gauge === 50 && wt.includes("skipped") && wt.includes("two columns could be the strain") && !!(await p.$(".dlg .taskstatus tr.bad")), JSON.stringify(wf) + wt.slice(0, 120));
+  await p.keyboard.press("Escape"); await reset();
+  // 0.5.5 (K4): Compare Dose–Response Curves sends its choices
+  await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+  await p.click('.ribbon .rb.big:has-text("Compare Dose–Response")'); await p.waitForTimeout(150);
+  await p.selectOption(".dlg .dosetask select >> nth=0", "controls"); await p.waitForTimeout(80);
+  const fixOn = await p.isChecked('.dlg .dosetask label:has-text("Fix the curves") input');
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
+  const dw = (await calls("workflow"))[0];
+  check("Compare Dose–Response Curves sends its normalising and model (0.5.5)", dw?.kind === "dose" && dw?.opts?.normalize === "controls" && dw?.opts?.fix === true && fixOn && dw?.opts?.model === "4", JSON.stringify(dw));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {

@@ -3,9 +3,10 @@
 // them as any other, and the project still opens with the module switched off.
 import { For, Show, createSignal, JSX } from "solid-js";
 import { act, call, open, openDialog, setOut, P } from "./store";
-import { Dialog, Pick } from "./ui";
+import { Dialog, Pick, Check } from "./ui";
+import { setG } from "./format";
 
-type Done = { plan?: { analysis: string; title?: string; options: Record<string, unknown> }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
+type Done = { plan?: { analysis: string; title?: string; options: Record<string, unknown>; graph?: { x?: Record<string, unknown>; y?: Record<string, unknown> } }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
 
 /** Runs a task: the engine makes the tables (one undo step), then each gets its analysis, drawn on its graph. */
 export const runTask = async (kind: string, title: string, opts: Record<string, unknown>, files = true) => {
@@ -16,6 +17,10 @@ export const runTask = async (kind: string, title: string, opts: Record<string, 
   const r: Done = o, fresh = P().tables.filter(t => !before.has(t.id));
   const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: [], options: pl.options }, overlay: true } }] : []; });
   if (ops.length) await act({ Batch: ops });
+  for (const [i, t] of fresh.entries()) {  // the graph as the task needs it (a log dose axis)
+    const pl = r.plan?.[i], g = P().graphs.find(x => x.table === t.id);
+    if (pl?.graph && g) await setG(g, s => ({ ...s, x: { ...s.x, ...(pl.graph!.x ?? {}) }, y: { ...s.y, ...(pl.graph!.y ?? {}) } }));
+  }
   if (fresh.length) open("data", fresh[0].id);
   openDialog(() => <Dialog title={title} help="tasks" wide cancel="Close" extra={<button class="btn" onClick={() => call("copy_text", { text: [r.columns ?? [], ...(r.rows ?? [])].map(l => l.join("\t")).join("\n") })}>Copy Results</button>}>
     <p><b>{r.summary}</b> {fresh.length} table{fresh.length === 1 ? "" : "s"} added, each with its analysis and graph (see Results and Graphs).</p>
@@ -44,6 +49,21 @@ export const tensileTask = () => openDialog(() => {
         <label>Lots</label><Pick value={lots()} set={setLots} options={[["name", "From the file names (Lot A_1, Lot A_2 … → Lot A)"], ["one", "All files in one lot"]]} />
       </div>
       <p class="muted">Choose one file per specimen next (CSV, TXT or a workbook). Columns are found by their headings: strain and stress, or load and extension, in any order; units in brackets are read (MPa, GPa, Pa, psi; N, kN; mm, m; % or mm/mm). Each specimen's modulus, offset yield and UTS come from its own points; every file gets a status, and one that cannot be read is skipped with the reason. Each lot becomes a table of curves with its tensile test, and with two lots or more the modulus, yield and UTS are compared between lots.</p>
+    </Dialog>
+  );
+});
+
+/** Life Sciences › Compare Dose–Response Curves (K4, 0.5.5). */
+export const doseTask = () => openDialog(() => {
+  const [norm, setNorm] = createSignal("none"), [fix, setFix] = createSignal(true), [model, setModel] = createSignal("4");
+  return (
+    <Dialog title="Compare Dose–Response Curves" help="tasks" okText="Choose Files…" ok={() => runTask("dose", "Compare Dose–Response Curves", { normalize: norm(), fix: fix(), model: model() })}>
+      <div class="form dosetask">
+        <label>Normalise</label><Pick value={norm()} set={setNorm} options={[["none", "No, fit the responses as they are"], ["controls", "Each file to its own controls (vehicle = 100 %, blank = 0 %)"], ["range", "Each compound to its own range"]]} />
+        <Show when={norm() === "controls"}><label /><Check label="Fix the curves' bottom at 0 % and top at 100 %" value={fix()} set={setFix} /></Show>
+        <label>Model</label><Pick value={model()} set={setModel} options={[["4", "4 parameters (variable Hill slope)"], ["3", "3 parameters (Hill slope fixed at 1)"]]} />
+      </div>
+      <p class="muted">Choose the files next: a dose column (Dose or Concentration, with its unit: nM, µM, M or ng/mL, µg/mL…) and response columns. Columns of one compound share its name with a replicate number (Drug A rep 1, Drug A rep 2); a file with one response column is the compound named by the file. Vehicle or DMSO columns (or dose 0) are the 100 % control and Blank or Positive columns the 0 % control. Doses are brought to one unit, every compound is fitted, their IC50s are compared, and every file gets a status.</p>
     </Dialog>
   );
 });
