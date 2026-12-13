@@ -4,6 +4,8 @@ Questions first; building starts after the answers.
 
 **Answers (the user, 2026-12-13):** (1) **trust first**, in the order below; (2) **the command line too**, in 0.5.2; (3) new libraries **scikit-learn** and **h5py + netCDF4** are allowed (they get releases of their own, 0.5.18 and 0.5.19; `py/runtime.txt` is bumped with them); (4) **all five** module workflows; (5) not asked: old legend settings move to the data-set identity where the match is clear (the recommendation).
 
+**Second round (the user, 2026-12-13):** the AI Link gets **Export Study** and **Replay Study** tools in 0.5.2; old legend settings (0.4.81–0.4.84, by name) are linked to their data set where the name matches and **kept by name** otherwise (nothing lost); libraries **h5py, netCDF4 and scikit-learn** (0.5.18, 0.5.19); **a smaller installer with 0.5.0** (trim unused library parts, ship compiled Python only, stronger compression; each step measured and kept only if the full Windows test run passes). **Wait for the user's go before building** (the user wants to see the roadmap first).
+
 **The user (2026-12-13):** after a review of what scientific graphing and analysis tools offer, close the gaps
 **and go beyond them**; start the 0.5 series (0.5.0, 0.5.1, … consecutive, small steps). The review itself stays
 private: this plan names no product and copies nothing from one (FAMILY §13).
@@ -41,7 +43,7 @@ Three things nobody in this field does well together, which we can:
 
 | Release | Contents |
 |---|---|
-| **0.5.0** | **Notebook export that runs**: each analysis's code uses its own data sets, exclusions and options; missing values written as valid Python; unsupported analyses marked as a report snapshot; the test **executes** the notebook. **Import accounting**: no silent cuts: a file over the limits says so and offers the part to load; every import reports rows, columns, sheets loaded and skipped. |
+| **0.5.0** | **A smaller installer** (see the second round). **Notebook export that runs**: each analysis's code uses its own data sets, exclusions and options; missing values written as valid Python; unsupported analyses marked as a report snapshot; the test **executes** the notebook. **Import accounting**: no silent cuts: a file over the limits says so and offers the part to load; every import reports rows, columns, sheets loaded and skipped. |
 | **0.5.1** | **Legends that follow data sets, not their names** (moved over from old files where the match is clear). **Fit status on every fit**: starting values used, how it stopped, whether the uncertainty is usable ("converged, but standard errors unavailable: try other starting values"), automatic starting values for your own equations, and **Try Several Starts**. |
 
 **Phase 2: the reproducible study (the main difference)**
