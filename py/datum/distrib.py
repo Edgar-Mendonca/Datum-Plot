@@ -1,0 +1,211 @@
+"""Distribution graphs (0.5.15, D50). Column tables: a raincloud (half violin, box and the points), a ridgeline (each
+data set's density on its own baseline, overlapping) and kernel densities overlaid. Tables of many variables: a
+scatter matrix, a scatter plot with its marginal distributions, and a 2D density (contours of a two-dimensional kernel
+density over the points). Densities are Gaussian kernels with Scott's bandwidth (× the graph's `bw`)."""
+import math
+
+import numpy as np
+from scipy import stats as sst
+
+from .special import title, variables
+
+
+def kde(v, graph, n=256, lo=None, hi=None):
+    """(grid, density) of a Gaussian kernel density of v; Scott's bandwidth × `bw` (default 1)."""
+    v = np.asarray(v, float)
+    k = sst.gaussian_kde(v, bw_method="scott")
+    k.set_bandwidth(k.factor * float(graph.get("bw") or 1))
+    sd = float(np.std(v, ddof=1)) if len(v) > 1 else 1.0
+    pad = 3 * k.factor * (sd or 1.0)
+    xs = np.linspace(v.min() - pad if lo is None else lo, v.max() + pad if hi is None else hi, n)
+    return xs, k(xs)
+
+
+def column_sets(table, graph, colors):
+    from .graph import ordered, style_of
+    from .groups import summary
+    shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])
+    out = []
+    for k in shown:
+        v = summary(table, k)[0]
+        if v is not None and len(v) > 1 and np.ptp(v) > 0:
+            out.append((k, np.asarray(v, float), table["sets"][k].get("title") or f"Data set {chr(65 + k)}", style_of(graph, k, colors)))
+    if not out:
+        raise ValueError("These graphs need data sets with at least two different values each.")
+    return out
+
+
+def labels(ax, graph, size, xt, yt):
+    from .graph import axis_title
+    bold = "bold" if graph.get("boldTitles", True) else "normal"
+    ax.set_xlabel(axis_title(graph.get("x") or {}, xt, ""), fontsize=size, fontweight=bold)
+    ax.set_ylabel(axis_title(graph.get("y") or {}, yt, ""), fontsize=size, fontweight=bold)
+    ax.tick_params(labelsize=size * 0.85)
+
+
+def raincloud_figure(fig, ax, table, graph, colors, size):
+    """Each group: half a violin above its line, a narrow box on the line, and the points jittered below it."""
+    from matplotlib.patches import Rectangle
+    from .graph import rgba
+    sets = column_sets(table, graph, colors)
+    rng = np.random.default_rng(7)
+    points = []
+    for i, (k, v, name, st) in enumerate(sets):
+        xs, d = kde(v, graph)
+        d = 0.38 * d / d.max()
+        ax.fill_betweenx(xs, i, i + d, color=rgba(st["fill"], 0.45 if st["alpha"] is None else st["alpha"]), linewidth=0, zorder=1)
+        ax.plot(i + d, xs, color=st["edge"], lw=0.9, zorder=2)
+        q1, med, q3 = np.percentile(v, [25, 50, 75])
+        iqr = q3 - q1
+        lo, hi = v[v >= q1 - 1.5 * iqr].min(), v[v <= q3 + 1.5 * iqr].max()
+        ax.add_patch(Rectangle((i - 0.04, q1), 0.08, q3 - q1, facecolor="white", edgecolor="#222222", lw=0.9, zorder=3))
+        ax.plot([i - 0.04, i + 0.04], [med, med], color="#222222", lw=1.4, zorder=4)
+        ax.plot([i, i], [lo, q1], color="#222222", lw=0.8, zorder=3)
+        ax.plot([i, i], [q3, hi], color="#222222", lw=0.8, zorder=3)
+        jx = i - 0.12 - 0.16 * rng.random(len(v))
+        ax.plot(jx, v, "o", ms=st["size"] * 0.6, color=st["color"], alpha=0.75, mec="none", zorder=2)
+        points.append([k, float(i), float(np.mean(v)), len(v), float(np.std(v, ddof=1)), 0])
+    ax.set_xticks(range(len(sets)), [s[2] for s in sets])
+    ax.set_xlim(-0.5, len(sets) - 0.45)
+    ax.tick_params(axis="x", length=0)
+    labels(ax, graph, size, "", table.get("yTitle") or "")
+    title(ax, graph, size)
+    return fig, ax, None, points
+
+
+def ridgeline_figure(fig, ax, table, graph, colors, size):
+    """Each data set's density on its own baseline, the first at the top, overlapping by `overlap` (default 0.6)."""
+    from .graph import rgba
+    sets = column_sets(table, graph, colors)
+    allv = np.concatenate([s[1] for s in sets])
+    sd = float(np.std(allv, ddof=1)) or 1.0
+    lo, hi = allv.min() - 0.5 * sd, allv.max() + 0.5 * sd
+    dens = [kde(v, graph, lo=lo, hi=hi) for _, v, _, _ in sets]
+    top = max(d.max() for _, d in dens)
+    step = 1 - float(graph.get("overlap") if graph.get("overlap") is not None else 0.6) * 0.9
+    n = len(sets)
+    for i, ((k, v, name, st), (xs, d)) in enumerate(zip(sets, dens)):
+        base = (n - 1 - i) * step
+        y = base + d / top
+        ax.fill_between(xs, base, y, color=rgba(st["fill"], 0.6 if st["alpha"] is None else st["alpha"]), linewidth=0, zorder=2 * i + 1)
+        ax.plot(xs, y, color=st["edge"], lw=1.0, zorder=2 * i + 2)
+        ax.axhline(base, color="#8A96A3", lw=0.5, zorder=0)
+    ax.set_yticks([(n - 1 - i) * step for i in range(n)], [s[2] for s in sets])
+    ax.tick_params(axis="y", length=0)
+    ax.set_xlim(lo, hi)
+    ax.set_ylim(-0.05, (n - 1) * step + 1.1)
+    for s in ("left",):
+        ax.spines[s].set_visible(False)
+    labels(ax, graph, size, table.get("yTitle") or "", "")
+    title(ax, graph, size)
+    return fig, ax, None, []
+
+
+def kde_figure(fig, ax, table, graph, colors, size):
+    """The data sets' kernel densities overlaid (area 1 each), with a rug of the values."""
+    from .graph import rgba
+    sets = column_sets(table, graph, colors)
+    handles = []
+    for i, (k, v, name, st) in enumerate(sets):
+        xs, d = kde(v, graph)
+        ax.fill_between(xs, 0, d, color=rgba(st["fill"], 0.2), linewidth=0)
+        h, = ax.plot(xs, d, color=st["color"], lw=1.4, label=name)
+        handles.append(h)
+        ax.plot(v, np.full(len(v), -0.02 * (i + 1)), "|", color=st["color"], ms=5, transform=ax.get_xaxis_transform())
+    ax.set_ylim(bottom=0)
+    labels(ax, graph, size, table.get("yTitle") or "", "Density")
+    leg = ax.legend(fontsize=size * 0.8, frameon=False) if len(sets) > 1 and (graph.get("legend") or {}).get("show", True) else None
+    title(ax, graph, size)
+    return fig, ax, leg, []
+
+
+def matrix_figure_vars(fig, ax, table, graph, colors, size):
+    """Every pair of variables (up to 8): scatter plots below the diagonal, densities on it, and the correlation r
+    above it."""
+    n = min(len(table["sets"]), 8)
+    V, names = variables(table, n)
+    gs = fig.add_gridspec(n, n, hspace=0.08, wspace=0.08)
+    ax.set_subplotspec(gs[n - 1, 0])
+    axes = {}
+    for i in range(n):
+        for j in range(n):
+            a = ax if (i, j) == (n - 1, 0) else fig.add_subplot(gs[i, j])
+            axes[i, j] = a
+            a.tick_params(labelsize=size * 0.7)
+            if i == j:
+                xs, d = kde(V[:, i], graph) if np.ptp(V[:, i]) > 0 else (V[:2, i], np.zeros(2))
+                a.fill_between(xs, 0, d, color=colors[0], alpha=0.35, lw=0)
+                a.plot(xs, d, color=colors[0], lw=1)
+                a.set_yticks([])
+            elif i > j:
+                a.plot(V[:, j], V[:, i], "o", ms=2.2, color=colors[0], alpha=0.7, mec="none")
+            else:
+                r = float(np.corrcoef(V[:, j], V[:, i])[0, 1]) if len(V) > 2 else float("nan")
+                a.text(0.5, 0.5, f"r = {r:.2f}".replace("-", "−"), ha="center", va="center", transform=a.transAxes, fontsize=size * (0.7 + 0.5 * abs(r) if math.isfinite(r) else 0.8))
+                a.set_xticks([]); a.set_yticks([])
+                for s in a.spines.values():
+                    s.set_visible(False)
+            if i < n - 1:
+                a.tick_params(labelbottom=False)
+            else:
+                a.set_xlabel(names[j], fontsize=size * 0.8)
+            if j > 0 or i == 0:
+                a.tick_params(labelleft=False)
+            if j == 0 and i > 0:
+                a.set_ylabel(names[i], fontsize=size * 0.8)
+            for s in ("top", "right"):
+                a.spines[s].set_visible(False)
+    if graph.get("title") and graph.get("showTitle", True):
+        fig.suptitle(graph["title"], fontweight="bold", fontsize=size * 1.15)
+    return fig, ax, None, []
+
+
+def marginal_figure(fig, ax, table, graph, colors, size):
+    """The first variable on X, the second on Y, with each one's distribution along its edge: a histogram, a box plot
+    or a density (`margin`)."""
+    V, names = variables(table, 2)
+    x, y = V[:, 0], V[:, 1]
+    ax.plot(x, y, "o", ms=3.2, color=colors[0], alpha=0.75, mec="white", mew=0.4)
+    top, right = ax.inset_axes([0, 1.03, 1, 0.22], sharex=ax), ax.inset_axes([1.03, 0, 0.22, 1], sharey=ax)
+    how = graph.get("margin") or "hist"
+    for a, v, horiz in ((top, x, False), (right, y, True)):
+        if how == "box":
+            a.boxplot(v, vert=not horiz, widths=0.6, patch_artist=True, boxprops={"facecolor": colors[0], "alpha": 0.4}, medianprops={"color": "#222222"}, flierprops={"markersize": 2})
+        elif how == "kde" and np.ptp(v) > 0:
+            xs, d = kde(v, graph)
+            (a.fill_betweenx(xs, 0, d, color=colors[0], alpha=0.35, lw=0) if horiz else a.fill_between(xs, 0, d, color=colors[0], alpha=0.35, lw=0))
+        else:
+            a.hist(v, bins="auto", orientation="horizontal" if horiz else "vertical", color=colors[0], alpha=0.5, edgecolor="white")
+        a.tick_params(labelbottom=False, labelleft=False)
+        for s in ("top", "right") + (("left",) if not horiz else ("bottom",)):
+            a.spines[s].set_visible(False)
+        if horiz:
+            a.set_xticks([])
+        else:
+            a.set_yticks([])
+    labels(ax, graph, size, names[0], names[1])
+    if graph.get("title") and graph.get("showTitle", True):
+        fig.suptitle(graph["title"], fontweight="bold", fontsize=size * 1.15)
+    return fig, ax, None, [[0, float(a), float(b), 0, 0, 0, 0] for a, b in zip(x, y)]
+
+
+def density2d_figure(fig, ax, table, graph, colors, size):
+    """The first two variables' two-dimensional kernel density as filled contours, with the points over it."""
+    from .graph import colorbar, colormap
+    V, names = variables(table, 2)
+    x, y = V[:, 0], V[:, 1]
+    if len(x) < 3 or np.ptp(x) == 0 or np.ptp(y) == 0:
+        raise ValueError("A 2D density needs at least three points that are not on one line.")
+    k = sst.gaussian_kde(np.vstack([x, y]), bw_method="scott")
+    k.set_bandwidth(k.factor * float(graph.get("bw") or 1))
+    px, py = 0.15 * np.ptp(x), 0.15 * np.ptp(y)
+    gx, gy = np.meshgrid(np.linspace(x.min() - px, x.max() + px, 120), np.linspace(y.min() - py, y.max() + py, 120))
+    z = k(np.vstack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
+    cs = ax.contourf(gx, gy, z, levels=np.linspace(0.03 * z.max(), z.max(), int(graph.get("levels") or 10) + 1), cmap=colormap(graph), zorder=1)  # the empty background stays unfilled
+    ax.contour(gx, gy, z, levels=cs.levels, colors="white", linewidths=0.3, alpha=0.6, zorder=2)
+    if graph.get("points", "each") != "none":
+        ax.plot(x, y, "o", ms=2, color="#222222", alpha=0.5, mec="none", zorder=3)
+    colorbar(fig, cs, ax, graph, "Density", {"fontsize": size * 0.85}, size * 0.75)
+    labels(ax, graph, size, names[0], names[1])
+    title(ax, graph, size)
+    return fig, ax, None, [[0, float(a), float(b), 0, 0, 0, 0] for a, b in zip(x, y)]

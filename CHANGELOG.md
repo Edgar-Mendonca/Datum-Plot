@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.5.15 — 2026-12-13
+
+Distribution graphs: raincloud, ridgeline, kernel densities, scatter matrix, marginal plots and 2D density.
+
+**New** (Graph › Column Graph or Graph Style)
+- For column tables:
+  - **Raincloud**: half a violin, a box and the points of each group.
+  - **Ridgeline**: each group's density on its own baseline, overlapping.
+  - **Kernel densities**, overlaid with a rug of the values.
+- For tables of many variables:
+  - **Scatter matrix**: every pair of variables, with densities on the diagonal and the correlation r above it.
+  - **Scatter with marginal distributions**: histograms, box plots or densities on the edges.
+  - **2D density**: contours of a two-dimensional kernel density over the points.
+- **Format Graph › Density** sets the bandwidth (Scott's rule times a factor), the margins and the ridgeline's overlap. Projects keep these settings.
+
 ## 0.5.14 — 2026-12-13
 
 About 120 fitting models, in eleven categories.

@@ -749,6 +749,15 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn density_settings_are_kept() {
+    // 0.5.15 (D50): bandwidth, margins and overlap round-trip within their ranges; an unknown margin becomes a histogram
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"bw":50,"margin":"kde","overlap":0.3}},{"id":3,"table":1,"name":"H","settings":{"margin":"<x>"}}],"nextId":4}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.bw, s.margin.as_str(), s.overlap), (Some(10.0), "kde", Some(0.3)));
+    assert_eq!(p.graphs[1].settings.margin, "");
+}
+
+#[test]
 fn table_under_graph_and_letters_are_kept() {
     // 0.5.9 (B53): the rows of the table under a column graph (unknown ones dropped) and compact letters round-trip
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"analyses":[{"id":5,"table":1,"name":"A","kind":"anova"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"underTable":"n,x,mean,ci","overlays":[5],"bracketOpts":{"5":{"brackets":"letters"}}}}],"nextId":6}"##).unwrap();

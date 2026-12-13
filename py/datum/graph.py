@@ -1287,6 +1287,12 @@ def build(table, graph, overlays=(), fig=None):
         cols = palette(graph, len(table["sets"]))
         draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure, "trisurf": special.trisurf_figure, "line3d": special.line3d_figure}[kind]
         return draw(fig, ax, table, graph, cols, size)
+    if table.get("kind") == "multi" and kind in ("matrix", "marginal", "density2d"):  # 0.5.15 (D50)
+        from . import distrib
+        return {"matrix": distrib.matrix_figure_vars, "marginal": distrib.marginal_figure, "density2d": distrib.density2d_figure}[kind](fig, ax, table, graph, palette(graph, len(table["sets"])), size)
+    if table.get("kind") == "column" and kind in ("raincloud", "ridgeline", "kde"):  # 0.5.15 (D50)
+        from . import distrib
+        return {"raincloud": distrib.raincloud_figure, "ridgeline": distrib.ridgeline_figure, "kde": distrib.kde_figure}[kind](fig, ax, table, graph, palette(graph, len(table["sets"])), size)
     if table.get("kind") in ("grouped", "contingency") and kind == "bars3d":  # D47
         from . import special
         return special.bars3d_figure(fig, ax, table, graph, palette(graph, len(table["sets"])), size)

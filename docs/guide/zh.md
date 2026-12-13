@@ -241,6 +241,8 @@ Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（�
 
 XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**，设置图表格式 › 图表 › 极坐标），或瀑布图，每条曲线依次向上平移（**Graph › Graph Style › Waterfall**，图表 › 图表样式 › 瀑布图）。多变量表可以绘制成三元图（前三个变量按 100% 的份额）、气泡图（X、Y、气泡大小和颜色）、三维散点图（X、Y、Z 和颜色）或矢量场图（在 X、Y 处画出带两个分量的箭头）；分组表可以绘制成雷达图（各行为辐条），其柱形图、点图、箱线图和小提琴图可按行或按数据集排列（**Format Graph › Arrange**（排列）：按数据集时，每个数据集的各行组成一块，名称显示在下方）。矩阵表可以绘制成等高线图、热图、三维曲面图或线框图。凡是带颜色条的图表（上述图表、分组热图、气泡图、三维散点图、三维线图和向量场），都可在 **Format Graph › Data Sets** 中设置 **Colour map**（色图）：共十二种，有顺序型（Viridis、Magma、Inferno…）、彩虹型（Turbo）和围绕中间值的发散型（Cool–warm、Red–blue、Spectral），**Reverse**（反转）可将任意色图倒过来。**Colour bar**（颜色条）可把颜色条放在右侧、左侧、顶部或底部、绘图区的某个角内，或将其隐藏；位置允许时（自动位置或角内）可设为 **Horizontal**（水平）或 **Vertical**（垂直）；并设置其长度（绘图区边长的百分比）、粗细（毫米）、与绘图区的**间距**（毫米；负值使其更近）、标题，以及它自己的**刻度**（长度、粗细、方向）和边框。Graph 页上的刻度设置作用于坐标轴（包括三维坐标轴），而不是颜色条。
 
+分布图（0.5.15）：列表可以画成 **Raincloud**（云雨图：半个小提琴、箱线和数据点）、**Ridgeline**（山脊图：每组的密度在各自基线上）或叠加的 **Kernel densities**（核密度）；多变量表可以画成 **Scatter matrix**（散点矩阵：每对变量，对角线为密度，上方为相关系数 r）、**Scatter with marginal distributions**（带边缘分布的散点图：边缘为直方图、箱线图或密度）或 **2D density**（二维密度：点上叠加等高线）。**Format Graph › Density** 设置带宽（Scott 规则乘以系数：越大越平滑）、边缘和山脊图的重叠。
+
 ### 三维图表
 
 三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴：X 跟随 X 轴，Y 和 Z 跟随 Y 轴。

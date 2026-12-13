@@ -614,6 +614,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const tsBtn = !!(await p.$('.ribbon .rb:has-text("Time Series")'));
     check("Analyze offers Time Series (0.5.12)", tsBtn);
   }
+  {  // 0.5.15 (D50): the new graph types are offered for column tables and tables of many variables
+    const fsx = require("fs"), pth = require("path"), dir = pth.join(__dirname, "..", "ui", "dist", "assets");
+    const js = fsx.readdirSync(dir).filter(f => f.endsWith(".js")).map(f => fsx.readFileSync(pth.join(dir, f), "utf8")).join("\n");
+    check("Graph types: raincloud, ridgeline, densities, scatter matrix, marginal and 2D density (0.5.15)", ["Raincloud (half violin, box and points)", "Ridgeline (each group's density, stacked)", "Scatter matrix (every pair of variables)", "Scatter with marginal distributions (first two)", "2D density (first two variables)"].every(s => js.includes(s)));
+  }
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();
