@@ -609,6 +609,31 @@ pub struct Legend {
     pub entries: Vec<LegendEntry>,
     /// 0.4.82 (#96): your own entries (their place in the order: `entries` with key "custom:<id>").
     pub custom: Vec<CustomEntry>,
+    /// 0.4.83 (#96): more legends on the graph (an entry's `group` 1, 2 … puts it in `more[group − 1]`).
+    pub more: Vec<LegendBox>,
+}
+
+/// 0.4.83 (#96): another legend: its title, place (as the legend's, "custom" with x and y), columns and frame.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct LegendBox {
+    pub title: String,
+    pub loc: String,
+    pub x: f64,
+    pub y: f64,
+    pub cols: u32,
+    pub frame: bool,
+    pub frame_width: f64,
+    pub frame_color: String,
+    pub round: bool,
+    pub fill: String,
+    pub fill_alpha: f64,
+}
+
+impl Default for LegendBox {
+    fn default() -> Self {
+        Self { title: String::new(), loc: "upper right".into(), x: 0.0, y: 0.0, cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(), round: false, fill: String::new(), fill_alpha: 0.0 }
+    }
 }
 
 /// 0.4.82 (#96): a legend entry you build: kind (line, symbol, linesymbol, box, text), its text, colour, line style
@@ -644,18 +669,20 @@ pub struct LegendEntry {
     pub key: String,
     pub text: String,
     pub show: bool,
+    /// 0.4.83 (#96): which legend shows it: 0 the main one, 1, 2 … the others (`Legend::more`).
+    pub group: u32,
 }
 
 impl Default for LegendEntry {
     fn default() -> Self {
-        Self { key: String::new(), text: String::new(), show: true }
+        Self { key: String::new(), text: String::new(), show: true, group: 0 }
     }
 }
 
 impl Default for Legend {
     fn default() -> Self {
         Self { show: true, loc: "best".into(), groups: false, single: false, title: String::new(), cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(),
-               round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![], custom: vec![] }
+               round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![], custom: vec![], more: vec![] }
     }
 }
 
@@ -985,9 +1012,27 @@ impl Project {
             clip(&mut lg.frame_color, 20);
             clip(&mut lg.fill, 20);
             lg.entries.truncate(200);
+            lg.more.truncate(5);
+            for b in &mut lg.more {
+                if !matches!(b.loc.as_str(), "best" | "upper left" | "upper right" | "lower left" | "lower right" | "outside" | "custom") {
+                    b.loc = "upper right".into();
+                }
+                clip(&mut b.title, 200);
+                b.cols = b.cols.min(6);
+                b.frame_width = fit(b.frame_width, 0.0, 20.0, 0.0);
+                b.fill_alpha = fit(b.fill_alpha, 0.0, 1.0, 0.0);
+                b.x = fit(b.x, -50.0, 150.0, 0.0);
+                b.y = fit(b.y, -50.0, 150.0, 0.0);
+                clip(&mut b.frame_color, 20);
+                clip(&mut b.fill, 20);
+            }
+            let groups = lg.more.len() as u32;
             for e in &mut lg.entries {
                 clip(&mut e.key, 200);
                 clip(&mut e.text, 200);
+                if e.group > groups {
+                    e.group = 0;  // its legend is gone: back to the main one
+                }
             }
             lg.custom.truncate(50);
             for c in &mut lg.custom {

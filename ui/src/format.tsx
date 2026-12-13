@@ -2,7 +2,7 @@
 // so the graph behind the dialog shows it.
 import { For, Show, createSignal, createEffect, on, onCleanup, JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
+import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
@@ -146,6 +146,11 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   const putEntries = (es: LegendEntry[]) => set(x => { x.legend.entries = [...es, ...(x.legend.entries ?? []).filter(e => !es.some(f => f.key === e.key))]; });
   const moveEntry = (i: number, d: number) => { const es = [...legendRows()]; [es[i], es[i + d]] = [es[i + d], es[i]]; putEntries(es); };
+  /** 0.4.83 (#96): the other legends, and which legend shows an entry. */
+  const putMore = (i: number, f: (b: LegendBox) => void) => set(x => { const m = x.legend.more ?? []; if (m[i]) f(m[i]); x.legend.more = m; });
+  const addMore = () => set(x => { x.legend.more = [...(x.legend.more ?? []), { title: "", loc: (x.legend.more ?? []).length ? "lower right" : "upper right" }]; });
+  const dropMore = (i: number) => set(x => { x.legend.more = (x.legend.more ?? []).filter((_, j) => j !== i); x.legend.entries = (x.legend.entries ?? []).map(e => ({ ...e, group: (e.group ?? 0) === i + 1 ? 0 : (e.group ?? 0) > i + 1 ? (e.group ?? 0) - 1 : e.group ?? 0 })); });
+  const legendNames = (): [string, string][] => [["0", "Main"], ...(s().legend.more ?? []).map((m, i) => [String(i + 1), m.title || `Legend ${i + 2}`] as [string, string])];
   /** 0.4.82 (#96): your own entries. */
   const own = (key: string) => key.startsWith("custom:") ? (s().legend.custom ?? []).find(c => `custom:${c.id}` === key) : undefined;
   const putCustom = (c: CustomEntry) => set(x => { const cs = x.legend.custom ?? []; x.legend.custom = cs.some(y => y.id === c.id) ? cs.map(y => (y.id === c.id ? c : y)) : [...cs, c]; if (t()?.kind !== "column") { x.legend.show = true; x.legend.single = true; } });  // your entry shows, even beside one data set
@@ -391,16 +396,28 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           </div>
           <p><button class="btn sm addentry" onClick={newEntry}>Add Entry…</button> <span class="muted">a line, a symbol, a box or a heading of your own</span></p>
           <Show when={legendRows().length} fallback={<p class="muted">The entries appear here once the graph shows a legend (tick Show above; some graphs need two data sets or more).</p>}>
-            <table class="setfmt legentries"><thead><tr><th>Show</th><th>Entry as drawn</th><th>Its text</th><th>Order</th></tr></thead><tbody>
+            <table class="setfmt legentries"><thead><tr><th>Show</th><th>Entry as drawn</th><th>Its text</th><Show when={(s().legend.more ?? []).length}><th>Legend</th></Show><th>Order</th></tr></thead><tbody>
               <For each={legendRows()}>{(e, i) => <tr>
                 <td><input type="checkbox" checked={e.show} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, show: ev.currentTarget.checked } : x)))} /></td>
                 <td class="muted"><Show when={own(e.key)} fallback={e.key}>{c => <span class="inline"><EntryPreview c={c()} /><button class="btn sm" onClick={() => entryDialog(c(), putCustom)}>Edit…</button><button class="btn sm" title="Remove this entry" onClick={() => dropCustom(c().id)}>×</button></span>}</Show></td>
                 <td><Show when={own(e.key)} fallback={<input value={e.text} placeholder={e.key} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} />}>{c => <input value={c().text} placeholder="Its text" onChange={ev => putCustom({ ...c(), text: ev.currentTarget.value })} />}</Show></td>
+                <Show when={(s().legend.more ?? []).length}><td><Pick value={String(e.group ?? 0)} set={v => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, group: +v } : x)))} options={legendNames()} /></td></Show>
                 <td><button class="btn sm" title="Earlier in the legend" disabled={i() === 0} onClick={() => moveEntry(i(), -1)}>↑</button><button class="btn sm" title="Later in the legend" disabled={i() === legendRows().length - 1} onClick={() => moveEntry(i(), 1)}>↓</button></td>
               </tr>}</For>
             </tbody></table>
-            <p class="muted">Its text replaces the entry's name in the legend only (empty: the name as drawn). New data sets join at the end.</p>
+            <p class="muted">Its text replaces the entry's name in the legend only (empty: the name as drawn). New data sets join at the end. Drag a legend on the graph to place it.</p>
           </Show>
+          {/* 0.4.83 (#96): more legends, each with its title, place, columns and frame */}
+          <div class="form morelegends"><For each={s().legend.more ?? []}>{(m, i) => <>
+            <label>{m.title || `Legend ${i() + 2}`}</label><span class="inline">
+              <input class="moretitle" style={{ width: "140px" }} value={m.title} placeholder="Title" onChange={e => putMore(i(), b => { b.title = e.currentTarget.value; })} />
+              <Pick value={m.loc} set={v => putMore(i(), b => { b.loc = v; })} options={[["best", "Best place"], ["upper left", "Top left"], ["upper right", "Top right"], ["lower left", "Bottom left"], ["lower right", "Bottom right"], ["outside", "Outside, right"], ["custom", "Custom place"]]} />
+              <Show when={m.loc === "custom"}><input type="number" min="-50" max="150" style={{ width: "55px" }} title="From the left, % of the plot" value={m.x ?? 0} onChange={e => { const v = +e.currentTarget.value; putMore(i(), b => { b.x = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><input type="number" min="-50" max="150" style={{ width: "55px" }} title="From the top, % of the plot" value={m.y ?? 0} onChange={e => { const v = +e.currentTarget.value; putMore(i(), b => { b.y = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">%</span></Show>
+              <span class="muted">columns</span><input type="number" min="1" max="6" style={{ width: "50px" }} value={m.cols || 1} onChange={e => { const v = Math.round(+e.currentTarget.value); putMore(i(), b => { b.cols = isFinite(v) ? Math.min(6, Math.max(1, v)) : 1; }); }} />
+              <Check label="Frame" value={!!m.frame} set={v => putMore(i(), b => { b.frame = v; })} /><Show when={m.frame}><Check label="Rounded" value={!!m.round} set={v => putMore(i(), b => { b.round = v; })} /></Show>
+              <button class="btn sm" title="Remove this legend (its entries go back to the main one)" onClick={() => dropMore(i())}>×</button></span>
+          </>}</For></div>
+          <p><button class="btn sm addlegend" disabled={(s().legend.more ?? []).length >= 5} onClick={addMore}>Add Another Legend</button> <span class="muted">then choose in the list which legend shows each entry</span></p>
         </Show>
         <Show when={tab() === "graph"}>
           <div class="form">

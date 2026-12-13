@@ -575,14 +575,66 @@ def custom_handle(c):
                   markerfacecolor=col if filled else "none", markeredgecolor=edge)
 
 
+def legend_kw(box, kw, a):
+    """0.4.81–0.4.83 (#96): a legend's settings from the Legend page (the main legend or another one): the Custom place,
+    title, columns and frame, over `kw` (how the graph made it)."""
+    kw = dict(kw)
+    kw.pop("ncol", None)
+    loc = box.get("loc") or "best"
+    if loc == "custom":
+        kw.update(loc="upper left", bbox_to_anchor=(float(box.get("x") or 0) / 100, 1 - float(box.get("y") or 0) / 100), bbox_transform=a.transAxes, borderaxespad=0)
+    elif "loc" not in kw or box is not None and box.get("_more"):
+        if loc == "outside":
+            kw.update(loc="upper left", bbox_to_anchor=(1.02, 1), bbox_transform=a.transAxes, borderaxespad=0)
+        else:
+            kw.update(loc=LEGEND.get(loc, "best"))
+            kw.pop("bbox_to_anchor", None); kw.pop("bbox_transform", None)
+    if box.get("title"):
+        kw["title"] = box["title"]
+        kw["title_fontsize"] = kw.get("fontsize") or matplotlib.rcParams["legend.fontsize"]
+    else:
+        kw.pop("title", None)
+    if int(box.get("cols") or 0) > 1:
+        kw["ncols"] = int(box["cols"])
+    else:
+        kw.pop("ncols", None)
+    if box.get("frame"):
+        kw.update(frameon=True, fancybox=bool(box.get("round")), edgecolor=box.get("frameColor") or matplotlib.rcParams["axes.edgecolor"],
+                  facecolor=box.get("fill") or "white", framealpha=float(box.get("fillAlpha") or 0) or 0.8)
+    elif box.get("_more"):
+        kw["frameon"] = False
+    return kw
+
+
+def styled_legend(leg, keep, box):
+    """Text rows bold and from the left edge (no empty symbol space); the frame's line width."""
+    heads = {id(t) for t, (_, _, head) in zip(leg.get_texts(), keep) if head}
+    for t in leg.get_texts():
+        if id(t) in heads:
+            t.set_fontweight("bold")
+    try:
+        for col in leg._legend_handle_box.get_children():
+            for row in col.get_children():
+                hb, txt = row.get_children()
+                if id(txt._text) in heads:
+                    hb.width, row.sep = 0, 0
+    except (AttributeError, ValueError):
+        pass
+    if box.get("frame"):
+        leg.get_frame().set_linewidth(float(box.get("frameWidth") or 0) or 0.8)
+
+
 def finish_legend(fig, graph):
     """0.4.81 (#96): the legend as you set it in Format Graph › Legend: the entries in your order, hidden ones out,
     each with its own text; a title, columns, a frame (width, colour, rounded corners, background and its opacity) and
-    the Custom place. The entries as drawn are kept (`fig._legend_entries`) for the window's list. Without any of
-    these settings the legend stays exactly as the graph made it. Returns the new legend (None: every entry hidden), or
-    False when nothing was changed."""
+    the Custom place. 0.4.82: your own entries (`custom`). 0.4.83: entries can go to other legends (`more`, an
+    entry's `group`), each with its own place, title, columns and frame. The entries as drawn are kept
+    (`fig._legend_entries`) for the window's list, and every legend with its axes (`fig._datum_legends`, for dragging).
+    Without any of these settings the legend stays exactly as the graph made it. Returns the main legend (None: it has
+    no entries left), or False when nothing was changed."""
     lg = graph.get("legend") or {}
     made = False  # untouched
+    first = next((x for x in fig.axes if x.get_legend() is not None and getattr(x.get_legend(), "_datum_src", None)), None)
     for a in fig.axes:
         leg = a.get_legend()
         src = getattr(leg, "_datum_src", None)
@@ -592,51 +644,40 @@ def finish_legend(fig, graph):
         if not hasattr(fig, "_legend_entries"):
             fig._legend_entries = [x for x in labs if not x.startswith("_")]
         ents = [e for e in lg.get("entries") or [] if isinstance(e, dict)]
-        own = [c for c in lg.get("custom") or [] if isinstance(c, dict) and c.get("id")]
-        if own and a is not next((x for x in fig.axes if x.get_legend() is not None), None):
-            own = []  # your entries join one legend: the first
+        own = [c for c in lg.get("custom") or [] if isinstance(c, dict) and c.get("id")] if a is first else []  # yours join one legend: the first
+        more = [m for m in lg.get("more") or [] if isinstance(m, dict)] if a is first else []
         hs, labs = list(hs) + [custom_handle(c) for c in own], list(labs) + [f"custom:{c['id']}" for c in own]
         heads = {f"custom:{c['id']}" for c in own if c.get("kind") == "text"}
         texts = {f"custom:{c['id']}": c.get("text") or " " for c in own}
-        if not (ents or own or lg.get("title") or int(lg.get("cols") or 0) > 1 or lg.get("frame") or lg.get("loc") == "custom"):
+        if not (ents or own or more or lg.get("title") or int(lg.get("cols") or 0) > 1 or lg.get("frame") or lg.get("loc") == "custom"):
+            fig._datum_legends = getattr(fig, "_datum_legends", []) + [(leg, a, 0)]
             continue
         by = {e.get("key"): e for e in ents}
         keyed = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
         rank = {e.get("key"): i for i, e in enumerate(ents)}
         keyed.sort(key=lambda hl: rank.get(hl[1], len(rank)))  # yours in your order; new ones follow as drawn
-        keep = [(h, (by.get(l_) or {}).get("text") or texts.get(l_, l_), l_ in heads) for h, l_ in keyed if (by.get(l_) or {}).get("show", True)]
-        kw = dict(kw)
-        if lg.get("loc") == "custom":
-            kw.update(loc="upper left", bbox_to_anchor=(float(lg.get("x") or 0) / 100, 1 - float(lg.get("y") or 0) / 100), bbox_transform=a.transAxes, borderaxespad=0)
-        if lg.get("title"):
-            kw["title"] = lg["title"]
-            kw["title_fontsize"] = kw.get("fontsize") or matplotlib.rcParams["legend.fontsize"]
-        if int(lg.get("cols") or 0) > 1:
-            kw["ncols"] = int(lg["cols"])
-        kw.pop("ncol", None)
-        if lg.get("frame"):
-            kw.update(frameon=True, fancybox=bool(lg.get("round")), edgecolor=lg.get("frameColor") or matplotlib.rcParams["axes.edgecolor"],
-                      facecolor=lg.get("fill") or "white", framealpha=float(lg.get("fillAlpha") or 0) or 0.8)
+        groups = {}
+        for h, l_ in keyed:
+            e = by.get(l_) or {}
+            if e.get("show", True):
+                g_ = int(e.get("group") or 0)
+                groups.setdefault(g_ if 0 < g_ <= len(more) else 0, []).append((h, e.get("text") or texts.get(l_, l_), l_ in heads))
         leg.remove()
         made = None
-        if not keep:
-            continue
-        made = _AXES_LEGEND(a, [h for h, *_ in keep], [t for _, t, _ in keep], **kw)
-        heads_ = {id(t) for t, (_, _, head) in zip(made.get_texts(), keep) if head}
-        for t in made.get_texts():
-            if id(t) in heads_:
-                t.set_fontweight("bold")  # a text row reads as a heading, from the left edge (no empty symbol space)
-        try:
-            for col in made._legend_handle_box.get_children():
-                for row in col.get_children():
-                    box, txt = row.get_children()
-                    if id(txt._text) in heads_:
-                        box.width, row.sep = 0, 0
-        except (AttributeError, ValueError):
-            pass
-        if lg.get("frame"):
-            made.get_frame().set_linewidth(float(lg.get("frameWidth") or 0) or 0.8)
-        made._datum_src = src
+        for g_, box in [(0, lg)] + [(i + 1, {**m, "_more": True}) for i, m in enumerate(more)]:
+            keep = groups.get(g_) or []
+            if not keep:
+                continue
+            k_ = legend_kw(box, kw, a)
+            if g_ == 0:
+                L = _AXES_LEGEND(a, [h for h, *_ in keep], [t for _, t, _ in keep], **k_)
+                L._datum_src, made = src, L
+            else:
+                from matplotlib.legend import Legend
+                L = Legend(a, [h for h, *_ in keep], [t for _, t, _ in keep], **k_)
+                a.add_artist(L)
+            styled_legend(L, keep, box)
+            fig._datum_legends = getattr(fig, "_datum_legends", []) + [(L, a, g_)]
     return made
 
 
@@ -2284,6 +2325,9 @@ def geometry(fig, ax, leg):
         return [b.x0, h - b.y1, b.x1, h - b.y0]
     lim = lambda a: {"plot": box(a.get_window_extent(r)), "xlim": list(a.get_xlim()), "ylim": list(a.get_ylim()), "xlog": a.get_xscale() == "log", "ylog": a.get_yscale() == "log"}
     out = {"w": w, "h": h, "all": box(ax.get_tightbbox(r)), "legend": box(leg.get_window_extent(r)) if leg else None, **lim(ax)}
+    # 0.4.83 (#96): every legend's box, the plot box its Custom place is measured in, and which legend it is
+    ls = getattr(fig, "_datum_legends", None) or ([(leg, leg.axes, 0)] if leg else [])
+    out["legends"] = [{"box": box(L.get_window_extent(r)), "ref": box(A.get_window_extent(r)), "group": g_} for L, A, g_ in ls if L.figure is not None]
     if getattr(fig, "_broken", None):  # 0.4.80 (#93): each part of a broken axis, so the cursor reads both
         from matplotlib.transforms import Bbox
         ps = plot_axes(fig)

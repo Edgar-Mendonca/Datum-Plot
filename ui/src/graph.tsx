@@ -55,6 +55,7 @@ export const GraphView = (p: { g: Graph }) => {
   const move = (e: MouseEvent) => {
     if (!r()) return;
     const [px, py] = at(e), R = r()!;
+    setOverLegend(!!legendAt(px, py));
     const tb = out()!.project.tables.find(x => x.id === p.g.table), gs = p.g.settings;
     // No crosshair where the picture has no flat X–Y plane to read (polar, 3D).
     const xt = (v: number) => tb?.xFormat ? dateText(v, tb.xDisplay, tb.xFormat === "datetime", opts().dateOrder === "mdy") : num(v);  // 0.3.11: dates show as dates
@@ -167,6 +168,9 @@ export const GraphView = (p: { g: Graph }) => {
     if ((e.key === "Delete" || e.key === "Backspace") && sel() !== null) { e.preventDefault(); delNote(sel()!); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copyGraph(p.g.id); }
   };
+  /** 0.4.83 (#96): the legend under the mouse (its box), and one being dragged ([which, dx, dy]). */
+  const legendAt = (px: number, py: number) => (tool() ? undefined : (r()?.legends ?? []).find(q => inside(px, py, q.box)));
+  const [legShift, setLegShift] = createSignal<[number, number, number] | null>(null), [overLegend, setOverLegend] = createSignal(false);
   /** Mouse down: annotate (click or drag), zoom to a box, pan, or select and drag a note. */
   const down = (e: MouseEvent) => {
     if (e.button !== 0 || !r()) return;
@@ -200,7 +204,17 @@ export const GraphView = (p: { g: Graph }) => {
       });
       const i = noteAt(px, py);
       setSel(i);
-      if (i === null) return;
+      if (i === null) {  // 0.4.83 (#96): drag a legend to place it (its Custom place, in % of the plot)
+        const L = legendAt(px, py);
+        if (!L) return;
+        return follow(([qx, qy]) => setLegShift([L.group, qx - px, qy - py]), ([qx, qy]) => {
+          setLegShift(null);
+          const dx = qx - px, dy = qy - py, [r0, r1, r2, r3] = L.ref, cl = (v: number) => Math.min(150, Math.max(-50, Math.round(v * 10) / 10));
+          if (Math.hypot(dx, dy) < 2) return;
+          const x = cl(((L.box[0] + dx - r0) / (r2 - r0)) * 100), y = cl(((L.box[1] + dy - r1) / (r3 - r1)) * 100);
+          setG(p.g, s => { const b = L.group ? s.legend.more?.[L.group - 1] : s.legend; if (b) { b.loc = "custom"; b.x = x; b.y = y; } return s; });
+        });
+      }
       return follow(([qx, qy]) => setShift([qx - px, qy - py]), ([qx, qy]) => {
         setShift(null);
         if (Math.hypot(qx - px, qy - py) > 2) setG(p.g, s => { s.notes[i] = moved(s.notes[i], qx - px, qy - py); return s; });
@@ -232,7 +246,7 @@ export const GraphView = (p: { g: Graph }) => {
       <div class="thead"><Icon n="graph" /><b class="tname" title="Double-click to rename" onDblClick={() => import("./cmds").then(m => m.C.rename())}>{p.g.name}</b><Help k="graphview" /><span class="muted">of {out()?.project.tables.find(t => t.id === p.g.table)?.name}</span></div>
       <div class="gpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); setZoomG(z => Math.min(6, Math.max(0.75, z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)))); } }}>
         <Show when={r()} fallback={<div class="gwait">{err() || (engine()?.error ?? engine()?.status ?? "Drawing the graph…")}</div>}>{R => (
-          <div class="gpaper" classList={{ annot: !!tool() && tool() !== "pan", pan: tool() === "pan" }} style={{ width: `${R().w * k()}px`, height: `${R().h * k()}px` }} onMouseDown={down} onMouseMove={move} onMouseLeave={() => { setTip(null); setCross(null); }} onDblClick={dbl} onContextMenu={menu}>
+          <div class="gpaper" classList={{ annot: !!tool() && tool() !== "pan", pan: tool() === "pan", onlegend: overLegend() }} style={{ width: `${R().w * k()}px`, height: `${R().h * k()}px` }} onMouseDown={down} onMouseMove={move} onMouseLeave={() => { setTip(null); setCross(null); }} onDblClick={dbl} onContextMenu={menu}>
             <GraphImg r={R()} scale={k()} />
             <Show when={drag()}>{d => { const [a, b2, c, e] = d().map(v => v * k()); return <svg class="gdrag" width={R().w * k()} height={R().h * k()}>{tool() === "box" || tool() === "zoom" || tool() === "region"
               ? <rect x={Math.min(a, c)} y={Math.min(b2, e)} width={Math.abs(c - a)} height={Math.abs(e - b2)} /> : <line x1={a} y1={b2} x2={c} y2={e} />}</svg>; }}</Show>
@@ -244,6 +258,7 @@ export const GraphView = (p: { g: Graph }) => {
                 <For each={bandOut()?.curves ?? []}>{c => <polyline points={line(c[1], c[2])} style={{ stroke: R().colors?.[c[0]] ?? "#0E8C7F" }} />}</For>
                 <For each={bandOut()?.marks ?? []}>{m => { const [a, c] = toPt(m[1], m[2]); return <text x={a * K} y={c * K - 6}>{m[3]}</text>; }}</For></svg>; }}</Show>
             <Show when={held()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect class="nsel" x={d()[0] * k() - 5} y={d()[1] * k() - 5} width="10" height="10" /></svg>}</Show>
+            <Show when={legShift()}>{d => { const L = (R().legends ?? []).find(q => q.group === d()[0]); return <Show when={L}>{l => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(l().box[0] + d()[1]) * k()} y={(l().box[1] + d()[2]) * k()} width={(l().box[2] - l().box[0]) * k()} height={(l().box[3] - l().box[1]) * k()} /></svg>}</Show>; }}</Show>
             <Show when={tool() === "pan" && shift()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(R().plot[0] + d()[0]) * k()} y={(R().plot[1] + d()[1]) * k()} width={(R().plot[2] - R().plot[0]) * k()} height={(R().plot[3] - R().plot[1]) * k()} /></svg>}</Show>
             <Show when={cross()}>{c => { const S = () => R().span ?? R().plot; return <><i class="xh" style={{ left: `${c()[0] * k()}px`, top: `${S()[1] * k()}px`, height: `${(S()[3] - S()[1]) * k()}px` }} /><i class="yh" style={{ top: `${c()[1] * k()}px`, left: `${S()[0] * k()}px`, width: `${(S()[2] - S()[0]) * k()}px` }} /></>; }}</Show>
           </div>

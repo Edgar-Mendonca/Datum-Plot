@@ -860,3 +860,12 @@ fn custom_legend_entries_are_kept_clean() {
     assert_eq!((c[0].kind.as_str(), c[0].text.as_str(), c[0].pattern.as_str(), c[0].width), ("box", "Range", "diag", 20.0));
     assert_eq!((c[1].kind.as_str(), c[1].line.as_str(), c[1].size, c[1].filled), ("line", "solid", 0.0, true));
 }
+
+#[test]
+fn more_legends_are_kept_clean() {
+    // 0.4.83 (#96): other legends, and entries pointing at one that is gone go back to the main legend
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"legend":{"show":true,"loc":"best","more":[{"title":"Fits","loc":"middle","cols":8,"x":-90}],"entries":[{"key":"A","group":1},{"key":"B","group":3}]}}}],"nextId":3}"##).unwrap();
+    let l = &p.graphs[0].settings.legend;
+    assert_eq!((l.more[0].title.as_str(), l.more[0].loc.as_str(), l.more[0].cols, l.more[0].x), ("Fits", "upper right", 6, -50.0));
+    assert_eq!((l.entries[0].group, l.entries[1].group), (1, 0));
+}

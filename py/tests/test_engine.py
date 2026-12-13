@@ -912,6 +912,26 @@ class LegendManager(unittest.TestCase):
         self.assertEqual((box.get_hatch(), matplotlib.colors.to_hex(box.get_facecolor())), ("///", "#aed6f1"))
         self.assertEqual(graph.render(self.T, {"legend": {"show": True, "loc": "best", "custom": own}})["entries"], ["Alpha", "Beta", "Gamma"])  # the window lists yours itself
 
+    def test_several_legends_and_their_boxes(self):
+        # 0.4.83 (#96): entries go to other legends, each placed, titled and framed; the window gets every box
+        lg = {"loc": "upper left", "title": "Data", "more": [{"title": "Fits", "loc": "custom", "x": 60, "y": 55, "frame": True}],
+              "custom": [{"id": "c1", "kind": "line", "text": "Model"}], "entries": [{"key": "Gamma", "group": 1, "show": True, "text": ""}, {"key": "custom:c1", "group": 1, "show": True, "text": ""}]}
+        fig, ax, leg = self.leg(lg)
+        legs = [x for x in ax.get_children() if isinstance(x, matplotlib.legend.Legend)]
+        self.assertEqual(len(legs), 2)
+        other = next(x for x in legs if x is not leg)
+        self.assertEqual(([t.get_text() for t in leg.get_texts()], leg.get_title().get_text()), (["Alpha", "Beta"], "Data"))
+        self.assertEqual(([t.get_text() for t in other.get_texts()], other.get_title().get_text(), other.get_frame_on()), (["Gamma", "Model"], "Fits", True))
+        r, b, e = fig.canvas.get_renderer(), ax.get_window_extent(), other.get_window_extent()
+        self.assertAlmostEqual(e.x0, b.x0 + 0.6 * b.width, delta=2)
+        self.assertAlmostEqual(e.y1, b.y1 - 0.55 * b.height, delta=2)
+        o = graph.render(self.T, {"legend": {"show": True, **lg}})
+        self.assertEqual(sorted(x["group"] for x in o["legends"]), [0, 1])
+        x = next(x for x in o["legends"] if x["group"] == 1)  # the box from the top-left, in points; dropping it there keeps it there
+        self.assertAlmostEqual((x["box"][0] - x["ref"][0]) / (x["ref"][2] - x["ref"][0]), 0.6, delta=0.01)
+        self.assertAlmostEqual((x["box"][1] - x["ref"][1]) / (x["ref"][3] - x["ref"][1]), 0.55, delta=0.01)
+        self.assertEqual([x["group"] for x in graph.render(self.T, {})["legends"]], [0])  # an untouched legend can be dragged too
+
     def test_other_graph_types_keep_their_legends(self):
         G = {"name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["r1", "r2"], "excluded": [], "xTitle": "", "yTitle": "",
              "sets": [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}], "cols": [[None, None], [1, 2], [2, 3], [3, 4], [4, 5]]}

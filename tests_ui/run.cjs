@@ -109,6 +109,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   // 2. Double-click on the X axis opens Format Graph on the X Axis page; changes apply at once.
   const plot = await p.evaluate(() => { const r = document.querySelector(".gpaper").getBoundingClientRect(); return [r.left, r.top]; });
   const k = 1.5 * 96 / 72, [x0, , x1, y1] = render.plot;
+  // 0.4.83 (#96): drag the legend to place it (its Custom place, in % of the plot)
+  {
+    const L = render.legends[0], cx = plot[0] + (L.box[0] + L.box[2]) / 2 * k, cy = plot[1] + (L.box[1] + L.box[3]) / 2 * k;
+    await reset();
+    await p.mouse.move(cx, cy); await p.mouse.down(); await p.mouse.move(cx + 60, cy + 45, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(200);
+    const dl = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    const ex = Math.round(((L.box[0] + 60 / k - L.ref[0]) / (L.ref[2] - L.ref[0])) * 1000) / 10;
+    check("dragging the legend gives it a Custom place where it was dropped (0.4.83)", dl?.loc === "custom" && Math.abs(dl.x - ex) < 0.6 && dl.y > 0, JSON.stringify([dl?.loc, dl?.x, dl?.y, ex]));
+  }
   await p.mouse.dblclick(plot[0] + (x0 + x1) / 2 * k, plot[1] + (y1 + 12) * k);
   await p.waitForTimeout(300);
   check("double-click on the X axis opens Format Graph › X Axis", (await p.textContent(".dlg .dtabs button.on").catch(() => "")).includes("X Axis"));
@@ -153,6 +162,10 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const pv = !!(await p.$(".dlg .entryform svg.entrypv rect"));
     await p.click('.dlg:has(.entryform) .btn.pri'); await p.waitForTimeout(200);
     const lc = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    await reset();
+    await p.click(".dlg .addlegend"); await p.waitForTimeout(150);
+    const lm = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    check("Legend › Add Another Legend adds a second legend (0.4.83)", lm?.more?.length === 1 && lm.more[0].loc === "upper right", JSON.stringify(lm?.more));
     check("Legend › Add Entry… builds an entry of your own, with a preview (0.4.82)", pv && lc?.custom?.[0]?.kind === "box" && lc.custom[0].text === "Range" && lc.custom[0].id === "c1", JSON.stringify(lc?.custom));
   }
   await p.click('.dlg .dtabs button:has-text("Data Sets")');

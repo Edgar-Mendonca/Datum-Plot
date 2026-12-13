@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.83 — 2026-12-13
+
+The legend manager, part three: several legends on one graph, and dragging a legend into place.
+
+**New**
+- **Format Graph › Legend › Add Another Legend** adds a second legend (up to six in all), each with its own title, place, columns and frame. In the entries list, the **Legend** column says which legend shows each entry, so data and fits, for example, can have separate legends (#96).
+- Drag a legend on the graph to place it: it gets a **Custom place** where you drop it. This works for every legend, the main one included.
+
 ## 0.4.82 — 2026-12-13
 
 The legend manager, part two: legend entries of your own.
