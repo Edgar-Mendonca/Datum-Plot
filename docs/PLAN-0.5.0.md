@@ -2,6 +2,8 @@
 
 Questions first; building starts after the answers.
 
+**Answers (the user, 2026-12-13):** (1) **trust first**, in the order below; (2) **the command line too**, in 0.5.2; (3) new libraries **scikit-learn** and **h5py + netCDF4** are allowed (they get releases of their own, 0.5.18 and 0.5.19; `py/runtime.txt` is bumped with them); (4) **all five** module workflows; (5) not asked: old legend settings move to the data-set identity where the match is clear (the recommendation).
+
 **The user (2026-12-13):** after a review of what scientific graphing and analysis tools offer, close the gaps
 **and go beyond them**; start the 0.5 series (0.5.0, 0.5.1, … consecutive, small steps). The review itself stays
 private: this plan names no product and copies nothing from one (FAMILY §13).
@@ -82,6 +84,13 @@ Three things nobody in this field does well together, which we can:
 | **0.5.15** | D50: **marginal plots**, scatter matrix, **kernel density**, ridgeline, 2D density, **raincloud** (half violin, box and points). |
 | **0.5.16** | D51: **heat map with dendrograms**, correlation plot, third and fourth Y axes, **linked cursors across panels** (values read at one X on every panel), parallel coordinates, wind rose. |
 | **0.5.17** | **Venn diagrams**, Taylor diagrams, **3D parametric functions**, 3D ribbons and walls, stacked 3D layers (a surface over its contour map). |
+
+**Phase 6b: from the answers (new libraries)**
+
+| Release | Contents |
+|---|---|
+| **0.5.18** | **Machine learning** (scikit-learn): classification (support vector machines, random forests) with cross-validation and a confusion matrix; neural-network and random-forest regression with held-out error; redundancy analysis. |
+| **0.5.19** | **HDF5 and NetCDF import** (h5py, netCDF4): browse the file's groups and variables, pick what to load, keep its metadata (units, attributes) with the table. |
 
 **Phase 7: delivery and checks** (alongside): an **export gallery** test (SVG/PDF/TIFF size, fonts, text, vector and pixel
 layers, panel letters and legends checked in the files); an installed-application smoke test; the NIST and R
