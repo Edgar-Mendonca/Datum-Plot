@@ -1,6 +1,6 @@
 # Plan 0.4.81 on: the legend manager (GitHub #96)
 
-Questions first; building starts after the answers.
+Questions first; building starts after the answers. **Complete (2026-12-13): 0.4.81–0.4.84 released.** Subscript is typed `~sub~` (not `_sub_`: underscores are common in names).
 
 **Answers (the user, 2026-12-13):** a **Legend page** in Format Graph with a Legend… button in the ribbon; **every entry** (data sets, fits, curves, overlays), each with **its own text** (empty follows the name); **all optional parts are in**: several legends and dragging (0.4.83), text styling in every text field (0.4.84), layout insets without the white card (0.4.81); building starts with **0.4.81** next, in the order 0.4.81 → 0.4.84.
 

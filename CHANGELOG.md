@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.84 — 2026-12-13
+
+Text styling in every text field, the last part of the legend manager plan.
+
+**New**
+- Any text can be styled as you type: `**bold**`, `*italic*`, `^superscript^` (m^2^) and `~subscript~` (H~2~O). It works in titles, subtitles, axis titles, data set names, legend texts and titles, notes and a layout's text, and is drawn in the graph's own font. Equations between $ signs work as before, and a lone star, as in `2 * 3`, stays a star (#96).
+- The title, subtitle and legend title boxes show these marks when you hover over them.
+
 ## 0.4.83 — 2026-12-13
 
 The legend manager, part three: several legends on one graph, and dragging a legend into place.

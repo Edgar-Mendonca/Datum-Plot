@@ -34,6 +34,8 @@ export const setG = (g: Graph, f: (s: GraphSettings) => GraphSettings, byStyle =
   }
   return act({ GraphSet: { graph: g.id, settings: next } });
 };
+/** 0.4.84 (#96): the marks every text field takes. */
+export const STYLE_HINT = "Style text by typing **bold**, *italic*, ^superscript^ (m^2^) or ~subscript~ (H~2~O); $…$ for equations";
 const num = (v: string) => (v.trim() === "" || isNaN(+v) ? null : +v);
 /** 0.4.49 (D46): the look of 3D surfaces: light shading (on unless flat) and shadows on the floor and walls. */
 const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; wire?: boolean }) => <>
@@ -385,7 +387,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={t()?.kind !== "column"}><Check label="Show with one data set" value={!!s().legend.single} set={v => set(x => { x.legend.single = v; if (v) x.legend.show = true; })} /></Show></span>
             <Show when={s().legend.loc === "custom"}><label>Custom place</label><span class="inline legxy"><span class="muted">from the left</span><input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.x ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.x = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% · from the top</span>
               <input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.y ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.y = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% of the plot (its top-left corner)</span></span></Show>
-            <label>Title</label><input class="legtitle" value={s().legend.title ?? ""} placeholder="No title" onChange={e => set(x => { x.legend.title = e.currentTarget.value; })} />
+            <label>Title</label><input class="legtitle" title={STYLE_HINT} value={s().legend.title ?? ""} placeholder="No title" onChange={e => set(x => { x.legend.title = e.currentTarget.value; })} />
             <label>Columns</label><input class="legcols" type="number" min="1" max="6" style={{ width: "60px" }} value={s().legend.cols || 1} onChange={e => { const v = Math.round(+e.currentTarget.value); set(x => { x.legend.cols = isFinite(v) ? Math.min(6, Math.max(1, v)) : 1; }); }} />
             <label>Frame</label><span class="inline legframe"><Check label="Frame" value={!!s().legend.frame} set={v => set(x => { x.legend.frame = v; })} />
               <Show when={s().legend.frame}><span class="muted">line</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="0.8" value={s().legend.frameWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.frameWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span>
@@ -422,9 +424,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
         <Show when={tab() === "graph"}>
           <div class="form">
             {/* 0.4.14 (#56): the graph's name as its title (it follows a rename), and a subtitle; long titles wrap */}
-            <label>Title</label><span class="inline"><input value={s().titleFromName ? g().name : s().title} disabled={!!s().titleFromName} placeholder="No title" onChange={e => set(x => { x.title = e.currentTarget.value; })} /><Check label="Show" value={s().showTitle} set={v => set(x => { x.showTitle = v; })} />
+            <label>Title</label><span class="inline"><input title={STYLE_HINT} value={s().titleFromName ? g().name : s().title} disabled={!!s().titleFromName} placeholder="No title" onChange={e => set(x => { x.title = e.currentTarget.value; })} /><Check label="Show" value={s().showTitle} set={v => set(x => { x.showTitle = v; })} />
               <Check label="Use the graph's name" value={!!s().titleFromName} set={v => set(x => { x.titleFromName = v; if (!v && !x.title) x.title = g().name; })} /></span>
-            <label>Subtitle</label><input value={s().subtitle ?? ""} placeholder="Optional, smaller, under the title" onChange={e => set(x => { x.subtitle = e.currentTarget.value; })} />
+            <label>Subtitle</label><input title={STYLE_HINT} value={s().subtitle ?? ""} placeholder="Optional, smaller, under the title" onChange={e => set(x => { x.subtitle = e.currentTarget.value; })} />
             <label>Size (mm)</label><span class="inline"><input type="number" min="10" max="1000" style={{ width: "80px" }} value={s().width} onChange={e => set(x => { x.width = +e.currentTarget.value; })} /><span class="muted">×</span>
               <input type="number" min="10" max="1000" style={{ width: "80px" }} value={s().height} onChange={e => set(x => { x.height = +e.currentTarget.value; })} />
               <Pick value="" set={v => { const z = SIZES.find(q => q[0] === v); if (z) set(x => { x.width = z[1]; x.height = z[2]; }); }} options={[["", "Journal sizes…"], ...SIZES.map(z => [z[0], z[0]] as [string, string])]} /></span>

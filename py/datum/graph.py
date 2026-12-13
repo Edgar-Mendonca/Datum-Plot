@@ -9,6 +9,7 @@ import functools
 import io
 import logging
 import math
+import re
 
 import matplotlib
 import numpy as np
@@ -282,6 +283,9 @@ def rc_for(graph):
           "xtick.top": frame, "ytick.right": frame, "svg.fonttype": "none", "svg.hashsalt": "datum-plot", "axes.unicode_minus": True}
     if font in ("Times New Roman", "Georgia", "Cambria"):
         rc["font.family"] = "serif"
+    # 0.4.84 (#96): styled text (**bold**, *italic*, ^sup^, ~sub~) is drawn as math text in the graph's own font
+    fam = "serif" if rc["font.family"] == "serif" else "sans"
+    rc.update({"mathtext.rm": fam, "mathtext.it": f"{fam}:italic", "mathtext.bf": f"{fam}:bold", "mathtext.bfit": f"{fam}:italic:bold", "mathtext.cal": fam})
     # 0.4.59 (tester): the axis lines' width and the ticks' length and width in pt (0 = as before: 1, 4 × 1, 2 × 0.6)
     pt = lambda k, d: float(graph.get(k) or 0) or d
     tl, tw = pt("tickLength", 4.0), pt("tickWidth", 1.0)
@@ -624,6 +628,47 @@ def styled_legend(leg, keep, box):
         leg.get_frame().set_linewidth(float(box.get("frameWidth") or 0) or 0.8)
 
 
+# 0.4.84 (#96): text styling typed in any text: **bold**, *italic*, ^superscript^ and ~subscript~ (as in many
+# writing tools); $…$ equations are left as they are. Stars and marks need text right inside them ("2 * 3" stays).
+STYLE_MARKS = re.compile(r"\*\*(?=\S)([^*$]+?)(?<=\S)\*\*|\*(?=\S)([^*$]+?)(?<=\S)\*|\^(?=\S)([^^$~]+?)(?<=\S)\^|~(?=\S)([^~$^]+?)(?<=\S)~")
+
+
+def _math_escape(t):
+    for a, b in (("\\", r"\backslash "), ("{", r"\{"), ("}", r"\}"), ("%", r"\%"), ("#", r"\#"), ("&", r"\&"), ("_", r"\_"), (" ", r"\ ")):
+        t = t.replace(a, b)
+    return t
+
+
+def styled_text(s):
+    """The text with its marks turned into matplotlib math text, or None when it has none."""
+    if not s or not any(c in s for c in "*^~"):
+        return None
+    out, changed = [], False
+    for part in re.split(r"(\$[^$]*\$)", s):
+        if len(part) > 1 and part[0] == part[-1] == "$":
+            out.append(part)
+            continue
+        def rep(m):
+            b, i, up, dn = m.groups()
+            return (rf"$\mathbf{{{_math_escape(b)}}}$" if b else rf"$\mathit{{{_math_escape(i)}}}$" if i
+                    else rf"$^{{\mathrm{{{_math_escape(up)}}}}}$" if up else rf"$_{{\mathrm{{{_math_escape(dn)}}}}}$")
+        q = STYLE_MARKS.sub(rep, part)
+        changed |= q != part
+        out.append(q)
+    return "".join(out).replace("$$", "") if changed else None
+
+
+def style_texts(fig):
+    """0.4.84 (#96): every text of the figure with style marks drawn styled, in the graph's font (math font set
+    "custom", which follows it); texts without marks are untouched."""
+    from matplotlib.text import Text
+    for t in fig.findobj(Text):
+        new = styled_text(t.get_text())
+        if new is not None:
+            t.set_text(new)
+            t.set_math_fontfamily("custom")
+
+
 def finish_legend(fig, graph):
     """0.4.81 (#96): the legend as you set it in Format Graph › Legend: the entries in your order, hidden ones out,
     each with its own text; a title, columns, a frame (width, colour, rounded corners, background and its opacity) and
@@ -688,6 +733,7 @@ def figure(table, graph, overlays=(), fig=None):
     fig, ax, leg, points = build(table, graph, overlays, fig)
     new = finish_legend(fig, graph)
     leg = leg if new is False else new
+    style_texts(fig)  # 0.4.84: before titles are measured and wrapped
     reverse_axes(fig, ax, graph)  # 0.4.76: before the titles are laid out, so a reversed broken axis moves its parts first
     texts(ax, graph)
     minor_grid(fig, ax, graph)
@@ -698,6 +744,7 @@ def figure(table, graph, overlays=(), fig=None):
         lims = ax.get_xlim(), ax.get_ylim()
         draw_notes(ax, graph, float(graph.get("fontSize") or 10))
         ax.set_xlim(*lims[0]); ax.set_ylim(*lims[1])  # notes never move the axes
+        style_texts(fig)
     return fig, ax, leg, points
 
 
@@ -2419,7 +2466,9 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
         x, y, w, h = (float(it.get(k) or 0) for k in ("x", "y", "w", "h"))
         if it.get("kind") == "text":
             with matplotlib.rc_context(rc_for(base)):
-                fig.text(x / W, 1 - y / H, it.get("text", ""), ha="left", va="top", fontsize=float(it.get("size") or base["fontSize"]), fontweight="bold" if it.get("bold") else "normal", wrap=True)
+                tx = fig.text(x / W, 1 - y / H, it.get("text", ""), ha="left", va="top", fontsize=float(it.get("size") or base["fontSize"]), fontweight="bold" if it.get("bold") else "normal", wrap=True)
+                if styled_text(tx.get_text()) is not None:  # 0.4.84 (#96): **bold**, *italic*, ^sup^, ~sub~ in a page's text too
+                    tx.set_text(styled_text(tx.get_text())); tx.set_math_fontfamily("custom")
             continue
         if pos is None:
             continue

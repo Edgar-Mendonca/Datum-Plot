@@ -322,7 +322,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D64 | Legend manager I (GitHub #96, PLAN-0.4.81): Format Graph › Legend with each entry (shown, its own text, order), title, columns, frame, a Custom place; layout insets without the white card. (testers, 2026-12-13) | ✅ 0.4.81 |
 | D65 | Legend manager II (GitHub #96): your own entries from a builder (line, symbol, both, box with a pattern, bold text heading from the left edge), with a preview; edited and removed from the Legend page. (testers, 2026-12-13) | ✅ 0.4.82 |
 | D66 | Legend manager III (GitHub #96): up to six legends on one graph (an entry's `group`, `legend.more` with title, place, columns, frame), and dragging any legend on the graph to a Custom place. (testers, 2026-12-13) | ✅ 0.4.83 |
-| D67 | Text styling in every text field: **bold**, *italic*, ^superscript^, _subscript_. | 🔜 0.4.84 |
+| D67 | Text styling (GitHub #96): **bold**, *italic*, ^superscript^ and ~subscript~ typed in any text, drawn as math text in the graph's font; $…$ equations as before. (testers, 2026-12-13) | ✅ 0.4.84 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -589,6 +589,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.81** ✅ | Legend manager I (D64) |
 | **0.4.82** ✅ | Legend manager II: your own entries (D65) |
 | **0.4.83** ✅ | Legend manager III: several legends, dragging (D66) |
-| **0.4.84** | Text styling (D67) |
+| **0.4.84** ✅ | Text styling (D67) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

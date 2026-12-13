@@ -943,3 +943,32 @@ class LegendManager(unittest.TestCase):
             fig, ax, leg, _ = graph.figure(T, g)
         self.assertTrue(leg.get_frame_on())
         self.assertEqual(len([a for a in fig.axes if a.get_legend()]), 1)  # one legend for both parts
+
+
+class TextStyling(unittest.TestCase):
+    """0.4.84 (#96): **bold**, *italic*, ^superscript^ and ~subscript~ typed in any text."""
+
+    def test_marks_become_math_text(self):
+        f = graph.styled_text
+        self.assertEqual(f("**Fast** and *E. coli*"), r"$\mathbf{Fast}$ and $\mathit{E.\ coli}$")
+        self.assertEqual(f("m^2^ and H~2~O"), r"m$^{\mathrm{2}}$ and H$_{\mathrm{2}}$O")
+        self.assertEqual(f(r"Energy $E_{kin}$ **fast**"), r"Energy $E_{kin}$ $\mathbf{fast}$")  # equations stay as typed
+        self.assertEqual(f("100% *of* {set}_1"), r"100% $\mathit{of}$ {set}_1")
+        self.assertEqual(f(r"*a{b}c*"), r"$\mathit{a\{b\}c}$")
+        for plain in ("2 * 3 * 4", "p < 0.05 *", "file_name_v2", "~ 5 mm", "x ^ y", "plain", ""):
+            self.assertIsNone(f(plain), plain)
+
+    def test_every_text_of_a_graph(self):
+        T = {"name": "T", "kind": "xy", "rows": 3, "xTitle": "Time (s^-1^)", "yTitle": "*c*", "excluded": [], "rowTitles": [],
+             "sets": [{"title": "H~2~O", "entry": "rep", "reps": 1}, {"title": "CO~2~", "entry": "rep", "reps": 1}], "cols": [[0, 1, 2], [1, 2, 3], [2, 3, 4]]}
+        g = {"title": "**Fast** uptake", "subtitle": "Rate 10^3^", "legend": {"show": True, "loc": "best", "title": "**Gas**"},
+             "notes": [{"kind": "text", "x": 1, "y": 2, "text": "*p* < 0.05", "color": "", "size": 0, "bold": False}]}
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, leg, _ = graph.figure(T, g)
+            fig.canvas.draw()
+        texts = {t.get_text(): t for t in fig.findobj(matplotlib.text.Text) if t.get_text()}
+        for s in (r"$\mathbf{Fast}$ uptake", r"Rate 10$^{\mathrm{3}}$", r"Time (s$^{\mathrm{-1}}$)", r"$\mathit{c}$", r"H$_{\mathrm{2}}$O", r"$\mathbf{Gas}$", r"$\mathit{p}$ < 0.05"):
+            self.assertIn(s, texts)
+            self.assertEqual(texts[s].get_fontproperties().get_math_fontfamily(), "custom")  # in the graph's own font
+        self.assertEqual(graph.render(T, g)["entries"], ["H~2~O", "CO~2~"])  # the Legend page keeps the names as typed
+        self.assertEqual(graph.rc_for({"font": "Georgia"})["mathtext.it"], "serif:italic")
