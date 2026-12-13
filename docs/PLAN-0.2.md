@@ -326,8 +326,8 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | I11 | A lighter installer (PLAN-0.5.0): The Python libraries packed so the installer compresses them at once and shipped compiled only: a smaller download and less disk; every sample project runs on the shipped Python before each release. | ✅ 0.5.0 |
 | H6 | Notebooks that run (PLAN-0.5.0): Each analysis's code in an exported notebook gets the data sets it used (excluded values left out); code that cannot run on them is shown as a sketch; missing values written as Python can read them; the tests run every notebook. | ✅ 0.5.0 |
 | I12 | Import accounting (PLAN-0.5.0): No file is cut without a word: each import says how many rows and columns the file has and what was left out; Import Several Files reports each file (sheets left out, files skipped). | ✅ 0.5.0 |
-| D68 | Legends that follow data sets (PLAN-0.5.0): Legend settings stay with their data set when it is renamed or moved; older files keep working. | 🔜 0.5.1 |
-| B52 | Honest fit status (PLAN-0.5.0): Every fit says how it stopped and whether its uncertainty is usable; automatic starting values for your own equations; Try Several Starts. | 🔜 0.5.1 |
+| D68 | Legends that follow data sets (PLAN-0.5.0): Legend settings stay with their data set when it is renamed or moved; older files keep working. | ✅ 0.5.1 |
+| B52 | Honest fit status (PLAN-0.5.0): Every fit says how it stopped and whether its uncertainty is usable; automatic starting values for your own equations; Try Several Starts. | ✅ 0.5.1 |
 | G10 | Study bundle and replay (PLAN-0.5.0): Export Study: the project, its inputs, every setting and version, full-precision results and figures in one file; Replay Study reruns it and lists what matches, from the window, a command line or the AI Link. | 🔜 0.5.2 |
 | A31 | Columns by meaning (PLAN-0.5.0): Templates and batch find columns by role, name and unit (with a preview), stop with a reason when unsure, and show a status per file. | 🔜 0.5.3 |
 | K3 | Compare Tensile Tests (PLAN-0.5.0): Engineering & Materials: specimens from files, modulus range and offset yield shown, a status per specimen, overlaid curves, a results table and a study bundle. | 🔜 0.5.4 |
@@ -612,5 +612,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.4.83** ✅ | Legend manager III: several legends, dragging (D66) |
 | **0.4.84** ✅ | Text styling (D67) |
 | **0.5.0** ✅ | A lighter installer, notebooks that run, import accounting (I11, H6, I12) |
+| **0.5.1** ✅ | Legends that follow their data sets, and fits that say whether their uncertainty can be used (D68, B52) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

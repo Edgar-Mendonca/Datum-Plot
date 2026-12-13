@@ -8,7 +8,7 @@ export const invoke = <T = any>(cmd: string, args?: object): Promise<T> =>
 export const listen = (e: string, f: (p: any) => void) => window.__TAURI__?.event.listen(e, x => f(x.payload));
 
 export type Entry = "rep" | "msn" | "mesn";
-export interface DataSet { title: string; entry: Entry; reps: number; role?: string; units?: string; comment?: string; formula?: string }
+export interface DataSet { title: string; entry: Entry; reps: number; role?: string; units?: string; comment?: string; formula?: string; /** 0.5.1 (D68): its lasting number in the table. */ uid?: number }
 export interface Table {
   id: number; name: string; kind: string; xTitle: string; xUnits: string; yTitle: string; yUnits: string; rows: number; rowTitles: string[];
   sets: DataSet[]; cols: (number | null)[][]; excluded: [number, number][]; style: Record<string, string>; notes: string;
@@ -55,7 +55,7 @@ export interface Out { project: Project; path: string | null; dirty: boolean; un
 /** One plot panel: its box (points from the top-left) and limits. */
 export interface Part { plot: [number, number, number, number]; xlim: [number, number]; ylim: [number, number]; xlog: boolean; ylog: boolean }
 export interface Render {
-  svg: string; w: number; h: number; /** 0.4.81 (#96): the legend's entries as drawn (before your order and texts). */ entries?: string[]; /** 0.4.83: each legend's box, the plot box its Custom place is measured in, and which legend. */ legends?: { box: [number, number, number, number]; ref: [number, number, number, number]; group: number }[]; plot: [number, number, number, number]; all: [number, number, number, number]; legend: [number, number, number, number] | null;
+  svg: string; w: number; h: number; /** 0.4.81 (#96): the legend's entries as drawn (before your order and texts). */ entries?: string[]; /** 0.5.1 (D68): their texts as drawn (entries are lasting keys: set:<uid> for a data set). */ entryLabels?: string[]; /** 0.4.83: each legend's box, the plot box its Custom place is measured in, and which legend. */ legends?: { box: [number, number, number, number]; ref: [number, number, number, number]; group: number }[]; plot: [number, number, number, number]; all: [number, number, number, number]; legend: [number, number, number, number] | null;
   xlim: [number, number]; ylim: [number, number]; xlog: boolean; ylog: boolean; /** 0.4.80 (#93): a broken axis' parts (box and limits) and the box around them. */ parts?: Part[]; span?: [number, number, number, number]; /** Each data set's colour as drawn. */ colors?: string[]; points: ([number, number, number, number, number, number, number?] | null)[];
   /** 0.4.19 (#65): each value drawn as its own point: [set, x, y, row, column] (column null when unknown). */ dots?: [number, number, number, number | null, number | null][];
   /** 0.4.64 (B47): a baseline's anchor points: [analysis id, set, x, y]. */ handles?: [number, number, number, number][];

@@ -498,6 +498,9 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.dlg button:has-text("Save as My Function")'); await p.waitForTimeout(150);
   const ff = (await calls("set_options")).pop()?.opts?.fitFuncs;
   check("…and Save as My Function keeps your equation under My functions", JSON.stringify(ff) === JSON.stringify([{ name: "Saturation", equation: "Y = A*X/(B + X)" }]) && !!(await p.$('.dlg optgroup[label="My functions"]')), JSON.stringify(ff));
+  // 0.5.1 (B52): your own equation needs no starting values (a search finds them); any model can try several starts
+  const svp = await p.getAttribute('.dlg input[placeholder*="search"]', "placeholder").catch(() => "");
+  check("…your own equation's starting values come from a search, and Try several starts is offered (0.5.1)", (svp || "").includes("found by a search") && !!(await p.$('.dlg label:has-text("Try several starts") input')), svp);
   check("…limits and Poisson and 1/SD² weights (0.4.56)", ((await p.textContent(".dlg")) || "").includes("Limits") && (await p.$$eval(".dlg select option", os => os.map(o => o.value))).filter(v => v === "1/y" || v === "sd").length === 2);
   // 0.4.62 (B46): errors in X and Y, and implicit fits
   await p.selectOption('.dlg select:has(option[value="odr"])', "odr"); await p.waitForTimeout(100);

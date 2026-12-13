@@ -143,9 +143,15 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const set = (f: (s: GraphSettings) => void) => setG(g(), x => { f(x); return x; });
   /** 0.4.81 (#96): the legend's entries: yours in your order (those still drawn), then new ones as drawn. */
   const legendRows = (): LegendEntry[] => {
-    const drawn = [...(lastRender(g().id)?.entries ?? []), ...(s().legend.custom ?? []).map(c => `custom:${c.id}`)], mine = (s().legend.entries ?? []).filter(e => drawn.includes(e.key));
-    return [...mine, ...drawn.filter(k => !mine.some(e => e.key === k)).map(k => ({ key: k, text: "", show: true }))];
+    // 0.5.1 (D68): entries are known by a lasting key (set:<uid> for a data set); a setting saved by 0.4.81–0.4.84
+    // under the entry's text is still found (and saved under the key once you change it)
+    const R = lastRender(g().id), keys = R?.entries ?? [], drawn = [...keys, ...(s().legend.custom ?? []).map(c => `custom:${c.id}`)];
+    const saved = s().legend.entries ?? [], label = (k: string) => R?.entryLabels?.[keys.indexOf(k)] ?? k;
+    const at = (k: string) => { const i = saved.findIndex(e => e.key === k); return i >= 0 ? i : saved.findIndex(e => e.key === label(k)); };
+    return drawn.map((k, j) => ({ e: saved[at(k)], k, j })).sort((a, b) => (a.e ? at(a.k) : saved.length + a.j) - (b.e ? at(b.k) : saved.length + b.j))
+      .map(({ e, k }) => ({ ...(e ?? { text: "", show: true }), key: k }));
   };
+  const entryLabel = (k: string) => { const R = lastRender(g().id), i = (R?.entries ?? []).indexOf(k); return i >= 0 ? R?.entryLabels?.[i] ?? k : k; };
   const putEntries = (es: LegendEntry[]) => set(x => { x.legend.entries = [...es, ...(x.legend.entries ?? []).filter(e => !es.some(f => f.key === e.key))]; });
   const moveEntry = (i: number, d: number) => { const es = [...legendRows()]; [es[i], es[i + d]] = [es[i + d], es[i]]; putEntries(es); };
   /** 0.4.83 (#96): the other legends, and which legend shows an entry. */
@@ -401,8 +407,8 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <table class="setfmt legentries"><thead><tr><th>Show</th><th>Entry as drawn</th><th>Its text</th><Show when={(s().legend.more ?? []).length}><th>Legend</th></Show><th>Order</th></tr></thead><tbody>
               <For each={legendRows()}>{(e, i) => <tr>
                 <td><input type="checkbox" checked={e.show} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, show: ev.currentTarget.checked } : x)))} /></td>
-                <td class="muted"><Show when={own(e.key)} fallback={e.key}>{c => <span class="inline"><EntryPreview c={c()} /><button class="btn sm" onClick={() => entryDialog(c(), putCustom)}>Edit…</button><button class="btn sm" title="Remove this entry" onClick={() => dropCustom(c().id)}>×</button></span>}</Show></td>
-                <td><Show when={own(e.key)} fallback={<input value={e.text} placeholder={e.key} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} />}>{c => <input value={c().text} placeholder="Its text" onChange={ev => putCustom({ ...c(), text: ev.currentTarget.value })} />}</Show></td>
+                <td class="muted"><Show when={own(e.key)} fallback={entryLabel(e.key)}>{c => <span class="inline"><EntryPreview c={c()} /><button class="btn sm" onClick={() => entryDialog(c(), putCustom)}>Edit…</button><button class="btn sm" title="Remove this entry" onClick={() => dropCustom(c().id)}>×</button></span>}</Show></td>
+                <td><Show when={own(e.key)} fallback={<input value={e.text} placeholder={entryLabel(e.key)} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} />}>{c => <input value={c().text} placeholder="Its text" onChange={ev => putCustom({ ...c(), text: ev.currentTarget.value })} />}</Show></td>
                 <Show when={(s().legend.more ?? []).length}><td><Pick value={String(e.group ?? 0)} set={v => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, group: +v } : x)))} options={legendNames()} /></td></Show>
                 <td><button class="btn sm" title="Earlier in the legend" disabled={i() === 0} onClick={() => moveEntry(i(), -1)}>↑</button><button class="btn sm" title="Later in the legend" disabled={i() === legendRows().length - 1} onClick={() => moveEntry(i(), 1)}>↓</button></td>
               </tr>}</For>

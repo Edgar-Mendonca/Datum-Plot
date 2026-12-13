@@ -64,11 +64,14 @@ pub struct DataSet {
     pub comment: String,
     /// A column formula (A11), worked out by Python; its values are kept in the column.
     pub formula: String,
+    /// 0.5.1 (D68): a number that stays with the data set when it is renamed or moved (unique in its table; given
+    /// when the table is checked), so graph settings such as its legend entry follow it.
+    pub uid: u32,
 }
 
 impl Default for DataSet {
     fn default() -> Self {
-        Self { title: String::new(), entry: Entry::Replicates, reps: 3, role: String::new(), units: String::new(), comment: String::new(), formula: String::new() }
+        Self { title: String::new(), entry: Entry::Replicates, reps: 3, role: String::new(), units: String::new(), comment: String::new(), formula: String::new(), uid: 0 }
     }
 }
 
@@ -284,6 +287,16 @@ impl Table {
         self.sets.truncate(MAX_SETS);
         for s in &mut self.sets {
             s.reps = s.reps.clamp(1, 50);
+        }
+        // 0.5.1 (D68): every data set has its own number; a new, copied or repeated one gets the next free one
+        let mut seen = std::collections::BTreeSet::new();
+        let mut next = self.sets.iter().map(|s| s.uid).max().unwrap_or(0);
+        for s in &mut self.sets {
+            if s.uid == 0 || !seen.insert(s.uid) {
+                next += 1;
+                s.uid = next;
+                seen.insert(next);
+            }
         }
         let w = self.width();
         self.rows = self.rows.clamp(1, (MAX_CELLS / w.max(1)).clamp(1, MAX_ROWS));

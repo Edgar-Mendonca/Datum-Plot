@@ -669,7 +669,21 @@ def style_texts(fig):
             t.set_math_fontfamily("custom")
 
 
-def finish_legend(fig, graph):
+def entry_keys(table, labs):
+    """0.5.1 (D68): each legend entry's lasting key: "set:<uid>" for a data set (by its name as drawn; the second
+    "Beta" is the second data set called Beta), so its settings follow it through renaming and moving; other entries
+    (fits, groups, rows) are known by their text."""
+    names = [((s.get("title") or f"Data set {chr(65 + k)}"), s.get("uid")) for k, s in enumerate((table or {}).get("sets") or [])]
+    seen, out = {}, []
+    for l_ in labs:
+        cands = [u for n, u in names if n == l_ and u]
+        i = seen.get(l_, 0)
+        seen[l_] = i + 1
+        out.append(f"set:{cands[i]}" if i < len(cands) else l_)
+    return out
+
+
+def finish_legend(fig, graph, table=None):
     """0.4.81 (#96): the legend as you set it in Format Graph › Legend: the entries in your order, hidden ones out,
     each with its own text; a title, columns, a frame (width, colour, rounded corners, background and its opacity) and
     the Custom place. 0.4.82: your own entries (`custom`). 0.4.83: entries can go to other legends (`more`, an
@@ -686,8 +700,10 @@ def finish_legend(fig, graph):
         if leg is None or src is None:
             continue
         hs, labs, kw = src
+        shown_labs = [x for x in labs if not x.startswith("_")]
         if not hasattr(fig, "_legend_entries"):
-            fig._legend_entries = [x for x in labs if not x.startswith("_")]
+            fig._legend_entries = entry_keys(table, shown_labs)  # 0.5.1: lasting keys, and the texts as drawn
+            fig._legend_labels = shown_labs
         ents = [e for e in lg.get("entries") or [] if isinstance(e, dict)]
         own = [c for c in lg.get("custom") or [] if isinstance(c, dict) and c.get("id")] if a is first else []  # yours join one legend: the first
         more = [m for m in lg.get("more") or [] if isinstance(m, dict)] if a is first else []
@@ -698,12 +714,15 @@ def finish_legend(fig, graph):
             fig._datum_legends = getattr(fig, "_datum_legends", []) + [(leg, a, 0)]
             continue
         by = {e.get("key"): e for e in ents}
-        keyed = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
+        drawn = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
+        keys = entry_keys(table, [l_ for _, l_ in drawn])
+        # 0.5.1 (D68): a setting is found by the entry's lasting key, else (files from 0.4.81–0.4.84) by its text
+        keyed = [(h, l_, k_ if k_ in by or l_ not in by else l_) for (h, l_), k_ in zip(drawn, keys)]
         rank = {e.get("key"): i for i, e in enumerate(ents)}
-        keyed.sort(key=lambda hl: rank.get(hl[1], len(rank)))  # yours in your order; new ones follow as drawn
+        keyed.sort(key=lambda hl: rank.get(hl[2], len(rank)))  # yours in your order; new ones follow as drawn
         groups = {}
-        for h, l_ in keyed:
-            e = by.get(l_) or {}
+        for h, l_, k_ in keyed:
+            e = by.get(k_) or {}
             if e.get("show", True):
                 g_ = int(e.get("group") or 0)
                 groups.setdefault(g_ if 0 < g_ <= len(more) else 0, []).append((h, e.get("text") or texts.get(l_, l_), l_ in heads))
@@ -731,7 +750,7 @@ def figure(table, graph, overlays=(), fig=None):
     panel of a page layout); returns (fig, ax, legend, points)."""
     graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
-    new = finish_legend(fig, graph)
+    new = finish_legend(fig, graph, table)
     leg = leg if new is False else new
     style_texts(fig)  # 0.4.84: before titles are measured and wrapped
     reverse_axes(fig, ax, graph)  # 0.4.76: before the titles are laid out, so a reversed broken axis moves its parts first
@@ -2395,7 +2414,7 @@ def render(table, graph, overlays=()):
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
     return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts,
-            "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), **g}
+            "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), "entryLabels": getattr(fig, "_legend_labels", []), **g}
 
 
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}

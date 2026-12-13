@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1 — 2026-12-13
+
+Legends that follow their data sets, and fits that say whether their uncertainty can be used.
+
+**New**
+- **Your own equation needs no starting values.** When you leave them empty, Datum Plot searches: many starting points drawn from your data's own scales are tried, the best few are fitted, and the best usable fit is kept. On NIST's Misra1a problem it now finds the certified answer with no help; before, it stopped at nonsense marked "converged".
+- **Try several starts** (Curve Fit) runs the same search for any model.
+- Every fit shows its **Fit status** ("Converged; uncertainty usable", "Converged, but the standard errors cannot be computed", "Did not converge" or "Converged with a parameter on a limit"), **why it stopped**, and **where it started** (yours, the model's own guess, or a search).
+
+**Fixed**
+- **Legend settings follow their data set.** Your own text, hiding, order and legend for an entry now stay with the data set when you rename or move it; before, they were lost on a rename. Files saved with 0.4.81–0.4.84 keep their settings, found by the entry's text as before.
+- A fit whose parameters cannot be told apart (only their combination is estimated) is now reported as ambiguous, even when the optimiser gives huge standard errors instead of none.
+
 ## 0.5.0 — 2026-12-13
 
 The 0.5 series begins: a lighter installer, notebooks that run, and imports that never cut a file without saying so.

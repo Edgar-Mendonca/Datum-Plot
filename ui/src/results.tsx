@@ -418,7 +418,9 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
               <label>Equation</label><span class="inline"><input class="mono" style={{ flex: "1" }} value={o().equation} onChange={e => put("equation", e.currentTarget.value)} /><button class="btn sm" title="Keep this equation under My functions, for any project" onClick={() => saveFunc(o().equation)}>Save as My Function…</button></span>
               <label /><p class="muted">Use X and any parameter names; exp, log (natural), log10, sqrt, sin, cos and ^ work. Example: Y = Ymax*(1 - exp(-k*X)).</p>
             </Show>
-            <label>Starting values</label><input placeholder="optional, e.g. A=100, k=0.01" value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
+            <label>Starting values</label><span class="inline"><input placeholder={o().model === "custom" ? "optional: found by a search when left empty" : "optional, e.g. A=100, k=0.01"} value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
+              {/* 0.5.1 (B52): search many starting points (always for your own equation) */}
+              <Check label="Try several starts" value={!!o().starts} set={v => put("starts", v ? 60 : 0)} /></span>
             <label>Fixed parameters</label><input placeholder="optional, e.g. C=0" value={unpair(o().fixed)} onChange={e => put("fixed", pairs(e.currentTarget.value))} />
             {/* 0.4.56 (B44) */}
             <label>Limits</label><span class="inline"><span class="muted">at least</span><input placeholder="e.g. k=0" style={{ width: "140px" }} value={unpair(o().min)} onChange={e => put("min", pairs(e.currentTarget.value))} /><span class="muted">at most</span><input placeholder="e.g. A=100" style={{ width: "140px" }} value={unpair(o().max)} onChange={e => put("max", pairs(e.currentTarget.value))} /></span>

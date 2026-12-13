@@ -932,6 +932,23 @@ class LegendManager(unittest.TestCase):
         self.assertAlmostEqual((x["box"][1] - x["ref"][1]) / (x["ref"][3] - x["ref"][1]), 0.55, delta=0.01)
         self.assertEqual([x["group"] for x in graph.render(self.T, {})["legends"]], [0])  # an untouched legend can be dragged too
 
+    def test_settings_follow_the_data_set(self):
+        # 0.5.1 (D68, the review): settings were known by the entry's text, so renaming Beta lost them
+        T = {**self.T, "sets": [{"title": n, "entry": "rep", "reps": 1, "uid": u} for n, u in (("Alpha", 1), ("Beta", 2), ("Gamma", 3))]}
+        lg = {"entries": [{"key": "set:2", "text": "Treated", "show": True}, {"key": "set:3", "text": "", "show": False}]}
+        texts = lambda T_: [t.get_text() for t in self.leg(lg, T_)[2].get_texts()]
+        self.assertEqual(texts(T), ["Treated", "Alpha"])
+        renamed = {**T, "sets": [dict(T["sets"][0]), {**T["sets"][1], "title": "Beta updated"}, dict(T["sets"][2])]}
+        self.assertEqual(texts(renamed), ["Treated", "Alpha"])  # renamed: still its own text, and Gamma still hidden
+        moved = {**T, "sets": [T["sets"][2], T["sets"][0], T["sets"][1]], "cols": [T["cols"][0], T["cols"][3], T["cols"][1], T["cols"][2]]}
+        self.assertEqual(texts(moved), ["Treated", "Alpha"])  # moved: the same
+        o = graph.render(T, {"legend": {"show": True, "loc": "best", **lg}})
+        self.assertEqual((o["entries"], o["entryLabels"]), (["set:1", "set:2", "set:3"], ["Alpha", "Beta", "Gamma"]))
+        twins = {**T, "sets": [{**T["sets"][0], "title": "Run"}, {**T["sets"][1], "title": "Run"}, T["sets"][2]]}
+        self.assertEqual(graph.render(twins, {})["entries"], ["set:1", "set:2", "set:3"])  # the same name twice: each its own
+        old = {"entries": [{"key": "Beta", "text": "Old text", "show": True}]}  # a 0.4.81–0.4.84 file: by text, still works
+        self.assertEqual([t.get_text() for t in self.leg(old, T)[2].get_texts()], ["Old text", "Alpha", "Gamma"])
+
     def test_other_graph_types_keep_their_legends(self):
         G = {"name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["r1", "r2"], "excluded": [], "xTitle": "", "yTitle": "",
              "sets": [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}], "cols": [[None, None], [1, 2], [2, 3], [3, 4], [4, 5]]}

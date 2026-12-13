@@ -519,15 +519,97 @@ def start(model, guess, x, y, o):
     return p
 
 
+def tried_starts(model, p0, free, x, y, n, seed=0):
+    """0.5.1 (B52): starting points for a search: the given one, then `n` drawn from the data's own scales (the range
+    and size of Y, of X and their inverses, and powers of ten) with either sign, for the free parameters."""
+    rng = np.random.default_rng(seed)
+    ax, ay = np.abs(x[np.isfinite(x)]), np.abs(y[np.isfinite(y)])
+    scales = [1.0, 0.1, 10.0, 0.01, 100.0, 1e-3, 1e3]
+    for v in (np.ptp(y), ay.max() if ay.size else 0, np.ptp(x), np.median(ax) if ax.size else 0):
+        if v and np.isfinite(v):
+            scales += [float(v), 1.0 / float(v)]
+    out = [p0]
+    for _ in range(n):
+        p = p0.copy()
+        for nm in free:
+            v = scales[rng.integers(len(scales))] * (1 if rng.random() < 0.75 else -1)
+            lo, hi = p[nm].min, p[nm].max
+            p[nm].set(value=float(min(max(v, lo), hi)) if math.isfinite(lo) or math.isfinite(hi) else v)
+        out.append(p)
+    return out
+
+
 def fit_one(model, guess, x, y, o, sd=None):
     w = weights(y, o, sd)
     w = None if w is None else np.sqrt(w)  # lmfit weighs the residual itself
-    # 0.4.32: "propagate", not "omit": while searching, a curve such as A*exp(-B*X) can overflow at
-    # a trial value, and omitting those points made every such fit of your own equation fail.
-    r = model.fit(y, start(model, guess, x, y, o), x=x, weights=w, nan_policy="propagate")
+    p0 = start(model, guess, x, y, o)
+    init = o.get("init") or {}
+    free = [n for n in model.param_names if p0[n].vary and init.get(n) in (None, "")]
+    many = int(o.get("starts") or 0)
+    # 0.5.1 (B52, the review): your own equation started every parameter at 1, and a poor start could stop at
+    # nonsense marked "converged". It now searches (as does Try Several Starts for any model): many starting points
+    # drawn from the data's scales are scored, the best few are fitted, and the best usable fit is kept.
+    search = bool(free) and (many > 0 or guess is None)
+    fit = lambda p: model.fit(y, p, x=x, weights=w, nan_policy="propagate")  # 0.4.32: "propagate", not "omit"
+    if not search:
+        r = fit(p0)
+        r.datum_origin = "yours" if init and all(init.get(n) not in (None, "") for n in model.param_names if p0[n].vary) else "the model's own guess" + (" and yours" if init else "") if guess else "1 for each" + (" (yours where given)" if init else "")
+    else:
+        tries = tried_starts(model, p0, free, np.asarray(x, float), np.asarray(y, float), max(many, 60))
+        scored = []
+        with np.errstate(all="ignore"):
+            for i, p in enumerate(tries):
+                try:
+                    e = np.asarray(model.eval(p, x=x), float) - y
+                    sse = float(np.sum((e if w is None else e * w) ** 2))
+                except Exception:  # noqa: BLE001
+                    sse = math.inf
+                scored.append((sse if math.isfinite(sse) else math.inf, i))
+        best, fits = sorted(scored)[:6], []
+        for sse, i in best:
+            if not math.isfinite(sse) and fits:
+                continue
+            try:
+                r_ = fit(tries[i])
+            except Exception:  # noqa: BLE001
+                continue
+            if np.all(np.isfinite(r_.best_fit)):
+                usable = not ambiguous(r_, model.param_names)
+                fits.append((not usable, float(r_.chisqr), i, r_))
+        if not fits:
+            raise ValueError("no starting point gave a curve that can be computed at every X; give starting values")
+        _, _, i, r = min(fits, key=lambda f: (f[0], f[1]))
+        r.datum_origin = f"searched: {len(tries)} starting points tried, the best {len(fits)} fitted" + (" (yours kept where given)" if init else "")
     if not np.all(np.isfinite(r.best_fit)):
         raise ValueError("the curve cannot be computed at every X with the best-fit values; give starting values")
     return r
+
+
+def fit_status(r, names):
+    """0.5.1 (B52): one line that says whether the fit can be used: converged or not, at a limit, or with
+    unavailable standard errors (a fit can stop "converged" while its uncertainty cannot be computed)."""
+    at = [pn for pn in names if r.params[pn].vary and any(math.isfinite(b) and abs(r.params[pn].value - b) <= 1e-9 * max(1.0, abs(b)) for b in (r.params[pn].min, r.params[pn].max))]
+    if not r.success:
+        return "Did not converge: the values are not a best fit"
+    if at:
+        return f"Converged with {', '.join(at)} on a limit: uncertainty not reliable"
+    if ambiguous(r, names):
+        return "Converged, but the standard errors cannot be computed (ambiguous fit): uncertainty unavailable"
+    return "Converged; uncertainty usable"
+
+
+def ambiguous(r, names):
+    """Parameters the data cannot tell apart: no standard error, one far larger than the value (10⁶ ×), or two
+    parameters correlated to ±1 (so only a combination of them is estimated)."""
+    for pn in names:
+        p = r.params[pn]
+        if not p.vary:
+            continue
+        if p.stderr is None or not math.isfinite(p.stderr) or p.stderr > 1e6 * max(abs(p.value), 1e-300):
+            return True
+        if any(abs(c) > 0.99999 for c in (p.correl or {}).values()):
+            return True
+    return False
 
 
 def odr(r, model, x, y, o, sd=None):
@@ -630,12 +712,15 @@ def nonlinear(table, ks, o):
         else:
             rows += [["R squared" + wtag, g(r2, 4), "", ""], ["Sy.x" + wtag, g(math.sqrt(ss / df)), "", ""], ["Sum of squares" + wtag, g(ss), "", ""], ["Degrees of freedom", g(df), "", ""], ["AICc", g(aicc), "", ""],
                      ["Number of points", g(n), "", ""], ["Converged", "Yes" if r.success else "No", "", ""]]
+        # 0.5.1 (B52): the status, why it stopped and where it started, beside the values
+        rows += [["Fit status", fit_status(r, model.param_names), "", ""], ["Stopped because", str(getattr(r, "message", "") or "").rstrip("."), "", ""],
+                 ["Starting values", getattr(r, "datum_origin", ""), "", ""]]
         if not r.success:
             checks.append((False, f"{name}: the fit did not converge; give better starting values or fix a parameter."))
         at = [pn for pn in model.param_names if r.params[pn].vary and any(math.isfinite(b) and abs(r.params[pn].value - b) <= 1e-9 * max(1.0, abs(b)) for b in (r.params[pn].min, r.params[pn].max))]
         if at:  # 0.4.56: a best fit on a limit is not a free estimate
             checks.append((False, f"{name}: {', '.join(at)} stopped at {'its limit' if len(at) == 1 else 'their limits'}; the best fit may lie beyond it, and its error and CI are not reliable."))
-        elif any(r.params[pn].stderr is None for pn in model.param_names if r.params[pn].vary):
+        elif ambiguous(r, model.param_names):
             checks.append((False, f"{name}: some parameters could not be estimated (ambiguous fit); fix one or use a simpler model."))
         runs, prun = runs_test(res[np.argsort(x)])
         checks.append((prun is None or prun >= ALPHA, f"{name}: {'residuals scatter randomly around the curve' if prun is None or prun >= ALPHA else 'the curve misses a trend in the data (runs test P = ' + pv(prun) + ')'}."))

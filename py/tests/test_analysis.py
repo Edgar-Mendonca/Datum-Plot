@@ -651,3 +651,33 @@ class GraphOptions(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FitStatus(unittest.TestCase):
+    """0.5.1 (B52, the review): your own equation from no starting values reaches NIST's certified Misra1a answer, and
+    every fit says whether its uncertainty can be used."""
+    X = [77.6, 114.9, 141.1, 190.8, 239.9, 289.0, 332.8, 378.4, 434.8, 477.3, 536.8, 593.1, 689.1, 760.0]
+    Y = [10.07, 14.73, 17.94, 23.93, 29.61, 35.18, 40.02, 44.82, 50.76, 55.05, 61.01, 66.40, 75.47, 81.78]
+
+    def fit(self, o, x=None, y=None):
+        x, y = x or self.X, y or self.Y
+        T = {"id": 1, "name": "M", "kind": "xy", "rows": len(x), "xTitle": "X", "yTitle": "Y", "excluded": [], "rowTitles": [], "sets": [{"title": "y", "entry": "rep", "reps": 1}], "cols": [x, y]}
+        r = A.run("fit", T, [], o, None)
+        return {row[0]: row for row in r["tabs"][0]["tables"][0]["rows"]}
+
+    def test_your_equation_needs_no_starting_values(self):
+        rows = self.fit({"model": "custom", "equation": "Y = b1*(1-exp(-b2*X))"})
+        self.assertAlmostEqual(float(rows["b1"][1]), 238.94212918, places=1)  # certified (NIST StRD Misra1a)
+        self.assertAlmostEqual(float(rows["b2"][1]) / 5.5015643181e-4, 1, places=4)
+        self.assertAlmostEqual(float(rows["Sum of squares"][1]), 0.12455138894, places=4)
+        self.assertEqual(rows["Fit status"][1], "Converged; uncertainty usable")
+        self.assertIn("starting points tried", rows["Starting values"][1])
+        rows = self.fit({"model": "custom", "equation": "Y = b1*(1-exp(-b2*X))", "init": {"b1": 500, "b2": 1e-4}})  # NIST's start 1
+        self.assertEqual(rows["Starting values"][1], "yours")
+        self.assertAlmostEqual(float(rows["b1"][1]), 238.94212918, places=1)
+
+    def test_an_unusable_fit_says_so(self):
+        # two parameters that only appear as their product cannot both be estimated
+        rows = self.fit({"model": "custom", "equation": "Y = a*b*X", "init": {"a": 1, "b": 1}}, [1, 2, 3, 4], [2.1, 3.9, 6.2, 7.8])
+        self.assertEqual(rows["Converged"][1], "Yes")
+        self.assertIn("uncertainty unavailable", rows["Fit status"][1])

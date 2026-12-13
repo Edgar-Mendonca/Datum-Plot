@@ -869,3 +869,13 @@ fn more_legends_are_kept_clean() {
     assert_eq!((l.more[0].title.as_str(), l.more[0].loc.as_str(), l.more[0].cols, l.more[0].x), ("Fits", "upper right", 6, -50.0));
     assert_eq!((l.entries[0].group, l.entries[1].group), (1, 0));
 }
+
+#[test]
+fn data_sets_keep_their_own_number() {
+    // 0.5.1 (D68): each data set gets a number of its own that stays when it is renamed or moved; new and repeated ones get the next
+    let p = Project::from_json(r#"{"name":"a","tables":[{"id":1,"name":"T","sets":[{"title":"A","reps":1},{"title":"B","reps":1,"uid":7},{"title":"C","reps":1,"uid":7}]}],"nextId":2}"#).unwrap();
+    let u: Vec<u32> = p.tables[0].sets.iter().map(|s| s.uid).collect();
+    assert_eq!(u, vec![8, 7, 9], "the first had none, the third repeated 7");
+    let again = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
+    assert_eq!(again.tables[0].sets.iter().map(|s| s.uid).collect::<Vec<_>>(), u, "saved and opened: the same");
+}
