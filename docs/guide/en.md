@@ -243,6 +243,8 @@ XY graphs can also be polar graphs (**Format Graph › Graph › Polar**) or wat
 
 Distributions (0.5.15): a column table can be a **Raincloud** (half a violin, a box and the points), a **Ridgeline** (each group's density on its own baseline) or **Kernel densities** overlaid; a table of many variables a **Scatter matrix** (every pair of variables, densities on the diagonal and the correlation r above it), a **Scatter with marginal distributions** (histograms, box plots or densities on the edges) or a **2D density** (contours over the points). **Format Graph › Density** sets the bandwidth (Scott's rule times a factor: larger is smoother), the margins and the ridgeline's overlap.
 
+Tables of many variables can also be a **Clustered heat map** (rows and variables reordered by hierarchical clustering, with their dendrograms), a **Correlation plot** (circles sized and coloured by r, the values below the diagonal), **Parallel coordinates** (each row a line across the variables, coloured by its row title) or a **Wind rose** (direction in degrees, then speed, in 16 sectors). In **Format Graph › Data Sets**, **Y axis** puts a data set on the left, the right, or a **third** or **fourth** axis further out on the right, in the data set's colour.
+
 ### 3D graphs
 
 3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view. Minor ticks (**Format Axes › Minor ticks**) work on 3D axes too: X follows the X axis, Y and Z follow the Y axis.
@@ -258,6 +260,8 @@ More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar
 ### Page layouts
 
 A layout places several graphs and text on one page: a multi-panel figure for a journal, a poster or a slide.
+
+**Linked Cursor** (on the layout's bar): move over any XY panel, and the same X is marked on every XY panel with each data set's value there.
 
 ![A two-panel figure (Layout tab).](img/layout.png)
 

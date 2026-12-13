@@ -1287,6 +1287,9 @@ def build(table, graph, overlays=(), fig=None):
         cols = palette(graph, len(table["sets"]))
         draw = {"ternary": special.ternary_figure, "bubble": special.bubble_figure, "scatter3d": special.scatter3d_figure, "vector": special.vector_figure, "trisurf": special.trisurf_figure, "line3d": special.line3d_figure}[kind]
         return draw(fig, ax, table, graph, cols, size)
+    if table.get("kind") == "multi" and kind in ("clustermap", "corrplot", "parallel", "windrose"):  # 0.5.16 (D51)
+        from . import multiplot
+        return {"clustermap": multiplot.clustermap_figure, "corrplot": multiplot.corrplot_figure, "parallel": multiplot.parallel_figure, "windrose": multiplot.windrose_figure}[kind](fig, ax, table, graph, palette(graph, len(table["sets"])), size)
     if table.get("kind") == "multi" and kind in ("matrix", "marginal", "density2d"):  # 0.5.15 (D50)
         from . import distrib
         return {"matrix": distrib.matrix_figure_vars, "marginal": distrib.marginal_figure, "density2d": distrib.density2d_figure}[kind](fig, ax, table, graph, palette(graph, len(table["sets"])), size)
@@ -1334,10 +1337,11 @@ def build(table, graph, overlays=(), fig=None):
         return waterfall_figure(fig, ax, table, graph, colors, size, summary)
     err, each, conn = graph.get("error", "sd"), graph.get("points") == "each", graph.get("line", False)
     direction = graph.get("errorDir", "both")
-    right = {k for k, x in enumerate(graph.get("sets") or []) if x.get("right")}
+    extra = {k: int(x.get("axis")) for k, x in enumerate(graph.get("sets") or []) if x.get("axis") in (3, 4)}  # 0.5.16 (D51): a third and a fourth Y axis
+    right = {k for k, x in enumerate(graph.get("sets") or []) if x.get("right") and k not in extra}
     ya = graph.get("y") or {}
     bf, bt = ya.get("breakFrom"), ya.get("breakTo")
-    broken = bf is not None and bt is not None and bt > bf and ya.get("scale") != "log" and not right
+    broken = bf is not None and bt is not None and bt > bf and ya.get("scale") != "log" and not right and not extra
 
     def plot_sets(ax, which=None):
         """Draws the data sets (all, or only those on the left or right Y axis) into `ax`."""
@@ -1345,6 +1349,8 @@ def build(table, graph, overlays=(), fig=None):
         for k, (s, pts) in enumerate(zip(table["sets"], summary)):
             st = style_of(graph, k, colors)
             if not st["show"] or not pts or (which == "left" and k in right) or (which == "right" and k not in right):
+                continue
+            if (k in extra) != (which in ("y3", "y4")) or (which in ("y3", "y4") and extra[k] != int(which[1])):
                 continue
             xs, ys = [p["x"] for p in pts], [centre_of(p, err) for p in pts]
             mk, col = SYMBOLS.get(st["symbol"], "o"), st["color"]
@@ -1423,7 +1429,7 @@ def build(table, graph, overlays=(), fig=None):
         return fig, ax, leg, points
     xa = graph.get("x") or {}
     xf, xt = xa.get("breakFrom"), xa.get("breakTo")
-    if xf is not None and xt is not None and xt > xf and xa.get("scale") != "log" and not right:
+    if xf is not None and xt is not None and xt > xf and xa.get("scale") != "log" and not right and not extra:
         # An X axis break: a wide left panel (before the gap) and a narrow right one (after it).
         fig.clear()
         gs = fig.add_gridspec(1, 2, width_ratios=break_shares(xa, False), wspace=0.04)
@@ -1478,10 +1484,32 @@ def build(table, graph, overlays=(), fig=None):
             except (ValueError, ZeroDivisionError):
                 p.append(float("nan"))
         points += pts2
+    more = []
+    for i, n_ in enumerate(sorted(set(extra.values()))):  # 0.5.16 (D51): each further axis further out on the right, in its data sets' colour
+        axn = ax.twinx()
+        axn.patch.set_alpha(0)
+        axn.spines["right"].set_position(("outward", size * 5.2 * (i + (1 if right else 0))))  # room for the numbers and title of the axis before
+        ptn = plot_sets(axn, f"y{n_}")
+        ks = sorted(k for k, a in extra.items() if a == n_ and k < len(table["sets"]))
+        axes(axn, table, {**graph, "y": {**(graph.get(f"y{n_}") or {}), "title": (graph.get(f"y{n_}") or {}).get("title") or ", ".join(table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in ks)}}, ptn, only_y=True, x=False)
+        c = style_of(graph, ks[0], colors)["color"] if ks else "#222222"
+        axn.spines["right"].set_color(c)
+        axn.tick_params(axis="y", colors=c)
+        axn.yaxis.label.set_color(c)
+        for s in ("top", "left", "bottom"):
+            axn.spines[s].set_visible(False)
+        (l0, l1), (r0, r1) = ax.get_ylim(), axn.get_ylim()
+        for q in ptn:
+            q.append(l0 + (q[2] - r0) / ((r1 - r0) or 1) * (l1 - l0) if ax.get_yscale() != "log" and axn.get_yscale() != "log" else float("nan"))
+        points += ptn
+        more.append(axn)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     h1, l1_ = ax.get_legend_handles_labels()
     h2, l2_ = ax2.get_legend_handles_labels() if ax2 else ([], [])
+    for a_ in more:
+        h3, l3_ = a_.get_legend_handles_labels()
+        h2, l2_ = h2 + h3, l2_ + l3_
     leg = legend(ax, (h1 + h2, l1_ + l2_))
     if overlays and points:
         draw_overlays(ax, table, graph, overlays, size, colors, twin=(ax2, right) if ax2 else None)
@@ -2502,6 +2530,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
     FigureCanvasAgg(fig)
     fig.patch.set_facecolor("white")
     style, n = LETTERS.get(layout.get("letters", "A"), LETTERS["A"]), 0
+    cursors = []  # 0.5.16 (D51): what a linked cursor reads on each XY panel
     items = sorted(layout.get("items") or [], key=lambda it: bool(it.get("inset")))  # insets on top
     def strip(f, it):
         """A stacked panel above another keeps its X axis but drops its title and numbers (D12)."""
@@ -2575,6 +2604,22 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             strip(sf, it)
             for a, b in zip(sf.axes, pos):
                 a.set_position(b)
+            if p["table"].get("kind") in ("xy", "sheet") and pos and not g.get("polar") and not g.get("column"):
+                b = pos[0]
+                ax0 = sf.axes[0]
+                sets = []
+                cols = palette(g, len(p["table"]["sets"]))
+                tb = p["table"]
+                if tb.get("kind") == "sheet":
+                    from .sheet import sheet_view
+                    tb = sheet_view(tb)
+                for k, pts in enumerate(stats.summarize(tb)):
+                    st = style_of(g, k, cols)
+                    if st["show"] and pts and not (g.get("sets") or [{}] * (k + 1))[k:k + 1] == [{"show": False}]:
+                        q = sorted((pp["x"], centre_of(pp, g.get("error", "sd"))) for pp in pts if pp["x"] is not None)
+                        sets.append({"name": tb["sets"][k].get("title") or f"Data set {chr(65 + k)}", "color": st["color"], "x": [a_ for a_, _ in q], "y": [b_ for _, b_ in q]})
+                cursors.append({"box": [(x + b[0] * w) / W, (y + (1 - b[1] - b[3]) * h) / H, (x + (b[0] + b[2]) * w) / W, (y + (1 - b[1]) * h) / H],
+                                "xlim": list(map(float, ax0.get_xlim())), "log": ax0.get_xscale() == "log", "sets": sets})
             lab = "" if it.get("inset") else style(n)
             if lab:
                 sf.text(0.0, 1.0, lab, ha="left", va="top", fontsize=float(layout.get("letterSize") or 10), fontweight="bold")
@@ -2585,7 +2630,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
         fig.savefig(buf, format=save_fmt, dpi=dpi, metadata={"Creator": "Datum Plot"} if save_fmt in ("png", "svg", "pdf") else None,
                     **({"pil_kwargs": {"compression": "tiff_lzw"}} if save_fmt == "tiff" else {}))
     if fmt == "svg" and not path:
-        return {"svg": buf.getvalue(), "w": W / 25.4 * 72, "h": H / 25.4 * 72}
+        return {"svg": buf.getvalue(), "w": W / 25.4 * 72, "h": H / 25.4 * 72, "cursors": cursors}
     data = buf.getvalue()
     if fmt == "tiff" and cmyk:
         data = cmyk_tiff(data, dpi)

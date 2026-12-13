@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.16 — 2026-12-13
+
+Clustered heat maps, correlation plots, parallel coordinates, wind roses, third and fourth Y axes, and linked cursors on page layouts.
+
+**New**
+- New graphs for tables of many variables (Graph › Graph Style):
+  - **Clustered heat map**: rows and variables reordered by hierarchical clustering, with their dendrograms.
+  - **Correlation plot**: circles sized and coloured by r, with the values below the diagonal; variables in cluster order.
+  - **Parallel coordinates**: each row a line across the variables, coloured by its row title.
+  - **Wind rose**: direction in degrees, then speed, in 16 sectors stacked by speed class.
+- **Third and fourth Y axes**: Format Graph › Data Sets › Y axis puts a data set on the left, on the right, or on a third or fourth axis further out on the right, drawn in the data set's colour.
+- **Linked Cursor** on page layouts: move over any XY panel, and the same X is marked on every XY panel with each data set's value there.
+
 ## 0.5.15 — 2026-12-13
 
 Distribution graphs: raincloud, ridgeline, kernel densities, scatter matrix, marginal plots and 2D density.

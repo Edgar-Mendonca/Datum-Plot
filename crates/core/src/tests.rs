@@ -749,6 +749,13 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn third_and_fourth_axes_are_kept() {
+    // 0.5.16 (D51): a data set's further Y axis round-trips; anything but 3 or 4 means none
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"sets":[{"axis":3},{"axis":4},{"axis":7}]}}],"nextId":3}"##).unwrap();
+    assert_eq!(p.graphs[0].settings.sets.iter().map(|s| s.axis).collect::<Vec<_>>(), vec![3, 4, 0]);
+}
+
+#[test]
 fn density_settings_are_kept() {
     // 0.5.15 (D50): bandwidth, margins and overlap round-trip within their ranges; an unknown margin becomes a histogram
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"bw":50,"margin":"kde","overlap":0.3}},{"id":3,"table":1,"name":"H","settings":{"margin":"<x>"}}],"nextId":4}"##).unwrap();

@@ -192,7 +192,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg header", { position: { x: 20, y: 10 } }); await p.waitForTimeout(100);
   check("each data set's colour shows the colour the engine drew, and its pop-up offers the graph's scheme",
     JSON.stringify(squares.map(hex)) === JSON.stringify(render.colors.map(c => c.toUpperCase())) && offered.join() === "#0072B2,#E69F00,#009E73,#D55E00,#CC79A7,#56B4E9,#F0E442,#000000", JSON.stringify([squares.map(hex), offered]));
-  check("Data Sets can go on a right Y axis", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Right Y"));
+  check("Data Sets can go on a right, third or fourth Y axis (0.5.16)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Y axis") && (await p.$$eval(".dlg .setfmt tbody select option", os => os.map(o => o.textContent))).includes("Fourth"));
   // 0.3.20 (#35): Ctrl+Z and Ctrl+Y work while Format Graph is open (it is docked beside the graph).
   await reset();
   await p.locator(".dlg .dtabs").click(); await p.keyboard.press("Control+z"); await p.keyboard.press("Control+y"); await p.waitForTimeout(150);
@@ -618,6 +618,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const fsx = require("fs"), pth = require("path"), dir = pth.join(__dirname, "..", "ui", "dist", "assets");
     const js = fsx.readdirSync(dir).filter(f => f.endsWith(".js")).map(f => fsx.readFileSync(pth.join(dir, f), "utf8")).join("\n");
     check("Graph types: raincloud, ridgeline, densities, scatter matrix, marginal and 2D density (0.5.15)", ["Raincloud (half violin, box and points)", "Ridgeline (each group's density, stacked)", "Scatter matrix (every pair of variables)", "Scatter with marginal distributions (first two)", "2D density (first two variables)"].every(s => js.includes(s)));
+  }
+  {  // 0.5.16 (D51): the new graph types, the Y axis of each data set, and Layout › Linked Cursor
+    const fsx = require("fs"), pth = require("path"), dir = pth.join(__dirname, "..", "ui", "dist", "assets");
+    const js = fsx.readdirSync(dir).filter(f => f.endsWith(".js")).map(f => fsx.readFileSync(pth.join(dir, f), "utf8")).join("\n");
+    check("Graph types: clustered heat map, correlation plot, parallel coordinates, wind rose; Linked Cursor on layouts (0.5.16)", ["Clustered heat map with dendrograms", "Correlation plot (circles and r)", "Parallel coordinates (each row a line)", "Wind rose (direction in degrees, then speed)", "Linked Cursor"].every(s => js.includes(s)));
   }
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {

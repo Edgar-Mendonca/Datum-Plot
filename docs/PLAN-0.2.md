@@ -306,7 +306,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B51f | Factor analysis by maximum likelihood with varimax rotation (as R's factanal). | ✅ 0.4.75 |
 | B51s | Stepwise regression by AIC, forward, backward or both (as R's step), in Multiple regression. | ✅ 0.4.75 |
 | D50 | Scatter plots with histograms or box plots on the edges, a scatter matrix, ridgeline and 2D density plots. (PLAN-0.4.56) | ✅ 0.5.15 |
-| D51 | Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram. (PLAN-0.4.56) | 🔜 0.5.16 |
+| D51 | Third and fourth Y axes, linked axes across panels, parallel coordinates, wind rose, heat map with a dendrogram. (PLAN-0.4.56) | ✅ 0.5.16 |
 | D52 | An example, New or Open asks to save the open project's changes; framed axes with breaks draw no ticks on hidden spines; minor ticks on 3D axes; Ctrl+= / − / 0 and Ctrl+scroll zoom a layout. (testers, 2026-12-08) | ✅ 0.4.58 |
 | D53 | Tick length and width (major and minor), minor ticks as a number between majors or every step, axis line width; X axis breaks on tables of many variables. (testers, 2026-12-08) | ✅ 0.4.59 |
 | D54 | Reverse any colour map, more colour maps, and the colour bar's place (right, left, top, bottom or none), length, thickness and title. (testers, 2026-12-08) | ✅ 0.4.60 |
@@ -627,5 +627,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.13** ✅ | Fitting depth: differential-equation, segmented and convolution fits, and every model fitted and ranked by AICc (B57) |
 | **0.5.14** ✅ | About 120 fitting models, in eleven categories (B58) |
 | **0.5.15** ✅ | Distribution graphs: raincloud, ridgeline, kernel densities, scatter matrix, marginal plots and 2D density (D50) |
+| **0.5.16** ✅ | Clustered heat maps, correlation plots, parallel coordinates, wind roses, third and fourth Y axes, and linked cursors on page layouts (D51) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

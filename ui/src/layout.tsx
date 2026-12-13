@@ -2,7 +2,7 @@
 // journal sizes, arranging in a grid, and export of the whole page at its real size. The engine draws
 // the page; the window only shows boxes over it to move and resize the items.
 import { For, Show, createSignal, createEffect, on, onCleanup } from "solid-js";
-import { Layout, LayoutItem, Render, invoke } from "./api";
+import { Cursor, Layout, LayoutItem, Render, invoke } from "./api";
 import { act, call, out, P, item, open, openMenu, openDialog, toast, opts, Item } from "./store";
 import { Dialog, Pick, Check, Icon } from "./ui";
 import { Empty, navOrder } from "./nav";
@@ -139,11 +139,22 @@ export const LayoutsPage = () => (
 
 /** 0.4.58 (tester): the page's zoom, shared with the keys (Ctrl+= / Ctrl+− / Ctrl+0) and Ctrl+scroll. */
 const [zoom, setZoom] = createSignal(1);
+const fmtN = (v: number) => (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : String(+v.toPrecision(4))).replace("-", "−");
 export const zoomLayout = (f: number) => setZoom(z => (f ? Math.min(3, Math.max(0.4, z * f)) : 1));
 const LayoutView = () => {
   const l = () => layout()!;
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal(""), [sel, setSel] = [lsel, setLsel];
   const [live, setLive] = createSignal<LayoutItem | null>(null);
+  const [cur, setCur] = createSignal(false), [cx, setCx] = createSignal<number | null>(null);  // 0.5.16 (D51): the linked cursor and its X
+  /** Each panel's Y of each data set at X (straight between its points; none outside them). */
+  const readAt = (c: Cursor, x: number) => c.sets.flatMap(st => { const i = st.x.findIndex(v => v >= x); if (i < 0 || (i === 0 && st.x[0] !== x)) return []; const y = i === 0 ? st.y[0] : st.y[i - 1] + (st.y[i] - st.y[i - 1]) * (x - st.x[i - 1]) / ((st.x[i] - st.x[i - 1]) || 1); return [{ name: st.name, color: st.color, y }]; });
+  const toX = (c: Cursor, f: number) => c.log ? 10 ** (Math.log10(c.xlim[0]) + f * (Math.log10(c.xlim[1]) - Math.log10(c.xlim[0]))) : c.xlim[0] + f * (c.xlim[1] - c.xlim[0]);
+  const toF = (c: Cursor, x: number) => c.log ? (Math.log10(x) - Math.log10(c.xlim[0])) / (Math.log10(c.xlim[1]) - Math.log10(c.xlim[0])) : (x - c.xlim[0]) / (c.xlim[1] - c.xlim[0]);
+  const move = (e: MouseEvent) => {
+    const b = (e.currentTarget as HTMLElement).getBoundingClientRect(), fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height;
+    const c = (r()?.cursors ?? []).find(c => fx >= c.box[0] && fx <= c.box[2] && fy >= c.box[1] && fy <= c.box[3]);
+    setCx(c ? toX(c, (fx - c.box[0]) / (c.box[2] - c.box[0])) : null);
+  };
   let n = 0;
   createEffect(on([() => l().id, () => out()?.rev], ([id]) => { const k = ++n; invoke<Render>("render_page", { id }).then(x => { if (k === n) { setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); }); }));
   /** Screen pixels per millimetre. */
@@ -186,6 +197,7 @@ const LayoutView = () => {
         <button class="btn sm" onClick={e => openMenu(e, graphMenu(l()))}>＋ Graph ▾</button><button class="btn sm" onClick={() => addText(l())}>＋ Text</button>
         <button class="btn sm" onClick={e => openMenu(e, arrangeMenu(l()))}>Arrange ▾</button><button class="btn sm" onClick={e => openMenu(e, letterMenu(l()))}>Letters ▾</button>
         <button class="btn sm" onClick={e => openMenu(e, sizeMenu(l()))}>Page size ▾</button>
+        <button class="btn sm" classList={{ on: cur() }} title="Move over a graph: the same X is marked and read on every XY panel (0.5.16)" onClick={() => { setCur(!cur()); setCx(null); }}>Linked Cursor</button>
         <span class="inline"><input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().width} onChange={e => set({ ...l(), width: +e.currentTarget.value })} /><span class="muted">×</span>
           <input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().height} onChange={e => set({ ...l(), height: +e.currentTarget.value })} /><span class="muted">mm</span></span>
         <span class="grow" /><button class="btn sm" title="Zoom out (Ctrl+−, Ctrl+scroll)" onClick={() => zoomLayout(1 / 1.2)}>−</button><span class="muted">{Math.round(zoom() * 100)}%</span><button class="btn sm" title="Zoom in (Ctrl+=, Ctrl+scroll); Ctrl+0: 100 %" onClick={() => zoomLayout(1.2)}>＋</button>
@@ -193,6 +205,13 @@ const LayoutView = () => {
       <div class="lpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); zoomLayout(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }}>
         <div class="lpaper" style={{ width: `${l().width * s()}px`, height: `${l().height * s()}px` }}>
           <Show when={r()} fallback={<div class="gwait">{err() || "Drawing the page…"}</div>}>{R => <img class="gimg" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(R().svg)}`} width={l().width * s()} height={l().height * s()} alt="" draggable={false} />}</Show>
+          <Show when={cur()}><div class="lcursor" onMouseMove={move} onMouseLeave={() => setCx(null)}>
+            <Show when={cx() !== null}><For each={r()?.cursors ?? []}>{c => { const f = () => toF(c, cx()!); return (
+              <Show when={f() >= 0 && f() <= 1}>
+                <i class="lcline" style={{ left: `${(c.box[0] + f() * (c.box[2] - c.box[0])) * 100}%`, top: `${c.box[1] * 100}%`, height: `${(c.box[3] - c.box[1]) * 100}%` }} />
+                <div class="lcread" style={{ left: `${(c.box[0] + f() * (c.box[2] - c.box[0])) * 100}%`, top: `${c.box[1] * 100}%` }}><b>X = {fmtN(cx()!)}</b>
+                  <For each={readAt(c, cx()!)}>{v => <span><i style={{ background: v.color }} />{v.name}: {fmtN(v.y)}</span>}</For></div>
+              </Show>); }}</For></Show></div></Show>
           <For each={l().items}>{(it0, i) => { const it = () => (live() && sel() === i() ? live()! : it0); return (
             <div class="litem" classList={{ on: sel() === i(), text: it0.kind === "text", inset: !!it0.inset }} style={{ left: `${it().x * s()}px`, top: `${it().y * s()}px`, width: `${it().w * s()}px`, height: `${it().h * s()}px` }}
               title={`${name(it0)} · ${Math.round(it().w)} × ${Math.round(it().h)} mm · drag to move, corner to resize, double-click to ${it0.kind === "text" ? "edit" : "open the graph"}, Delete to remove`}

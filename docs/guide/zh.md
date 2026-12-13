@@ -243,6 +243,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 分布图（0.5.15）：列表可以画成 **Raincloud**（云雨图：半个小提琴、箱线和数据点）、**Ridgeline**（山脊图：每组的密度在各自基线上）或叠加的 **Kernel densities**（核密度）；多变量表可以画成 **Scatter matrix**（散点矩阵：每对变量，对角线为密度，上方为相关系数 r）、**Scatter with marginal distributions**（带边缘分布的散点图：边缘为直方图、箱线图或密度）或 **2D density**（二维密度：点上叠加等高线）。**Format Graph › Density** 设置带宽（Scott 规则乘以系数：越大越平滑）、边缘和山脊图的重叠。
 
+多变量表还可以画成 **Clustered heat map**（聚类热图：行和变量按层次聚类重排，并显示树状图）、**Correlation plot**（相关图：圆的大小和颜色表示 r，对角线下方为数值）、**Parallel coordinates**（平行坐标：每行是一条穿过各变量的线，按行标题着色）或 **Wind rose**（风玫瑰图：先方向（度）后速度，16 个扇区）。在 **Format Graph › Data Sets** 中，**Y axis** 可把数据集放在左轴、右轴，或右侧更外面的**第三**或**第四**轴上，轴的颜色与数据集相同。
+
 ### 三维图表
 
 三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴：X 跟随 X 轴，Y 和 Z 跟随 Y 轴。
@@ -258,6 +260,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 ### 页面版面
 
 版面把多张图表和文字排在一页上：用于期刊的多面板插图、海报或幻灯片。
+
+**Linked Cursor**（联动光标，在版面工具栏上）：在任一 XY 面板上移动，所有 XY 面板上都会标出同一个 X，并显示各数据集在该处的值。
 
 ![一张双面板插图（Layout 选项卡）。](img/layout.png)
 

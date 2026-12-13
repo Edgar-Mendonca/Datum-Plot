@@ -243,6 +243,8 @@ Les graphiques XY peuvent aussi être des graphiques polaires (**Format Graph �
 
 Distributions (0.5.15) : un tableau en colonnes peut être un **Raincloud** (une moitié de violon, une boîte et les points), un **Ridgeline** (la densité de chaque groupe sur sa propre ligne de base) ou des **Kernel densities** superposées ; un tableau à plusieurs variables une **Scatter matrix** (chaque paire de variables, les densités sur la diagonale et la corrélation r au-dessus), un **Scatter with marginal distributions** (histogrammes, boîtes ou densités sur les bords) ou une **2D density** (des contours sur les points). **Format Graph › Density** règle la largeur de bande (la règle de Scott multipliée par un facteur : plus grand, plus lisse), les marges et le recouvrement du ridgeline.
 
+Les tableaux à plusieurs variables peuvent aussi être une **Clustered heat map** (carte de chaleur classée : lignes et variables réordonnées par classification hiérarchique, avec leurs dendrogrammes), un **Correlation plot** (cercles de taille et de couleur selon r, les valeurs sous la diagonale), des **Parallel coordinates** (coordonnées parallèles : chaque ligne traverse les variables, colorée par son titre) ou une **Wind rose** (rose des vents : direction en degrés, puis vitesse, en 16 secteurs). Dans **Format Graph › Data Sets**, **Y axis** place un jeu de données sur l’axe de gauche, de droite, ou sur un **troisième** ou **quatrième** axe plus à droite, de la couleur du jeu de données.
+
 ### Graphiques 3D
 
 Les surfaces 3D sont éclairées, ce qui rend leur forme lisible (décochez **Format Graph › Graph › Light shading**, ombrage, pour des couleurs plates), et **Shadows on the floor and walls** (ombres au sol et sur les parois) ajoute des contours remplis sous la surface et ses profils sur les parois du fond. Des points mesurés hors grille (X, Y et Z dans un tableau à plusieurs variables) donnent une **3D surface from points** (surface 3D à partir de points) : Datum Plot les relie par des triangles et montre les points sur la surface. **Tilt** et **turn** (inclinaison et rotation) règlent la vue. Les graduations secondaires (**Format Axes › Minor ticks**) marchent aussi sur les axes 3D : X suit l’axe X, Y et Z suivent l’axe Y.
@@ -258,6 +260,8 @@ Autres graphiques 3D (**Graph › Graph Type**, Graphique › Type) : des **3D b
 ### Mises en page
 
 Une mise en page dispose plusieurs graphiques et du texte sur une même page : une figure à plusieurs panneaux pour une revue, un poster ou une diapositive.
+
+**Linked Cursor** (curseur lié, dans la barre de la mise en page) : passez sur un panneau XY, et le même X est marqué sur chaque panneau XY avec la valeur de chaque jeu de données.
 
 ![Une figure à deux panneaux (onglet Layout).](img/layout.png)
 

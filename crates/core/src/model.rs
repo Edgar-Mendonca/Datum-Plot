@@ -804,6 +804,8 @@ pub struct SetStyle {
     pub width: f64,
     /// Drawn against the second Y axis on the right.
     pub right: bool,
+    /// 0.5.16 (D51): drawn against a third or fourth Y axis further out on the right (0 = neither).
+    pub axis: u8,
     /// Bars, boxes and violins (0.3.15, #20): their fill and border colours; empty = the scheme's colour (0.3.21).
     pub fill: String,
     pub edge: String,
@@ -842,7 +844,7 @@ pub const PATTERNS: [&str; 9] = ["diag", "rdiag", "horiz", "vert", "cross", "xcr
 
 impl Default for SetStyle {
     fn default() -> Self {
-        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None }
+        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None }
     }
 }
 
@@ -1001,6 +1003,11 @@ impl Project {
             s.bar_width = s.bar_width.filter(|v| v.is_finite()).map(|v| v.clamp(20.0, 200.0));
             if !matches!(s.bar_labels.as_str(), "" | "mean" | "n" | "meann") {
                 s.bar_labels.clear();
+            }
+            for st in &mut s.sets {
+                if !matches!(st.axis, 0 | 3 | 4) {
+                    st.axis = 0;
+                }
             }
             s.bw = s.bw.filter(|v| v.is_finite()).map(|v| v.clamp(0.1, 10.0));
             s.overlap = s.overlap.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 1.0));

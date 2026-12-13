@@ -1,0 +1,72 @@
+"""0.5.16 (D51): a clustered heat map, a correlation plot (its r equal to numpy's), parallel coordinates and a wind
+rose draw for tables of many variables; an XY graph takes a third and a fourth Y axis; a page layout reports each XY
+panel's plot box, X range and data for the linked cursor. Run: python -m unittest discover -s py/tests"""
+import os
+import re
+import sys
+import unittest
+import warnings
+
+import matplotlib
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from datum import graph  # noqa: E402
+
+RNG = np.random.default_rng(3)
+N = 60
+X = np.column_stack([RNG.normal(5 + np.repeat([0, 1, 2], 20) * 0.6, 0.4), RNG.normal(3, 0.4, N), RNG.normal(1.5 + np.repeat([0, 2, 3.5], 20), 0.4)])
+MUL = {"kind": "multi", "rows": N, "rowTitles": list(np.repeat(["a", "b", "c"], 20)), "excluded": [], "sets": [{"title": t, "entry": "rep", "reps": 1} for t in ("L", "W", "P")],
+       "cols": [[None] * N] + [list(X[:, j]) for j in range(3)]}
+XS = np.linspace(0, 10, 30)
+XY = {"kind": "xy", "rows": 30, "excluded": [], "rowTitles": [], "sets": [{"title": n, "entry": "rep", "reps": 1} for n in ("T", "P", "F", "pH")],
+      "cols": [list(XS), list(20 + XS), list(1000 + 50 * np.sin(XS)), list(0.01 * XS ** 2), list(7 + 0.1 * np.cos(XS))]}
+
+
+class ManyVariables(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_types_draw(self):
+        for k in ("clustermap", "corrplot", "parallel"):
+            with self.subTest(kind=k):
+                self.assertGreater(len(graph.render(MUL, {"column": k}, [])["svg"]), 10000)
+        svg = graph.render(MUL, {"column": "corrplot", "order": False}, [])["svg"]
+        r = np.corrcoef(X, rowvar=False)
+        for i, j in ((1, 0), (2, 0), (2, 1)):
+            self.assertIn(f"{r[i, j]:.2f}".replace("-", "−"), svg)
+
+    def test_wind_rose(self):
+        d = RNG.vonmises(np.pi / 3, 2, 300) * 180 / np.pi % 360
+        t = {"kind": "multi", "rows": 300, "rowTitles": [], "excluded": [], "sets": [{"title": "Dir", "entry": "rep", "reps": 1}, {"title": "Speed", "entry": "rep", "reps": 1}],
+             "cols": [[None] * 300, list(d), list(RNG.gamma(2, 3, 300))]}
+        with matplotlib.rc_context(graph.rc_for({})):
+            fig, ax, *_ = graph.figure(t, {"column": "windrose"}, [])
+        heights = {}
+        for p in ax.patches:
+            heights[round(p.get_x(), 6)] = heights.get(round(p.get_x(), 6), 0) + p.get_height()
+        self.assertAlmostEqual(sum(heights.values()), 100, delta=1e-6)  # every observation in one sector and class
+        self.assertEqual(ax.name, "polar")
+
+    def test_third_and_fourth_axes(self):
+        with matplotlib.rc_context(graph.rc_for({})):
+            fig, ax, *_ = graph.figure(XY, {"sets": [{}, {"right": True}, {"axis": 3}, {"axis": 4}]}, [])
+        self.assertEqual(len(fig.axes), 4)
+        self.assertEqual(sorted(a.get_ylabel() for a in fig.axes[1:]), ["F", "P", "pH"])
+        y4 = [a for a in fig.axes if a.get_ylabel() == "pH"][0]
+        self.assertLessEqual(y4.get_ylim()[0], 6.9)
+        self.assertGreaterEqual(y4.get_ylim()[1], 7.1)
+
+    def test_page_reports_cursors(self):
+        lay = {"width": 180, "height": 120, "items": [{"kind": "graph", "graph": 1, "x": 5, "y": 5, "w": 85, "h": 55}, {"kind": "text", "text": "Hi", "x": 100, "y": 5, "w": 50, "h": 10}]}
+        t = dict(XY, sets=XY["sets"][:2], cols=XY["cols"][:3])
+        c = graph.page(lay, {"1": {"table": t, "graph": {}, "overlays": []}})["cursors"]
+        self.assertEqual(len(c), 1)
+        b = c[0]["box"]
+        self.assertTrue(5 / 180 < b[0] < b[2] < 90 / 180 and 5 / 120 < b[1] < b[3] < 60 / 120)
+        self.assertEqual([s["name"] for s in c[0]["sets"]], ["T", "P"])
+        self.assertEqual(c[0]["sets"][0]["y"][:2], [20.0, 20 + XS[1]])
+
+
+if __name__ == "__main__":
+    unittest.main()

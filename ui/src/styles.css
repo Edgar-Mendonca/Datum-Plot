@@ -653,6 +653,10 @@ input.mono { font-family: var(--mono) !important; }
 .lpage { flex: 1; overflow: auto; padding: 24px; background: var(--bg2); }
 .lpaper { position: relative; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); margin: 0 auto; }
 .lpaper .gimg { position: absolute; left: 0; top: 0; pointer-events: none; }
+.lcursor { position: absolute; inset: 0; z-index: 5; cursor: crosshair; }
+.lcline { position: absolute; width: 0; border-left: 1px dashed #C0392B; pointer-events: none; }
+.lcread { position: absolute; transform: translate(6px, 4px); background: rgba(255, 255, 255, 0.92); border: 1px solid var(--line); padding: 2px 5px; font-size: 11px; line-height: 1.35; pointer-events: none; white-space: nowrap; display: flex; flex-direction: column; color: #222; }
+.lcread i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; }
 .litem { position: absolute; border: 1px dashed transparent; cursor: move; }
 .litem:hover { border-color: var(--sel2); }
 .litem.on { border: 1.5px solid var(--blue); }
