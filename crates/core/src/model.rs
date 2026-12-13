@@ -345,11 +345,13 @@ pub struct LayoutItem {
     pub bold: bool,
     pub inset: bool,
     pub hide_x: bool,
+    /// 0.4.81 (#96): an inset without its white card (a legend-only graph on a layout).
+    pub no_card: bool,
 }
 
 impl Default for LayoutItem {
     fn default() -> Self {
-        Self { kind: "graph".into(), graph: 0, x: 0.0, y: 0.0, w: 80.0, h: 60.0, text: String::new(), size: 0.0, bold: false, inset: false, hide_x: false }
+        Self { kind: "graph".into(), graph: 0, x: 0.0, y: 0.0, w: 80.0, h: 60.0, text: String::new(), size: 0.0, bold: false, inset: false, hide_x: false, no_card: false }
     }
 }
 
@@ -581,7 +583,7 @@ impl Sides {
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct Legend {
     pub show: bool,
     /// best, upper left, upper right, lower left, lower right or outside.
@@ -591,11 +593,42 @@ pub struct Legend {
     pub groups: bool,
     /// 0.4.37 (#74): a legend also when only one data set is shown (off: graphs made before stay as they were).
     pub single: bool,
+    /// 0.4.81 (#96): the legend's title; its columns (0 = 1); the frame: on, line width (pt, 0 = 0.8), colour ("" =
+    /// the axes'), rounded corners, background colour ("" = white) and its opacity (0–1; 0 = 0.8); the Custom place
+    /// (`loc` "custom": the legend's top-left corner, in % of the plot from its top-left); each entry's own look.
+    pub title: String,
+    pub cols: u32,
+    pub frame: bool,
+    pub frame_width: f64,
+    pub frame_color: String,
+    pub round: bool,
+    pub fill: String,
+    pub fill_alpha: f64,
+    pub x: f64,
+    pub y: f64,
+    pub entries: Vec<LegendEntry>,
+}
+
+/// 0.4.81 (#96): one legend entry, known by the text the graph gives it (`key`): shown or not, its own text ("" = as
+/// drawn); the list's order is the legend's (entries not listed follow, as drawn).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct LegendEntry {
+    pub key: String,
+    pub text: String,
+    pub show: bool,
+}
+
+impl Default for LegendEntry {
+    fn default() -> Self {
+        Self { key: String::new(), text: String::new(), show: true }
+    }
 }
 
 impl Default for Legend {
     fn default() -> Self {
-        Self { show: true, loc: "best".into(), groups: false, single: false }
+        Self { show: true, loc: "best".into(), groups: false, single: false, title: String::new(), cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(),
+               round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![] }
     }
 }
 
@@ -911,6 +944,23 @@ impl Project {
             }
             for z in [&mut s.axis_width, &mut s.tick_length, &mut s.tick_width, &mut s.minor_length, &mut s.minor_width] {
                 *z = fit(*z, 0.0, 20.0, 0.0);
+            }
+            let lg = &mut s.legend;  // 0.4.81 (#96)
+            if !matches!(lg.loc.as_str(), "best" | "upper left" | "upper right" | "lower left" | "lower right" | "outside" | "custom") {
+                lg.loc = "best".into();
+            }
+            clip(&mut lg.title, 200);
+            lg.cols = lg.cols.min(6);
+            lg.frame_width = fit(lg.frame_width, 0.0, 20.0, 0.0);
+            lg.fill_alpha = fit(lg.fill_alpha, 0.0, 1.0, 0.0);
+            lg.x = fit(lg.x, -50.0, 150.0, 0.0);
+            lg.y = fit(lg.y, -50.0, 150.0, 0.0);
+            clip(&mut lg.frame_color, 20);
+            clip(&mut lg.fill, 20);
+            lg.entries.truncate(200);
+            for e in &mut lg.entries {
+                clip(&mut e.key, 200);
+                clip(&mut e.text, 200);
             }
             if !matches!(s.cbar_loc.as_str(), "" | "left" | "right" | "top" | "bottom" | "none" | "inside-ur" | "inside-ul" | "inside-lr" | "inside-ll") {
                 s.cbar_loc.clear();

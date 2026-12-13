@@ -172,6 +172,7 @@ const LayoutView = () => {
     openMenu(e, [...(it.kind === "graph" ? [
       { label: "Add an Inset Here", sub: P().graphs.map(g => ({ label: g.name, run: () => addInset(l(), it, g.id) })) } as Item,
       { label: "Inset (white card, small text)", on: !!it.inset, run: () => put(i, { ...it, inset: !it.inset }) },
+      ...(it.inset ? [{ label: "Inset Without Its Card", on: !!it.noCard, run: () => put(i, { ...it, noCard: !it.noCard }) }] : []),  // 0.4.81 (#96)
       { label: "Hide X Axis Title and Numbers", on: !!it.hideX, run: () => put(i, { ...it, hideX: !it.hideX }) }, { label: "Open the Graph", icon: "graph", run: () => open("graphs", it.graph) }, "-" as const,
       ...(it.inset ? [] : [{ label: "Earlier in Order (letter)", run: () => reorder(l(), i, -1) }, { label: "Later in Order (letter)", run: () => reorder(l(), i, 1) },
         { label: "Letters by Position", run: () => reorder(l()) }, "-" as const])] : [{ label: "Edit Text…", icon: "rename", run: () => editText(i) }, "-" as const]),

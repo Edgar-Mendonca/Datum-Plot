@@ -858,3 +858,54 @@ class Import(unittest.TestCase):
             self.assertEqual(s[1]["rows"], [])
         with self.assertRaises(ValueError):
             dio.read_file("x.ods")
+
+
+class LegendManager(unittest.TestCase):
+    """0.4.81 (#96): the legend's entries (order, hidden, own text), title, columns, frame and Custom place."""
+    T = {"name": "T", "kind": "xy", "rows": 4, "xTitle": "X", "yTitle": "Y", "excluded": [], "rowTitles": [],
+         "sets": [{"title": n, "entry": "rep", "reps": 1} for n in ("Alpha", "Beta", "Gamma")], "cols": [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 6]]}
+
+    def leg(self, lg, T=None):
+        g = {"legend": {"show": True, "loc": "best", **lg}}
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, leg, _ = graph.figure(T or self.T, g)
+            fig.canvas.draw()
+        return fig, ax, leg
+
+    def test_untouched_without_settings(self):
+        fig, ax, leg = self.leg({})
+        self.assertEqual([t.get_text() for t in leg.get_texts()], ["Alpha", "Beta", "Gamma"])
+        self.assertFalse(leg.get_frame_on())
+        self.assertEqual(graph.render(self.T, {})["entries"], ["Alpha", "Beta", "Gamma"])
+
+    def test_entries_order_hidden_and_own_text(self):
+        es = [{"key": "Gamma", "text": "Third run", "show": True}, {"key": "Alpha", "text": "", "show": False}]
+        fig, ax, leg = self.leg({"entries": es})
+        self.assertEqual([t.get_text() for t in leg.get_texts()], ["Third run", "Beta"])  # yours first, new ones after
+        self.assertEqual(graph.render(self.T, {"legend": {"show": True, "loc": "best", "entries": es}})["entries"], ["Alpha", "Beta", "Gamma"])  # the list stays whole
+        fig, ax, leg = self.leg({"entries": [{"key": k, "text": "", "show": False} for k in ("Alpha", "Beta", "Gamma")]})
+        self.assertIsNone(leg)
+        self.assertIsNone(ax.get_legend())
+
+    def test_title_columns_frame_and_custom_place(self):
+        fig, ax, leg = self.leg({"title": "Runs", "cols": 3, "frame": True, "frameWidth": 1.5, "frameColor": "#AA0000", "round": True, "fill": "#EEEEFF", "fillAlpha": 0.5, "loc": "custom", "x": 50, "y": 10})
+        f = leg.get_frame()
+        self.assertEqual((leg.get_title().get_text(), leg._ncols, f.get_linewidth(), leg.get_frame_on()), ("Runs", 3, 1.5, True))
+        self.assertEqual(matplotlib.colors.to_hex(f.get_edgecolor()), "#aa0000")
+        self.assertAlmostEqual(f.get_facecolor()[3], 0.5)
+        r, b = fig.canvas.get_renderer(), ax.get_window_extent()
+        e = leg.get_window_extent(r)
+        self.assertAlmostEqual(e.x0, b.x0 + 0.5 * b.width, delta=2)  # its top-left corner at (50 %, 10 %) of the plot
+        self.assertAlmostEqual(e.y1, b.y1 - 0.1 * b.height, delta=2)
+
+    def test_other_graph_types_keep_their_legends(self):
+        G = {"name": "G", "kind": "grouped", "rows": 2, "rowTitles": ["r1", "r2"], "excluded": [], "xTitle": "", "yTitle": "",
+             "sets": [{"title": "A", "entry": "rep", "reps": 2}, {"title": "B", "entry": "rep", "reps": 2}], "cols": [[None, None], [1, 2], [2, 3], [3, 4], [4, 5]]}
+        fig, ax, leg = self.leg({"title": "Groups", "entries": [{"key": "B", "text": "Second", "show": True}]}, G)
+        self.assertEqual(([t.get_text() for t in leg.get_texts()], leg.get_title().get_text()), (["Second", "A"], "Groups"))
+        T = {**self.T}
+        g = {"legend": {"show": True, "loc": "upper left", "frame": True}, "y": {"breakFrom": 2.5, "breakTo": 3.5}}
+        with matplotlib.rc_context(graph.rc_for(g)):
+            fig, ax, leg, _ = graph.figure(T, g)
+        self.assertTrue(leg.get_frame_on())
+        self.assertEqual(len([a for a in fig.axes if a.get_legend()]), 1)  # one legend for both parts

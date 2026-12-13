@@ -540,11 +540,78 @@ def draw_notes(ax, graph, size):
             ax.text(x, y, n["text"], color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6)
 
 
+def _recorded_legend(self, *args, **kwargs):
+    """Axes.legend, noting what it was made from (handles, texts and settings), so the legend can be made again with
+    your order, texts, title, columns, frame and place (0.4.81, #96)."""
+    leg = _AXES_LEGEND(self, *args, **kwargs)
+    try:
+        from matplotlib.legend import _parse_legend_args
+        h, l_, kw = _parse_legend_args([self], *args, **kwargs)
+        leg._datum_src = (list(h), [str(x) for x in l_], dict(kw))
+    except Exception:
+        pass
+    return leg
+
+
+from matplotlib.axes import Axes as _Axes  # noqa: E402
+_AXES_LEGEND = _Axes.legend
+_Axes.legend = _recorded_legend
+
+
+def finish_legend(fig, graph):
+    """0.4.81 (#96): the legend as you set it in Format Graph › Legend: the entries in your order, hidden ones out,
+    each with its own text; a title, columns, a frame (width, colour, rounded corners, background and its opacity) and
+    the Custom place. The entries as drawn are kept (`fig._legend_entries`) for the window's list. Without any of
+    these settings the legend stays exactly as the graph made it. Returns the new legend (None: every entry hidden), or
+    False when nothing was changed."""
+    lg = graph.get("legend") or {}
+    made = False  # untouched
+    for a in fig.axes:
+        leg = a.get_legend()
+        src = getattr(leg, "_datum_src", None)
+        if leg is None or src is None:
+            continue
+        hs, labs, kw = src
+        if not hasattr(fig, "_legend_entries"):
+            fig._legend_entries = [x for x in labs if not x.startswith("_")]
+        ents = [e for e in lg.get("entries") or [] if isinstance(e, dict)]
+        if not (ents or lg.get("title") or int(lg.get("cols") or 0) > 1 or lg.get("frame") or lg.get("loc") == "custom"):
+            continue
+        by = {e.get("key"): e for e in ents}
+        keyed = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
+        rank = {e.get("key"): i for i, e in enumerate(ents)}
+        keyed.sort(key=lambda hl: rank.get(hl[1], len(rank)))  # yours in your order; new ones follow as drawn
+        keep = [(h, (by.get(l_) or {}).get("text") or l_) for h, l_ in keyed if (by.get(l_) or {}).get("show", True)]
+        kw = dict(kw)
+        if lg.get("loc") == "custom":
+            kw.update(loc="upper left", bbox_to_anchor=(float(lg.get("x") or 0) / 100, 1 - float(lg.get("y") or 0) / 100), bbox_transform=a.transAxes, borderaxespad=0)
+        if lg.get("title"):
+            kw["title"] = lg["title"]
+            kw["title_fontsize"] = kw.get("fontsize") or matplotlib.rcParams["legend.fontsize"]
+        if int(lg.get("cols") or 0) > 1:
+            kw["ncols"] = int(lg["cols"])
+        kw.pop("ncol", None)
+        if lg.get("frame"):
+            kw.update(frameon=True, fancybox=bool(lg.get("round")), edgecolor=lg.get("frameColor") or matplotlib.rcParams["axes.edgecolor"],
+                      facecolor=lg.get("fill") or "white", framealpha=float(lg.get("fillAlpha") or 0) or 0.8)
+        leg.remove()
+        made = None
+        if not keep:
+            continue
+        made = _AXES_LEGEND(a, [h for h, _ in keep], [t for _, t in keep], **kw)
+        if lg.get("frame"):
+            made.get_frame().set_linewidth(float(lg.get("frameWidth") or 0) or 0.8)
+        made._datum_src = src
+    return made
+
+
 def figure(table, graph, overlays=(), fig=None):
     """Builds the matplotlib figure (call inside `rc_context(rc_for(graph))`), or draws into `fig` (a
     panel of a page layout); returns (fig, ax, legend, points)."""
     graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
+    new = finish_legend(fig, graph)
+    leg = leg if new is False else new
     reverse_axes(fig, ax, graph)  # 0.4.76: before the titles are laid out, so a reversed broken axis moves its parts first
     texts(ax, graph)
     minor_grid(fig, ax, graph)
@@ -2202,7 +2269,7 @@ def render(table, graph, overlays=()):
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
     return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts,
-            "handles": getattr(fig, "datum_handles", []), **g}
+            "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), **g}
 
 
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}
@@ -2284,7 +2351,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             figure(p["table"], g, p.get("overlays", []), fig=sf)
             if fmt in ("svg", "pdf", "eps") and path:  # exports only: the window's page stays as drawn
                 rasterize(sf, g)
-            if it.get("inset"):  # a white card over the graph below
+            if it.get("inset") and not it.get("noCard"):  # a white card over the graph below (0.4.81, #96: or none)
                 sf.patch.set_alpha(1); sf.patch.set_facecolor("white"); sf.patch.set_edgecolor("#3A4655"); sf.patch.set_linewidth(0.6)
             else:
                 sf.patch.set_alpha(0)

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.4.81 — 2026-12-13
+
+The legend manager, part one: choose, order and rename the legend's entries; title, columns and frame.
+
+**New**
+- **Format Graph › Legend** (also **Format › Legend Options** in the ribbon) is the legend's own page. It lists every entry as the graph draws it (data sets, fits and curves): untick one to leave it out, type its own text to rename it in the legend only (the data set keeps its name), and reorder entries with ↑ ↓. New data sets join at the end (#96).
+- The legend can have a **Title**, several **Columns** (1–6) and a **Frame** with its line width and colour, rounded corners, and a background colour and opacity.
+- **Custom place** puts the legend's top-left corner anywhere, in % of the plot.
+- On a layout, an inset can drop its white card (right-click › **Inset Without Its Card**), so a graph that is only a legend can sit on the page.
+
+**Changed**
+- The legend's Show, place and **Show with one data set** moved from the Graph page to the Legend page.
+
 ## 0.4.80 — 2026-12-13
 
 Testers' fixes: the cursor on broken axes, the right Y axis, formulas for mean, SD and N.

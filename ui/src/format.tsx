@@ -2,7 +2,7 @@
 // so the graph behind the dialog shows it.
 import { For, Show, createSignal, createEffect, on, onCleanup, JSX } from "solid-js";
 import { Portal } from "solid-js/web";
-import { Graph, GraphSettings, Axis, SetStyle, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
+import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
@@ -99,6 +99,13 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const g = () => (last = out()!.project.graphs.find(x => x.id === gid()) ?? last)!, s = () => g().settings;
   const t = () => out()!.project.tables.find(x => x.id === g().table);
   const set = (f: (s: GraphSettings) => void) => setG(g(), x => { f(x); return x; });
+  /** 0.4.81 (#96): the legend's entries: yours in your order (those still drawn), then new ones as drawn. */
+  const legendRows = (): LegendEntry[] => {
+    const drawn = lastRender(g().id)?.entries ?? [], mine = (s().legend.entries ?? []).filter(e => drawn.includes(e.key));
+    return [...mine, ...drawn.filter(k => !mine.some(e => e.key === k)).map(k => ({ key: k, text: "", show: true }))];
+  };
+  const putEntries = (es: LegendEntry[]) => set(x => { x.legend.entries = [...es, ...(x.legend.entries ?? []).filter(e => !es.some(f => f.key === e.key))]; });
+  const moveEntry = (i: number, d: number) => { const es = [...legendRows()]; [es[i], es[i + d]] = [es[i + d], es[i]]; putEntries(es); };
   /** 0.4.9 (#46): rows picked (Ctrl/Shift+click a row's letter): a change to one of them applies to all of them. */
   const [picked, setPicked] = createSignal<number[]>([]);
   const pick = (e: MouseEvent, k: number) => {
@@ -193,7 +200,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   return (
     <Dialog title={`Format Graph · ${g().name}`} side help="format" cancel="Close">
-      <Tabs tabs={[["sets", "Data Sets"], ["x", "X Axis"], ["y", "Y Axis"], ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
+      <Tabs tabs={[["sets", "Data Sets"], ["x", "X Axis"], ["y", "Y Axis"], ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["legend", "Legend"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
       <div class="fmtpage">
         <Show when={tab() === "sets"}>
           <div class="form">
@@ -319,6 +326,36 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           </Show>
           <p class="muted">Positions are in the units of the axes, so notes stay on their data when the graph is resized or exported.</p>
         </Show>
+        {/* 0.4.81 (#96): the legend: show and place, title, columns, frame, and each entry (shown, its own text, order) */}
+        <Show when={tab() === "legend"}>
+          <div class="form legendpage">
+            <label>Legend</label><span class="inline"><Check label="Show" value={t()?.kind === "column" ? !!s().legend.groups : s().legend.show} set={v => set(x => { if (t()?.kind === "column") { x.legend.groups = v; if (v) x.legend.show = true; } else x.legend.show = v; })} />
+              <Pick value={s().legend.loc} set={v => set(x => { x.legend.loc = v; })} options={[["best", "Best place"], ["upper left", "Top left"], ["upper right", "Top right"], ["lower left", "Bottom left"], ["lower right", "Bottom right"], ["outside", "Outside, right"], ["custom", "Custom place"]]} />
+              {/* 0.4.37 (#74): a legend for a single data set too, when asked (off by default, so graphs stay as they were) */}
+              <Show when={t()?.kind !== "column"}><Check label="Show with one data set" value={!!s().legend.single} set={v => set(x => { x.legend.single = v; if (v) x.legend.show = true; })} /></Show></span>
+            <Show when={s().legend.loc === "custom"}><label>Custom place</label><span class="inline legxy"><span class="muted">from the left</span><input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.x ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.x = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% · from the top</span>
+              <input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.y ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.y = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% of the plot (its top-left corner)</span></span></Show>
+            <label>Title</label><input class="legtitle" value={s().legend.title ?? ""} placeholder="No title" onChange={e => set(x => { x.legend.title = e.currentTarget.value; })} />
+            <label>Columns</label><input class="legcols" type="number" min="1" max="6" style={{ width: "60px" }} value={s().legend.cols || 1} onChange={e => { const v = Math.round(+e.currentTarget.value); set(x => { x.legend.cols = isFinite(v) ? Math.min(6, Math.max(1, v)) : 1; }); }} />
+            <label>Frame</label><span class="inline legframe"><Check label="Frame" value={!!s().legend.frame} set={v => set(x => { x.legend.frame = v; })} />
+              <Show when={s().legend.frame}><span class="muted">line</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="0.8" value={s().legend.frameWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.frameWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span>
+                <input type="color" title="Line colour" value={s().legend.frameColor || "#222222"} onChange={e => set(x => { x.legend.frameColor = e.currentTarget.value; })} />
+                <Check label="Rounded" value={!!s().legend.round} set={v => set(x => { x.legend.round = v; })} />
+                <span class="muted">background</span><input type="color" title="Background colour" value={s().legend.fill || "#ffffff"} onChange={e => set(x => { x.legend.fill = e.currentTarget.value; })} />
+                <input type="number" min="0" max="100" step="5" style={{ width: "55px" }} placeholder="80" title="Opacity of the background" value={s().legend.fillAlpha ? Math.round(s().legend.fillAlpha! * 100) : ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.fillAlpha = isFinite(v) && v > 0 ? Math.min(1, v / 100) : 0; }); }} /><span class="muted">% opaque</span></Show></span>
+          </div>
+          <Show when={legendRows().length} fallback={<p class="muted">The entries appear here once the graph shows a legend (tick Show above; some graphs need two data sets or more).</p>}>
+            <table class="setfmt legentries"><thead><tr><th>Show</th><th>Entry as drawn</th><th>Its text</th><th>Order</th></tr></thead><tbody>
+              <For each={legendRows()}>{(e, i) => <tr>
+                <td><input type="checkbox" checked={e.show} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, show: ev.currentTarget.checked } : x)))} /></td>
+                <td class="muted">{e.key}</td>
+                <td><input value={e.text} placeholder={e.key} onChange={ev => putEntries(legendRows().map((x, j) => (j === i() ? { ...x, text: ev.currentTarget.value } : x)))} /></td>
+                <td><button class="btn sm" title="Earlier in the legend" disabled={i() === 0} onClick={() => moveEntry(i(), -1)}>↑</button><button class="btn sm" title="Later in the legend" disabled={i() === legendRows().length - 1} onClick={() => moveEntry(i(), 1)}>↓</button></td>
+              </tr>}</For>
+            </tbody></table>
+            <p class="muted">Its text replaces the entry's name in the legend only (empty: the name as drawn). New data sets join at the end.</p>
+          </Show>
+        </Show>
         <Show when={tab() === "graph"}>
           <div class="form">
             {/* 0.4.14 (#56): the graph's name as its title (it follows a rename), and a subtitle; long titles wrap */}
@@ -365,10 +402,6 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <label>Styles</label><span class="inline stylerule"><Check label="The style wins over my settings" value={!!s().styleWins} set={v => set(x => { x.styleWins = v; })} />
               <Show when={!s().styleWins && (s().mine ?? []).length}><span class="muted" title={(s().mine ?? []).join(", ")}>{(s().mine ?? []).length} setting{(s().mine ?? []).length > 1 ? "s" : ""} of yours kept</span>
                 <button class="btn sm" title="Let styles set them again" onClick={() => set(x => { x.mine = []; })}>Forget My Changes</button></Show></span>
-            <label>Legend</label><span class="inline"><Check label="Show" value={t()?.kind === "column" ? !!s().legend.groups : s().legend.show} set={v => set(x => { if (t()?.kind === "column") { x.legend.groups = v; if (v) x.legend.show = true; } else x.legend.show = v; })} />
-              <Pick value={s().legend.loc} set={v => set(x => { x.legend.loc = v; })} options={[["best", "Best place"], ["upper left", "Top left"], ["upper right", "Top right"], ["lower left", "Bottom left"], ["lower right", "Bottom right"], ["outside", "Outside, right"]]} />
-              {/* 0.4.37 (#74): a legend for a single data set too, when asked (off by default, so graphs stay as they were) */}
-              <Show when={t()?.kind !== "column"}><Check label="Show with one data set" value={!!s().legend.single} set={v => set(x => { x.legend.single = v; if (v) x.legend.show = true; })} /></Show></span>
             {/* 0.4.2 (#39): which of the table's analyses this graph shows (fitted curves, brackets and stars) */}
             <Show when={drawable().length}><label>Analyses</label><span class="stackr"><For each={drawable()}>{a => <span class="inline">
               <Check label={`Show ${a.name.split(" · ")[0]}`} value={s().overlays.includes(a.id)} set={v => act({ Overlay: { graph: g().id, analysis: a.id, on: v } })} />

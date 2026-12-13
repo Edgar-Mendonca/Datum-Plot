@@ -126,7 +126,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   check("Enter in Format Graph applies the value and keeps the window open", (await p.$$(".dlg")).length === 1 && !!(await ops()).find(o => o.GraphSet), JSON.stringify(await ops()));
   // 0.4.37 (#74): a legend for a single data set too, when asked (off by default)
   {
-    const page = await p.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent.trim()).find(t => /^(Graph|Text|Labels|General)/.test(t)) || "");
+    const page = await p.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent.trim()).find(t => /^Legend/.test(t)) || "");  // 0.4.81: the legend has its own page
     if (page) { await p.click(`.dlg .dtabs button:has-text("${page}")`); await p.waitForTimeout(100); }
     const box = '.dlg .fmtpage label:has-text("Show with one data set") input';
     const found = !!(await p.$(box));
@@ -136,6 +136,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
       const op = (await ops()).find(o => o.GraphSet);
       check("…and ticking it switches it on", JSON.stringify(op || {}).includes('"single":true'), JSON.stringify(op || {}).slice(0, 200));
     }
+    // 0.4.81 (#96): the Legend page: title, columns, frame, the Custom place and the entries
+    await reset();
+    await p.fill(".dlg .legtitle", "Runs"); await p.press(".dlg .legtitle", "Tab"); await p.waitForTimeout(150);
+    const lt = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    await reset();
+    await p.click('.dlg .legframe label:has-text("Frame") input'); await p.waitForTimeout(150);
+    const lf = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
+    const lopts = await p.$$eval(".dlg .legendpage select >> nth=0", ss => [...ss[0].options].map(o => o.value)).catch(() => []);
+    const ltxt = (await p.textContent(".dlg")) || "";
+    check("Format Graph › Legend sets its title, frame and place, and lists its entries (0.4.81)", lt?.title === "Runs" && lf?.frame === true && lopts.includes("custom") && (ltxt.includes("Entry as drawn") || ltxt.includes("entries appear here")), JSON.stringify([lt?.title, lf?.frame, lopts]));
   }
   await p.click('.dlg .dtabs button:has-text("Data Sets")');
   await p.waitForTimeout(100);

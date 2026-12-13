@@ -839,3 +839,14 @@ fn mean_sd_n_data_sets_take_three_formulas() {
     assert!(d.apply(f(vec![], vec![(1, 3, vec![])])).is_err(), "three columns only");
     assert!(d.apply(f(vec![], vec![(0, 1, vec![])])).is_err(), "a replicate set has one value per row");
 }
+
+#[test]
+fn legend_settings_are_kept_clean() {
+    // 0.4.81 (#96): title, columns, frame, Custom place and entries; old files load as before
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"legend":{"show":true,"loc":"custom","title":"Runs","cols":9,"frame":true,"frameWidth":-1,"fillAlpha":3,"x":400,"y":20,"entries":[{"key":"A","text":"First","show":false},{"key":"B"}]}}},{"id":3,"table":1,"name":"H","settings":{"legend":{"show":true,"loc":"middle"}}}],"layouts":[{"id":4,"name":"L","items":[{"graph":2,"inset":true,"noCard":true}]}],"nextId":5}"##).unwrap();
+    let l = &p.graphs[0].settings.legend;
+    assert_eq!((l.loc.as_str(), l.title.as_str(), l.cols, l.frame, l.frame_width, l.fill_alpha, l.x, l.y), ("custom", "Runs", 6, true, 0.0, 1.0, 150.0, 20.0));
+    assert_eq!((l.entries[0].text.as_str(), l.entries[0].show, l.entries[1].show), ("First", false, true), "an entry is shown unless hidden");
+    assert_eq!((p.graphs[1].settings.legend.loc.as_str(), p.graphs[1].settings.legend.entries.len()), ("best", 0));
+    assert!(p.layouts[0].items[0].no_card);
+}
