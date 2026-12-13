@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.7 — 2026-12-13
+
+Assess a Process: control chart, capability, parts per million and normality on one page, and its guided task.
+
+**New**
+- **Process Assessment** (Modules › Quality, or Analyze): a process on one page, for one value per row in time order or subgroups across a row's sub-columns.
+  - The control chart, with points beyond the 3σ limits and runs of 8 on one side flagged.
+  - Cp and Cpk from the spread within subgroups, Pp and Ppk from the overall standard deviation, and Cpm when you give a target.
+  - The parts per million outside the specification: observed, and expected from the normal curve.
+  - The Anderson–Darling normality test, a capability histogram with both normal curves and the limits, and a normal probability plot.
+  - A table of how every number was found (the average moving range or range and its constant, the overall SD, the mean).
+  - It warns when the process is not in control or not normal, since the indices then mean little.
+- **Assess a Process**, a guided task: type the specification limits, then choose the files in time order. A measurement column (Value, Measurement, Diameter…) is found by its heading, and a Subgroup (or Batch, Lot) column makes subgroups of its equal values. Every file gets a status.
+
 ## 0.5.6 — 2026-12-13
 
 A new module, Analytical Chemistry: calibration with LOD, LOQ and unknown samples, and its guided task.

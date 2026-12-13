@@ -4,6 +4,7 @@ method when the design has no residual. Run: python -m unittest discover -s py/t
 import itertools
 import os
 import sys
+import tempfile
 import unittest
 import warnings
 
@@ -75,6 +76,45 @@ class Factorial(unittest.TestCase):
         self.assertIn("Lenth", r["tabs"][0]["tables"][0]["title"])
         with self.assertRaises(ValueError):
             A.run("doe", dict(sat, cols=[[None] * 4, [1, 2, 3, 4], [-1, -1, 1, 1], [1, 2, 3, 4]]), [], {})
+
+
+class ProcessAssessment(unittest.TestCase):
+    """0.5.7 (K6): Assess a Process: Cp, Cpk, Pp, Ppk and Cpm equal their formulas, the expected parts per million the
+    normal tails, the Anderson-Darling P D'Agostino and Stephens' (as statsmodels' normal_ad), and the guided task
+    reads subgroups by their column."""
+
+    def test_indices_ppm_and_normality(self):
+        from scipy import stats as st
+        x = np.random.default_rng(1).normal(10, 0.5, 100)
+        t = {"kind": "column", "rows": 100, "rowTitles": [], "excluded": [], "sets": [{"title": "D", "entry": "rep", "reps": 1}], "cols": [[None] * 100, list(x)]}
+        r = A.run("process", t, [], {"lsl": "8.5", "usl": "11.5", "target": "10"})
+        cap = {row[0]: float(row[1]) for row in r["tabs"][0]["tables"][0]["rows"]}
+        s, sw, m = x.std(ddof=1), np.abs(np.diff(x)).mean() / 1.128, x.mean()
+        for k, v in {"Cp": 3 / (6 * sw), "Pp": 3 / (6 * s), "Cpk": min(11.5 - m, m - 8.5) / (3 * sw), "Ppk": min(11.5 - m, m - 8.5) / (3 * s),
+                     "Cpm": 3 / (6 * np.hypot(s, m - 10))}.items():
+            self.assertAlmostEqual(cap[k], v, delta=0.006, msg=k)
+        ppm = float(r["tabs"][0]["tables"][1]["rows"][2][1])
+        self.assertAlmostEqual(ppm, 1e6 * (st.norm.cdf(8.5, m, s) + st.norm.sf(11.5, m, s)), delta=0.5)
+        self.assertIn("A² = 0.6713, P = 0.0773", r["tabs"][0]["tables"][2]["rows"][3][1])  # statsmodels normal_ad: 0.67132, 0.077309
+        self.assertEqual(len(r["plots"]), 3)
+        with self.assertRaises(ValueError):
+            A.run("process", t, [], {})
+
+    def test_subgroups_from_files(self):
+        from datum import workflows as W
+        rng = np.random.default_rng(7)
+        with tempfile.TemporaryDirectory() as d:
+            for day in (1, 2):
+                with open(os.path.join(d, f"day{day}.csv"), "w") as fh:
+                    fh.write("Time,Batch,Diameter (mm)\n" + "".join(f"{day}-{b}-{k},B{b},{rng.normal(25, 0.02):.4f}\n" for b in range(10) for k in range(4)))
+            r = W.run("process", [os.path.join(d, f"day{k}.csv") for k in (1, 2)], {"lsl": "24.94", "usl": "25.06"})
+        t = r["tables"][0]
+        self.assertEqual((t["rows"], t["sets"][0]["reps"], t["sets"][0]["title"]), (20, 4, "Diameter (mm)"))
+        self.assertIn("10 subgroups of 4 by Batch", r["status"][0][3])
+        v = np.array([[t["cols"][1 + j][i] for j in range(4)] for i in range(20)])
+        res = A.run("process", t, [], r["plan"][0]["options"])
+        cpk = float(res["tabs"][0]["tables"][0]["rows"][2][1])
+        self.assertAlmostEqual(cpk, min(25.06 - v.mean(), v.mean() - 24.94) / (3 * np.ptp(v, axis=1).mean() / 2.059), delta=0.006)  # R̄/d₂, n = 4
 
 
 if __name__ == "__main__":
