@@ -583,6 +583,17 @@ class BrokenAxisTitles(unittest.TestCase):
                     self.assertAlmostEqual((lab.x0 + lab.x1) / 2, (u.x0 + u.x1) / 2, delta=0.6, msg=gr)
 
 
+    def test_the_window_knows_both_parts(self):
+        # 0.4.80 (#93): the cursor read only the first part
+        t = xy([0, 1, 2, 50, 60, 70], [1, 3, 2, 5, 4, 6])
+        for gr in ({"x": {"breakFrom": 3, "breakTo": 45}}, {"y": {"breakFrom": 3.5, "breakTo": 4.5}}):
+            o = graph.render(t, gr)
+            a, b = o["parts"]
+            self.assertEqual(o["span"], [min(a["plot"][0], b["plot"][0]), min(a["plot"][1], b["plot"][1]), max(a["plot"][2], b["plot"][2]), max(a["plot"][3], b["plot"][3])])
+            lims = sorted([a["xlim"], b["xlim"]] if "x" in gr else [a["ylim"], b["ylim"]])
+            self.assertLessEqual(lims[0][1], 3.6 if "y" in gr else 3.1)
+        self.assertNotIn("parts", graph.render(t, {}))
+
     def broken(self, gr, T=None):
         import matplotlib
         t = T or xy([0, 1, 2, 50, 60, 70], [1, 3, 2, 5, 4, 6])

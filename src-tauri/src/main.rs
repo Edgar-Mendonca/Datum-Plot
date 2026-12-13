@@ -527,8 +527,9 @@ fn formula_now(app: &AppHandle, table: u32, k: Option<usize>, text: Option<Strin
     };
     let r = calc(app, q)?;
     let sets: Vec<(usize, Vec<Option<f64>>)> = serde_json::from_value(r["sets"].clone()).map_err(|e| e.to_string())?;
+    let subs: Vec<(usize, usize, Vec<Option<f64>>)> = serde_json::from_value(r["subs"].clone()).unwrap_or_default();  // 0.4.80 (#92): SD and N
     let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
-    let op = Op::Formula { table, k, formula: text, sets };
+    let op = Op::Formula { table, k, formula: text, sets, subs };
     guard(|| if merge { a.doc.merge(op) } else { a.doc.apply(op) })?;
     a.rev += 1;
     Ok(out(&a))

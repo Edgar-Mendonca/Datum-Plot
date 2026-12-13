@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.80 — 2026-12-13
+
+Testers' fixes: the cursor on broken axes, the right Y axis, formulas for mean, SD and N.
+
+**Fixed**
+- On a graph with an axis break, the cursor's crosshair and X/Y readout worked only on the first part; they now work on both parts (#93).
+- A data set on the right Y axis brought back all four sides of the frame. The right axis now draws only the right side, which follows **Format Graph › Graph › Frame sides › right** (line, ticks and their direction), and the plot keeps your other sides (#98).
+- After switching a data set with a formula to mean, SD and N, no other column's formula could be set. A formula that no longer works on another data set no longer stops you; only the one you are setting has to work (#92).
+
+**New**
+- A data set entered as mean, SD (or SEM) and N takes three formulas separated by commas, for example `sin(X), 0.1, 3`; one formula fills only the mean, and an empty part leaves that column (#92).
+
 ## 0.4.79 — 2026-12-13
 
 Testers' fixes: titles, subtitles and zoom.

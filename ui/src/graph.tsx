@@ -38,12 +38,16 @@ export const GraphView = (p: { g: Graph }) => {
   const [cross, setCross] = createSignal<[number, number] | null>(null);
   const k = () => zoomG() * 96 / 72;
   /** Points (from the image's top-left) ↔ data values, for linear and log axes. */
+  /** 0.4.80 (#93): on a broken axis, the part under the mouse (or holding the value); otherwise the plot. */
+  const within = (v: number, [a, b]: [number, number]) => v >= Math.min(a, b) && v <= Math.max(a, b);
+  const partAt = (px: number, py: number) => r()!.parts?.find(q => inside(px, py, q.plot)) ?? r()!;
+  const partOf = (x: number, y: number) => r()!.parts?.find(q => within(x, q.xlim) && within(y, q.ylim)) ?? r()!;
   const toData = (px: number, py: number) => {
-    const R = r()!, [x0, y0, x1, y1] = R.plot, f = (t: number, [a, b]: [number, number], log: boolean) => log ? 10 ** (Math.log10(a) + t * (Math.log10(b) - Math.log10(a))) : a + t * (b - a);
+    const R = partAt(px, py), [x0, y0, x1, y1] = R.plot, f = (t: number, [a, b]: [number, number], log: boolean) => log ? 10 ** (Math.log10(a) + t * (Math.log10(b) - Math.log10(a))) : a + t * (b - a);
     return [f((px - x0) / (x1 - x0), R.xlim, R.xlog), f((y1 - py) / (y1 - y0), R.ylim, R.ylog)];
   };
   const toPt = (x: number, y: number) => {
-    const R = r()!, [x0, y0, x1, y1] = R.plot, t = (v: number, [a, b]: [number, number], log: boolean) => log ? (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a)) : (v - a) / (b - a);
+    const R = partOf(x, y), [x0, y0, x1, y1] = R.plot, t = (v: number, [a, b]: [number, number], log: boolean) => log ? (Math.log10(v) - Math.log10(a)) / (Math.log10(b) - Math.log10(a)) : (v - a) / (b - a);
     return [x0 + t(x, R.xlim, R.xlog) * (x1 - x0), y1 - t(y, R.ylim, R.ylog) * (y1 - y0)];
   };
   const at = (e: MouseEvent) => { const b = (e.currentTarget as HTMLElement).getBoundingClientRect(); return [(e.clientX - b.left) / k(), (e.clientY - b.top) / k()]; };
@@ -54,7 +58,7 @@ export const GraphView = (p: { g: Graph }) => {
     const tb = out()!.project.tables.find(x => x.id === p.g.table), gs = p.g.settings;
     // No crosshair where the picture has no flat X–Y plane to read (polar, 3D).
     const xt = (v: number) => tb?.xFormat ? dateText(v, tb.xDisplay, tb.xFormat === "datetime", opts().dateOrder === "mdy") : num(v);  // 0.3.11: dates show as dates
-    if (!inside(px, py, R.plot) || gs.polar || (tb?.kind === "matrix" && ["surface", "wireframe", "bars3d", "waterfall3d"].includes(gs.column))) { setCross(null); setTip(null); return; }
+    if (!inside(px, py, R.span ?? R.plot) || (R.parts && !R.parts.some(q => inside(px, py, q.plot))) || gs.polar || (tb?.kind === "matrix" && ["surface", "wireframe", "bars3d", "waterfall3d"].includes(gs.column))) { setCross(null); setTip(null); return; }
     setCross([px, py]);
     const near = R.points.filter(Boolean).map(q => { const [qx, qy] = toPt(q![1], q![6] ?? q![2]); return { q: q!, d: Math.hypot(qx - px, qy - py) }; }).sort((a, b) => a.d - b.d)[0];
     // 0.4.19 (#65): a single value under the mouse (closer than the mean) says which value it is and where it sits.
@@ -241,7 +245,7 @@ export const GraphView = (p: { g: Graph }) => {
                 <For each={bandOut()?.marks ?? []}>{m => { const [a, c] = toPt(m[1], m[2]); return <text x={a * K} y={c * K - 6}>{m[3]}</text>; }}</For></svg>; }}</Show>
             <Show when={held()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect class="nsel" x={d()[0] * k() - 5} y={d()[1] * k() - 5} width="10" height="10" /></svg>}</Show>
             <Show when={tool() === "pan" && shift()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(R().plot[0] + d()[0]) * k()} y={(R().plot[1] + d()[1]) * k()} width={(R().plot[2] - R().plot[0]) * k()} height={(R().plot[3] - R().plot[1]) * k()} /></svg>}</Show>
-            <Show when={cross()}>{c => <><i class="xh" style={{ left: `${c()[0] * k()}px`, top: `${R().plot[1] * k()}px`, height: `${(R().plot[3] - R().plot[1]) * k()}px` }} /><i class="yh" style={{ top: `${c()[1] * k()}px`, left: `${R().plot[0] * k()}px`, width: `${(R().plot[2] - R().plot[0]) * k()}px` }} /></>}</Show>
+            <Show when={cross()}>{c => { const S = () => R().span ?? R().plot; return <><i class="xh" style={{ left: `${c()[0] * k()}px`, top: `${S()[1] * k()}px`, height: `${(S()[3] - S()[1]) * k()}px` }} /><i class="yh" style={{ top: `${c()[1] * k()}px`, left: `${S()[0] * k()}px`, width: `${(S()[2] - S()[0]) * k()}px` }} /></>; }}</Show>
           </div>
         )}</Show>
         <Show when={err() && r()}><div class="gerr">{err()}</div></Show>

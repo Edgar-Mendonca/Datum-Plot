@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.4.79";
+export const VERSION_NOW = "0.4.80";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -39,6 +39,7 @@ export const RELEASES: Record<string, string> = {
   "0.4.77": "Testers' fixes: sharp colour bars, their direction, layout panel order",
   "0.4.78": "Testers' fix: your data sets' look stays under a style file",
   "0.4.79": "Testers' fixes: titles, subtitles (3D too) and zoom",
+  "0.4.80": "Testers' fixes: cursor on broken axes, right Y axis frame, formulas for mean, SD and N",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -253,6 +254,7 @@ export const FEATURES: Feature[] = [
   ["D60", "Testers' fixes (0.4.77)", "0.4.77", "Colour bars drawn as shapes in vector exports, Horizontal or Vertical colour bars, the order (and letters) of a layout's panels.", "matplotlib"],
   ["D61", "Testers' fixes (0.4.78)", "0.4.78", "A data set's colours, symbol size and line width you set stay under a style file, unless the style is set to win.", "matplotlib"],
   ["D62", "Testers' fixes (0.4.79)", "0.4.79", "Subtitles on 3D graphs, wrapped subtitles under the title, zoom to 400 % with the keys, titles wrapped to the whole broken axis with equations measured as drawn.", "matplotlib"],
+  ["D63", "Testers' fixes (0.4.80)", "0.4.80", "The cursor on both parts of a broken axis, the right Y axis drawing only its side of the frame, three formulas (mean, SD, N) for mean/SD/N data sets.", "matplotlib"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
   ["D28", "Label angles and text sizes", "0.4.13", "The X axis labels' angle (automatic: tilted only if they would overlap; or horizontal, 30°, 45°, 90°) and sizes of their own for the title, axis titles, axis numbers and group names, and the legend.", ""],

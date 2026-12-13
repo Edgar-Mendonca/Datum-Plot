@@ -142,24 +142,63 @@ def _unknown(name):
     raise ValueError(f"No data set is called “{name}”.")
 
 
+def parts(text):
+    """0.4.80 (#92): a formula's parts split at commas outside brackets and quotes ("mean, SD, N")."""
+    out, depth, quote, cur = [], 0, "", ""
+    for ch in text or "":
+        if quote:
+            quote = "" if ch == quote else quote
+        elif ch in "\"'":
+            quote = ch
+        elif ch in "([":
+            depth += 1
+        elif ch in ")]":
+            depth -= 1
+        elif ch == "," and depth == 0:
+            out.append(cur); cur = ""
+            continue
+        cur += ch
+    return out + [cur]
+
+
 def recalc(table, k=None, text=None):
     """Every formula column in order (left to right, each seeing the ones before), after setting data set k's
-    formula to `text` when given: {"sets": [[k, values], …]}."""
+    formula to `text` when given: {"sets": [[k, values], …], "subs": [[k, column, values], …]}. 0.4.80 (#92): a
+    mean/SD/N (or mean/SEM/N) data set takes up to three formulas, "mean, SD, N" (an empty part leaves that column);
+    while you set one data set's formula, another's that no longer works is left as it is instead of stopping you."""
     t = {**table, "sets": [dict(s) for s in table["sets"]], "cols": [list(c) for c in table["cols"]]}
     if k is not None:
         t["sets"][k]["formula"] = text or ""
-    out = []
+    out, subs = [], []
     for j, s in enumerate(t["sets"]):
         f = (s.get("formula") or "").strip()
         if not f:
             continue
-        if s["entry"] != "rep" or s["reps"] != 1:
-            raise ValueError(f"A formula fills a data set with one value per row; {s.get('title') or letter(j)} has {s['reps'] if s['entry'] == 'rep' else 3} columns.")
-        vals = evaluate(t, f)
-        c0 = stats.set_columns(t)[j][0]
-        t["cols"][c0] = vals
-        out.append([j, vals])
-    return {"sets": out}
+        try:
+            ps, c0 = parts(f), stats.set_columns(t)[j][0]
+            name = s.get("title") or letter(j)
+            if s["entry"] == "rep" and s["reps"] != 1:
+                raise ValueError(f"A formula fills a data set with one value per row; {name} has {s['reps']} columns (Format Data Set › 1 replicate, or Mean, SD and N for three formulas).")
+            if s["entry"] == "rep" and len(ps) > 1:
+                raise ValueError(f"{name} holds one value per row: one formula, without commas between parts.")
+            if len(ps) > 3:
+                raise ValueError(f"{name} takes up to three formulas: mean, {'SEM' if s['entry'] == 'mesn' else 'SD'} and N, separated by commas.")
+            done = []
+            for c, part in enumerate(ps):
+                if part.strip():
+                    vals = evaluate(t, part)
+                    done.append((c, vals))
+        except ValueError:
+            if k is not None and j != k:
+                continue  # another data set's formula: yours goes ahead
+            raise
+        for c, vals in done:
+            t["cols"][c0 + c] = vals
+            if c == 0:
+                out.append([j, vals])
+            else:
+                subs.append([j, c, vals])
+    return {"sets": out, "subs": subs}
 
 
 def sheet_view(table):

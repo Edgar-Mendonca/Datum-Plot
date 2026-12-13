@@ -730,6 +730,10 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dhead .hc.st >> nth=0", { clickCount: 2 });
   await p.waitForTimeout(150);
   check("Format Data Set has units, a comment and a formula (off for replicates)", ((await p.textContent(".dlg")) || "").includes("Units") && await p.isDisabled(".dlg input.mono"));
+  // 0.4.80 (#92): mean/SD/N data sets take three formulas
+  await p.selectOption(".dlg select >> nth=0", "msn"); await p.waitForTimeout(100);
+  const fph = await p.getAttribute(".dlg input.mono", "placeholder");
+  check("…and on for mean, SD and N, as three formulas (0.4.80)", !(await p.isDisabled(".dlg input.mono")) && (fph || "").includes("mean, SD, N"), fph);
   await p.keyboard.press("Escape");
   check("column headings have no delete cross (deleting is in the right-click menu)", !(await p.$(".dhead .hdel")));
   await reset();

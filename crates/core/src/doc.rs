@@ -64,8 +64,9 @@ pub enum Op {
     /// Stores window settings under a key.
     Ui { key: String, value: serde_json::Value },
     /// A data set's formula and the values it gave (`sets`: [(data set, values by row)]); `formula`
-    /// sets the formula of `k` first (empty clears it).
-    Formula { table: u32, k: Option<usize>, formula: Option<String>, sets: Vec<(usize, Vec<Option<f64>>)> },
+    /// sets the formula of `k` first (empty clears it). 0.4.80 (#92): `subs` [(data set, column 1 or 2, values)] are the
+    /// SD (SEM) and N columns of a mean/SD/N data set.
+    Formula { table: u32, k: Option<usize>, formula: Option<String>, sets: Vec<(usize, Vec<Option<f64>>)>, #[serde(default)] subs: Vec<(usize, usize, Vec<Option<f64>>)> },
     Batch(Vec<Op>),
 }
 
@@ -666,17 +667,20 @@ pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
             }
             p.ui[key] = value;
         }
-        Op::Formula { table, k, formula, sets } => {
+        Op::Formula { table, k, formula, sets, subs } => {
             let t = p.table_mut(table)?;
             if let (Some(k), Some(f)) = (k, formula) {
                 t.sets.get_mut(k).ok_or("That data set no longer exists.")?.formula = f.trim().to_string();
             }
             let spans = t.spans();
-            for (k, vals) in sets {
+            let three: Vec<bool> = t.sets.iter().map(|s| s.entry != Entry::Replicates).collect();
+            let cells: Vec<(usize, usize, Vec<Option<f64>>)> = sets.into_iter().map(|(k, v)| (k, 0, v)).chain(subs).collect();
+            for (k, c, vals) in cells {
                 let &(c0, w) = spans.get(k).ok_or("That data set no longer exists.")?;
-                if w != 1 {
-                    return Err("A formula fills a data set with one value per row.".into());
+                if !(w == 1 && c == 0 || three.get(k) == Some(&true) && c < w) {
+                    return Err("A formula fills a data set with one value per row (mean, SD and N: three).".into());
                 }
+                let c0 = c0 + c;
                 t.rows = t.rows.max(vals.len());
                 t.normalize();
                 t.cols[c0] = vals.into_iter().map(|v| v.filter(|x| x.is_finite())).chain(std::iter::repeat(None)).take(t.rows).collect();

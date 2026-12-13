@@ -487,6 +487,19 @@ class GridAndFrame(unittest.TestCase):
         self.assertTrue(top.spines["top"].get_visible() and low.spines["bottom"].get_visible())
 
 
+    def test_right_y_axis_follows_the_frame(self):
+        # 0.4.80 (#98): the right Y axis showed all four sides, whatever Frame sides said
+        T = {**self.T, "sets": [{"title": "A", "entry": "rep", "reps": 1}, {"title": "B", "entry": "rep", "reps": 1}], "cols": self.T["cols"] + [[10, 30, 20, 50, 40, 60]]}
+        g = {"sets": [{}, {"right": True}], "sides": {"left": {"line": "off"}, "bottom": {"line": "off"}, "right": {"dir": "in"}}}
+        fig, ax = self.fig(g, T)
+        ax2 = ax._datum_twin
+        self.assertEqual([k for k, sp in ax2.spines.items() if sp.get_visible()], ["right"])
+        self.assertFalse(ax.spines["left"].get_visible() or ax.spines["bottom"].get_visible() or ax.spines["right"].get_visible())
+        self.assertEqual(ax2.yaxis._major_tick_kw.get("tickdir"), "in")
+        self.assertFalse(ax.yaxis._major_tick_kw.get("tick2On", False))  # one set of right ticks: the right axis'
+        fig, ax = self.fig({"sets": [{}, {"right": True}], "sides": {"right": {"line": "off", "ticks": "off"}}}, T)
+        self.assertFalse(ax._datum_twin.spines["right"].get_visible() or ax._datum_twin.yaxis._major_tick_kw.get("tick2On", True))
+
 class Colours(unittest.TestCase):
     """0.3.21 (#38): bars and symbols take their colours separately; a symbol border; a fill strength."""
     T = LegendAndBreak.T

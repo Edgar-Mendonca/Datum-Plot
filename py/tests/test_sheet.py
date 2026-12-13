@@ -48,6 +48,28 @@ class Formulas(unittest.TestCase):
         self.assertEqual(out, [[1, [20.0, 40.0, 60.0, 80.0, 100.0]], [2, [21.0, 41.0, 61.0, 81.0, 101.0]]])
         self.assertEqual(sheet.recalc(t, 1, "")["sets"][0][1], [None] * 5)  # B cleared: C has nothing to add to
 
+    def test_mean_sd_n_take_three_formulas(self):
+        # 0.4.80 (#92): "mean, SD, N" fill a mean/SD/N data set's three columns; one formula fills the mean
+        t = {"name": "C", "kind": "column", "rows": 3, "excluded": [], "xTitle": "", "yTitle": "",
+             "sets": [{"title": "A", "entry": "rep", "reps": 1, "formula": ""}, {"title": "B", "entry": "msn", "reps": 3, "formula": ""}],
+             "cols": [[None] * 3, [1.0, 2.0, 3.0], [None] * 3, [None] * 3, [None] * 3]}
+        out = sheet.recalc(t, 1, "A * 2, if(A > 1, 0.5, 0.1), 3")
+        self.assertEqual((out["sets"], out["subs"]), ([[1, [2.0, 4.0, 6.0]]], [[1, 1, [0.1, 0.5, 0.5]], [1, 2, [3.0, 3.0, 3.0]]]))
+        self.assertEqual(sheet.recalc(t, 1, "A, , 4")["subs"], [[1, 2, [4.0] * 3]])  # an empty part leaves that column
+        self.assertEqual(sheet.parts('col("a, b"), max(A, 2)'), ['col("a, b")', " max(A, 2)"])
+        for bad, k in (("A, 1, 2, 3", 1), ("A, 2", 0)):
+            with self.assertRaises(ValueError, msg=bad):
+                sheet.recalc(t, k, bad)
+
+    def test_another_broken_formula_does_not_stop_yours(self):
+        # 0.4.80 (#92): data set A has 2 replicates and a formula left over; setting B's still works
+        t = ws(B_, [None] * 5, formulas=["A + 1", ""])
+        t["sets"][0]["reps"] = 2
+        t["cols"].insert(2, [None] * 5)
+        self.assertEqual(sheet.recalc(t, 1, "i")["sets"], [[1, [1.0, 2.0, 3.0, 4.0, 5.0]]])
+        with self.assertRaises(ValueError):
+            sheet.recalc(t, 0, "A + 1")  # but the one you are setting says what is wrong
+
 
 class Worksheet(unittest.TestCase):
     def test_view_graph_and_analysis(self):

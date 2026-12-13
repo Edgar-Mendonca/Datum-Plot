@@ -43,9 +43,11 @@ export interface Layout { id: number; name: string; width: number; height: numbe
 export interface Project { format: number; name: string; info: Info; tables: Table[]; graphs: Graph[]; analyses: Analysis[]; layouts: Layout[]; nextId: number; ui: any }
 export interface Out { project: Project; path: string | null; dirty: boolean; undo: boolean; redo: boolean; /** 0.4.54: the next changes Undo and Redo take back. */ undo_steps?: string[]; redo_steps?: string[]; rev: number; /** 0.3.18: the program whose embedded graph this window edits. */ embedded?: string | null }
 /** A graph drawn by the Python engine: SVG and where things are, in points from the top-left. */
+/** One plot panel: its box (points from the top-left) and limits. */
+export interface Part { plot: [number, number, number, number]; xlim: [number, number]; ylim: [number, number]; xlog: boolean; ylog: boolean }
 export interface Render {
   svg: string; w: number; h: number; plot: [number, number, number, number]; all: [number, number, number, number]; legend: [number, number, number, number] | null;
-  xlim: [number, number]; ylim: [number, number]; xlog: boolean; ylog: boolean; /** Each data set's colour as drawn. */ colors?: string[]; points: ([number, number, number, number, number, number, number?] | null)[];
+  xlim: [number, number]; ylim: [number, number]; xlog: boolean; ylog: boolean; /** 0.4.80 (#93): a broken axis' parts (box and limits) and the box around them. */ parts?: Part[]; span?: [number, number, number, number]; /** Each data set's colour as drawn. */ colors?: string[]; points: ([number, number, number, number, number, number, number?] | null)[];
   /** 0.4.19 (#65): each value drawn as its own point: [set, x, y, row, column] (column null when unknown). */ dots?: [number, number, number, number | null, number | null][];
   /** 0.4.64 (B47): a baseline's anchor points: [analysis id, set, x, y]. */ handles?: [number, number, number, number][];
 }

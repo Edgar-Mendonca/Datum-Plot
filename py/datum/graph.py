@@ -1185,15 +1185,12 @@ def build(table, graph, overlays=(), fig=None):
         # A second Y axis on the right for the data sets marked "Right Y".
         ax2 = ax.twinx()
         ax2.patch.set_alpha(0)
-        ax2.spines["top"].set_visible(frame)
-        ax2.spines["right"].set_visible(True)
         pts2 = plot_sets(ax2, "right")
         y2 = dict(graph.get("y2") or {})
         if not y2.get("title"):
             y2["title"] = ", ".join(table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sorted(right) if k < len(table["sets"]))
         axes(ax2, table, {**graph, "y": y2}, pts2, only_y=True, x=False)
-        if graph.get("style") == "frame":
-            ax.tick_params(axis="y", right=False)
+        right_axis(ax, ax2, graph)
         (l0, l1), (r0, r1) = ax.get_ylim(), ax2.get_ylim()
         f = (lambda v: math.log10(v)) if ax2.get_yscale() == "log" else (lambda v: v)
         g_ = (lambda v: 10 ** v) if ax.get_yscale() == "log" else (lambda v: v)
@@ -1284,6 +1281,19 @@ def minor_grid(fig, ax, graph):
             a_.grid(True, which="minor", axis=which, **grid_kw(graph, True))
 
 
+def right_axis(ax, ax2, graph):
+    """0.4.80 (#98): the right Y axis draws only the right side, which follows Format Graph › Frame sides › right (on by
+    default: the axis needs its line); the plot's own frame keeps the other sides as set, and leaves the right to it."""
+    sd = (graph.get("sides") or {}).get("right") or {}
+    for side in ("top", "left", "bottom"):
+        ax2.spines[side].set_visible(False)
+    ax2.spines["right"].set_visible(sd.get("line") != "off")
+    ax2.tick_params(axis="y", which="both", left=False, right=sd.get("ticks") != "off", **({"direction": sd["dir"]} if sd.get("dir") else {}))
+    ax.spines["right"].set_visible(False)
+    ax.tick_params(axis="y", which="both", right=False)
+    ax._datum_twin = ax2
+
+
 def plot_axes(fig):
     """The flat plot panels of a figure (two for a broken axis), without colour bars, insets or extra Y axes."""
     out = []
@@ -1312,6 +1322,8 @@ def frame_sides(fig, graph):
         b = a_.get_position()
         inner = {"top": any(o is not a_ and o.get_position().y0 >= b.y1 - 1e-6 for o in axes_), "bottom": any(o is not a_ and o.get_position().y1 <= b.y0 + 1e-6 for o in axes_),
                  "right": any(o is not a_ and o.get_position().x0 >= b.x1 - 1e-6 for o in axes_), "left": any(o is not a_ and o.get_position().x1 <= b.x0 + 1e-6 for o in axes_)}
+        if getattr(a_, "_datum_twin", None) is not None:
+            inner["right"] = True  # 0.4.80 (#98): the right Y axis has that side
         for side, which in SIDES:
             s = sides.get(side) or {}
             if inner[side]:
@@ -2168,8 +2180,14 @@ def geometry(fig, ax, leg):
 
     def box(b):
         return [b.x0, h - b.y1, b.x1, h - b.y0]
-    return {"w": w, "h": h, "plot": box(ax.get_window_extent(r)), "all": box(ax.get_tightbbox(r)), "legend": box(leg.get_window_extent(r)) if leg else None,
-            "xlim": list(ax.get_xlim()), "ylim": list(ax.get_ylim()), "xlog": ax.get_xscale() == "log", "ylog": ax.get_yscale() == "log"}
+    lim = lambda a: {"plot": box(a.get_window_extent(r)), "xlim": list(a.get_xlim()), "ylim": list(a.get_ylim()), "xlog": a.get_xscale() == "log", "ylog": a.get_yscale() == "log"}
+    out = {"w": w, "h": h, "all": box(ax.get_tightbbox(r)), "legend": box(leg.get_window_extent(r)) if leg else None, **lim(ax)}
+    if getattr(fig, "_broken", None):  # 0.4.80 (#93): each part of a broken axis, so the cursor reads both
+        from matplotlib.transforms import Bbox
+        ps = plot_axes(fig)
+        out["parts"] = [lim(a) for a in ps]
+        out["span"] = box(Bbox.union([a.get_window_extent(r) for a in ps]))
+    return out
 
 
 def render(table, graph, overlays=()):

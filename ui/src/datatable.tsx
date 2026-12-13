@@ -328,7 +328,7 @@ export const setFormula = async (t: Table, k: number, text: string, merge = fals
 export const setDialog = (t: Table, k: number) => openDialog(() => {
   const s = t.sets[k];
   const [v, setV] = createSignal<DataSet>({ role: "", units: "", comment: "", formula: "", ...s });
-  const one = () => v().entry === "rep" && Math.round(v().reps) === 1;
+  const one = () => v().entry === "rep" && Math.round(v().reps) === 1, three = () => v().entry !== "rep";  // 0.4.80 (#92): mean, SD (SEM), N
   const ok = async () => {
     const f = (v().formula ?? "").trim();
     if (!await act({ SetDef: { table: t.id, k, set: { ...v(), formula: s.formula ?? "", reps: Math.max(1, Math.min(50, Math.round(v().reps))) } } })) return false;
@@ -344,7 +344,7 @@ export const setDialog = (t: Table, k: number) => openDialog(() => {
         <Show when={t.kind === "sheet"}><label>Role</label><Pick value={v().role ?? ""} set={x => setV({ ...v(), role: x })} options={ROLES} /></Show>
         <label>Units</label><Text value={v().units ?? ""} set={x => setV({ ...v(), units: x })} />
         <label>Comment</label><Text value={v().comment ?? ""} set={x => setV({ ...v(), comment: x })} />
-        <label>Formula</label><span class="stackr"><input class="mono" disabled={!one()} placeholder={one() ? "e.g. log10(A) or (B - mean(B)) / sd(B)" : "formulas fill data sets with one value per row"} value={v().formula ?? ""} onInput={e => setV({ ...v(), formula: e.currentTarget.value })} />
+        <label>Formula</label><span class="stackr"><input class="mono" disabled={!one() && !three()} placeholder={one() ? "e.g. log10(A) or (B - mean(B)) / sd(B)" : three() ? formulaHint(v().entry) : "formulas fill data sets with one value per row, or mean, SD and N"} value={v().formula ?? ""} onInput={e => setV({ ...v(), formula: e.currentTarget.value })} />
           <span class="muted">{FORMULA_HELP} Empty: no formula. The column updates when its data change.</span></span>
       </div>
       <p class="muted">Fewer replicates drop the values in the last columns. Switching to mean/SD/N keeps the first three columns as they are.</p>
@@ -352,10 +352,12 @@ export const setDialog = (t: Table, k: number) => openDialog(() => {
   );
 });
 
+/** 0.4.80 (#92): what a mean/SD/N (mean/SEM/N) data set's formula looks like. */
+const formulaHint = (entry: string) => `mean, ${entry === "mesn" ? "SEM" : "SD"}, N: e.g. sin(X), 0.1, 3 (an empty part leaves that column)`;
 /** Data › Column Formula: fill a data set from the others. */
 export const formulaDialog = (t: Table) => {
-  const ks = t.sets.map((_, k) => k).filter(k => t.sets[k].entry === "rep" && t.sets[k].reps === 1);
-  if (!ks.length) return toast("Formulas fill data sets with one value per row: add one (Add Data Set, then Format Data Set › 1 replicate).");
+  const ks = t.sets.map((_, k) => k).filter(k => t.sets[k].entry !== "rep" || t.sets[k].reps === 1);
+  if (!ks.length) return toast("Formulas fill data sets with one value per row, or mean, SD and N: add one (Add Data Set, then Format Data Set › 1 replicate, or Mean, SD and N).");
   openDialog(() => {
   const [k, setK] = createSignal(ks.find(j => !t.sets[j].formula && t.cols[spans(t)[j][0]]?.every(v => v === null)) ?? ks[ks.length - 1]);
   const [f, setF] = createSignal(t.sets[k()].formula ?? "");
@@ -363,7 +365,7 @@ export const formulaDialog = (t: Table) => {
     <Dialog title="Column Formula" help="formula" ok={() => setFormula(t, k(), f().trim())}>
       <div class="form">
         <label>Fill</label><Pick value={String(k())} set={x => { setK(+x); setF(t.sets[+x].formula ?? ""); }} options={ks.map(j => [String(j), `${letter(j)}: ${t.sets[j].title || `Data set ${letter(j)}`}`] as [string, string])} />
-        <label>With</label><input class="mono" autofocus value={f()} placeholder="e.g. log10(A)" onInput={e => setF(e.currentTarget.value)} />
+        <label>With</label><input class="mono" autofocus value={f()} placeholder={t.sets[k()].entry === "rep" ? "e.g. log10(A)" : formulaHint(t.sets[k()].entry)} onInput={e => setF(e.currentTarget.value)} />
         <label /><span class="muted">{FORMULA_HELP} Empty removes the formula and keeps the values.</span>
       </div>
     </Dialog>

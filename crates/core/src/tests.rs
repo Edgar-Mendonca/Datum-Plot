@@ -163,8 +163,8 @@ fn edits_with_impossible_values_are_refused_not_crashing() {
         Op::Sort { table: id, col: 999, desc: true },
         Op::Exclude { table: id, cells: vec![(usize::MAX, usize::MAX)], on: true },
         Op::SetDef { table: id, k: Some(99), set: None },
-        Op::Formula { table: id, k: Some(99), formula: Some("A".into()), sets: vec![] },
-        Op::Formula { table: id, k: None, formula: None, sets: vec![(0, vec![Some(1.0); 5_000_000])] },
+        Op::Formula { table: id, k: Some(99), formula: Some("A".into()), sets: vec![], subs: vec![] },
+        Op::Formula { table: id, k: None, formula: None, sets: vec![(0, vec![Some(1.0); 5_000_000])], subs: vec![] },
         Op::Style { table: id, cells: vec![("99999999:99999".into(), "b".into()), ("x".into(), "y".into())] },
         Op::Delete { id: 12345 }, Op::Rename { id: 12345, name: "x".into() }, Op::Duplicate { id: 12345, only: false },
         Op::Overlay { graph: 12345, analysis: 1, on: true }, Op::CopyLook { from: 12345, to: vec![1, 2] },
@@ -213,14 +213,14 @@ fn worksheets_and_formulas() {
     assert_eq!((t.kind.as_str(), t.width(), t.sets[0].role.as_str(), t.sets[1].role.as_str(), t.sets[2].title.as_str()), ("sheet", 4, "x", "", "C"));
     d.apply(Op::Cells { table: id, cells: vec![(0, 1, "2".into()), (1, 1, "4".into())] }).unwrap();
     // Setting a formula and its values is one step; a recalculation merges into the step before it.
-    d.apply(Op::Formula { table: id, k: Some(2), formula: Some(" B*2 ".into()), sets: vec![(2, vec![Some(4.0), Some(8.0)])] }).unwrap();
+    d.apply(Op::Formula { table: id, k: Some(2), formula: Some(" B*2 ".into()), sets: vec![(2, vec![Some(4.0), Some(8.0)])], subs: vec![] }).unwrap();
     assert_eq!((d.p.tables[0].sets[2].formula.as_str(), d.p.tables[0].get(1, 3)), ("B*2", Some(8.0)));
     d.apply(Op::Cells { table: id, cells: vec![(1, 1, "5".into())] }).unwrap();
-    d.merge(Op::Formula { table: id, k: None, formula: None, sets: vec![(2, vec![Some(4.0), Some(10.0), Some(f64::NAN)])] }).unwrap();
+    d.merge(Op::Formula { table: id, k: None, formula: None, sets: vec![(2, vec![Some(4.0), Some(10.0), Some(f64::NAN)])], subs: vec![] }).unwrap();
     assert_eq!((d.p.tables[0].get(1, 3), d.p.tables[0].get(2, 3)), (Some(10.0), None));
     d.undo();
     assert_eq!((d.p.tables[0].get(1, 1), d.p.tables[0].get(1, 3)), (Some(4.0), Some(8.0)), "undo takes back the edit and its recalculation together");
-    assert!(d.apply(Op::Formula { table: id, k: None, formula: None, sets: vec![(9, vec![])] }).is_err());
+    assert!(d.apply(Op::Formula { table: id, k: None, formula: None, sets: vec![(9, vec![])], subs: vec![] }).is_err());
     let json = Project::from_json(&d.json()).unwrap();
     assert_eq!(json.tables[0].sets[2].formula, "B*2");
     assert_eq!(Project::from_json(r#"{"name":"old","tables":[{"id":1,"name":"T","sets":[{"title":"A","entry":"rep","reps":2}]}]}"#).unwrap().tables[0].sets[0].role, "");
@@ -825,4 +825,17 @@ fn an_analysis_names_its_second_table() {
     assert!(p.other_table(&x).is_none());
     x.options = serde_json::json!({ "op": "join", "other": 12345 });
     assert!(p.other_table(&x).is_none());  // a deleted table: the engine says to choose one
+}
+
+#[test]
+fn mean_sd_n_data_sets_take_three_formulas() {
+    // 0.4.80 (#92): a mean/SD/N data set's formula fills its three columns; a replicate set keeps one
+    let p = Project::from_json(r#"{"name":"a","tables":[{"id":1,"name":"T","kind":"column","rows":2,"sets":[{"title":"A","entry":"rep","reps":1},{"title":"B","entry":"msn"}]}],"nextId":2}"#).unwrap();
+    let mut d = Doc::new(p);
+    let f = |sets, subs| Op::Formula { table: 1, k: Some(1), formula: Some("A, 0.1, 3".into()), sets, subs };
+    d.apply(f(vec![(1, vec![Some(1.0), Some(2.0)])], vec![(1, 1, vec![Some(0.1); 2]), (1, 2, vec![Some(3.0); 2])])).unwrap();
+    let t = &d.p.tables[0];
+    assert_eq!((t.sets[1].formula.as_str(), t.get(1, 2), t.get(1, 3), t.get(1, 4)), ("A, 0.1, 3", Some(2.0), Some(0.1), Some(3.0)));
+    assert!(d.apply(f(vec![], vec![(1, 3, vec![])])).is_err(), "three columns only");
+    assert!(d.apply(f(vec![], vec![(0, 1, vec![])])).is_err(), "a replicate set has one value per row");
 }
