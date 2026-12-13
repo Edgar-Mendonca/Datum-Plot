@@ -341,7 +341,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B56 | Time series (PLAN-0.5.0): Autocorrelation, ARIMA fits and forecasts with intervals, seasonal decomposition. | ✅ 0.5.12 |
 | B57 | Differential-equation and piecewise fits (PLAN-0.5.0): Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once. | ✅ 0.5.13 |
 | B58 | About 120 fitting models (PLAN-0.5.0): The model library doubled, in categories, each with its picture and reference. | ✅ 0.5.14 |
-| D69 | Venn and Taylor diagrams, more 3D (PLAN-0.5.0): Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map. | 🔜 0.5.17 |
+| D69 | Venn and Taylor diagrams, more 3D (PLAN-0.5.0): Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map. | ✅ 0.5.17 |
 | B59 | Machine learning (PLAN-0.5.0): Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression. | 🔜 0.5.18 |
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.5.19 |
 | D44 | Three-way graphs (panels by a third factor) | later |
@@ -628,5 +628,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.14** ✅ | About 120 fitting models, in eleven categories (B58) |
 | **0.5.15** ✅ | Distribution graphs: raincloud, ridgeline, kernel densities, scatter matrix, marginal plots and 2D density (D50) |
 | **0.5.16** ✅ | Clustered heat maps, correlation plots, parallel coordinates, wind roses, third and fourth Y axes, and linked cursors on page layouts (D51) |
+| **0.5.17** ✅ | Venn and Taylor diagrams, 3D ribbons and walls, parametric surfaces, and a surface over its contour map (D69) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

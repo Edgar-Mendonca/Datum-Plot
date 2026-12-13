@@ -572,7 +572,38 @@ def simulate_study(paths, o):
     return {"tables": tables, "plan": plan, "status": status, "rows": rows, "columns": columns, "summary": summary}
 
 
-KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study, "light": light_study, "simulate": simulate_study}
+
+# ---------- Analyze › Parametric Surface (D69, 0.5.17) ----------
+def parametric_study(paths, o):
+    """X(U, V), Y(U, V), Z(U, V) over a grid of U and V: a table of U, V, X, Y and Z in grid order, drawn as the
+    surface (Graph Style › Parametric surface)."""
+    from .fitplus import compile_rhs
+    fs = []
+    for k in ("x", "y", "z"):
+        f, names = compile_rhs(o.get(k, ""), ("U", "V"))
+        if names:
+            raise ValueError(f"{k.upper()}(U, V) may use only U, V, numbers and functions (found {', '.join(names)}).")
+        fs.append(f)
+    def val(s, d):  # a number or an expression such as 2*pi
+        f, names = compile_rhs(str(s if str(s).strip() else d), ())
+        if names:
+            raise ValueError(f"The ranges of U and V are numbers (pi allowed); found {', '.join(names)}.")
+        return float(f({}))
+    n = max(4, min(int(o.get("n") or 40), 200))
+    u = np.linspace(val(o.get("u0", "0"), "0"), val(o.get("u1", "2*pi"), "2*pi"), n)
+    v = np.linspace(val(o.get("v0", "0"), "0"), val(o.get("v1", "2*pi"), "2*pi"), n)
+    U, V = np.meshgrid(u, v, indexing="ij")
+    with np.errstate(all="ignore"):
+        P = [np.asarray(f({"U": U, "V": V}), float) * np.ones_like(U) for f in fs]
+    if not all(np.isfinite(p).all() for p in P):
+        raise ValueError("Some points of the surface are not finite numbers over these U and V ranges.")
+    cols = [U.ravel(), V.ravel(), *[p.ravel() for p in P]]
+    table = {"name": "Parametric surface", "kind": "multi", "rows": n * n, "rowTitles": [], "excluded": [],
+             "sets": [{"title": t_, "entry": "rep", "reps": 1} for t_ in ("U", "V", "X", "Y", "Z")], "cols": [[None] * (n * n)] + [[float(a) for a in c] for c in cols]}
+    return {"tables": [table], "plan": [{"analysis": "", "graph": {"set": {"column": "param3d"}}}], "status": [["Surface", "", "used", f"X = {o.get('x')}, Y = {o.get('y')}, Z = {o.get('z')}; {n} × {n} points"]],
+            "rows": [], "columns": [], "summary": f"A parametric surface of {n} × {n} points."}
+
+KINDS = {"tensile": tensile_study, "dose": dose_study, "calib": calib_study, "process": process_study, "light": light_study, "simulate": simulate_study, "parametric": parametric_study}
 
 
 def run(kind, paths, o):

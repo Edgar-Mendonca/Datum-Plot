@@ -1296,6 +1296,19 @@ def build(table, graph, overlays=(), fig=None):
     if table.get("kind") == "column" and kind in ("raincloud", "ridgeline", "kde"):  # 0.5.15 (D50)
         from . import distrib
         return {"raincloud": distrib.raincloud_figure, "ridgeline": distrib.ridgeline_figure, "kde": distrib.kde_figure}[kind](fig, ax, table, graph, palette(graph, len(table["sets"])), size)
+    if kind in ("venn", "taylor") and table.get("kind") in ("column", "multi"):  # 0.5.17 (D69)
+        from . import diagrams
+        return (diagrams.venn_figure if kind == "venn" else diagrams.taylor_figure)(fig, ax, table, graph, palette(graph, len(table["sets"])), size)
+    if kind in ("ribbon3d", "wall3d") and table.get("kind") in ("xy", "sheet"):
+        from . import diagrams
+        tb = table
+        if table.get("kind") == "sheet":
+            from .sheet import sheet_view
+            tb = sheet_view(table)
+        return diagrams.ribbons_figure(fig, ax, tb, graph, palette(graph, len(tb["sets"])), size, walls=kind == "wall3d")
+    if kind == "param3d" and table.get("kind") == "multi":
+        from . import diagrams
+        return diagrams.param3d_figure(fig, ax, table, graph, palette(graph, len(table["sets"])), size)
     if table.get("kind") in ("grouped", "contingency") and kind == "bars3d":  # D47
         from . import special
         return special.bars3d_figure(fig, ax, table, graph, palette(graph, len(table["sets"])), size)
@@ -2101,6 +2114,9 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
             three.shadows(ax, X, Y, Z, cmap)
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
             m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")))
+            if graph.get("contourBelow"):  # 0.5.17 (D69): its contour map on the floor
+                from .diagrams import contour_below
+                contour_below(ax, X, Y, np.ma.filled(np.ma.masked_invalid(Z), np.nan), cmap, int(graph.get("levels") or 12))
             colorbar(fig, m, ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
         else:
             ax.plot_wireframe(X, Y, Zm, color=(graph.get("sets") or [{}])[0].get("color") or "#0072B2", linewidth=0.8)

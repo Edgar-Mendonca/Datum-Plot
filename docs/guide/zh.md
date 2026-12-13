@@ -245,6 +245,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 多变量表还可以画成 **Clustered heat map**（聚类热图：行和变量按层次聚类重排，并显示树状图）、**Correlation plot**（相关图：圆的大小和颜色表示 r，对角线下方为数值）、**Parallel coordinates**（平行坐标：每行是一条穿过各变量的线，按行标题着色）或 **Wind rose**（风玫瑰图：先方向（度）后速度，16 个扇区）。在 **Format Graph › Data Sets** 中，**Y axis** 可把数据集放在左轴、右轴，或右侧更外面的**第三**或**第四**轴上，轴的颜色与数据集相同。
 
+更多图表与三维（0.5.17）：列表可以画成 **Venn diagram**（维恩图：两到三组项目，每个值是一个项目，如基因编号；圆的面积是计数，每个区域显示其计数）或 **Taylor diagram**（泰勒图：第一个数据集为参考，其余为模型，按标准差和相关系数定位，并画出等中心化均方根差弧线）。XY 表可以画成 **3D ribbons** 或 **3D walls**（三维带状图或墙状图，每个数据集在各自深度）。**Analyze › Parametric Surface**（参数曲面）根据三个方程生成 U、V、X、Y、Z 表并绘制曲面；矩阵的三维曲面可以叠在其**等高线图**上方（**Format Graph › 3D look**）。
+
 ### 三维图表
 
 三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴：X 跟随 X 轴，Y 和 Z 跟随 Y 轴。

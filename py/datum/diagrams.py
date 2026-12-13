@@ -1,0 +1,219 @@
+"""Diagrams and more 3D (0.5.17, D69). Column tables: a Venn diagram (two or three data sets of items, each value an
+item; circles sized by their counts, overlaps by their shared items) and a Taylor diagram (the first data set the
+reference, the others models compared row by row: standard deviation, correlation and centred RMS difference). XY
+tables: 3D ribbons and walls (each data set at its own depth). Tables of many variables: a parametric surface (U, V,
+X, Y, Z in grid order, as Analyze › Parametric Surface makes). Matrices: a surface over its contour map."""
+import math
+
+import numpy as np
+
+from .special import title, variables
+
+
+# ---------- Venn ----------
+def lens(r1, r2, d):
+    """The area shared by two circles of radii r1, r2 whose centres are d apart."""
+    if d >= r1 + r2:
+        return 0.0
+    if d <= abs(r1 - r2):
+        return math.pi * min(r1, r2) ** 2
+    a1 = r1 * r1 * math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1))
+    a2 = r2 * r2 * math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2))
+    return a1 + a2 - 0.5 * math.sqrt(max(0.0, (-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2)))
+
+
+def gap_for(r1, r2, area):
+    """The distance between the centres that makes the shared area `area` (bisection)."""
+    lo, hi = abs(r1 - r2), r1 + r2
+    if area <= 0:
+        return hi
+    if area >= math.pi * min(r1, r2) ** 2:
+        return lo
+    for _ in range(80):
+        mid = (lo + hi) / 2
+        lo, hi = (mid, hi) if lens(r1, r2, mid) > area else (lo, mid)
+    return (lo + hi) / 2
+
+
+def venn_sets(table, graph, colors):
+    from .graph import ordered, style_of
+    from .groups import column
+    ks = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])[:3]
+    if len(ks) < 2:
+        raise ValueError("A Venn diagram needs two or three data sets: each value is an item (a gene number, a sample ID).")
+    items = [{round(float(v), 9) for v in column(table, k) if v is not None and math.isfinite(v)} for k in ks]
+    names = [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in ks]
+    return ks, items, names
+
+
+def venn_figure(fig, ax, table, graph, colors, size):
+    """Circles whose areas are the sets' sizes; each pair's overlap area its shared items (exact for two sets, the
+    best fit to the pairs for three); each region labelled with its count."""
+    from matplotlib.patches import Circle
+    from .graph import style_of
+    ks, items, names = venn_sets(table, graph, colors)
+    n = len(items)
+    r = [math.sqrt(max(len(s), 1) / math.pi) for s in items]
+    if n == 2:
+        d = gap_for(r[0], r[1], len(items[0] & items[1]))
+        cen = [(0.0, 0.0), (d, 0.0)]
+    else:
+        d01, d02, d12 = (gap_for(r[i], r[j], len(items[i] & items[j])) for i, j in ((0, 1), (0, 2), (1, 2)))
+        # the third centre from its two distances (clamped so the triangle exists)
+        d02 = min(max(d02, abs(d01 - d12) + 1e-9), d01 + d12 - 1e-9) if d01 > 0 else d02
+        cx = (d02 ** 2 - d12 ** 2 + d01 ** 2) / (2 * d01) if d01 > 0 else 0.0
+        cy = -math.sqrt(max(d02 ** 2 - cx ** 2, 0.0))
+        cen = [(0.0, 0.0), (d01, 0.0), (cx, cy)]
+    for i, k in enumerate(ks):
+        st = style_of(graph, k, colors)
+        ax.add_patch(Circle(cen[i], r[i], facecolor=st["color"], alpha=0.35, edgecolor=st["color"], lw=1.4))
+    # each region's count, written where its sampled points gather
+    lo = np.min([[c[0] - q, c[1] - q] for c, q in zip(cen, r)], axis=0)
+    hi = np.max([[c[0] + q, c[1] + q] for c, q in zip(cen, r)], axis=0)
+    gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], 300), np.linspace(lo[1], hi[1], 300))
+    inside = [((gx - c[0]) ** 2 + (gy - c[1]) ** 2) <= q * q for c, q in zip(cen, r)]
+    for mask in range(1, 2 ** n):
+        mem = [bool(mask >> i & 1) for i in range(n)]
+        count = len(set.intersection(*[items[i] for i in range(n) if mem[i]]) - set().union(*[items[i] for i in range(n) if not mem[i]]))
+        region = np.logical_and.reduce([inside[i] if mem[i] else ~inside[i] for i in range(n)])
+        if region.any():
+            ax.text(float(gx[region].mean()), float(gy[region].mean()), str(count), ha="center", va="center", fontsize=size * 0.95, fontweight="bold" if sum(mem) == n else "normal")
+        elif count:
+            ax.text(*cen[mem.index(True)], str(count), ha="center", va="center", fontsize=size * 0.95)
+    for i in range(n):
+        dx, dy = cen[i][0] - float(np.mean([c[0] for c in cen])), cen[i][1] - float(np.mean([c[1] for c in cen]))
+        norm = math.hypot(dx, dy) or 1.0
+        ax.text(cen[i][0] + dx / norm * r[i] * 1.15, cen[i][1] + dy / norm * r[i] * 1.15, f"{names[i]} ({len(items[i])})", ha="center", va="center", fontsize=size * 0.85,
+                color=style_of(graph, ks[i], colors)["color"], fontweight="bold")
+    ax.set_aspect("equal")
+    ax.set_xlim(lo[0] - 0.9 * max(r), hi[0] + 0.9 * max(r)); ax.set_ylim(lo[1] - 0.45 * max(r), hi[1] + 0.45 * max(r))  # room for the names
+    ax.axis("off")
+    title(ax, graph, size)
+    return fig, ax, None, []
+
+
+# ---------- Taylor ----------
+def taylor_stats(ref, m):
+    """(SD of the model, correlation with the reference, centred RMS difference); population SDs, as Taylor (2001)."""
+    ref, m = np.asarray(ref, float), np.asarray(m, float)
+    sr, sm = ref.std(), m.std()
+    r = float(np.corrcoef(ref, m)[0, 1]) if sr > 0 and sm > 0 else float("nan")
+    e = math.sqrt(max(float(np.mean(((m - m.mean()) - (ref - ref.mean())) ** 2)), 0.0))
+    return float(sm), r, e
+
+
+def taylor_figure(fig, ax, table, graph, colors, size):
+    """The reference on the X axis at its SD; each model at radius = its SD and angle = arccos(r); arcs of equal
+    centred RMS difference around the reference (E² = σr² + σm² − 2σrσm·r)."""
+    from .graph import style_of
+    from .groups import column
+    if len(table["sets"]) < 2:
+        raise ValueError("A Taylor diagram needs the reference (the first data set) and at least one model.")
+    ref = column(table, 0)
+    st_ = []
+    for k in range(1, len(table["sets"])):
+        m = column(table, k)
+        pr = [(a, b) for a, b in zip(ref, m) if a is not None and b is not None]
+        if len(pr) > 2:
+            st_.append((k, *taylor_stats([a for a, _ in pr], [b for _, b in pr])))
+    sref = float(np.std([v for v in ref if v is not None]))
+    if not st_ or sref <= 0:
+        raise ValueError("A Taylor diagram needs at least three rows where the reference and a model both have values.")
+    neg = any(s[2] < 0 for s in st_)
+    fig.delaxes(ax)
+    ax = fig.add_subplot(projection="polar")
+    ax.set_thetamin(0); ax.set_thetamax(180 if neg else 90)
+    smax = 1.25 * max(sref, *(s[1] for s in st_))
+    ax.set_rlim(0, smax)
+    rs = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99] + ([-0.5, -0.9] if neg else []))
+    ax.set_thetagrids(np.degrees(np.arccos(rs)), [f"{v:g}" for v in rs], fontsize=size * 0.7)
+    th = np.linspace(0, math.pi if neg else math.pi / 2, 200)
+    ax.plot(th, np.full_like(th, sref), color="#333333", lw=0.8, ls="--")
+    for e in np.linspace(0, smax, 6)[1:]:  # centred RMS arcs around the reference
+        t = np.linspace(0, math.pi, 300)
+        x, y = sref + e * np.cos(t), e * np.sin(t)
+        rr, tt = np.hypot(x, y), np.arctan2(y, x)
+        ok = (rr <= smax) & (tt <= (math.pi if neg else math.pi / 2))
+        ax.plot(tt[ok], rr[ok], color="#5B9BD5", lw=0.6, alpha=0.7)
+    ax.plot([0], [sref], "*", ms=size * 1.4, color="#222222", label=f"{table['sets'][0].get('title') or 'Reference'} (reference)")
+    for k, sm, r, e in st_:
+        st = style_of(graph, k, colors)
+        ax.plot([math.acos(max(-1.0, min(1.0, r)))], [sm], "o", ms=st["size"], color=st["color"], label=f"{table['sets'][k].get('title') or f'Model {k}'} (r = {r:.2f}, RMSD = {e:.3g})")
+    ax.set_xlabel("Standard deviation", fontsize=size * 0.85)
+    ax.text(math.radians(45 if not neg else 90), smax * 1.24, "Correlation", ha="center", va="center", rotation=-45 if not neg else 0, fontsize=size * 0.85)
+    ax.tick_params(axis="y", labelsize=size * 0.7)
+    leg = ax.legend(fontsize=size * 0.7, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1)) if (graph.get("legend") or {}).get("show", True) else None
+    title(ax, graph, size)
+    return fig, ax, leg, []
+
+
+# ---------- 3D ribbons and walls ----------
+def ribbons_figure(fig, ax, table, graph, colors, size, walls=False):
+    """Each data set of an XY table at its own depth: a ribbon (a band of width 0.6) or a wall (filled down to the
+    floor)."""
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    from . import stats, three
+    from .graph import axis_title, centre_of, style_of
+    ax = three.axes3d(fig, ax)
+    summary = stats.summarize(table)
+    shown = [k for k, pts in enumerate(summary) if pts and style_of(graph, k, colors)["show"]]
+    if not shown:
+        raise ValueError("Enter X and Y values in the data table.")
+    ys = [np.array([centre_of(p, graph.get("error", "sd")) for p in summary[k]], float) for k in shown]
+    floor = min(0.0, float(min(np.nanmin(y) for y in ys)))
+    for depth, (k, y) in enumerate(zip(shown, ys)):
+        x = np.array([p["x"] for p in summary[k]], float)
+        o = np.argsort(x)
+        x, y = x[o], y[o]
+        c = style_of(graph, k, colors)["color"]
+        if walls:
+            verts = [list(zip(x, np.full_like(x, depth), y)) + [(x[-1], depth, floor), (x[0], depth, floor)]]
+            ax.add_collection3d(Poly3DCollection(verts, facecolor=c, alpha=0.55, edgecolor=c, linewidth=0.8))
+            ax.plot(x, np.full_like(x, depth), y, color=c, lw=1.2)
+        else:
+            X = np.vstack([x, x]); Y = np.vstack([np.full_like(x, depth - 0.3), np.full_like(x, depth + 0.3)]); Z = np.vstack([y, y])
+            ax.plot_surface(X, Y, Z, color=c, alpha=0.85, linewidth=0.2, edgecolor=c, shade=True)
+    allx = np.concatenate([[p["x"] for p in summary[k]] for k in shown])
+    ax.set_xlim(float(np.min(allx)), float(np.max(allx)))
+    ax.set_ylim(-0.6, len(shown) - 0.4)
+    ax.set_zlim(floor, float(max(np.nanmax(y) for y in ys)) * 1.05 if max(np.nanmax(y) for y in ys) > 0 else 1)
+    ax.set_yticks(range(len(shown)), [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in shown], fontsize=size * 0.7)
+    bold = "bold" if graph.get("boldTitles", True) else "normal"
+    ax.set_xlabel(axis_title(graph.get("x") or {}, table.get("xTitle") or "X", table.get("xUnits") or ""), fontweight=bold, fontsize=size * 0.85)
+    ax.set_zlabel(axis_title(graph.get("y") or {}, table.get("yTitle") or "Y", table.get("yUnits") or ""), fontweight=bold, fontsize=size * 0.85)
+    ax.tick_params(labelsize=size * 0.75, pad=0)
+    ax.set_box_aspect(None, zoom=0.8)
+    three.view(ax, graph)
+    title(ax, graph, size)
+    return fig, ax, None, []
+
+
+# ---------- parametric surfaces ----------
+def param3d_figure(fig, ax, table, graph, colors, size):
+    """U, V, X, Y, Z (the first five variables) in grid order: the surface X(U, V), Y(U, V), Z(U, V), coloured by Z."""
+    from . import three
+    from .graph import colorbar, colormap
+    V, names = variables(table, 5)
+    nu = len(np.unique(V[:, 0]))
+    nv = len(V) // nu if nu else 0
+    if nu < 2 or nv < 2 or nu * nv != len(V):
+        raise ValueError("A parametric surface needs U, V, X, Y and Z in grid order (as Analyze › Parametric Surface makes).")
+    ax = three.axes3d(fig, ax)
+    Xg, Yg, Zg = (V[:, i].reshape(nu, nv) for i in (2, 3, 4))
+    m = three.surface(ax, Xg, Yg, Zg, colormap(graph), bool(graph.get("flat")))
+    colorbar(fig, m, ax, graph, names[4], {}, shrink=0.6, pad=0.12)
+    bold = "bold" if graph.get("boldTitles", True) else "normal"
+    ax.set_xlabel(names[2], fontweight=bold, fontsize=size * 0.85); ax.set_ylabel(names[3], fontweight=bold, fontsize=size * 0.85); ax.set_zlabel(names[4], fontweight=bold, fontsize=size * 0.85)
+    ax.set_box_aspect((np.ptp(Xg) or 1, np.ptp(Yg) or 1, np.ptp(Zg) or 1), zoom=0.78) if graph.get("equal", True) else ax.set_box_aspect(None, zoom=0.78)
+    ax.tick_params(labelsize=size * 0.75, pad=0)
+    three.view(ax, graph)
+    title(ax, graph, size)
+    return fig, ax, None, []
+
+
+def contour_below(ax, X, Y, Z, cmap, levels=12):
+    """A surface's contour map drawn on the floor beneath it (the Z axis extended down to make room)."""
+    zlo, zhi = float(np.nanmin(Z)), float(np.nanmax(Z))
+    floor = zlo - 0.6 * ((zhi - zlo) or 1.0)
+    ax.contourf(X, Y, Z, levels=levels, zdir="z", offset=floor, cmap=cmap, alpha=0.9)
+    ax.set_zlim(floor, zhi)

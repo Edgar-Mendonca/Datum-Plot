@@ -6,7 +6,7 @@ import { act, call, open, openDialog, setOut, toast, P } from "./store";
 import { Dialog, Pick, Check } from "./ui";
 import { setG } from "./format";
 
-type Done = { plan?: { analysis: string; title?: string; sets?: number[]; options: Record<string, unknown>; graph?: { x?: Record<string, unknown>; y?: Record<string, unknown> } }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
+type Done = { plan?: { analysis: string; title?: string; sets?: number[]; options?: Record<string, unknown>; graph?: { x?: Record<string, unknown>; y?: Record<string, unknown>; set?: Record<string, unknown> } }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
 
 /** Runs a task: the engine makes the tables (one undo step), then each gets its analysis, drawn on its graph. */
 export const runTask = async (kind: string, title: string, opts: Record<string, unknown>, files = true) => {
@@ -15,11 +15,11 @@ export const runTask = async (kind: string, title: string, opts: Record<string, 
   if (!o) return false;
   setOut(o);
   const r: Done = o, fresh = P().tables.filter(t => !before.has(t.id));
-  const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: pl.sets ?? [], options: pl.options }, overlay: true } }] : []; });
+  const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl?.analysis ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: pl.sets ?? [], options: pl.options }, overlay: true } }] : []; });
   if (ops.length) await act({ Batch: ops });
   for (const [i, t] of fresh.entries()) {  // the graph as the task needs it (a log dose axis)
     const pl = r.plan?.[i], g = P().graphs.find(x => x.table === t.id);
-    if (pl?.graph && g) await setG(g, s => ({ ...s, x: { ...s.x, ...(pl.graph!.x ?? {}) }, y: { ...s.y, ...(pl.graph!.y ?? {}) } }));
+    if (pl?.graph && g) await setG(g, s => ({ ...s, ...(pl.graph!.set ?? {}), x: { ...s.x, ...(pl.graph!.x ?? {}) }, y: { ...s.y, ...(pl.graph!.y ?? {}) } }));
   }
   if (fresh.length) open("data", fresh[0].id);
   openDialog(() => <Dialog title={title} help="tasks" wide cancel="Close" extra={<button class="btn" onClick={() => call("copy_text", { text: [r.columns ?? [], ...(r.rows ?? [])].map(l => l.join("\t")).join("\n") })}>Copy Results</button>}>
@@ -109,6 +109,24 @@ export const simulateTask = () => openDialog(() => {
         <label>Seed</label>{I(seed, setSeed, "90px", "random")}
       </div>
       <p class="muted">A curve is fitted with its own equation; groups are compared by a t-test (two) or one-way ANOVA. With a Monte Carlo study, the same analysis runs on every simulated data set: for a curve, each parameter's mean, SD, bias and how often its 95 % CI holds the true value; for groups, how often P &lt; 0.05 (the power). The same seed gives the same data.</p>
+    </Dialog>
+  );
+});
+
+/** Analyze › Parametric Surface (D69, 0.5.17): X, Y and Z from U and V; no files. */
+export const parametricTask = () => openDialog(() => {
+  const [x, setX] = createSignal("(3 + cos(V))*cos(U)"), [y, setY] = createSignal("(3 + cos(V))*sin(U)"), [z, setZ] = createSignal("sin(V)");
+  const [u0, setU0] = createSignal("0"), [u1, setU1] = createSignal("2*pi"), [v0, setV0] = createSignal("0"), [v1, setV1] = createSignal("2*pi"), [n, setN] = createSignal("40");
+  const I = (v: () => string, s: (x: string) => void, w = "260px") => <input class="mono" style={{ width: w }} value={v()} onInput={e => s(e.currentTarget.value)} />;
+  return (
+    <Dialog title="Parametric Surface" help="graphstyle" okText="Make" ok={() => runTask("parametric", "Parametric Surface", { x: x(), y: y(), z: z(), u0: u0(), u1: u1(), v0: v0(), v1: v1(), n: +n() || 40 }, false)}>
+      <div class="form paramtask">
+        <label>X(U, V)</label>{I(x, setX)}<label>Y(U, V)</label>{I(y, setY)}<label>Z(U, V)</label>{I(z, setZ)}
+        <label>U from, to</label><span class="inline">{I(u0, setU0, "90px")}{I(u1, setU1, "90px")}</span>
+        <label>V from, to</label><span class="inline">{I(v0, setV0, "90px")}{I(v1, setV1, "90px")}</span>
+        <label>Points</label><span class="inline">{I(n, setN, "70px")}<span class="muted">along each of U and V (4–200)</span></span>
+      </div>
+      <p class="muted">The equations use U, V, numbers, + − × ÷ ^ and exp, log, sqrt, sin, cos, tan, tanh, abs; pi is π. A table of U, V, X, Y and Z is made and drawn as the surface (a torus to start with).</p>
     </Dialog>
   );
 });

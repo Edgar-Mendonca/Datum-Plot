@@ -624,6 +624,17 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const js = fsx.readdirSync(dir).filter(f => f.endsWith(".js")).map(f => fsx.readFileSync(pth.join(dir, f), "utf8")).join("\n");
     check("Graph types: clustered heat map, correlation plot, parallel coordinates, wind rose; Linked Cursor on layouts (0.5.16)", ["Clustered heat map with dendrograms", "Correlation plot (circles and r)", "Parallel coordinates (each row a line)", "Wind rose (direction in degrees, then speed)", "Linked Cursor"].every(s => js.includes(s)));
   }
+  {  // 0.5.17 (D69): Venn and Taylor diagrams, 3D ribbons and walls, parametric surfaces, a contour map under a surface
+    const fsx = require("fs"), pth = require("path"), dir = pth.join(__dirname, "..", "ui", "dist", "assets");
+    const js = fsx.readdirSync(dir).filter(f => f.endsWith(".js")).map(f => fsx.readFileSync(pth.join(dir, f), "utf8")).join("\n");
+    check("Graph types: Venn, Taylor, 3D ribbons and walls, parametric surface; contour map underneath; Parametric Surface task (0.5.17)", ["Venn diagram (two or three sets of items)", "Taylor diagram (the first data set is the reference)", "3D ribbons (each data set at its own depth)", "3D walls (each data set filled down, at its own depth)", "Parametric surface (U, V, X, Y, Z)", "Contour map underneath (0.5.17)", "Parametric Surface"].every(s => js.includes(s)));
+    await reset(); await p.click('.tabs button:text-is("Analyze")'); await p.waitForTimeout(100);
+    await p.click('.ribbon .rb:has-text("Parametric Surface")'); await p.waitForTimeout(150);
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(300);
+    const pw = (await calls("workflow"))[0];
+    check("Analyze › Parametric Surface sends the three equations and ranges, without files (0.5.17)", pw?.kind === "parametric" && pw?.files === false && pw?.opts?.z === "sin(V)" && pw?.opts?.u1 === "2*pi", JSON.stringify(pw));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  }
   // 0.4.75 (B51): MANOVA, discriminant and factor analysis, stepwise regression
   for (const [btn, word, kind] of [["MANOVA", "Groups from", "manova"], ["Discriminant", "Groups from", "lda"], ["Factor Analysis", "Rotation", "factor"]]) {
     await reset();

@@ -749,6 +749,13 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn contour_below_is_kept() {
+    // 0.5.17 (D69): a surface over its contour map round-trips
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"column":"surface","contourBelow":true}}],"nextId":3}"##).unwrap();
+    assert!(p.graphs[0].settings.contour_below);
+}
+
+#[test]
 fn third_and_fourth_axes_are_kept() {
     // 0.5.16 (D51): a data set's further Y axis round-trips; anything but 3 or 4 means none
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"sets":[{"axis":3},{"axis":4},{"axis":7}]}}],"nextId":3}"##).unwrap();

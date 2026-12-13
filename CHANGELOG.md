@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.17 — 2026-12-13
+
+Venn and Taylor diagrams, 3D ribbons and walls, parametric surfaces, and a surface over its contour map.
+
+**New**
+- **Venn diagram** (column tables, Graph › Column Graph): two or three data sets of items, where each value is an item such as a gene number or a sample ID. Circle areas are the counts, two circles overlap by exactly their shared items, and every region shows its count.
+- **Taylor diagram** (column tables or tables of many variables): the first data set is the reference and the others are models. Each model is placed at its standard deviation and correlation, with arcs of equal centred RMS difference.
+- **3D ribbons and 3D walls** (XY tables, Graph Style): each data set at its own depth, for spectra over time or runs side by side.
+- **Parametric Surface** (Analyze): X(U, V), Y(U, V) and Z(U, V) make a table of U, V, X, Y and Z, drawn as a 3D surface (a torus to start with).
+- **A surface over its contour map** (matrix tables, Format Graph › 3D look).
+
 ## 0.5.16 — 2026-12-13
 
 Clustered heat maps, correlation plots, parallel coordinates, wind roses, third and fourth Y axes, and linked cursors on page layouts.
