@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.4 — 2026-12-13
+
+The first guided task: Compare Tensile Tests, from specimen files to lots compared.
+
+**New**
+- **Modules › Engineering & Materials › Compare Tensile Tests**, the first guided task. Choose one file per specimen (CSV, TXT or a workbook):
+  - The strain and stress (or the load and extension) are found by their column headings, in any order, and their units in brackets are read and converted: MPa, GPa, Pa, psi; N, kN; mm, m; % or mm/mm.
+  - Load and extension become stress and strain from the cross-section area and gauge length you give.
+  - Each specimen's Young's modulus, offset yield (Rp0.2 by default) and UTS come from its own points.
+  - Specimens are grouped into lots by their file names ("Lot A_1", "Lot A_2" … are lot "Lot A").
+  - Each lot becomes a table of curves with its tensile test drawn on its graph. With two lots or more, the modulus, yield and UTS are compared between lots (a t-test, or a one-way ANOVA for three or more).
+  - Every specimen gets a status: used, used with a note (it never reaches the offset line, or too few points lie in the elastic range for a reliable modulus), or skipped with the reason (no headings, two columns that could be the strain, no geometry for load and extension…).
+- Everything the task makes is an ordinary table, analysis and graph: edit it, export it as a study, and the project opens even with the module off.
+
 ## 0.5.3 — 2026-12-13
 
 Templates and batch processing that find data sets by name, not by place.

@@ -60,6 +60,9 @@ def main():
         if cmd == "notebook":
             from datum import console
             return console.notebook(q["project"], q["path"])
+        if cmd == "workflow":  # 0.5.4 on: Modules › guided tasks
+            from datum import workflows
+            return workflows.run(q["kind"], q.get("paths") or [], q.get("opts") or {})
         if cmd == "study":  # 0.5.2 (G10): a study bundle, or its replay
             from datum import study
             if q.get("replay"):

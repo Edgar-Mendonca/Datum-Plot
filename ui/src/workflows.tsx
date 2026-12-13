@@ -1,0 +1,49 @@
+// Modules › guided tasks (0.5.4 on, K3–K7): a task's settings, its files (read by role and unit in the engine), then
+// what happened to every input and the results. The tables, analyses and graphs it makes are ordinary ones: edit
+// them as any other, and the project still opens with the module switched off.
+import { For, Show, createSignal, JSX } from "solid-js";
+import { act, call, open, openDialog, setOut, P } from "./store";
+import { Dialog, Pick } from "./ui";
+
+type Done = { plan?: { analysis: string; title?: string; options: Record<string, unknown> }[]; status?: string[][]; rows?: string[][]; columns?: string[]; summary?: string };
+
+/** Runs a task: the engine makes the tables (one undo step), then each gets its analysis, drawn on its graph. */
+export const runTask = async (kind: string, title: string, opts: Record<string, unknown>, files = true) => {
+  const before = new Set(P().tables.map(t => t.id));
+  const o = await call<any>("workflow", { kind, opts, files });
+  if (!o) return false;
+  setOut(o);
+  const r: Done = o, fresh = P().tables.filter(t => !before.has(t.id));
+  const ops = fresh.flatMap((t, i) => { const pl = r.plan?.[i]; return pl ? [{ AddAnalysis: { analysis: { id: 0, table: t.id, name: `${pl.title ?? pl.analysis} · ${t.name}`, kind: pl.analysis, sets: [], options: pl.options }, overlay: true } }] : []; });
+  if (ops.length) await act({ Batch: ops });
+  if (fresh.length) open("data", fresh[0].id);
+  openDialog(() => <Dialog title={title} help="tasks" wide cancel="Close" extra={<button class="btn" onClick={() => call("copy_text", { text: [r.columns ?? [], ...(r.rows ?? [])].map(l => l.join("\t")).join("\n") })}>Copy Results</button>}>
+    <p><b>{r.summary}</b> {fresh.length} table{fresh.length === 1 ? "" : "s"} added, each with its analysis and graph (see Results and Graphs).</p>
+    <Show when={(r.rows ?? []).length}><table class="tbl taskres"><thead><tr><For each={r.columns ?? []}>{c => <th>{c}</th>}</For></tr></thead>
+      <tbody><For each={r.rows ?? []}>{l => <tr><For each={l}>{c => <td>{c}</td>}</For></tr>}</For></tbody></table></Show>
+    <p class="muted">Each input:</p>
+    <table class="tbl taskstatus"><thead><tr><th>Input</th><th>Group</th><th>Status</th><th>How it was read, or why not</th></tr></thead>
+      <tbody><For each={r.status ?? []}>{l => <tr classList={{ bad: l[2] === "skipped", note: l[2] !== "used" && l[2] !== "skipped" }}><For each={l}>{c => <td>{c}</td>}</For></tr>}</For></tbody></table>
+  </Dialog>);
+  return true;
+};
+
+const Num = (p: { v: () => string; set: (v: string) => void; w?: number; ph?: string }) =>
+  <input type="number" min="0" step="any" style={{ width: `${p.w ?? 70}px` }} placeholder={p.ph ?? ""} value={p.v()} onInput={e => p.set(e.currentTarget.value)} />;
+const Muted = (p: { children: JSX.Element }) => <span class="muted">{p.children}</span>;
+
+/** Engineering & Materials › Compare Tensile Tests (K3, 0.5.4). */
+export const tensileTask = () => openDialog(() => {
+  const [inp, setInp] = createSignal("auto"), [area, setArea] = createSignal(""), [gauge, setGauge] = createSignal(""), [off, setOff] = createSignal("0.2"), [lots, setLots] = createSignal("name");
+  return (
+    <Dialog title="Compare Tensile Tests" help="tasks" okText="Choose Files…" ok={() => runTask("tensile", "Compare Tensile Tests", { input: inp(), area: +area() || 0, gauge: +gauge() || 0, offset: +off() || 0.2, lots: lots() })}>
+      <div class="form tensiletask">
+        <label>Each file holds</label><Pick value={inp()} set={setInp} options={[["auto", "Found from the headings"], ["ss", "Strain and stress"], ["le", "Load and extension"]]} />
+        <label>Specimens</label><span class="inline"><Muted>cross-section</Muted><Num v={area} set={setArea} ph="area" /><Muted>mm² · gauge length</Muted><Num v={gauge} set={setGauge} ph="length" /><Muted>mm (for load and extension)</Muted></span>
+        <label>Offset yield</label><span class="inline"><Num v={off} set={setOff} w={60} /><Muted>% (0.2 gives Rp0.2)</Muted></span>
+        <label>Lots</label><Pick value={lots()} set={setLots} options={[["name", "From the file names (Lot A_1, Lot A_2 … → Lot A)"], ["one", "All files in one lot"]]} />
+      </div>
+      <p class="muted">Choose one file per specimen next (CSV, TXT or a workbook). Columns are found by their headings: strain and stress, or load and extension, in any order; units in brackets are read (MPa, GPa, Pa, psi; N, kN; mm, m; % or mm/mm). Each specimen's modulus, offset yield and UTS come from its own points; every file gets a status, and one that cannot be read is skipped with the reason. Each lot becomes a table of curves with its tensile test, and with two lots or more the modulus, yield and UTS are compared between lots.</p>
+    </Dialog>
+  );
+});

@@ -221,6 +221,28 @@ async fn console(app: AppHandle, st: State<'_, St>, code: String, reset: Option<
     Ok(r)
 }
 
+/// Modules › guided tasks (0.5.4 on, K3–K7): the engine reads the chosen files (or the given values) by role and unit,
+/// makes the tables, and says what happened to every input; the tables are added as one step and the window then adds
+/// each table's analysis (`plan`).
+#[tauri::command]
+async fn workflow(app: AppHandle, st: State<'_, St>, kind: String, opts: Value, files: Option<bool>) -> R<Option<Value>> {
+    let paths: Vec<String> = if files.unwrap_or(true) {
+        let Some(fs) = app.dialog().file().add_filter("Data files", &["csv", "tsv", "txt", "dat", "prn", "xlsx", "xlsm"]).blocking_pick_files() else { return Ok(None) };
+        fs.into_iter().filter_map(|f| f.into_path().ok()).map(|p| p.display().to_string()).collect()
+    } else {
+        vec![]
+    };
+    let q = json!({ "cmd": "workflow", "kind": kind, "paths": paths, "opts": opts });
+    let h = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || h.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
+    let tables: Vec<Table> = serde_json::from_value(r["tables"].clone()).map_err(|e| e.to_string())?;
+    let mut v = import_tables(st, tables)?;
+    for k in ["plan", "status", "rows", "columns", "summary"] {
+        v[k] = r[k].clone();
+    }
+    Ok(Some(v))
+}
+
 /// File › Export Study (G10, 0.5.2): the project, its data, the versions and settings, the results and the figures in
 /// one .zip that Replay Study (or `DatumPlot --replay`) checks.
 #[tauri::command]
@@ -1050,7 +1072,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])

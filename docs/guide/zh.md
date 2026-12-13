@@ -47,7 +47,7 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 各领域的工具分组为模块：**Life Sciences / Bio-chem**（生命科学：IC50 / EC50、生存分析、ROC 曲线、Bland-Altman、kappa、曲线下面积）、**Engineering & Materials**（工程与材料：拉伸试验、Weibull、Arrhenius、S–N 曲线、DSC / TGA、峰、信号、平滑、曲面拟合）和 **Quality**（质量：控制图、实验设计）。核心部分（数据表、统计、组间比较、回归、图表、版面、导出和 AI Link）始终开启。
 
-**Analyze** 之后的 **Modules**（模块）选项卡为每个已开启的模块提供一组工具：**Life Sciences**（IC50 / EC50、Survival 生存分析、Bland-Altman、ROC Curve、Agreement 一致性、Area 面积）、**Engineering & Materials**（Tensile Test 拉伸试验、Weibull、Arrhenius、S–N Curves、DSC / TGA、Peaks 峰、Signal 信号、Smooth 平滑、Surface Fit 曲面拟合）和 **Quality**（Control Chart 控制图、New Design 新建设计、Factorial Analysis 因子分析）。组中的 **Examples ▾**（示例）可打开该领域的示例项目。**Analyze** 选项卡保留核心分析。
+**Analyze** 之后的 **Modules**（模块）选项卡为每个已开启的模块提供一组工具：**Life Sciences**（IC50 / EC50、Survival 生存分析、Bland-Altman、ROC Curve、Agreement 一致性、Area 面积）、**Engineering & Materials**（Tensile Test 拉伸试验、Weibull、Arrhenius、S–N Curves、DSC / TGA、Peaks 峰、Signal 信号、Smooth 平滑、Surface Fit 曲面拟合）和 **Quality**（Control Chart 控制图、New Design 新建设计、Factorial Analysis 因子分析）。组中的 **Guided tasks**（引导任务）把一项工作从文件一直做到结果：**Compare Tensile Tests**（比较拉伸试验，Engineering & Materials）每个试样一个文件，按标题和单位找到应变和应力（或载荷和伸长，需给出截面积和标距），根据每个试样自身的数据点给出其模量、规定塑性延伸强度和抗拉强度，按文件名把试样分组为批次，为每个批次添加一张带拉伸试验的曲线表格，比较各批次，并列出每个试样的状态（已使用、已使用但有说明、或已跳过及原因）。**Examples ▾**（示例）可打开该领域的示例项目。**Analyze** 选项卡保留核心分析。
 
 所有模块默认开启。首次启动时 Datum Plot 会询问一次 **What do you work on?**（你从事哪个领域？）：取消勾选不需要的领域，其命令就会从 **Modules** 选项卡、**Analyze Data**、命令搜索和示例中隐藏。随时可用 **Modules** 按钮（在 **Modules** 选项卡和 **View**（视图）中）或在 **File › Options › Modules** 中更改。不会删除任何内容：使用已关闭模块的项目仍可照常打开并重新计算。
 
