@@ -360,11 +360,14 @@ pub struct LayoutItem {
     pub hide_x: bool,
     /// 0.4.81 (#96): an inset without its white card (a legend-only graph on a layout).
     pub no_card: bool,
+    /// 0.5.23 (#109): a text's rotation in degrees (anticlockwise) and its font ("" = the page's).
+    pub angle: f64,
+    pub font: String,
 }
 
 impl Default for LayoutItem {
     fn default() -> Self {
-        Self { kind: "graph".into(), graph: 0, x: 0.0, y: 0.0, w: 80.0, h: 60.0, text: String::new(), size: 0.0, bold: false, inset: false, hide_x: false, no_card: false }
+        Self { kind: "graph".into(), graph: 0, x: 0.0, y: 0.0, w: 80.0, h: 60.0, text: String::new(), size: 0.0, bold: false, inset: false, hide_x: false, no_card: false, angle: 0.0, font: String::new() }
     }
 }
 

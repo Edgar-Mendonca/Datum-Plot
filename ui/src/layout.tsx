@@ -7,6 +7,7 @@ import { act, call, out, P, item, open, openMenu, openDialog, toast, opts, Item 
 import { Dialog, Pick, Check, Icon } from "./ui";
 import { Empty, navOrder } from "./nav";
 import { Help } from "./help";
+import { FONTS } from "./format";
 
 /** Journal and page sizes in millimetres (width, height). */
 export const PAGES: [string, number, number][] = [["Single column (85 mm)", 85, 100], ["1.5 columns (114 mm)", 114, 110], ["Double column (174 mm)", 174, 130], ["Nature double (183 mm)", 183, 150],
@@ -92,7 +93,24 @@ export const newLayout = async (graphs?: number[]) => {
 };
 
 const addGraph = (l: Layout, g: number) => set({ ...l, items: [...l.items, { kind: "graph", graph: g, x: 0, y: 0, w: Math.min(80, l.width), h: Math.min(60, l.height), text: "", size: 0, bold: false }] });
-export const addText = (l: Layout) => { const t = prompt("Text (a caption or a label)", "Figure 1. "); if (t) set({ ...l, items: [...l.items, { kind: "text", graph: 0, x: 2, y: Math.max(0, l.height - 10), w: l.width - 4, h: 8, text: t, size: 0, bold: false }] }); };
+export const addText = (l: Layout) => textDialog({ kind: "text", graph: 0, x: 2, y: Math.max(0, l.height - 10), w: l.width - 4, h: 8, text: "Figure 1. ", size: 0, bold: false }, l, it => { const n = now(l); set({ ...n, items: [...n.items, it] }); });
+/** The layout as it is now (a dialog's OK comes later than its opening). */
+const now = (l: Layout) => out()?.project.layouts.find(x => x.id === l.id) ?? l;
+/** 0.5.23 (#109): a page's text: its words, size, rotation, font and bold, for Add Text and for editing one. */
+const textDialog = (it0: LayoutItem, l: Layout, put: (it: LayoutItem) => void) => openDialog(() => {
+  const [it, setIt] = createSignal({ ...it0 });
+  const up = (f: Partial<LayoutItem>) => setIt(x => ({ ...x, ...f }));
+  return <Dialog title="Text" ok={() => { if (it().text.trim()) put(it()); }}>
+    <div class="form ltext">
+      <label>Text</label><textarea value={it().text} onInput={e => up({ text: e.currentTarget.value })} />
+      <label>Size</label><span class="inline"><input type="number" step="any" min="0" max="400" style={{ width: "70px" }} placeholder={String(l.fontSize)} value={it().size || ""} onChange={e => up({ size: Math.max(0, +e.currentTarget.value || 0) })} /><span class="muted">pt (empty: the page's {l.fontSize} pt)</span></span>
+      <label>Rotation</label><span class="inline"><input type="number" step="any" min="-360" max="360" style={{ width: "70px" }} value={it().angle ?? 0} onChange={e => up({ angle: +e.currentTarget.value || 0 })} /><span class="muted">degrees, anticlockwise, about the middle of its box</span>
+        <button class="btn sm" onClick={() => up({ angle: 90 })}>90°</button><button class="btn sm" onClick={() => up({ angle: 0 })}>0°</button></span>
+      <label>Font</label><Pick value={it().font ?? ""} set={v => up({ font: v })} options={[["", `The page's (${l.font})`], ...FONTS.map(f => [f, f] as [string, string])]} />
+      <label>Style</label><Check label="Bold" value={it().bold} set={v => up({ bold: v })} />
+    </div>
+  </Dialog>;
+});
 export const graphMenu = (l: Layout): Item[] => P().graphs.length ? P().graphs.map(g => ({ label: g.name, run: () => addGraph(l, g.id) })) : [{ label: "No graphs yet", off: true }];
 export const arrangeMenu = (l: Layout): Item[] => [...[[1, "One column"], [2, "Two columns"], [3, "Three columns"], [4, "Four columns"]].map(([c, t]) => ({ label: t as string, run: () => arrange(l, c as number) })),
   "-", { label: "Stack, sharing the X axis", run: () => stack(l) }, { label: "Letters by Position (left to right, top to bottom)", run: () => reorder(l) }, { label: "Line Up the Axes", on: l.align !== false, run: () => set({ ...l, align: l.align === false }) }];
@@ -138,9 +156,11 @@ export const LayoutsPage = () => (
 );
 
 /** 0.4.58 (tester): the page's zoom, shared with the keys (Ctrl+= / Ctrl+− / Ctrl+0) and Ctrl+scroll. */
-const [zoom, setZoom] = createSignal(1);
+// 0.5.23 (#102): one zoom per layout, so a large poster and a small figure each keep theirs
+const [zooms, setZooms] = createSignal<Record<number, number>>({});
+const zoom = () => zooms()[layout()?.id ?? 0] ?? 1;
 const fmtN = (v: number) => (Math.abs(v) >= 1e5 || (Math.abs(v) < 1e-3 && v !== 0) ? v.toExponential(3) : String(+v.toPrecision(4))).replace("-", "−");
-export const zoomLayout = (f: number) => setZoom(z => (f ? Math.min(3, Math.max(0.4, z * f)) : 1));
+export const zoomLayout = (f: number) => { const id = layout()?.id ?? 0, z = zoom(); setZooms(m => ({ ...m, [id]: f ? Math.min(3, Math.max(0.4, z * f)) : 1 })); };
 const LayoutView = () => {
   const l = () => layout()!;
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal(""), [sel, setSel] = [lsel, setLsel];
@@ -189,7 +209,7 @@ const LayoutView = () => {
         { label: "Letters by Position", run: () => reorder(l()) }, "-" as const])] : [{ label: "Edit Text…", icon: "rename", run: () => editText(i) }, "-" as const]),
       { label: "Bring to Front", run: () => set({ ...l(), items: [...l().items.filter((_, j) => j !== i), it] }) }, { label: "Delete", icon: "del", keys: "Del", run: () => remove(i) }]);
   };
-  const editText = (i: number) => { const it = l().items[i]; if (it.kind !== "text") return open("graphs", it.graph); const t = prompt("Text", it.text); if (t !== null) put(i, { ...it, text: t }); };
+  const editText = (i: number) => { const it = l().items[i]; if (it.kind !== "text") return open("graphs", it.graph); textDialog(it, l(), x => { const n = now(l()); set({ ...n, items: n.items.map((y, j) => (j === i ? x : y)) }); }); };
   onCleanup(() => setSel(null));
   return (
     <section class="lview" tabindex="0" onKeyDown={keys} onMouseDown={() => setSel(null)}>

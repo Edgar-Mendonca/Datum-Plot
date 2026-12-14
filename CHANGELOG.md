@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.23 — 2026-12-14
+
+Ribbon names on two lines, group titles level with their first row, a zoom for each layout, and a page's text with its own size, rotation and font.
+
+**New**
+- A page's text has its own **Size**, **Rotation** and **Font**: double-click a text on a layout, or use Add Text, for the Text dialog. A turned text turns about the middle of its box.
+- Each layout keeps its own zoom while the app is open, so a large poster and a small figure no longer share one.
+
+**Fixed**
+- Ribbon buttons with long names (Compare Dose–Response, Calibration and Unknowns, Check Embedded Graphs) no longer push their group's name out of the ribbon: the button widens so the name fits on two lines.
+- In Format Graph and the other settings windows, a group's title sits level with the first row of its settings, not in the middle of the group, so it is clear which settings it names.
+
 ## 0.5.22 — 2026-12-14
 
 The colour bar's range and what is drawn beyond it, and Z at the cursor on heat and contour maps.

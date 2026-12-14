@@ -199,6 +199,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg header", { position: { x: 20, y: 10 } }); await p.waitForTimeout(100);
   check("each data set's colour shows the colour the engine drew, and its pop-up offers the graph's scheme",
     JSON.stringify(squares.map(hex)) === JSON.stringify(render.colors.map(c => c.toUpperCase())) && offered.join() === "#0072B2,#E69F00,#009E73,#D55E00,#CC79A7,#56B4E9,#F0E442,#000000", JSON.stringify([squares.map(hex), offered]));
+  check("a group's title in Format Graph sits level with its first row, not in the middle of the group (0.5.23)", await p.evaluate(() => { const l = document.querySelector(".dlg .form > label:not(.chk)"); return !!l && getComputedStyle(l).alignSelf === "start"; }));
   check("number boxes take decimals without a warning (step any) (0.5.20)", await p.evaluate(() => [...document.querySelectorAll('input[type="number"]')].every(e => e.getAttribute("step"))));
   check("XY data sets have their own symbol fill colour (0.5.19)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Symbol fill"));
   check("Data Sets can go on a right, third or fourth Y axis (0.5.16)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Y axis") && (await p.$$eval(".dlg .setfmt tbody select option", os => os.map(o => o.textContent))).includes("Fourth"));
@@ -1098,6 +1099,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.keyboard.press("Escape"); await p.waitForTimeout(80);
   check("the card closes with Escape", !(await p.$(".dlg .helpcard")));
   await p.click('.tabs button:text-is("Help")'); await p.waitForTimeout(80);
+  {  // 0.5.23 (#103): a big button's name takes two lines at most, so the group's name below stays in view
+    await p.waitForTimeout(100);
+    const ln = await p.evaluate(() => { const s = [...document.querySelectorAll(".ribbon .rb.big > span")].find(e => e.textContent.includes("Check Embedded Graphs")); return s ? s.offsetHeight / (parseFloat(getComputedStyle(s).lineHeight) || 13) : 0; });
+    check("Help › Check Embedded Graphs has a name of two lines, not three (0.5.23)", ln > 0.5 && ln < 2.5, String(ln));
+  }
   await p.click(".ribbon button[title*='Every tool explained']"); await p.waitForTimeout(150);
   await p.getByText("Navigator", { exact: true }).click(); await p.waitForTimeout(150);
   check("What Is This Tool? opens a card from the list", ((await p.textContent(".dlg .helpcard")) || "").includes("data tables → results → graphs"));
@@ -1134,6 +1140,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const lz = (await p.textContent(".lbar")) || "";
   await p.keyboard.press("Control+0"); await p.waitForTimeout(100);
   check("Ctrl+= zooms the layout page, Ctrl+0 goes back to 100 %", lz.includes("115%") && ((await p.textContent(".lbar")) || "").includes("100%"), lz.slice(-60));
+  // 0.5.23 (#109): Add Text opens the Text dialog: size, rotation, font
+  await p.click('.ctxgrp button:text-is("Arrange")'); await p.waitForTimeout(100); await reset();
+  await p.click('.ribbon .rb:has-text("Add Text")'); await p.waitForTimeout(150);
+  const txd = (await p.textContent(".dlg .ltext").catch(() => "")) || "";
+  await p.fill(".dlg .ltext input >> nth=0", "12"); await p.press(".dlg .ltext input >> nth=0", "Tab");
+  await p.fill(".dlg .ltext input >> nth=1", "90"); await p.press(".dlg .ltext input >> nth=1", "Tab");
+  await p.selectOption(".dlg .ltext select", "Georgia"); await p.waitForTimeout(80);
+  await p.click(".dlg:has(.ltext) .btn.pri"); await p.waitForTimeout(200);
+  const tx = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout.items.filter(i => i.kind === "text").pop();  // the new one (the page has a caption already)
+  check("Add Text sets the text's size, rotation and font (0.5.23)", txd.includes("Rotation") && tx?.size === 12 && tx?.angle === 90 && tx?.font === "Georgia" && tx?.text.startsWith("Figure 1"), JSON.stringify(tx));
   p.once("dialog", d => d.accept());
   await reset();
   await p.click('.nav .nitem:has-text("Figure 1")', { button: "right" }); await p.waitForTimeout(150);

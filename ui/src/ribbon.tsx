@@ -137,6 +137,12 @@ export const TitleBar = (p: { update: string | null }) => (
  *  labelled button each, instead of leaving icons without names. The folded button takes the group's first icon. */
 const fitRibbon = (el: HTMLElement) => {
   const fit = () => {
+    // 0.5.23 (#103): three lines pushed the group's name out of the ribbon; such a name widens its button to two lines
+    el.querySelectorAll<HTMLElement>(".rb.big > span").forEach(s => {
+      const b = s.parentElement!, lh = parseFloat(getComputedStyle(s).lineHeight) || 13;
+      b.style.maxWidth = "";
+      for (let w = 94; s.offsetHeight > lh * 2 + 2 && w <= 190; w += 8) b.style.maxWidth = `${w}px`;
+    });
     const gs = [...el.querySelectorAll<HTMLElement>(":scope > .grp")];
     el.dataset.fit = "0"; gs.forEach(g => delete g.dataset.fit);
     const over = () => el.scrollWidth > el.clientWidth + 1;

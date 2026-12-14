@@ -363,6 +363,9 @@ fn layouts_hold_graphs_and_lose_deleted_ones() {
     assert_eq!((l.name.as_str(), l.items.len(), l.id > gid, l.align), ("Layout 1", 2, true, true));
     let it: LayoutItem = serde_json::from_str(r#"{"graph": 3, "inset": true, "hideX": true}"#).unwrap();
     assert!(it.inset && it.hide_x && it.kind == "graph");
+    // 0.5.23 (#109): a text's rotation and font round-trip; an older file has none
+    let t: LayoutItem = serde_json::from_str(r#"{"kind": "text", "text": "A", "angle": 90, "font": "Georgia", "size": 14}"#).unwrap();
+    assert_eq!((t.angle, t.font.as_str(), t.size, it.angle, it.font.as_str()), (90.0, "Georgia", 14.0, 0.0, ""));
     d.apply(Op::LayoutSet { layout: Box::new(Layout { width: 89.0, ..l.clone() }) }).unwrap();
     assert_eq!(d.p.layouts[0].width, 89.0);
     d.apply(Op::Duplicate { id: l.id, only: false }).unwrap();

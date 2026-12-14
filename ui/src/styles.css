@@ -180,6 +180,8 @@ tr.link:hover td { background: var(--pale); }
 .form input:not([type=checkbox]), .form textarea, .form select { width: 100%; }
 .form textarea { height: 64px; resize: vertical; }
 .form h4 { grid-column: 1 / -1; margin: 14px 0 0; }
+/* 0.5.23 (#112): a title sits level with the first row of its settings (a row of boxes is 23 px), not in the middle of them */
+.form > label:not(.chk) { align-self: start; min-height: 23px; display: flex; align-items: center; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .tihead { font-size: 13px; margin-bottom: 6px; }
 .tibody { min-height: 300px; border: 1px solid var(--line); border-top: 0; background: var(--panel); }

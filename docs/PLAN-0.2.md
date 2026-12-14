@@ -347,7 +347,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D72 | Broken axes with a right Y axis and notes (PLAN-0.5.18): A right Y axis keeps axis breaks; notes on broken axes drawn over the whole plot in data units. | ✅ 0.5.20 |
 | D73 | 3D axes (PLAN-0.5.18): A Z Axis page, major tick spacing and minor tick length in 3D, long 3D titles kept inside layout panels. | ✅ 0.5.21 |
 | D74 | Colour bar range and Z at the cursor (PLAN-0.5.18): The colour bar's range and what happens beyond it, triangle ends, and the Z value at the cursor on heat and contour maps. | ✅ 0.5.22 |
-| J17 | Ribbon, dialogs and layouts (PLAN-0.5.18): Ribbon tiles with long labels, group titles level with their first row, each layout's own zoom, layout text size, rotation and font. | 🔜 0.5.23 |
+| J17 | Ribbon, dialogs and layouts (PLAN-0.5.18): Ribbon tiles with long labels, group titles level with their first row, each layout's own zoom, layout text size, rotation and font. | ✅ 0.5.23 |
 | B59 | Machine learning (PLAN-0.5.0): Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression. | 🔜 0.5.24 |
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.5.25 |
 | D44 | Three-way graphs (panels by a third factor) | later |
@@ -640,5 +640,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.20** ✅ | Axis breaks keep a right Y axis, and notes cross the parts of a broken axis (D72) |
 | **0.5.21** ✅ | A Z Axis page and tick spacing for 3D graphs, 3D minor tick length, and long 3D titles kept inside layout panels (D73) |
 | **0.5.22** ✅ | The colour bar's range and what is drawn beyond it, and Z at the cursor on heat and contour maps (D74) |
+| **0.5.23** ✅ | Ribbon names on two lines, group titles level with their first row, a zoom for each layout, and a page's text with its own size, rotation and font (J17) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

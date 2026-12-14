@@ -2752,7 +2752,13 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
         x, y, w, h = (float(it.get(k) or 0) for k in ("x", "y", "w", "h"))
         if it.get("kind") == "text":
             with matplotlib.rc_context(rc_for(base)):
-                tx = fig.text(x / W, 1 - y / H, it.get("text", ""), ha="left", va="top", fontsize=float(it.get("size") or base["fontSize"]), fontweight="bold" if it.get("bold") else "normal", wrap=True)
+                # 0.5.23 (#109): its own font, and turned by `angle` degrees (anticlockwise) about the middle of its box
+                kw = {"fontsize": float(it.get("size") or base["fontSize"]), "fontweight": "bold" if it.get("bold") else "normal", **({"fontfamily": it["font"]} if it.get("font") else {})}
+                ang = float(it.get("angle") or 0) % 360
+                if ang:
+                    tx = fig.text((x + w / 2) / W, 1 - (y + h / 2) / H, it.get("text", ""), ha="center", va="center", rotation=ang, rotation_mode="anchor", **kw)
+                else:
+                    tx = fig.text(x / W, 1 - y / H, it.get("text", ""), ha="left", va="top", wrap=True, **kw)
                 if styled_text(tx.get_text()) is not None:  # 0.4.84 (#96): **bold**, *italic*, ^sup^, ~sub~ in a page's text too
                     tx.set_text(styled_text(tx.get_text())); tx.set_math_fontfamily("custom")
             continue

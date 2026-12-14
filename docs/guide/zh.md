@@ -272,7 +272,7 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Templates**（模板）组用于新建 **Poster**（海报）或 **Slide**（幻灯片）。**Export**（导出）组用于保存页面。
 
-打开版面时，彩色的 **Layout Tools › Arrange**（版面工具 › 排列）选项卡提供 **Add Graph**（添加图表）、**Add Text**（添加文本）、**Grid**（网格）、**Bring to Front**（置于顶层）、**Send to Back**（置于底层）、**Delete Item**（删除项目）、针对所选面板的 **Align to Page**（与页面对齐：左、中、右、上、中、下）按钮，以及 **Journal Figure**、**Panel Letters** 和导出按钮。**面板字母**按面板顺序排列，新建版面时按导航栏中的顺序放入图表。右键单击面板 › **Earlier in Order**（顺序提前）或 **Later in Order**（顺序推后）将其（连同字母）移动一位；**Letters by Position**（按位置编字母，**Arrange** 中也有）按从左到右、从上到下的顺序标注面板。缩放页面可用 **−** 和 **＋** 按钮、[[Ctrl+=]] 和 [[Ctrl+−]]，或按住 [[Ctrl]] 滚动鼠标滚轮；[[Ctrl+0]] 恢复到 100 %。
+打开版面时，彩色的 **Layout Tools › Arrange**（版面工具 › 排列）选项卡提供 **Add Graph**（添加图表）、**Add Text**（添加文本）、**Grid**（网格）、**Bring to Front**（置于顶层）、**Send to Back**（置于底层）、**Delete Item**（删除项目）、针对所选面板的 **Align to Page**（与页面对齐：左、中、右、上、中、下）按钮，以及 **Journal Figure**、**Panel Letters** 和导出按钮。**面板字母**按面板顺序排列，新建版面时按导航栏中的顺序放入图表。右键单击面板 › **Earlier in Order**（顺序提前）或 **Later in Order**（顺序推后）将其（连同字母）移动一位；**Letters by Position**（按位置编字母，**Arrange** 中也有）按从左到右、从上到下的顺序标注面板。缩放页面可用 **−** 和 **＋** 按钮、[[Ctrl+=]] 和 [[Ctrl+−]]，或按住 [[Ctrl]] 滚动鼠标滚轮；[[Ctrl+0]] 恢复到 100 %。在程序打开期间，每个版面各自保留其缩放比例（0.5.23）。**Add Text**（添加文字）或双击某段文字会打开 **Text**（文字）窗口：文字内容、**Size**（字号；留空则用页面的字号）、**Rotation**（旋转角度，逆时针，绕文字框的中心；**90°** 用于沿侧边竖排的标签）、**Font**（字体）和 **Bold**（粗体）。
 
 ### 导出
 
