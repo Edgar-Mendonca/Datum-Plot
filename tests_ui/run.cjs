@@ -1624,6 +1624,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     check("…whose Modules button opens the picker as it is now", ((await q.textContent(".dlg header").catch(() => "")) || "").includes("Modules") && !(await q.isChecked('.dlg label:has-text("Quality") input')) && (await q.isChecked('.dlg label:has-text("Engineering") input')));
     await q.click('.dlg label:has-text("Quality")'); await q.click(".dlg .btn.pri"); await q.waitForTimeout(200);
     check("…and switches a module back on", (await q.$$eval(".ribbon .rb", bs => bs.map(x => x.textContent || ""))).some(x => x.includes("Control Chart")));
+    // 0.5.23: the ribbon settles (widening long names must not start a refit after every refit)
+    const unsettled = [];
+    for (const w of [1440, 1366, 1280, 1200, 1100, 1024, 960, 900]) {  // at every width, whichever groups fold
+      await q.setViewportSize({ width: w, height: 900 });
+      const still = await q.evaluate(() => new Promise(res => { const r = document.querySelector(".ribbon"), snap = () => [...r.querySelectorAll(".rb.big, .grp")].map(e => `${e.getBoundingClientRect().width}|${e.dataset?.fit ?? ""}`).join(); setTimeout(() => { const a = snap(); setTimeout(() => res(a === snap()), 300); }, 300); }));
+      if (!still) unsettled.push(w);
+    }
+    await q.setViewportSize({ width: 1440, height: 900 }); await q.waitForTimeout(200);
+    check("the ribbon settles at every width after a module comes back (0.5.23)", unsettled.length === 0, JSON.stringify(unsettled));
     await q.click('.ribbon .rb:has-text("Examples")'); await q.waitForTimeout(200);
     const ex = (await q.textContent(".menu").catch(() => "")) || "";
     check("…and Examples ▾ lists the module's example projects", ex.length > 0 && !ex.includes("Dose"), ex.slice(0, 200));
