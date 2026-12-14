@@ -16,7 +16,7 @@ const OWN = new Set(["B.l", "G.l"]);
 /** Calls whose arguments (by index) are text: translated where they are shown, collected here. */
 const SINKS = { toast: [0], askText: [0, 1], askYes: [0, 1], askChoice: [0, 1], tx: [0], t: [0], tl: [0] };
 /** Object properties whose string value is text shown through a sink (menus, tabs, help cards). */
-const PROPS = new Set(["label", "what", "tip", "desc", "about", "hint", "help", "note", "text", "title", "how"]);
+const PROPS = new Set(["label", "what", "tip", "desc", "about", "hint", "help", "note", "text", "title", "how", "name", "group"]);
 /** Text has a word in it (two letters together), and is not a code, a path or a CSS value. */
 const isText = s => /[A-Za-z]{2}/.test(s) && !/sans-serif|monospace|^\s*=|^--|^\d+(\.\d+)?px /.test(s) && !/^(#|\.|\/|https?:|data:|[a-z][a-zA-Z0-9]*$|[a-z0-9]+([-_:.][a-z0-9]+)+$|%[a-zA-Z]|var\(|\$\{|[A-Z][A-Z0-9_]{1,}$|[a-z]+\/[a-z])/.test(s.trim());
 const clean = s => s.replace(/\s+/g, " ").trim();
@@ -121,7 +121,8 @@ function scan(file, src, opt = {}) {
         edit(c.expression.getStart(sf), c.expression.end, `__tx(${c.expression.getText(sf)})`);
     } else if (ts.isJsxAttribute(n) && n.initializer) {
       const name = n.name.getText(sf), tag = n.parent.parent.tagName.getText(sf);
-      if (!ATTRS.has(name) || (name === "l" || name === "t") && /^[a-z]/.test(tag)) return;
+      // Datum Plot 0.6.0: a component's name and desc (the File page's tiles) are text too; an input's name is not
+      if (!(ATTRS.has(name) || /^(name|desc)$/.test(name) && /^[A-Z]/.test(tag)) || (name === "l" || name === "t") && /^[a-z]/.test(tag)) return;
       const v = n.initializer;
       if (OWN.has(`${tag}.${name}`)) { if (ts.isStringLiteral(v)) { covered.add(v); key(v.text, v, true); } else if (ts.isJsxExpression(v)) wrap(v.expression, false, true); return; }
       if (ts.isStringLiteral(v)) { covered.add(v); if (key(v.text, v, true)) edit(v.getStart(sf), v.end, `{__t(${JSON.stringify(v.text)})}`); }
@@ -157,7 +158,8 @@ function scan(file, src, opt = {}) {
       if ((lit(n) || ts.isTemplateExpression(n)) && !covered.has(n)) {
         const s = lit(n) ? n.text : tpl(n);
         // A label beside its key in a list ([key, "Label"]) is text too: tabs, choices and the sidebar draw it through tx().
-        const pair = lit(n) && ts.isArrayLiteralExpression(n.parent) && n.parent.elements.indexOf(n) > 0 && lit(n.parent.elements[0]) && /^[A-Z][A-Za-z.&%' ]*[a-z.]$/.test(s) && s.length > 2;
+        // Datum Plot 0.6.0: also labels with brackets, digits or a symbol first ("● Circle", "Logarithmic (log10)")
+        const pair = lit(n) && ts.isArrayLiteralExpression(n.parent) && n.parent.elements.indexOf(n) > 0 && lit(n.parent.elements[0]) && (/^[A-Z][A-Za-z.&%' ]*[a-z.]$/.test(s) || /[A-Za-z]{3}/.test(s) && /^[^a-z]/.test(s) && !/^[A-Z][A-Z0-9_]+$/.test(s)) && s.length > 2;
         if ((pair || /[A-Za-z]{2,}\s+[A-Za-z]{2,}/.test(s) || /^[A-Z][a-z]{2,}[.…:?]?$/.test(s)) && isText(s) && !skip(n) && !/[{};]\s*$|^\s*[@.#]|:\s*\d|\b(px|rem|rgba?|solid|var)\b|<\/?[a-z]/.test(s)) { if (!(opt.allow && opt.allow.has(clean(s)))) { key(s, n); leaks.push(`${path.relative(ROOT, file)}:${sf.getLineAndCharacterOfPosition(n.getStart(sf)).line + 1}  ${JSON.stringify(s).slice(0, 110)}`); } }
       }
       ts.forEachChild(n, seen);
@@ -189,6 +191,8 @@ function engine() {
     const src = fs.readFileSync(path.join(d, f), "utf8").split(/#\[cfg\(test\)\]/)[0];
     const add = (s, at) => add2(keys, fmt(s), `${f}:${src.slice(0, at).split("\n").length}`);
     for (const m of src.matchAll(/(?:Err\(|ok_or(?:_else)?\((?:\|\|\s*)?|map_err\(\|[^|]*\|\s*|bail\(|return Err\()\s*(?:format!\()?"((?:[^"\\]|\\.)*)"/g)) add(m[1], m.index);
+    // Datum Plot 0.6.0: the examples on the File page (templates.rs: their group, name and description)
+    if (f === "templates.rs") for (const m of src.matchAll(/\b(?:group|name|desc): "((?:[^"\\]|\\.)*)"/g)) add(m[1], m.index);
     for (const line of src.split("\n").map((l, i) => [l, i])) if (/\/\/ i18n\b/.test(line[0])) for (const m of line[0].split("//")[0].matchAll(/"((?:[^"\\]|\\.)*)"/g)) add(m[1], src.split("\n").slice(0, line[1]).join("\n").length);
   }
   const py = require("child_process").spawnSync(process.env.PYTHON || (process.platform === "win32" ? "python" : "python3"), [path.join(__dirname, "i18n_py.py"), path.join(ROOT, "py/datum")], { encoding: "utf8", maxBuffer: 64 << 20 });

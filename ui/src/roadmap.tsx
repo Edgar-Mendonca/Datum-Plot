@@ -1,5 +1,6 @@
 // The whole app laid out: galleries for new tables, analyses and graph types, a card for every
 // feature that is not built yet, the Roadmap page, and File › Import.
+import { tx } from "./i18n";
 import { For, Show, createSignal, createMemo, createEffect } from "solid-js";
 import { FEATURES, AREAS, RELEASES, feature, ready, VERSION_NOW } from "./features";
 import { openDialog, closeDialog, call, act, out, setOut, open, toast, setBackstage, curTable } from "./store";
@@ -188,7 +189,7 @@ const AnalyzeData = (p: { first?: string }) => {
     const sug = ANALYSES.filter(c => suits.includes(keyOf(c)) && match(c)).sort((a, b) => suits.indexOf(keyOf(a)) - suits.indexOf(keyOf(b)));
     const groups = [...new Set(ANALYSES.map(c => c.group))].map(g => [g, ANALYSES.filter(c => c.group === g && match(c))] as [string, Choice[]]).filter(([, cs]) => cs.length);
     const rec = recent().map(id => ANALYSES.find(c => keyOf(c) === id)).filter((c): c is Choice => !!c && match(c));
-    return [...(rec.length ? [["Recently used", rec] as [string, Choice[]]] : []), ...(sug.length ? [[`Suggested for ${t ? `this ${KIND_NAME[t.kind] ?? t.kind} table` : "this table"}`, sug] as [string, Choice[]]] : []), ...groups];
+    return [...(rec.length ? [["Recently used", rec] as [string, Choice[]]] : []), ...(sug.length ? [[t ? tx(`Suggested for this ${KIND_NAME[t.kind] ?? t.kind} table`) : tx("Suggested for this table"), sug] as [string, Choice[]]] : []), ...groups];
   });
   // a search that hides the chosen analysis chooses the first match, so Enter opens the top hit
   createEffect(() => { const flat = sections().flatMap(([, cs]) => cs); if (flat.length && !flat.includes(sel())) setSel(flat[0]); });
