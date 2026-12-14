@@ -8,6 +8,7 @@ import { Dialog, Pick, Check, Icon } from "./ui";
 import { Empty, navOrder } from "./nav";
 import { Help } from "./help";
 import { FONTS } from "./format";
+import { graphRev } from "./i18n";
 
 /** Journal and page sizes in millimetres (width, height). */
 export const PAGES: [string, number, number][] = [["Single column (85 mm)", 85, 100], ["1.5 columns (114 mm)", 114, 110], ["Double column (174 mm)", 174, 130], ["Nature double (183 mm)", 183, 150],
@@ -176,7 +177,7 @@ const LayoutView = () => {
     setCx(c ? toX(c, (fx - c.box[0]) / (c.box[2] - c.box[0])) : null);
   };
   let n = 0;
-  createEffect(on([() => l().id, () => out()?.rev], ([id]) => { const k = ++n; invoke<Render>("render_page", { id }).then(x => { if (k === n) { setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); }); }));
+  createEffect(on([() => l().id, () => out()?.rev, graphRev], ([id]) => { const k = ++n; invoke<Render>("render_page", { id }).then(x => { if (k === n) { setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); }); }));
   /** Screen pixels per millimetre. */
   const s = () => zoom() * 96 / 25.4;
   const put = (i: number, it: LayoutItem) => set({ ...l(), items: l().items.map((x, j) => (j === i ? it : x)) });

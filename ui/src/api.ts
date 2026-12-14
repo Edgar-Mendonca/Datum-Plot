@@ -76,6 +76,7 @@ export interface Options {
   /** 0.4.44: the AI Link was on. */ aiLink?: boolean;
   /** 0.4.48 (K1): the modules switched off (none: all on), and whether the user has chosen at the first start. */ modulesOff?: string[]; modulesAsked?: boolean;
   /** 0.4.57 (B45): curve-fit equations saved as My functions. */ fitFuncs?: { name: string; equation: string }[]; /** 0.5.18 (D70): saved colours and the last colours used, for every project. */ colours?: string[]; recentColours?: string[];
+  /** 0.6.0 (J18): the window's language ("" or en: English), statistical terms and the graphs' own text in it too, and whether the first start asked. */ lang?: string; langTerms?: boolean; langGraphs?: boolean; langAsked?: boolean;
 }
 
 /** Spreadsheet-style column letters: A, B, … Z, AA. */

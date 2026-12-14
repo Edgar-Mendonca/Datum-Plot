@@ -51,6 +51,10 @@ The **Modules** tab, after **Analyze**, holds a group for each module that is on
 
 All modules are on. At the first start Datum Plot asks once, **What do you work on?**: untick a field you do not need and its commands leave the **Modules** tab, **Analyze Data**, command search and the samples. Change it any time with the **Modules** button (on the **Modules** tab and in **View**) or in **File › Options › Modules**. Nothing is removed: a project that uses a module that is off still opens and recomputes as usual.
 
+### Language
+
+The window speaks English, 简体中文, 日本語, Français or Español (0.6.0). Choose it in **File › Options › Language** or on the **View** tab (**Language**); it changes at once, and your data, titles and projects stay as they are. At the first start, when Windows itself uses one of these languages, Datum Plot asks once whether to use it. Menus, dialogs, messages, help cards and results are translated; statistical terms (P value, SD, SEM, CI, R², ANOVA…) stay in English with their meaning in a tip unless you tick **Terms too**, and the text Datum Plot writes in graphs (axis titles, labels) stays in English, as most papers are, unless you tick **Draw the graphs' own text in this language**. Methods texts, exported workbooks and the console stay in English. The translations are machine-made; corrections are welcome on GitHub.
+
 ## The window at a glance
 
 ![The Datum Plot window with a graph open.](img/window.png)

@@ -10,7 +10,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./styles.css";
 import { invoke, listen, Out, Options } from "./api";
-import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, item, table, graph, engine, setEngine, P, open as openView } from "./store";
+import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, item, table, graph, engine, setEngine, P, open as openView, applyLang } from "./store";
 import { C } from "./cmds";
 import { TitleBar, Ribbon, palette } from "./ribbon";
 import { DataTable } from "./datatable";
@@ -18,7 +18,7 @@ import { GraphView, zoomG, setZoomG } from "./graph";
 import { Side, Navigator, InfoPage, EmptyProject } from "./nav";
 import { LayoutsPage, zoomLayout } from "./layout";
 import { ResultsPage } from "./results";
-import { Backstage, update, checkUpdate } from "./backstage";
+import { Backstage, update, checkUpdate, askLanguage } from "./backstage";
 import { Menu, Toast, Dialog, DialogOf } from "./ui";
 import * as D from "./dialogs";
 import { initAi, aiOn, aiLink } from "./ai";
@@ -41,7 +41,7 @@ const Status = () => (
 const App = () => {
   onMount(async () => {
     try {
-      const o = await invoke<Options>("options"); setOpts(o); setThemeRaw(o.theme || "auto"); applyTheme();
+      const o = await invoke<Options>("options"); setOpts(o); setThemeRaw(o.theme || "auto"); applyTheme(); await applyLang(o);
       // 0.3.18 → 0.3.19: a document that starts Datum Plot hands over its graph at once, often before this window has
       // loaded. Listen first, then read the state: whichever comes first, the window opens on the graph, not on Home.
       const embedded = (o: Out) => { setOut(o); setBackstage(null); const g = o.project.graphs[0]; openView(g ? "graphs" : "data", g?.id ?? 0); };
@@ -69,6 +69,8 @@ const App = () => {
       }
       // 0.4.48 (K1): once, on the first start (and once after updating): which modules to show.
       if (!opts().modulesAsked) setTimeout(() => import("./modules").then(m => m.askModules()), 800);
+      // 0.6.0 (J18): once, when Windows is in Chinese, Japanese, French or Spanish: use that language?
+      else askLanguage(opts());
       // Once, on the first start: point new users to the guide.
       try { if (!localStorage.getItem("guide-hint")) { localStorage.setItem("guide-hint", "1"); setTimeout(() => toast("New to Datum Plot? Help › Guide has a step-by-step guide (PDF) in English, 中文 and Français."), 1500); } } catch { /* no storage: no hint */ }
       setInterval(() => { if (opts().autosave > 0) invoke("autosave").catch(() => {}); }, Math.max(1, opts().autosave) * 60000);

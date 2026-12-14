@@ -34,7 +34,9 @@ class NoProductNames(unittest.TestCase):
                 lines = fh.readlines()
             for n, line in enumerate(lines, 1):
                 for m in NAMES.finditer(line):
-                    if m.group() == "Tableau" and rel.endswith("fr.md"):  # the French word for table
+                    if m.group() == "Tableau" and rel.endswith(("fr.md", "fr.json")):  # the French word for table
+                        continue
+                    if m.group() == "Microsoft" and line[m.end():].startswith(" YaHei") and rel.endswith(".css"):  # 0.6.0: the Chinese system font's name, never shown
                         continue
                     hits.append(f"{rel}:{n}: {m.group()}")
         self.assertEqual(hits, [], "\n".join(hits[:40]))

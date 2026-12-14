@@ -31,7 +31,8 @@ const check = (name, ok, info = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${
 const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\bWord\b|Microsoft|MS Office|\bOffice\b|SigmaPlot|Tableau|Illustrator|SPSS|Minitab|\bJMP\b|MATLAB|KaleidaGraph|Primavera|MS Project/g;
 {
   const files = fs.readdirSync(path.join(root, "assets")).filter(f => f.endsWith(".js")).map(f => path.join(root, "assets", f)).concat(path.join(root, "index.html"));
-  const named = files.flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(BRANDS)].map(m => m[0]));
+  // 0.6.0: in the French catalogue "Tableau" is the word for a table, not the product
+  const named = files.flatMap(f => [...fs.readFileSync(f, "utf8").matchAll(BRANDS)].map(m => m[0]).filter(m => !(m === "Tableau" && /^fr-/.test(path.basename(f)))));
   check("no text in the window names another company's product", named.length === 0, [...new Set(named)].join(", "));
 }
 
@@ -1757,6 +1758,66 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     check("Digitize Graph sends the marks in the picture's pixels with their values",
       !!d && near(d.calib.x[1].px, 360) && near(d.calib.x[1].py, 270) && d.calib.x[1].value === 10 && near(d.calib.y[1].py, 30) && d.calib.y[1].value === 100 && d.calib.xlog === false, JSON.stringify(d?.calib));
     check("…and the clicked points (right-click removed the last)", !!d && d.sets.length === 1 && d.sets[0].points.length === 1 && near(d.sets[0].points[0][0], 200) && near(d.sets[0].points[0][1], 150), JSON.stringify(d?.sets));
+  }
+  // 0.6.0 (J18): languages. A page whose system is in Chinese: the first start asks once; the View tab and Options
+  // switch the window at once; the ribbon, tabs, navigator and status bar are then without English; statistical
+  // terms stay English unless asked.
+  for (const sys of ["zh-CN", "fr-FR"]) {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: sys });
+    await q.addInitScript(([f, rd, ln]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.analyses = [{ id: 99, table: f.state.project.tables[0].id, name: "Growth fit", kind: "linear", sets: [], options: { xmax: 10 } }];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, result: ln.result, models: ln.models };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render, lin]);
+    const errs = []; q.on("pageerror", e => errs.push(String(e)));
+    await q.goto(url); await q.waitForTimeout(1200);
+    const ask = (await q.textContent(".dlg").catch(() => "")) || "";
+    if (sys === "fr-FR") {
+      check("the first start asks once whether to use the system's language (French), English kept unless chosen (0.6.0)", ask.includes("Keep English") && ask.includes("Français") && (await q.textContent(".tabs")).includes("Data"), ask.slice(0, 120));
+      await q.click('.dlg button:has-text("Keep English")'); await q.waitForTimeout(200);
+      const kept = await q.evaluate(() => window.__calls.filter(x => x[0] === "set_options").map(x => x[1].opts).pop());
+      check("…Keep English remembers that it asked", kept?.langAsked === true && !kept?.lang, JSON.stringify(kept && [kept.lang, kept.langAsked]));
+      await q.close(); continue;
+    }
+    await q.click('.dlg button:has-text("简体中文")'); await q.waitForTimeout(600);
+    const tabs = (await q.textContent(".tabs")) || "";
+    const so = await q.evaluate(() => window.__calls.filter(x => x[0] === "set_options").map(x => x[1].opts).pop());
+    check("…choosing Chinese switches the window at once and remembers it (0.6.0)", so?.lang === "zh-CN" && so?.langAsked === true && !/Data|Analyze|Graph|Help/.test(tabs) && /数据/.test(tabs), tabs);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(200); }
+    let english = [];
+    for (let i = 1; i < (await q.$$(".tabs > button")).length; i++) {
+      await q.click(`.tabs > button >> nth=${i}`); await q.waitForTimeout(150);
+      const txt = await q.evaluate(() => [...document.querySelectorAll(".ribbon .cap, .ribbon .rb span, .tabs, .nav .nhead, .status")].map(e => e.innerText).join("\n"));
+      english.push(...txt.split("\n").map(s => s.trim()).filter(s => /\b[A-Za-z]{4,}\b/.test(s) && !/^(Datum Plot|Python|GitHub|IC50|EC50|Arial|Calibri|Segoe UI|Tahoma|Verdana|Times New Roman|Cambria|Georgia|Consolas|IBM Plex Sans|Bland-Altman|Weibull|Arrhenius|DSC \/ TGA|MANOVA|ANOVA|Growth.*|English|Français|Español|t-test|.*ANOVA|PCA|ROC.*|.*TIFF.*|.*Python.*|.*GITHUB.*|.*（Windows）)$/i.test(s)));
+    }
+    check("…then the ribbon, tabs, navigator and status bar have no English left (names, fonts and methods aside)", english.length === 0, [...new Set(english)].slice(0, 12).join(" | "));
+    // results from the engine: titles, labels and the answer translated; terms English with the meaning in the tip
+    await q.click('.nav .nitem:has-text("Growth fit")'); await q.waitForTimeout(500);
+    const rt = (await q.textContent(".rview").catch(() => "")) || "";
+    const tip = await q.evaluate(() => [...document.querySelectorAll(".rview td, .rview th")].find(e => e.textContent.replace(/\u2060/g, "").trim() === "P value")?.getAttribute("title") || "");
+    check("…results: the engine's titles, rows and answer in Chinese, numbers as given, P value in English with its meaning in the tip", /斜率/.test(rt) && /答案|结论|回答/.test(rt) && rt.includes(lin.result.tabs[0].tables[0].rows[0][1]) && /P/.test(tip) && /值/.test(tip), rt.slice(0, 160) + " | tip " + tip);
+    // "Text in graphs": the engine gets the labels it writes, and the results' own plots show them in Chinese
+    await q.click('.tabs .file'); await q.waitForTimeout(200);
+    await q.click('.bs aside button:has-text("选项")'); await q.waitForTimeout(200);
+    await q.click('.options label.chk:has-text("图表自身的文字也使用此语言")'); await q.waitForTimeout(400);
+    const gm = await q.evaluate(() => window.__calls.filter(x => x[0] === "set_graph_text").map(x => x[1].map).pop() || {});
+    await q.click(".bs .back"); await q.waitForTimeout(200);
+    await q.click('.nav .nitem:has-text("Growth fit")'); await q.waitForTimeout(500);
+    const pic = decodeURIComponent((await q.getAttribute(".rplots img >> nth=0", "src").catch(() => "")) || "");
+    check("…Text in graphs: the engine gets the labels it writes in Chinese, and a residual plot shows 残差 (0.6.0)", gm.Residual === "残差" && pic.includes(">残差</text>"), JSON.stringify([gm.Residual, Object.keys(gm).length, pic.includes("Residual")]));
+    // the View tab switches back, and "Terms too"
+    const view = await q.$$eval(".tabs > button", bs => bs.findIndex(b => b.textContent === "视图"));
+    await q.click(`.tabs > button >> nth=${view}`); await q.waitForTimeout(150);
+    await q.selectOption(".ribbon select.langpick", "en"); await q.waitForTimeout(300);
+    check("View › Language switches back to English at once", ((await q.textContent(".tabs")) || "").includes("Analyze"));
+    await q.click('.tabs button:text-is("File")'); await q.waitForTimeout(150);
+    await q.click('.bs aside button:has-text("Options")'); await q.waitForTimeout(200);
+    const op = (await q.textContent(".options").catch(() => "")) || "";
+    check("File › Options › Language: the language, statistical terms and text in graphs (0.6.0)", op.includes("Translate statistical terms too") && op.includes("Draw the graphs' own text in this language"), op.slice(0, 200));
+    check("…without script errors", errs.length === 0, errs.join(" | "));
+    await q.close();
   }
   check("no script errors", errors.length === 0, errors.join(" | "));
   await b.close(); srv.close();

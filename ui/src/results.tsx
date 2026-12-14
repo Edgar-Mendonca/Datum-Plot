@@ -1,5 +1,6 @@
 // Results: the options dialog of each analysis, and the results sheet (tabs of tables, small
 // plots, and the Explain panel with the answer, checks, methods text and Python code).
+import { label, meaning, tx, svgText } from "./i18n";
 import { For, Show, createSignal, createEffect, on, createResource } from "solid-js";
 import { Analysis, Result, Table, invoke, letter, isEmpty, gridColumns } from "./api";
 import { act, call, out, P, open, openDialog, closeDialog, toast, item, opts, setOpts } from "./store";
@@ -551,15 +552,15 @@ export const ResultsView = (p: { a: Analysis }) => {
           <div class="rmain">
             <Tabs tabs={res().tabs.map(x => [x.name, x.name] as [string, string])} on={tab()} set={setTab} />
             <For each={res().tabs.find(x => x.name === tab())?.tables ?? []}>{tb => (
-              <div class="rtable"><div class="rtt"><b>{tb.title}</b><button class="btn sm" title="Copy as a table for a spreadsheet or a document" onClick={() => copy(tsv(tb), "Table")}>Copy</button></div>
-                <table class="tbl"><thead><tr><For each={tb.columns}>{c => <th>{c}</th>}</For></tr></thead>
-                  <tbody><For each={tb.rows}>{row => <tr><For each={row}>{(c, i) => <td classList={{ r: i() > 0, sub: i() === 0 && c.startsWith("  ") }}>{c}</td>}</For></tr>}</For></tbody></table></div>
+              <div class="rtable"><div class="rtt"><b>{label(tb.title)}</b><button class="btn sm" title="Copy as a table for a spreadsheet or a document" onClick={() => copy(tsv(tb), "Table")}>Copy</button></div>
+                <table class="tbl"><thead><tr><For each={tb.columns}>{c => <th title={meaning(c.trim()) || undefined}>{label(c)}</th>}</For></tr></thead>
+                  <tbody><For each={tb.rows}>{row => <tr><For each={row}>{(c, i) => <td classList={{ r: i() > 0, sub: i() === 0 && c.startsWith("  ") }} title={i() === 0 ? meaning(c.trim()) || undefined : undefined}>{label(c)}</td>}</For></tr>}</For></tbody></table></div>
             )}</For>
-            <Show when={tab() === res().tabs[0]?.name && res().plots.length}><div class="rplots"><For each={res().plots}>{pl => <figure><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(pl.svg)}`} /><figcaption>{pl.title}</figcaption></figure>}</For></div></Show>
+            <Show when={tab() === res().tabs[0]?.name && res().plots.length}><div class="rplots"><For each={res().plots}>{pl => <figure><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText(pl.svg, !!opts().langGraphs))}`} /><figcaption>{label(pl.title)}</figcaption></figure>}</For></div></Show>
           </div>
           <aside class="explain">
-            <h4>Answer</h4><p class="ans">{res().answer}</p>
-            <Show when={res().checks.length}><h4>Checks</h4><ul class="checks"><For each={res().checks}>{([ok, text]) => <li classList={{ ok: ok === true, bad: ok === false }}><i>{ICON[String(ok)]}</i>{text}</li>}</For></ul></Show>
+            <h4>Answer</h4><p class="ans">{tx(res().answer)}</p>
+            <Show when={res().checks.length}><h4>Checks</h4><ul class="checks"><For each={res().checks}>{([ok, text]) => <li classList={{ ok: ok === true, bad: ok === false }}><i>{ICON[String(ok)]}</i>{tx(text)}</li>}</For></ul></Show>
             <h4>Methods</h4><p class="small">{res().methods}</p><button class="btn sm" onClick={() => copy(res().methods + (res().legend ? `\n\n${res().legend}` : ""), "Methods text")}>Copy methods text</button>
             <Show when={res().legend}><h4>Figure legend</h4><p class="small">{res().legend}</p></Show>
           </aside>

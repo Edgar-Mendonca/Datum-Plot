@@ -899,7 +899,38 @@ def figure(table, graph, overlays=(), fig=None):
         draw_notes(ax, graph, float(graph.get("fontSize") or 10))
         ax.set_xlim(*lims[0]); ax.set_ylim(*lims[1])  # notes never move the axes
         style_texts(fig)
+    translate_texts(fig, graph, table)
     return fig, ax, leg, points
+
+
+def translate_texts(fig, graph, table):
+    """0.6.0 (J18): with Options › Language › "Text in graphs", the text Datum Plot writes in a graph (axis titles,
+    legend and other labels it makes) is drawn in the window's language: `_tr` maps English to the translation.
+    Text you typed (titles, notes, data set and table names, your own legend entries) is never changed, even when it
+    matches a word the app also writes."""
+    tr = graph.get("_tr")
+    if not isinstance(tr, dict) or not tr:
+        return
+    own = set()
+
+    def mine(v):
+        if isinstance(v, str):
+            own.add(v.strip())
+        elif isinstance(v, dict):
+            for k, x in v.items():
+                if k != "_tr":
+                    mine(x)
+        elif isinstance(v, list):
+            for x in v:
+                mine(x)
+    mine(graph)
+    mine([table.get("xTitle"), [s.get("title") for s in table.get("sets") or []], table.get("rowTitles"), table.get("name")])
+    from matplotlib.text import Text
+    for t in fig.findobj(Text):
+        s = t.get_text()
+        k = s.strip()
+        if k and k in tr and k not in own and isinstance(tr[k], str):
+            t.set_text(s.replace(k, tr[k]))
 
 
 def texts(ax, graph):

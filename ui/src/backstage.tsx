@@ -1,11 +1,12 @@
 // File (backstage): Home with samples and recent projects, export, print, options, updates.
-import { For, Show, createSignal, createResource, onMount, JSX } from "solid-js";
+import { For, Show, createSignal, createResource, onMount, onCleanup, JSX } from "solid-js";
 import { PAPERS, PrintPage } from "./print";
 import { Options, Out } from "./api";
-import { backstage, setBackstage, call, loadOut, out, setOut, opts, setOpts, toast, setThemeRaw, applyTheme, graph, engine } from "./store";
+import { backstage, setBackstage, call, loadOut, out, setOut, opts, setOpts, toast, setThemeRaw, applyTheme, graph, engine, setLanguage, openDialog } from "./store";
 import { C } from "./cmds";
 import * as D from "./dialogs";
-import { Icon, Text, Pick, Check } from "./ui";
+import { Icon, Text, Pick, Check, LangPick, Dialog } from "./ui";
+import { LANGS, systemLang, loadLang, inLang, t } from "./i18n";
 import { listen, invoke } from "./api";
 import { ERRORS, FONTS, SIZES } from "./format";
 import { STYLES, exportStudy, replayStudy } from "./tools";
@@ -160,6 +161,22 @@ const Export = () => (
 );
 
 /** One option: name and a one-line explanation on the left, the control on the right. */
+/** 0.6.0 (J18): once, on the first start, when Windows uses a language the window has: use it? English stays unless
+ *  the user says yes; the question is not asked again either way. */
+export const askLanguage = async (o: Options) => {
+  const l = systemLang();
+  if (o.langAsked || !l || (o.lang && o.lang !== "en")) return;
+  await loadLang(l);
+  const name = LANGS.find(x => x[0] === l)![1];
+  let chose = false;
+  openDialog(() => {
+    onCleanup(() => { if (!chose) setLanguage({ langAsked: true }); });
+    return <Dialog title={`Language · ${inLang(l, () => t("Language"))}`} okText={`Use ${name}`} cancel="Keep English" ok={() => { chose = true; setLanguage({ lang: l, langAsked: true }); }}>
+      <div class="asklang"><p>{`Use ${name} for the menus, dialogs, messages and results?`}</p><p lang={l}>{inLang(l, () => t("Use {0} for the menus, dialogs, messages and results?", name))}</p>
+        <p class="muted">You can change it at any time in File › Options › Language, or on the View tab.</p></div>
+    </Dialog>;
+  });
+};
 const Opt = (p: { l: string; hint?: string; children: JSX.Element }) => <div class="opt"><div><b>{p.l}</b>{p.hint && <small>{p.hint}</small>}</div><div class="ctl">{p.children}</div></div>;
 const Sec = (p: { t: string; about: string; children: JSX.Element }) => <section class="osec"><h3>{p.t}</h3><p class="muted">{p.about}</p>{p.children}</section>;
 
@@ -170,6 +187,11 @@ const OptionsPage = () => {
   return (
     <div class="options"><h1>Options</h1>
       <p class="muted">Settings for Datum Plot on this computer. Defaults for new tables and graphs apply when they are created; change an open graph with Format Graph.</p>
+      <Sec t="Language" about="The language of the menus, dialogs, messages, results and help. English is the default.">
+        <Opt l="Language" hint="Changes the window at once; your data, titles and projects stay as they are."><LangPick value={o().lang || "en"} set={v => { put("lang", v); setLanguage({ lang: v }); }} /></Opt>
+        <Opt l="Statistical terms" hint="P value, SD, SEM, CI, R², ANOVA, t test and the like stay in English unless this is ticked; a tip gives the meaning."><Check label="Translate statistical terms too" value={!!o().langTerms} set={v => { put("langTerms", v); setLanguage({ langTerms: v }); }} /></Opt>
+        <Opt l="Text in graphs" hint="Axis titles, legends and labels that Datum Plot writes in graphs stay in English (as most papers are) unless this is ticked. Text you type is never changed."><Check label="Draw the graphs' own text in this language" value={!!o().langGraphs} set={v => { put("langGraphs", v); setLanguage({ langGraphs: v }); }} /></Opt>
+      </Sec>
       <Sec t="General" about="How the window looks and numbers are shown.">
         <Opt l="Theme" hint="Auto follows the Windows light or dark setting."><Pick value={o().theme || "auto"} set={v => { put("theme", v); setThemeRaw(v); applyTheme(); }} options={[["auto", "Auto (follow Windows)"], ["light", "Light"], ["dark", "Dark"]]} /></Opt>
         <Opt l="Dates" hint="How typed and pasted dates such as 05/11/2026 are read."><Pick value={o().dateOrder || "dmy"} set={v => put("dateOrder", v)} options={[["dmy", "Day first (05/11/2026 = 5 November)"], ["mdy", "Month first (11/05/2026 = 5 November)"]]} /></Opt>

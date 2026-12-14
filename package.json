@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "build:ui": "vite build ui",
-    "check:ui": "tsc -p ui --noEmit",
+    "check:ui": "tsc -p ui --noEmit && node scripts/i18n.cjs --check",
+    "i18n": "node scripts/i18n.cjs -v",
     "tauri": "tauri",
     "dev": "tauri dev",
     "build": "tauri build",

@@ -51,6 +51,10 @@ Datum Plot 每次启动时都会检查是否有新版本。有新版本时，标
 
 所有模块默认开启。首次启动时 Datum Plot 会询问一次 **What do you work on?**（你从事哪个领域？）：取消勾选不需要的领域，其命令就会从 **Modules** 选项卡、**Analyze Data**、命令搜索和示例中隐藏。随时可用 **Modules** 按钮（在 **Modules** 选项卡和 **View**（视图）中）或在 **File › Options › Modules** 中更改。不会删除任何内容：使用已关闭模块的项目仍可照常打开并重新计算。
 
+### 语言
+
+软件界面可使用英文、简体中文、日本語、Français 或 Español（0.6.0）。在 **File › Options › Language**（文件 › 选项 › 语言）或 **View**（视图）选项卡的 **Language**（语言）中选择，立即生效；您的数据、标题和项目保持不变。首次启动时，如果 Windows 本身使用其中一种语言，Datum Plot 会询问一次是否使用该语言。菜单、对话框、消息、帮助卡片和结果均已翻译；统计术语（P 值、SD、SEM、CI、R²、ANOVA…）默认保持英文，提示中给出含义，勾选 **Terms too**（术语也翻译）后改为翻译；Datum Plot 在图表中写入的文字（坐标轴标题、标签）默认保持英文（大多数论文如此），勾选 **Draw the graphs' own text in this language**（图表自身的文字也使用此语言）后改用所选语言。方法文字、导出的工作簿和控制台保持英文。译文由机器生成，欢迎在 GitHub 上提出更正。
+
 ## 软件界面一览
 
 ![打开了一张图表的 Datum Plot 窗口。](img/window.png)

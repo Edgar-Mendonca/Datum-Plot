@@ -18,7 +18,7 @@ for it and becomes 0.6.1 and 0.6.2; HDF5/NetCDF import 0.6.3.
   (no restart) and are kept with the window options; the first start asks only when Windows is in one of the
   languages; terms and column names stay English with the meaning in the tip ("Terms too" translates them); month
   names a separate option; engine text arrives in English and the window translates it; exports and the command line
-  stay English; CJK font fallbacks (Microsoft YaHei, Yu Gothic UI).
+  stay English; the system fonts for Chinese and Japanese as fallbacks.
 
 ## 2. Datum Plot (the user's answers, 2026-12-14)
 

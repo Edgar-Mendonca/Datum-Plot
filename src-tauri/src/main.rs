@@ -67,6 +67,12 @@ struct Options {
     /// 0.5.18 (D70): saved colours and the last colours used, shared by every project.
     colours: Vec<String>,
     recent_colours: Vec<String>,
+    /// 0.6.0 (J18): the window's language (en, zh-CN, ja, fr, es; English by default), whether statistical terms and
+    /// the graphs' own text are translated too, and whether the first start has asked.
+    lang: String,
+    lang_terms: bool,
+    lang_graphs: bool,
+    lang_asked: bool,
 }
 
 impl Default for Options {
@@ -75,7 +81,7 @@ impl Default for Options {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
             new_style: String::new(), new_look: json!({}), ai_link: false, modules_off: Vec::new(), modules_asked: false,
-            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(),
+            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(), lang: String::new(), lang_terms: false, lang_graphs: false, lang_asked: false,
         }
     }
 }
@@ -531,12 +537,26 @@ async fn pick_picture(app: AppHandle) -> R<Option<Value>> {
 // ---------- graphs: drawn by the Python engine ----------
 
 /// The engine's request for a graph: its settings and its table's data.
+/// 0.6.0 (J18): the graphs' own text in the window's language (English → translated), set by the window when
+/// File › Options › Language asks for it; none = English. Every graph request carries it, so cached pictures and
+/// exports follow the choice.
+static GRAPH_TEXT: Mutex<Option<Value>> = Mutex::new(None);
+fn drawn(g: &datum_core::model::Graph) -> Value {
+    let mut v = serde_json::to_value(g.drawn()).unwrap_or_default();
+    if let Some(m) = GRAPH_TEXT.lock().unwrap_or_else(PoisonError::into_inner).clone() { v["_tr"] = m; }
+    v
+}
+#[tauri::command]
+fn set_graph_text(map: Value) {
+    *GRAPH_TEXT.lock().unwrap_or_else(PoisonError::into_inner) = map.as_object().filter(|m| !m.is_empty()).map(|_| map.clone());
+}
+
 fn graph_req(st: &St, id: u32, cmd: &str) -> R<Value> {
     let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
     let g = a.doc.p.graph(id).ok_or("That graph no longer exists.")?;
     let t = a.doc.p.table(g.table).ok_or("The graph's data table no longer exists.")?;
     let overlays: Vec<Value> = g.settings.overlays.iter().filter_map(|o| a.doc.p.analysis(*o)).map(|x| json!({ "id": x.id, "kind": x.kind, "sets": x.sets, "options": x.options })).collect();
-    Ok(json!({ "cmd": cmd, "table": t, "graph": g.drawn(), "overlays": overlays }))
+    Ok(json!({ "cmd": cmd, "table": t, "graph": drawn(g), "overlays": overlays }))
 }
 
 /// The engine's request for a page layout: the layout and, for each of its graphs, the graph's
@@ -550,7 +570,7 @@ fn page_req(st: &St, id: u32) -> R<Value> {
         let Some(g) = p.graph(i.graph) else { continue };
         let Some(t) = p.table(g.table) else { continue };
         let overlays: Vec<Value> = g.settings.overlays.iter().filter_map(|o| p.analysis(*o)).map(|x| json!({ "id": x.id, "kind": x.kind, "sets": x.sets, "options": x.options })).collect();
-        panels.insert(g.id.to_string(), json!({ "table": t, "graph": g.drawn(), "overlays": overlays }));
+        panels.insert(g.id.to_string(), json!({ "table": t, "graph": drawn(g), "overlays": overlays }));
     }
     Ok(json!({ "cmd": "page", "layout": l, "panels": panels, "fmt": "svg" }))
 }
@@ -1096,6 +1116,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            set_graph_text,
             state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
