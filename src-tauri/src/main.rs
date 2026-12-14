@@ -61,6 +61,12 @@ struct Options {
     /// 0.4.48 (K1): the modules switched off (empty: all on), and whether the user chose them at the first start.
     modules_off: Vec<String>,
     modules_asked: bool,
+    /// 0.4.57 (B45): curve-fit equations saved as My functions. 0.5.18: kept here (before, the window sent them but
+    /// they were not saved, so they were gone at the next start).
+    fit_funcs: Value,
+    /// 0.5.18 (D70): saved colours and the last colours used, shared by every project.
+    colours: Vec<String>,
+    recent_colours: Vec<String>,
 }
 
 impl Default for Options {
@@ -69,6 +75,7 @@ impl Default for Options {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
             new_style: String::new(), new_look: json!({}), ai_link: false, modules_off: Vec::new(), modules_asked: false,
+            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(),
         }
     }
 }
@@ -736,6 +743,23 @@ async fn copy_page(app: AppHandle, st: State<'_, St>, id: u32, dpi: u32) -> R<()
     app.clipboard().write_image(&img).map_err(|e| format!("Could not copy the picture: {e}"))
 }
 
+/// The screen pipette (0.5.18, #114): the colour of any pixel on the screen. While picking, "pipette" events carry
+/// the colour under the mouse and the pixels around it for a magnified preview; the result is "#RRGGBB", or none
+/// when given up (Esc or a right-click).
+#[tauri::command]
+async fn pick_screen_colour(app: AppHandle) -> R<Option<String>> {
+    let h = app.clone();
+    let hex = |c: u32| format!("#{c:06X}");
+    let got = tauri::async_runtime::spawn_blocking(move || {
+        datum_ole::pipette::pick_colour(|c, grid| {
+            let _ = h.emit("pipette", json!({ "hex": hex(c), "grid": grid.iter().map(|&g| hex(g)).collect::<Vec<_>>(), "side": datum_ole::pipette::SIDE }));
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())??;
+    Ok(got.map(hex))
+}
+
 #[tauri::command]
 fn copy_text(app: AppHandle, text: String) -> R<()> {
     app.clipboard().write_text(text).map_err(|e| e.to_string())
@@ -1072,7 +1096,7 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])

@@ -72,6 +72,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     m.ai_info = { on: false, exe: "C:\\Apps\\Datum Plot\\datum-plot.exe", claude_config: null, claude_set: false, snippet: "{}" };
     m.ai_link = { ...m.ai_info, on: true };
     m.ai_add_to_claude = { file: "C:\\Users\\me\\Downloads\\Datum Plot.mcpb", opened: false };
+    m.pick_screen_colour = "#12A4B8";  // 0.5.18 (D70): the screen pipette's answer
     window.__calls = [];
     window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); if (c in m) return m[c]; if (c === "apply" || c === "history" || (c === "new_table" && window.__newTableReturns)) return f.state; return null; } }, event: { listen: async (e, fn) => { (window.__ev ??= {})[e] = fn; return () => {}; } } };
   }, [fix, render, lin]);
@@ -204,6 +205,21 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".swpop .swset button >> nth=3"); await p.waitForTimeout(200);
   const sw = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.sets[0];
   check("a colour's pop-up sets a colour from the scheme", sw && /^#[0-9A-Fa-f]{6}$/.test(sw.color), JSON.stringify(sw));
+  {  // 0.5.18 (D70, #114): the colour picker: square, bars, fields, palettes; the pipette takes a screen colour; HEX typed
+    await reset();
+    await p.click(".dlg .setfmt tbody tr >> nth=0 >> .swbtn >> nth=0"); await p.waitForTimeout(150);
+    const parts = await p.evaluate(() => [".cp-sv", ".cp-hue", ".cp-pip", ".cp-hex", ".cp-nums input", ".cp-swatches button"].map(s => !!document.querySelector(".swpop " + s)));
+    if (process.env.PICKSHOT) await (await p.$(".swpop")).screenshot({ path: process.env.PICKSHOT });
+    await p.click(".swpop .cp-pip"); await p.waitForTimeout(250);
+    const picked = (await ops()).filter(o => o.GraphSet).pop()?.GraphSet.settings.sets[0]?.color;
+    check("the colour picker has a square, hue and opacity bars, fields and palettes, and its pipette takes a colour from the screen (0.5.18)",
+      parts.every(Boolean) && (await calls("pick_screen_colour")).length === 1 && picked?.toUpperCase() === "#12A4B8", JSON.stringify([parts, picked]));
+    await reset();
+    await p.fill(".swpop .cp-hex", "#336699"); await p.press(".swpop .cp-hex", "Enter"); await p.waitForTimeout(200);
+    const typedC = (await ops()).filter(o => o.GraphSet).pop()?.GraphSet.settings.sets[0]?.color;
+    const kept = (await calls("set_options")).pop()?.opts?.recentColours ?? [];
+    check("…a typed HEX is applied and kept among the recent colours, with your options", typedC?.toUpperCase() === "#336699" && kept[0] === "#336699" && !(await p.$(".swpop")), JSON.stringify([typedC, kept]));
+  }
   await reset();
   await p.click('.dlg button:has-text("Reset all colours")'); await p.waitForTimeout(200);
   const rs = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.sets;
@@ -1389,7 +1405,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.click(".dlg .setfmt tbody tr >> nth=0 >> .swbtn >> nth=0"); await q.waitForTimeout(150);
     const pp = await (await q.$(".swpop")).boundingBox();
     const vw = await q.evaluate(() => [innerWidth, innerHeight]);
-    check("after moving Format Graph, a colour pop-up opens under its square, on screen", !!pp && Math.abs(pp.y - (sq.y + sq.height + 4)) < 40 && Math.abs(pp.x - sq.x) < 260 && pp.x >= 0 && pp.y >= 0 && pp.x + pp.width <= vw[0] + 1, JSON.stringify([sq, pp]));
+    check("after moving Format Graph, a colour pop-up opens under its square (above it when there is no room), on screen", !!pp && (Math.abs(pp.y - (sq.y + sq.height + 4)) < 40 || Math.abs(pp.y + pp.height - (sq.y - 4)) < 40 || (sq.y + sq.height + 4 + pp.height > vw[1] && sq.y - 4 - pp.height < 0)) && Math.abs(pp.x - sq.x) < 260 && pp.x >= 0 && pp.y >= 0 && pp.x + pp.width <= vw[0] + 1 && pp.y + pp.height <= vw[1] + 1, JSON.stringify([sq, pp]));
     await q.click(".dlg header", { position: { x: 20, y: 10 } }); await q.waitForTimeout(100);
     // 0.4.8 (#46): a strength can be typed in a colour's pop-up
     await q.click('.dlg .dtabs button:text-is("Data Sets")'); await q.waitForTimeout(150);

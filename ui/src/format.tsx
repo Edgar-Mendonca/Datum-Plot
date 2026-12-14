@@ -1,11 +1,11 @@
 // Format Graph: data sets, axes and the whole graph. Every change applies at once (with undo),
 // so the graph behind the dialog shows it.
-import { For, Show, createSignal, createEffect, on, onCleanup, JSX } from "solid-js";
-import { Portal } from "solid-js/web";
+import { For, Show, createSignal, createEffect, on, JSX } from "solid-js";
 import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
+import { ColourBox, setSchemeNow } from "./colour";
 import { PALETTES, ORDERED, COLOUR_MAPS, paletteName } from "./tools";
 import { lastRender } from "./graph";
 import { draws, KINDS } from "./results";
@@ -60,31 +60,10 @@ const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =
       <Pick value={p.s.cbarTickDir ?? ""} set={v => p.set(x => { x.cbarTickDir = v; })} options={[["", "Out"], ["in", "In"], ["inout", "Across"]]} />
       <span class="muted">outline</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1" value={p.s.cbarLineWidth || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarLineWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span></span></Show></>;
 
-/** 0.3.21 (#38): a colour square that opens a pop-up: the scheme's colours, your own colour, Automatic (back to the
- *  scheme) and, for fills, the strength. The square shows the colour as drawn (a fill at its strength). */
-const Swatch = (p: { title: string; value: string; auto: string; scheme: string[]; set: (c: string) => void; alpha?: number; setAlpha?: (a: number | null) => void }) => {
-  const [at, setAt] = createSignal<[number, number] | null>(null);
-  let el!: HTMLSpanElement;
-  const shown = () => p.value || p.auto;
-  let pop: HTMLDivElement | undefined;
-  const off = (e: MouseEvent) => { if (at() && !el.contains(e.target as Node) && !pop?.contains(e.target as Node)) setAt(null); };
-  addEventListener("mousedown", off);
-  onCleanup(() => removeEventListener("mousedown", off));
-  const toggle = (e: MouseEvent) => { if (at()) return setAt(null); const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); setAt([Math.min(r.left, innerWidth - 250), Math.min(r.bottom + 4, innerHeight - 230)]); };
-  return <span class="swatch" ref={el}>
-    <button class="swbtn" title={`${p.title}: ${p.value || "automatic (the colour scheme)"}`} onClick={toggle}><i style={{ background: shown(), opacity: p.alpha ?? 1 }} /><Show when={!p.value}><small>A</small></Show></button>
-    {/* 0.4.15 (#58): drawn at the top of the window, so moving Format Graph (a transform) cannot shift or hide it */}
-    <Show when={at()}>{xy => <Portal mount={document.body}><div class="swpop" ref={pop} style={{ left: `${xy()[0]}px`, top: `${xy()[1]}px` }}>
-      <b>{p.title}</b>
-      <div class="swset"><For each={p.scheme}>{c => <button style={{ background: c }} title={c} onClick={() => { p.set(c); setAt(null); }} />}</For></div>
-      <label class="inline"><input type="color" value={shown()} onChange={e => p.set(e.currentTarget.value)} /><span>Your own colour</span></label>
-      <Show when={p.setAlpha}><label class="inline"><span>Strength</span><input type="range" min="0" max="100" step="5" value={Math.round((p.alpha ?? 0) * 100)} onChange={e => p.setAlpha!(+e.currentTarget.value / 100)} />
-        {/* 0.4.8 (#46): or type it */}
-        <input type="number" class="swpct" min="0" max="100" step="1" title="Strength in %" value={Math.round((p.alpha ?? 0) * 100)} onChange={e => { const v = +e.currentTarget.value; if (e.currentTarget.value.trim() !== "" && isFinite(v)) p.setAlpha!(Math.min(100, Math.max(0, v)) / 100); }} /><span>%</span></label></Show>
-      <button class="btn sm" disabled={!p.value && p.alpha === undefined} onClick={() => { p.set(""); p.setAlpha?.(null); setAt(null); }}>Automatic (scheme colour)</button>
-    </div></Portal>}</Show>
-  </span>;
-};
+/** 0.3.21 (#38): a colour square that opens a pop-up; 0.5.18 (D70, #114): the app's colour picker, with the scheme's
+ *  colours first, the strength of fills as its opacity, and Automatic (back to the scheme). */
+const Swatch = (p: { title: string; value: string; auto: string; scheme: string[]; set: (c: string) => void; alpha?: number; setAlpha?: (a: number | null) => void }) =>
+  <span class="swatch"><ColourBox class="swbtn" title={p.title} value={p.value} auto={p.auto} scheme={p.scheme} set={p.set} alpha={p.alpha} setAlpha={p.setAlpha} /></span>;
 
 /** The open Format Graph window: 0.3.12 reuses it (switching to the page asked for) instead of stacking another;
  *  0.3.14 makes it follow the graph on screen (a user edited a graph they could no longer see) and close without one. */
@@ -120,8 +99,8 @@ export const entryDialog = (start: CustomEntry, done: (c: CustomEntry) => void) 
         <label>Kind</label><Pick value={k()} set={v => put({ kind: v as CustomEntry["kind"] })} options={[["line", "A line"], ["symbol", "A symbol"], ["linesymbol", "A line with a symbol"], ["box", "A filled box"], ["text", "Text only (a heading)"]]} />
         <label>Text</label><input class="entrytext" value={c().text} placeholder="What the entry says" onInput={e => put({ text: e.currentTarget.value })} />
         <Show when={k() !== "text"}>
-          <label>Colour</label><span class="inline"><input type="color" value={c().color || "#222222"} onChange={e => put({ color: e.currentTarget.value })} />
-            <Check label="Filled" value={c().filled} set={v => put({ filled: v })} /><span class="muted">border</span><input type="color" value={c().edge || c().color || "#222222"} onChange={e => put({ edge: e.currentTarget.value })} /></span>
+          <label>Colour</label><span class="inline"><ColourBox title="Colour" value={c().color || "#222222"} noAuto set={v => put({ color: v })} />
+            <Check label="Filled" value={c().filled} set={v => put({ filled: v })} /><span class="muted">border</span><ColourBox title="Border colour" value={c().edge || c().color || "#222222"} noAuto set={v => put({ edge: v })} /></span>
         </Show>
         <Show when={k() === "line" || k() === "linesymbol"}><label>Line</label><span class="inline"><Pick value={c().line} set={v => put({ line: v })} options={[["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} />
           <input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1.5" value={c().width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
@@ -188,6 +167,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   /** The colour each data set is drawn in (the engine's answer), and the scheme's colours to pick from. */
   const drawn = (k: number) => st(k).color || lastRender(g().id)?.colors?.[k] || OKABE_ITO[k % 8];
   const scheme = () => { const p = s().palette || "okabe"; return p.includes("#") ? p.split(",").map(c => c.trim()).filter(c => /^#[0-9a-fA-F]{6}$/.test(c)) : (!ORDERED.includes(p) && PALETTES.find(x => x[0] === p)?.[2]) || (lastRender(g().id)?.colors ?? OKABE_ITO); };
+  createEffect(() => setSchemeNow(scheme()));  // 0.5.18 (#108): every colour picker offers this graph's scheme first
   const AxisPage = (p: { k: "x" | "y" | "y2" }) => {
     const a = () => s()[p.k] ?? { title: "", scale: "lin", auto: true, min: null, max: null, step: null, minor: false, grid: false }, put = (patch: Partial<Axis>) => set(x => { x[p.k] = { ...a(), ...patch } as Axis; });
     /** 0.3.11: a date X axis takes its limits as typed dates (read by the engine's own date rules). */
@@ -388,7 +368,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <input type="number" style={{ width: "70px" }} value={+n[q.k].toPrecision(5)} onChange={e => { const v = num(e.currentTarget.value); if (v !== null) put({ [q.k]: v }); }} />;
                 const vl = n.kind === "vline", D = () => <input style={{ width: "96px" }} value={dateText(n.x, "iso")} onChange={async e => { const v = await invoke<number | null>("date_number", { text: e.currentTarget.value }); if (v !== null) put({ x: v, x2: v }); }} />;
                 return <tr><td>{vl ? "line at X" : n.kind}</td><td><input value={n.text} onChange={e => put({ text: e.currentTarget.value })} /></td><td>{vl && t()?.xFormat ? <D /> : <N k="x" />}</td><td>{!vl && <N k="y" />}</td>
-                  <td>{n.kind !== "text" && !vl && <N k="x2" />}</td><td>{n.kind !== "text" && !vl && <N k="y2" />}</td><td><input type="color" value={n.color || "#222222"} onChange={e => put({ color: e.currentTarget.value })} /></td>
+                  <td>{n.kind !== "text" && !vl && <N k="x2" />}</td><td>{n.kind !== "text" && !vl && <N k="y2" />}</td><td><ColourBox title="Note colour" value={n.color || "#222222"} noAuto set={v => put({ color: v })} /></td>
                   <td><input type="number" min="0" max="48" style={{ width: "54px" }} value={n.size} title="0 = the graph's size" onChange={e => put({ size: +e.currentTarget.value })} /></td>
                   <td><input type="checkbox" checked={n.bold} onChange={e => put({ bold: e.currentTarget.checked })} /></td><td><button class="btn sm" onClick={() => set(x => { x.notes.splice(i(), 1); })}>Delete</button></td></tr>; }}</For>
             </tbody></table>
@@ -408,9 +388,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <label>Columns</label><input class="legcols" type="number" min="1" max="6" style={{ width: "60px" }} value={s().legend.cols || 1} onChange={e => { const v = Math.round(+e.currentTarget.value); set(x => { x.legend.cols = isFinite(v) ? Math.min(6, Math.max(1, v)) : 1; }); }} />
             <label>Frame</label><span class="inline legframe"><Check label="Frame" value={!!s().legend.frame} set={v => set(x => { x.legend.frame = v; })} />
               <Show when={s().legend.frame}><span class="muted">line</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="0.8" value={s().legend.frameWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.frameWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span>
-                <input type="color" title="Line colour" value={s().legend.frameColor || "#222222"} onChange={e => set(x => { x.legend.frameColor = e.currentTarget.value; })} />
+                <ColourBox title="Frame line colour" value={s().legend.frameColor || "#222222"} noAuto set={v => set(x => { x.legend.frameColor = v; })} />
                 <Check label="Rounded" value={!!s().legend.round} set={v => set(x => { x.legend.round = v; })} />
-                <span class="muted">background</span><input type="color" title="Background colour" value={s().legend.fill || "#ffffff"} onChange={e => set(x => { x.legend.fill = e.currentTarget.value; })} />
+                <span class="muted">background</span><ColourBox title="Background colour" value={s().legend.fill || "#ffffff"} noAuto set={v => set(x => { x.legend.fill = v; })} />
                 <input type="number" min="0" max="100" step="5" style={{ width: "55px" }} placeholder="80" title="Opacity of the background" value={s().legend.fillAlpha ? Math.round(s().legend.fillAlpha! * 100) : ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.fillAlpha = isFinite(v) && v > 0 ? Math.min(1, v / 100) : 0; }); }} /><span class="muted">% opaque</span></Show></span>
           </div>
           <p><button class="btn sm addentry" onClick={newEntry}>Add Entry…</button> <span class="muted">a line, a symbol, a box or a heading of your own</span></p>
@@ -464,7 +444,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             {/* 0.4.73 (#81): gridlines (each axis turns them on in its own page) */}
             <label>Gridlines</label><span class="inline gridset">
               <span class="muted">width</span><input type="number" min="0" max="20" step="0.1" style={{ width: "58px" }} placeholder="0.6" value={s().gridWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.gridWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} />
-              <span class="muted">colour</span><input type="color" value={s().gridColor || "#d9dde1"} onInput={e => set(x => { x.gridColor = e.currentTarget.value; })} /><Show when={s().gridColor}><button class="btn sm" onClick={() => set(x => { x.gridColor = ""; })}>Automatic</button></Show>
+              <span class="muted">colour</span><ColourBox title="Gridline colour" value={s().gridColor || ""} auto="#d9dde1" set={v => set(x => { x.gridColor = v; })} />
               <span class="muted">opacity</span><input type="number" min="0" max="100" step="5" style={{ width: "58px" }} placeholder="100" value={s().gridAlpha ? Math.round(s().gridAlpha! * 100) : ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.gridAlpha = isFinite(v) && v > 0 ? Math.min(100, v) / 100 : 0; }); }} /><span class="muted">%</span>
               <span class="muted">minor</span><input type="number" min="0" max="20" step="0.1" style={{ width: "58px" }} placeholder="off" title="Minor gridlines: a width above 0 turns them on, on every axis whose gridlines are on" value={s().minorGridWidth || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.minorGridWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /></span>
             {/* 0.4.73 (#83): each side of the frame */}

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.18 — 2026-12-14
+
+A new colour picker for every colour, with a pipette that takes a colour from anywhere on the screen.
+
+**New**
+- **A new colour picker, used for every colour in the app:**
+  - A square for saturation and brightness, a hue bar, and an opacity bar where a colour has an opacity (a fill's strength).
+  - HEX, R, G, B and opacity fields, and Copy (the HEX, with the opacity as two more digits when it is below 100 %).
+  - The graph's colour scheme first, then a standard palette, your recent colours, and colours you keep with + Add. Saved colours are shared by every project; right-click one to remove it.
+  - Automatic, back to the scheme, wherever a colour can follow it.
+  - Arrow keys nudge the square and the bars (Shift: further); Enter applies and closes; Esc closes.
+  - A drag is applied when you let go, so each change is one undo step.
+- **A pipette that works:** it takes a colour from anywhere on the screen, also from other programs. A magnified view follows the mouse with the HEX under it; click to take the colour, or press Esc or right-click to give up and keep the colour as it was. The opacity you had is kept.
+- Legend entries you build now offer the graph's scheme colours too, like data sets.
+
+**Fixed**
+- The pipette in the colour box did nothing.
+- Equations saved under My functions are kept when the app restarts (they were lost before).
+
 ## 0.5.17 — 2026-12-13
 
 Venn and Taylor diagrams, 3D ribbons and walls, parametric surfaces, and a surface over its contour map.

@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.5.17";
+export const VERSION_NOW = "0.5.18";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -62,8 +62,14 @@ export const RELEASES: Record<string, string> = {
   "0.5.15": "Marginal plots, kernel density, raincloud",
   "0.5.16": "Clustered heat maps, more Y axes, linked cursors",
   "0.5.17": "Venn and Taylor diagrams, more 3D",
-  "0.5.18": "Machine learning",
-  "0.5.19": "HDF5 and NetCDF import",
+  "0.5.18": "A better colour picker",
+  "0.5.19": "Legend markers and legends on broken axes",
+  "0.5.20": "Broken axes: right Y axis and notes",
+  "0.5.21": "3D axes: Z axis page and ticks",
+  "0.5.22": "Colour bar range; Z at the cursor",
+  "0.5.23": "Ribbon, dialogs and layouts",
+  "0.5.24": "Machine learning",
+  "0.5.25": "HDF5 and NetCDF import",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -302,8 +308,14 @@ export const FEATURES: Feature[] = [
   ["B57", "Differential-equation and piecewise fits", "0.5.13", "Fit differential equations, piecewise fits with fitted breakpoints, convolution fits; fit and rank many models at once.", "scipy"],
   ["B58", "About 120 fitting models", "0.5.14", "The model library doubled, in categories, each with its picture and reference.", "lmfit"],
   ["D69", "Venn and Taylor diagrams, more 3D", "0.5.17", "Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map.", "matplotlib"],
-  ["B59", "Machine learning", "0.5.18", "Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression.", "scikit-learn"],
-  ["A32", "HDF5 and NetCDF import", "0.5.19", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py"],
+  ["D70", "A better colour picker", "0.5.18", "One colour picker everywhere: a spectrum, hue and opacity, HEX and RGB, the scheme's colours, recent and saved colours, and a pipette that takes a colour from anywhere on the screen.", ""],
+  ["D71", "Legend markers", "0.5.19", "Custom entries preview their symbol; one rule for unfilled markers, with a marker face colour; legends over the whole of a broken axis.", ""],
+  ["D72", "Broken axes with a right Y axis and notes", "0.5.20", "A right Y axis keeps axis breaks; notes on broken axes drawn over the whole plot in data units.", ""],
+  ["D73", "3D axes", "0.5.21", "A Z Axis page, major tick spacing and minor tick length in 3D, long 3D titles kept inside layout panels.", ""],
+  ["D74", "Colour bar range and Z at the cursor", "0.5.22", "The colour bar's range and what happens beyond it, triangle ends, and the Z value at the cursor on heat and contour maps.", ""],
+  ["J17", "Ribbon, dialogs and layouts", "0.5.23", "Ribbon tiles with long labels, group titles level with their first row, each layout's own zoom, layout text size, rotation and font.", ""],
+  ["B59", "Machine learning", "0.5.24", "Classification (support vector machines, random forests) with cross-validation; neural-network and random-forest regression.", "scikit-learn"],
+  ["A32", "HDF5 and NetCDF import", "0.5.25", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
   ["D28", "Label angles and text sizes", "0.4.13", "The X axis labels' angle (automatic: tilted only if they would overlap; or horizontal, 30°, 45°, 90°) and sizes of their own for the title, axis titles, axis numbers and group names, and the legend.", ""],

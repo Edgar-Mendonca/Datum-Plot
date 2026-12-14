@@ -834,3 +834,43 @@ input.mono { font-family: var(--mono) !important; }
 .replay li.ok > span { color: #2e9d57; }
 .replay li.bad { color: var(--err, #c0392b); }
 .replay li.note { color: var(--muted, #6b7785); }
+
+/* 0.5.18 (D70, #114): the colour picker */
+.cbox { position: relative; width: 30px; height: 22px; padding: 2px; border: 1px solid var(--line3); background: repeating-conic-gradient(#C9CDD2 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; vertical-align: middle; }
+.cbox i { display: block; width: 100%; height: 100%; }
+.cbox small { position: absolute; right: 1px; bottom: 0; font: 600 8px var(--mono); color: #222; background: rgba(255,255,255,.8); padding: 0 1px; }
+.cpop { position: fixed; z-index: 40; width: 284px; background: var(--panel); border: 1px solid var(--line3); box-shadow: 0 8px 26px rgba(0,0,0,.28); }
+.cpanel { display: flex; flex-direction: column; gap: 8px; padding: 10px; user-select: none; }
+.cp-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--text2); }
+.cp-sv { position: relative; height: 150px; cursor: crosshair; touch-action: none; outline-offset: 2px; }
+.cp-sv .cp-white, .cp-sv .cp-black { position: absolute; inset: 0; }
+.cp-sv .cp-white { background: linear-gradient(to right, #fff, rgba(255,255,255,0)); }
+.cp-sv .cp-black { background: linear-gradient(to top, #000, rgba(0,0,0,0)); }
+.cp-sv b { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); border-radius: 50%; pointer-events: none; }
+.cp-row { display: flex; align-items: center; gap: 6px; }
+.cp-bars { flex: 1; display: flex; flex-direction: column; gap: 7px; }
+.cp-hue, .cp-alpha { position: relative; height: 12px; cursor: pointer; touch-action: none; outline-offset: 2px; }
+.cp-hue { background: linear-gradient(to right, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.cp-alpha { background: repeating-conic-gradient(#C9CDD2 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; }
+.cp-alpha i { position: absolute; inset: 0; }
+.cp-hue b, .cp-alpha b { position: absolute; top: -2px; width: 8px; height: 16px; margin-left: -4px; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.5); pointer-events: none; }
+.cp-now { width: 36px; height: 32px; border: 1px solid var(--line3); background: repeating-conic-gradient(#C9CDD2 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; }
+.cp-now i { display: block; width: 100%; height: 100%; }
+.cp-pip { width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--line3); background: var(--bg2); }
+.cp-pip:hover { border-color: var(--blue); color: var(--blue); }
+.cp-pip.on { background: var(--sel); border-color: var(--blue); color: var(--blue); }
+.cp-loupe { display: flex; align-items: center; gap: 8px; }
+.cp-grid { display: grid; width: 88px; height: 88px; border: 1px solid var(--line3); image-rendering: pixelated; }
+.cp-grid i.mid { outline: 1.5px solid #fff; box-shadow: 0 0 0 2.5px #000; position: relative; z-index: 1; }
+.cp-l { width: 34px; font-size: 11px; color: var(--muted); }
+.cp-hex { flex: 1; min-width: 0; text-transform: uppercase; }
+.cp-nums label { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; color: var(--muted); }
+.cp-nums input { width: 100%; }
+.cp-head { display: flex; justify-content: space-between; align-items: center; font-size: 10.5px; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-top: 2px; }
+.cp-swatches { display: grid; grid-template-columns: repeat(10, 1fr); gap: 3px; }
+.cp-swatches button { aspect-ratio: 1; padding: 0; border: 1px solid rgba(0,0,0,.18); }
+.cp-swatches button.on { outline: 2px solid var(--blue); outline-offset: 1px; }
+.cp-swatches button:focus-visible, .cp-sv:focus-visible, .cp-hue:focus-visible, .cp-alpha:focus-visible { outline: 2px solid var(--blue); }
+.cp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
+.cp-foot small { flex: 1 1 100%; }
+.cp-none { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }

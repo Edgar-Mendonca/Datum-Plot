@@ -12,6 +12,16 @@
 mod win;
 #[cfg(windows)]
 pub use win::*;
+/// 0.5.18 (#114): the screen pipette (Windows; other systems say it is not there).
+#[cfg(windows)]
+pub mod pipette;
+#[cfg(not(windows))]
+pub mod pipette {
+    pub const SIDE: i32 = 11;
+    pub fn pick_colour(_seen: impl FnMut(u32, Vec<u32>)) -> Result<Option<u32>, String> {
+        Err("The screen pipette needs Windows for now.".into())
+    }
+}
 
 /// A graph's picture: RGBA pixels, its size on paper in millimetres, and (for the clipboard) the PNG itself.
 #[derive(Clone, Debug, Default)]
