@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.0 — 2026-12-14
+
+The window in five languages: English, Chinese, Japanese, French and Spanish.
+
+**New**
+- **Languages:** the window in English, 简体中文, 日本語, Français and Español. Choose it in File › Options › Language or on the View tab; it changes at once, with no restart. English stays the default; at the first start, if Windows uses one of these languages, Datum Plot asks once whether to use it.
+- Menus, dialogs, messages, help cards, the File page, the roadmap and results (titles, row labels, answers and checks) are translated.
+- Statistical terms (P value, SD, SEM, CI, R², ANOVA, test names) stay in English, with their meaning in a tip; tick **Terms too** to translate them.
+- The text Datum Plot writes in graphs and in results' plots (axis titles, labels) stays in English, as most papers are, unless you tick **Draw the graphs' own text in this language**. Text you type is never changed.
+- Methods texts, exported workbooks and text files, the console and the AI Link stay in English.
+
+**Note**
+- The translations are machine-made. Corrections from native speakers are welcome on GitHub.
+
 ## 0.5.23 — 2026-12-14
 
 Ribbon names on two lines, group titles level with their first row, a zoom for each layout, and a page's text with its own size, rotation and font.
