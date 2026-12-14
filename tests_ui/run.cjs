@@ -1764,12 +1764,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   // terms stay English unless asked.
   for (const sys of ["zh-CN", "fr-FR"]) {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: sys });
-    await q.addInitScript(([f, rd]) => {
+    await q.addInitScript(([f, rd, ln]) => {
       window.__calls = [];
-      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      f = structuredClone(f); f.state.project.analyses = [{ id: 99, table: f.state.project.tables[0].id, name: "Growth fit", kind: "linear", sets: [], options: { xmax: 10 } }];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd, result: ln.result, models: ln.models };
       try { localStorage.setItem("guide-hint", "1"); } catch {}
       window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
-    }, [fix, render]);
+    }, [fix, render, lin]);
     const errs = []; q.on("pageerror", e => errs.push(String(e)));
     await q.goto(url); await q.waitForTimeout(1200);
     const ask = (await q.textContent(".dlg").catch(() => "")) || "";
@@ -1789,9 +1790,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     for (let i = 1; i < (await q.$$(".tabs > button")).length; i++) {
       await q.click(`.tabs > button >> nth=${i}`); await q.waitForTimeout(150);
       const txt = await q.evaluate(() => [...document.querySelectorAll(".ribbon .cap, .ribbon .rb span, .tabs, .nav .nhead, .status")].map(e => e.innerText).join("\n"));
-      english.push(...txt.split("\n").map(s => s.trim()).filter(s => /\b[A-Za-z]{4,}\b/.test(s) && !/^(Datum Plot|Python|GitHub|IC50|EC50|Arial|Calibri|Segoe UI|Tahoma|Verdana|Times New Roman|Cambria|Georgia|Consolas|IBM Plex Sans|Bland-Altman|Weibull|Arrhenius|DSC \/ TGA|MANOVA|ANOVA|Growth.*|English|Français|Español|t-test|.*ANOVA|PCA|ROC.*|.*TIFF.*|.*Python.*|.*GITHUB.*)$/i.test(s)));
+      english.push(...txt.split("\n").map(s => s.trim()).filter(s => /\b[A-Za-z]{4,}\b/.test(s) && !/^(Datum Plot|Python|GitHub|IC50|EC50|Arial|Calibri|Segoe UI|Tahoma|Verdana|Times New Roman|Cambria|Georgia|Consolas|IBM Plex Sans|Bland-Altman|Weibull|Arrhenius|DSC \/ TGA|MANOVA|ANOVA|Growth.*|English|Français|Español|t-test|.*ANOVA|PCA|ROC.*|.*TIFF.*|.*Python.*|.*GITHUB.*|.*（Windows）)$/i.test(s)));
     }
     check("…then the ribbon, tabs, navigator and status bar have no English left (names, fonts and methods aside)", english.length === 0, [...new Set(english)].slice(0, 12).join(" | "));
+    // results from the engine: titles, labels and the answer translated; terms English with the meaning in the tip
+    await q.click('.nav .nitem:has-text("Growth fit")'); await q.waitForTimeout(500);
+    const rt = (await q.textContent(".rview").catch(() => "")) || "";
+    const tip = await q.evaluate(() => [...document.querySelectorAll(".rview td, .rview th")].find(e => e.textContent.replace(/\u2060/g, "").trim() === "P value")?.getAttribute("title") || "");
+    check("…results: the engine's titles, rows and answer in Chinese, numbers as given, P value in English with its meaning in the tip", /斜率/.test(rt) && /答案|结论|回答/.test(rt) && rt.includes(lin.result.tabs[0].tables[0].rows[0][1]) && /P/.test(tip) && /值/.test(tip), rt.slice(0, 160) + " | tip " + tip);
     // the View tab switches back, and "Terms too"
     const view = await q.$$eval(".tabs > button", bs => bs.findIndex(b => b.textContent === "视图"));
     await q.click(`.tabs > button >> nth=${view}`); await q.waitForTimeout(150);

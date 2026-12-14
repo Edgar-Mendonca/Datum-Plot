@@ -51,6 +51,10 @@ L’onglet **Modules**, après **Analyze**, présente un groupe par module actif
 
 Tous les modules sont actifs. Au premier démarrage, Datum Plot demande une fois **What do you work on?** (dans quel domaine travaillez-vous ?) : décochez un domaine inutile et ses commandes disparaissent de l’onglet **Modules**, d’**Analyze Data**, de la recherche de commandes et des exemples. Modifiez ce choix à tout moment avec le bouton **Modules** (sur l’onglet **Modules** et dans **View**, Affichage) ou dans **File › Options › Modules**. Rien n’est supprimé : un projet qui utilise un module désactivé s’ouvre et se recalcule comme d’habitude.
 
+### Langue
+
+La fenêtre parle anglais, 简体中文, 日本語, français ou español (0.6.0). Choisissez la langue dans **File › Options › Language** (Fichier › Options › Langue) ou dans l’onglet **View** (Affichage, groupe **Language**) ; elle change aussitôt, et vos données, titres et projets restent tels quels. Au premier démarrage, si Windows utilise l’une de ces langues, Datum Plot demande une fois s’il faut l’utiliser. Les menus, boîtes de dialogue, messages, fiches d’aide et résultats sont traduits ; les termes statistiques (valeur P, SD, SEM, CI, R², ANOVA…) restent en anglais, avec leur sens dans une info-bulle, sauf si vous cochez **Terms too** (termes aussi), et le texte que Datum Plot écrit dans les graphiques (titres d’axes, étiquettes) reste en anglais, comme la plupart des articles, sauf si vous cochez **Draw the graphs' own text in this language** (écrire le texte des graphiques dans cette langue). Les textes Méthodes, les classeurs exportés et la console restent en anglais. Les traductions sont faites par machine ; vos corrections sont les bienvenues sur GitHub.
+
 ## La fenêtre en un coup d’œil
 
 ![La fenêtre de Datum Plot avec un graphique ouvert.](img/window.png)
