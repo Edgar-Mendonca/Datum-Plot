@@ -2,12 +2,13 @@
 import * as W from "./workflows";
 import { aiOn, aiLink } from "./ai";
 import { For, Show, JSX, createSignal, createMemo, onMount, createEffect, createRoot } from "solid-js";
-import { call, loadOut, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs, opts, setOpts, setOut } from "./store";
+import { call, loadOut, toast, out, tab, setTab, setBackstage, openMenu, Item, closeDialog, openDialog, theme, setTheme, item, graph, table, navOpen, setNavOpen, open as openView, curTable, thumbs, setThumbs, opts, setOpts, setOut , setLanguage } from "./store";
 import { C, ALL_CMDS } from "./cmds";
 import { shown, moduleOn, sampleModules, pickModules, MODULES } from "./modules";
 import { is3d, view3d, types3d } from "./viewer";
 import * as D from "./dialogs";
-import { Icon } from "./ui";
+import { Icon, LangPick } from "./ui";
+import { t, tx, tl } from "./i18n";
 import * as F from "./fmt";
 import { setG, ERRORS, SIZES, MATRIX, FONTS as GFONTS } from "./format";
 import { GraphSettings, Out, invoke } from "./api";
@@ -55,12 +56,12 @@ const an = (id: string, name: string) => ({
 const B = (p: { i: string; l: string; run?: (e: MouseEvent) => void; big?: boolean; on?: boolean; off?: boolean; dim?: boolean; note?: string; dd?: (e: MouseEvent) => void; title?: string; soon?: boolean; hide?: boolean }) => <Show when={!p.hide}>{p.big && p.run && p.dd ? (
   // Split button: the picture runs the command, the label opens the menu.
   <div class="rbw big splitbig" classList={{ on: p.on }}>
-    <button class="rb top" title={p.title ?? p.l} onClick={e => p.run!(e)}><Icon n={p.i} /></button>
-    <button class="rb bot" title={`${p.l} options`} onClick={e => p.dd!(e)}><span>{p.l}</span><b class="car">▾</b></button>
+    <button class="rb top" title={tx(p.title ?? p.l)} onClick={e => p.run!(e)}><Icon n={p.i} /></button>
+    <button class="rb bot" title={t("{0} options", tx(p.l))} onClick={e => p.dd!(e)}><span>{tx(p.l)}</span><b class="car">▾</b></button>
   </div>
 ) : (
   <div class="rbw" classList={{ big: p.big }}>
-    <button class="rb" classList={{ big: p.big, on: p.on, soonb: p.soon, dim: p.dim }} disabled={p.off} title={(p.title ?? p.l) + (p.note ? `\n${p.note}` : "")} onClick={e => (p.run ?? p.dd)?.(e)}><Icon n={p.i} />{p.big ? <span>{p.l}{p.dd && !p.run ? " ▾" : ""}</span> : <span>{p.l}</span>}{!p.big && p.dd && !p.run && <b class="car">▾</b>}</button>
+    <button class="rb" classList={{ big: p.big, on: p.on, soonb: p.soon, dim: p.dim }} disabled={p.off} title={tx(p.title ?? p.l) + (p.note ? `\n${tx(p.note)}` : "")} onClick={e => (p.run ?? p.dd)?.(e)}><Icon n={p.i} />{p.big ? <span>{tx(p.l)}{p.dd && !p.run ? " ▾" : ""}</span> : <span>{tx(p.l)}</span>}{!p.big && p.dd && !p.run && <b class="car">▾</b>}</button>
     {p.run && p.dd && <button class="rb split" onClick={e => p.dd!(e)}>▾</button>}
   </div>
 )}</Show>;
@@ -78,8 +79,8 @@ const G = (p: { l: string; h?: string; p?: number; children: JSX.Element }) => {
     setUnfolded(el);
   };
   return <div class="grp" ref={el} data-p={p.p ?? 9} classList={{ open: unfolded() === el }} onClick={e => { if (unfolded() === el && (e.target as HTMLElement).closest(".items button")) setTimeout(() => setUnfolded(null)); }}>
-    <button class="gfold" title={`${p.l}: click for its commands`} onClick={toggle}><svg class="ic"><use href="#i-list" /></svg><span>{p.l} ▾</span></button>
-    <div class="items">{p.children}</div><div class="cap">{p.l}{p.h && <Help k={p.h} />}</div></div>;
+    <button class="gfold" title={t("{0}: click for its commands", tx(p.l))} onClick={toggle}><svg class="ic"><use href="#i-list" /></svg><span>{tx(p.l)} ▾</span></button>
+    <div class="items">{p.children}</div><div class="cap">{tx(p.l)}{p.h && <Help k={p.h} />}</div></div>;
 };
 addEventListener("mousedown", e => { const u = unfolded(); if (u && !u.contains(e.target as Node)) setUnfolded(null); });
 addEventListener("resize", () => setUnfolded(null));
@@ -126,7 +127,7 @@ export const TitleBar = (p: { update: string | null }) => (
     </div>
     <nav class="tabs">
       <button class="file" onClick={() => setBackstage("home")}>File</button>
-      <For each={[["data", "Data"], ["analyze", "Analyze"], ["mods", "Modules"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{l}</button>}</For>
+      <For each={[["data", "Data"], ["analyze", "Analyze"], ["mods", "Modules"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{tx(l)}</button>}</For>
       <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></div></Show>
       <Show when={item().s === "layouts" && L.openLayout()}><div class="ctxgrp"><small>Layout Tools</small><button classList={{ on: tab() === "larr" }} onClick={() => setTab("larr")}>Arrange</button></div></Show>
     </nav>
@@ -309,7 +310,9 @@ export const Ribbon = () => (
       <G l="Show" h="show"><B big i="infosheet" l="Info" run={() => openView("info")} /><B big i="sheet" l="Data" run={() => openView("data")} /><B big i="graph" l="Graphs" run={() => openView("graphs")} /><S><B i="list" l="Navigator" on={navOpen()} run={() => setNavOpen(!navOpen())} /><B i="image" l="Thumbnails" title="Small pictures of the graphs in the navigator" on={thumbs()} run={() => setThumbs(!thumbs())} /></S></G>
       <G l="Zoom" h="zoom"><S><B i="zin" l="Zoom In" run={() => C.zoom(1.15)} /><B i="zout" l="Zoom Out" run={() => C.zoom(1 / 1.15)} /><B i="fit" l="Normal Size" run={() => C.zoom(0)} /></S></G>
       <G l="Modules" h="modules"><B big i="cube" l="Modules" title="Choose the fields you work in; their tools are on the Modules tab" run={() => pickModules()} /></G>
-      <G l="Theme" h="theme"><S><For each={[["auto", "Auto (Windows)"], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
+      <G l="Language" h="language"><S><LangPick value={opts().lang || "en"} title="The language of the menus, dialogs, messages and results (also in File › Options)" set={v => setLanguage({ lang: v })} />
+        <label class="chk" title="Statistical terms (P value, SD, CI, ANOVA…) in this language too"><input type="checkbox" checked={!!opts().langTerms} onChange={e => setLanguage({ langTerms: e.currentTarget.checked })} />Terms too</label></S></G>
+      <G l="Theme" h="theme"><S><For each={[["auto", tl("Auto (Windows)")], ["light", "Light"], ["dark", "Dark"]]}>{([k, l]) => <B i="style" l={l} on={theme() === k} run={() => setTheme(k)} />}</For></S></G>
     </Show>
     <Show when={tab() === "help"}>
       <G l="Learn"><B big i="pdf" l="Guide" title="The Datum Plot Guide (PDF), in English, 中文 or Français" run={() => D.guide()} /><B big i="report" l="Getting Started" run={() => D.gettingStarted()} /><B big i="list" l="Roadmap" title="Everything Datum Plot will do, and when" run={() => setBackstage("roadmap")} /><B big i="info" l="Glossary" title="SD, SEM, CI, replicate and other terms" run={() => D.glossary()} /><B big i="help" l="What Is This Tool?" title="Every tool explained: click a ? beside a tool, or pick one here" dd={e => openMenu(e, Object.entries(HELP).map(([k, h]) => ({ label: h.t, run: () => helpCard(k) })))} /><B big i="report" l="Statistics Guide" title="Which test when, P values, confidence intervals, common mistakes" run={T.statsGuide} /><B big i="search" l="Test Chooser" run={T.testChooser} /><B big i="keys" l="Shortcuts" run={() => D.shortcuts()} /><B big i="search" l="Tell Me" run={palette} /></G>

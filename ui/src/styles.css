@@ -7,6 +7,11 @@
   --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, ui-monospace, monospace;
   font: 12.5px/1.35 var(--sans); color: var(--text); color-scheme: light;
 }
+/* 0.6.0 (J18): Chinese and Japanese text in a font of their own (IBM Plex has no CJK letters) */
+:root[lang="zh-CN"] { --sans: "IBM Plex Sans", "Segoe UI", "Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, "Microsoft YaHei", "Noto Sans CJK SC", monospace; }
+:root[lang="ja"] { --sans: "IBM Plex Sans", "Segoe UI", "Yu Gothic UI", "Yu Gothic", Meiryo, "Hiragino Sans", "Noto Sans CJK JP", system-ui, sans-serif; --mono: "IBM Plex Mono", Consolas, "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", monospace; }
+:root[lang="zh-CN"] *, :root[lang="ja"] * { letter-spacing: normal !important; }
+.asklang p[lang] { font-size: 14px; }
 :root[data-theme="dark"] {
   --bg: #0B1119; --bg2: #101823; --panel: #0D141E; --panel2: #16212E; --side: #0D141E; --line: #223041; --line2: #1A2533; --line3: #2F4157;
   --text: #E6EDF5; --text2: #B8C4D2; --muted: #8D9AAB; --navy: #E6EDF5; --blue: #3FC2B2; --blue2: #5ED3C4; --accent2: #3FC2B2;

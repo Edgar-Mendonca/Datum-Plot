@@ -1,0 +1,19 @@
+# Strings that look like text but are not translated (font names, file and key names). One per line.
+Aptos
+Arial
+Calibri
+Cambria
+Consolas
+Garamond
+Georgia
+Tahoma
+Verdana
+Times New Roman
+Segoe UI
+IBM Plex Sans
+IBM Plex Mono
+Ctrl+K
+Ctrl+K or Alt+Q
+Esc
+Del
+KSh

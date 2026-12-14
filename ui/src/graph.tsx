@@ -1,6 +1,7 @@
 // The graph view: the Python engine draws the graph (matplotlib SVG) and says where the plot area,
 // axes and legend are, so the window can show values under the mouse and open the right page of
 // Format Graph on a double-click.
+import { graphRev } from "./i18n";
 import { Show, For, createSignal, createEffect, createResource, on, onCleanup } from "solid-js";
 import { Graph, Render, Note, num, invoke, spans, dateText } from "./api";
 import { act, call, engine, openMenu, out, toast, open, openDialog, opts } from "./store";
@@ -43,7 +44,7 @@ export const GraphImg = (p: { r: Render; scale: number }) => <img class="gimg" s
 export const useRender = (id: () => number | undefined) => {
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal("");
   let n = 0;
-  createEffect(on([id, () => out()?.rev], ([g]) => {
+  createEffect(on([id, () => out()?.rev, graphRev], ([g]) => {
     if (!g) return;
     const k = ++n;
     invoke<Render>("render", { id: g }).then(x => { if (k === n) { renders.set(g, x); setRenderTick(t => t + 1); setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); });

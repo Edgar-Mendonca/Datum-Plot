@@ -2,6 +2,7 @@
 import { For, Show, JSX, createSignal, onMount, onCleanup, createContext, useContext } from "solid-js";
 import { menu, setMenu, Item, closeDialog, msg, setMsg } from "./store";
 import { Help } from "./help";
+import { LANGS, tx } from "./i18n";
 
 export const Icon = (p: { n: string; size?: number }) => (
   <svg style={p.size ? { width: `${p.size}px`, height: `${p.size}px` } : undefined}><use href={`#i-${p.n}`} /></svg>
@@ -24,7 +25,7 @@ export const Menu = () => {
           <button disabled={it.off} classList={{ on: it.on }}
             onMouseEnter={e => { const r = e.currentTarget.getBoundingClientRect(); setSubs([...subs().slice(0, depth), ...(it.sub ? [{ x: r.right, y: r.top - 4, px: r.left, items: it.sub }] : [])]); }}
             onClick={() => { if (it.sub) return; close(); it.run?.(); }}>
-            <i class="tick">{it.on ? "✓" : it.icon ? <Icon n={it.icon} /> : ""}</i><span>{it.label}</span>{it.keys && <kbd>{it.keys}</kbd>}{it.sub && <b class="more">›</b>}
+            <i class="tick">{it.on ? "✓" : it.icon ? <Icon n={it.icon} /> : ""}</i><span>{tx(it.label)}</span>{it.keys && <kbd>{it.keys}</kbd>}{it.sub && <b class="more">›</b>}
           </button>
         )}</For>
       </div>
@@ -39,7 +40,7 @@ export const Menu = () => {
 };
 
 export const Toast = () => (
-  <Show when={msg()}>{m => <div id="toast" classList={{ ok: m().ok }} onClick={() => setMsg(null)}>{m().text}</div>}</Show>
+  <Show when={msg()}>{m => <div id="toast" classList={{ ok: m().ok }} onClick={() => setMsg(null)}>{tx(m().text)}</div>}</Show>
 );
 
 /** A modal dialog. `ok` returns false to keep it open. */
@@ -72,7 +73,7 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
   return (
     <div class="ov" classList={{ dock: p.side }} onKeyDown={key}>
       <div class="dlg" classList={{ wide: p.wide }} ref={el}>
-        <header onMouseDown={drag}>{p.title}{p.help && <Help k={p.help} />}<button class="x" onClick={close}>×</button></header>
+        <header onMouseDown={drag}>{tx(p.title)}{p.help && <Help k={p.help} />}<button class="x" onClick={close}>×</button></header>
         <div class="bd">{p.children}</div>
         <footer>{p.extra}<span class="grow" />{p.ok && <button class="btn pri" onClick={done}>{p.okText ?? "OK"}</button>}<button class="btn" onClick={close}>{p.cancel ?? (p.ok ? "Cancel" : "Close")}</button></footer>
       </div>
@@ -81,24 +82,26 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
 };
 
 export const Tabs = (p: { tabs: [string, string][]; on: string; set: (k: string) => void }) => (
-  <div class="dtabs"><For each={p.tabs}>{([k, l]) => <button classList={{ on: p.on === k }} onClick={() => p.set(k)}>{l}</button>}</For></div>
+  <div class="dtabs"><For each={p.tabs}>{([k, l]) => <button classList={{ on: p.on === k }} onClick={() => p.set(k)}>{tx(l)}</button>}</For></div>
 );
 
-export const Row = (p: { label: string; children: JSX.Element }) => <><label>{p.label}</label><div>{p.children}</div></>;
+export const Row = (p: { label: string; children: JSX.Element }) => <><label>{tx(p.label)}</label><div>{p.children}</div></>;
 export const Text = (p: { value: string | number | null | undefined; set: (v: string) => void; type?: string; disabled?: boolean; placeholder?: string; list?: string }) => (
   <input type={p.type ?? "text"} value={p.value ?? ""} disabled={p.disabled} placeholder={p.placeholder} list={p.list} onChange={e => p.set(e.currentTarget.value)} />
 );
+/** 0.6.0 (J18): the five languages, each in its own name. */
+export const LangPick = (p: { value: string; set: (v: string) => void; title?: string }) => <select class="langpick" title={p.title} value={p.value} onChange={e => p.set(e.currentTarget.value)}><For each={LANGS}>{l => <option value={l[0]}>{l[1]}</option>}</For></select>;
 export const Pick = (p: { value: string; set: (v: string) => void; options: (string | [string, string])[]; disabled?: boolean }) => (
   // 0.4.15 (#57): each option marks itself selected, so a rebuilt list (new options, e.g. after the colour scheme changed)
   // still shows the value; the select's own value alone fell back to the first option (Okabe-Ito), and picking that
   // option again then changed nothing
   <select value={p.value} disabled={p.disabled} onChange={e => p.set(e.currentTarget.value)}>
-    <For each={p.options}>{o => { const v = typeof o === "string" ? o : o[0]; return <option value={v} selected={v === p.value}>{typeof o === "string" ? o : o[1]}</option>; }}</For>
+    <For each={p.options}>{o => { const v = typeof o === "string" ? o : o[0]; return <option value={v} selected={v === p.value}>{tx(typeof o === "string" ? o : o[1])}</option>; }}</For>
   </select>
 );
 export const Check = (p: { label: string; value: boolean; set: (v: boolean) => void; disabled?: boolean }) => (
-  <label class="chk"><input type="checkbox" checked={p.value} disabled={p.disabled} onChange={e => p.set(e.currentTarget.checked)} />{p.label}</label>
+  <label class="chk"><input type="checkbox" checked={p.value} disabled={p.disabled} onChange={e => p.set(e.currentTarget.checked)} />{tx(p.label)}</label>
 );
 export const Seg = (p: { options: [string, string][]; value: string; set: (v: string) => void }) => (
-  <div class="seg"><For each={p.options}>{([k, l]) => <button classList={{ on: p.value === k }} onClick={() => p.set(k)}>{l}</button>}</For></div>
+  <div class="seg"><For each={p.options}>{([k, l]) => <button classList={{ on: p.value === k }} onClick={() => p.set(k)}>{tx(l)}</button>}</For></div>
 );

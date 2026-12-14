@@ -1,0 +1,74 @@
+# Statistical terms and abbreviations: they stay English in the window unless Options › Language › "Terms too" is
+# ticked; a tip gives the meaning. One per line, as the engine and the window write them.
+P value
+P
+SD
+SEM
+CI
+95% CI
+R²
+R squared
+Adjusted R²
+ANOVA
+MANOVA
+ANCOVA
+t test
+F
+t
+z
+df
+DFn
+DFd
+SS
+MS
+AIC
+AICc
+BIC
+IC50
+EC50
+pIC50
+pEC50
+LOD
+LOQ
+ROC
+AUC
+RMSE
+MAE
+Sy.x
+Hill slope
+Cohen's d
+Hedges' g
+Cohen's kappa
+Kruskal-Wallis
+Kruskal-Wallis H
+Mann-Whitney
+Mann-Whitney U
+Wilcoxon
+Friedman
+Tukey
+Bonferroni
+Holm
+Šidák
+Dunnett
+Dunn
+Welch
+Shapiro-Wilk
+Shapiro-Wilk W
+Kolmogorov-Smirnov
+D'Agostino-Pearson
+D'Agostino-Pearson K2
+Anderson-Darling
+Anderson-Darling A2
+Pearson
+Spearman
+Kendall
+Chi-square
+Fisher's exact test
+Grubbs
+ROUT
+Bayes factor
+Kaplan-Meier
+Cox
+Log-rank
+PCA
+LDA

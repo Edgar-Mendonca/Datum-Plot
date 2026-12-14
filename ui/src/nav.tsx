@@ -1,5 +1,6 @@
 // The sidebar (Info, Data, Results, Graphs, Layouts), the navigator next to it, and
 // the Info sheet and empty pages.
+import { tx } from "./i18n";
 import { For, Show, JSX, createSignal } from "solid-js";
 import { Info } from "./api";
 import { P, item, open, Section, navOpen, act, openMenu, thumbs, setThumbs, graph } from "./store";
@@ -151,7 +152,7 @@ export const Navigator = () => {
         {/* 0.4.8 (#44): an open folder's items sit in a shaded block edged in the folder's colour, so its end is clear */}
         <Show when={open_()}><div class="nfoldbox" style={{ "--fc": navUi().fcolor?.[key] || "var(--line3)" }}><For each={list(q.s).filter(e => navUi().folder?.[e.id] === f)}>{e => <Each e={e} />}</For></div></Show>
       </>; }}</For>
-      <For each={loose()} fallback={folders(q.s).length || !q.none ? null : <p class="nnone">{q.none}</p>}>{e => <Each e={e} />}</For>
+      <For each={loose()} fallback={folders(q.s).length || !q.none ? null : <p class="nnone">{tx(q.none)}</p>}>{e => <Each e={e} />}</For>
     </>;
   };
   const keys = (e: KeyboardEvent) => { if (e.key === "Delete" && sel().length > 1) { e.preventDefault(); delMany(sel()); } if (e.key === "Escape") setSel([]); };

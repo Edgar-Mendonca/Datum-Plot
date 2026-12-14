@@ -1,6 +1,7 @@
 // Window state: the open project, the item shown (Info, a table or a graph), menus, dialogs, toasts.
 import { createSignal, batch, JSX } from "solid-js";
 import { invoke, Out, Options, Table, Graph, Analysis, Layout } from "./api";
+import { setLang, setTermsOn, graphText } from "./i18n";
 
 export const [out, setOutRaw] = createSignal<Out | null>(null);
 export const [tick, setTick] = createSignal(0);
@@ -17,6 +18,17 @@ export const [opts, setOpts] = createSignal<Options>({
   theme: "auto", autosave: 5, beta: false, openLast: false, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, style: "prism",
   dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: {},
 });
+/** 0.6.0 (J18): the window's language and whether statistical terms are translated too, shown at once. */
+export const applyLang = async (o: Options) => {
+  setTermsOn(!!o.langTerms); await setLang(o.lang || "en");
+  await graphText(!!o.langGraphs, map => invoke("set_graph_text", { map }));
+};
+/** Changes the language choices (Options, View › Language, the first-start question) and remembers them. */
+export const setLanguage = (c: Pick<Options, "lang" | "langTerms" | "langGraphs" | "langAsked">) => {
+  const o = { ...opts(), ...c };
+  setOpts(o); applyLang(o);
+  invoke("set_options", { opts: o }).catch(() => {});
+};
 
 // ---------- what is shown: the navigator's sections and items ----------
 export type Section = "info" | "data" | "results" | "graphs" | "layouts";
