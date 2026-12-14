@@ -47,6 +47,15 @@ const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => v
 
 /** 0.4.60 (tester): the colour map (reversed or not) and the colour bar: place, length, thickness and title. */
 const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => <>
+  {/* 0.5.22 (#113): the range the colours span, and what is drawn beyond it */}
+  <label>Colour bar range</label><span class="inline cbrange"><span class="muted">from</span><input type="number" step="any" style={{ width: "80px" }} placeholder="data" value={p.s.cbarMin ?? ""} onChange={e => { const v = e.currentTarget.value.trim(); p.set(x => { x.cbarMin = v === "" ? null : +v; }); }} />
+    <span class="muted">to</span><input type="number" step="any" style={{ width: "80px" }} placeholder="data" value={p.s.cbarMax ?? ""} onChange={e => { const v = e.currentTarget.value.trim(); p.set(x => { x.cbarMax = v === "" ? null : +v; }); }} />
+    <Pick value={p.s.cbarEnds ?? ""} set={v => p.set(x => { x.cbarEnds = v; })} options={[["", "Flat ends"], ["tri", "Triangle ends"]]} /></span>
+  <label>Beyond the range</label><span class="inline cbbeyond">
+    <span class="muted">above</span><Pick value={p.s.cbarOver ?? ""} set={v => p.set(x => { x.cbarOver = v; })} options={[["", "The top colour"], ["hide", "Left out"], ["colour", "A colour of its own"]]} />
+    <Show when={p.s.cbarOver === "colour"}><ColourBox title="Above the range" value={p.s.cbarOverColor || "#FFFFFF"} noAuto set={v => p.set(x => { x.cbarOverColor = v; })} /></Show>
+    <span class="muted">below</span><Pick value={p.s.cbarUnder ?? ""} set={v => p.set(x => { x.cbarUnder = v; })} options={[["", "The bottom colour"], ["hide", "Left out"], ["colour", "A colour of its own"]]} />
+    <Show when={p.s.cbarUnder === "colour"}><ColourBox title="Below the range" value={p.s.cbarUnderColor || "#000000"} noAuto set={v => p.set(x => { x.cbarUnderColor = v; })} /></Show></span>
   <label>Colour map</label><span class="inline"><Pick value={ORDERED.includes(p.s.palette) ? p.s.palette : "viridis"} set={v => p.set(x => { x.palette = v; })} options={COLOUR_MAPS} />
     <Check label="Reverse" value={!!p.s.cmapReverse} set={v => p.set(x => { x.cmapReverse = v; })} /></span>
   <label>Colour bar</label><span class="inline cbar"><Pick value={p.s.cbarLoc ?? ""} set={v => p.set(x => { x.cbarLoc = v; })} options={[["", "Automatic place"], ["right", "Right"], ["left", "Left"], ["top", "Top"], ["bottom", "Bottom"], ["inside-ur", "Inside, upper right"], ["inside-ul", "Inside, upper left"], ["inside-lr", "Inside, lower right"], ["inside-ll", "Inside, lower left"], ["none", "None"]]} />

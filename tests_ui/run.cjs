@@ -1697,6 +1697,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     // 0.5.21 (#110): 3D graphs have a Z Axis page
     const tabs3 = await q.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent));
     check("3D graphs have a Z Axis page in Format Graph (0.5.21)", tabs3.includes("Z Axis"), JSON.stringify(tabs3));
+    // 0.5.22 (#113): the colour bar's range and what is drawn beyond it
+    await q.evaluate(() => { window.__calls = []; });
+    await q.fill(".dlg .cbrange input >> nth=0", "0.2"); await q.press(".dlg .cbrange input >> nth=0", "Tab"); await q.waitForTimeout(150);
+    await q.selectOption(".dlg .cbbeyond select >> nth=0", "colour"); await q.waitForTimeout(150);
+    await q.selectOption(".dlg .cbrange select", "tri"); await q.waitForTimeout(150);
+    const cr = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
+    check("Format Graph sets the colour bar's range, what is drawn beyond it and triangle ends (0.5.22)", cr.some(c => c.cbarMin === 0.2) && cr.some(c => c.cbarOver === "colour") && cr.some(c => c.cbarEnds === "tri"), JSON.stringify(cr.map(c => [c.cbarMin, c.cbarOver, c.cbarEnds])));
     await q.close();
   }
   // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list

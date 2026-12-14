@@ -8,6 +8,25 @@ import { formatGraph, setG } from "./format";
 import { Dialog, Pick, Check, Icon } from "./ui";
 import { Help } from "./help";
 
+/** 0.5.22 (#104): Z under the mouse on a matrix's heat map (the cell's value) or contour map (between the four grid
+ *  points around it); null outside the grid or without one. */
+const zAt = (R: Render, x: number, y: number): number | null => {
+  const g = R.zgrid;
+  if (!g || g.x.length < 2 || g.y.length < 2) return null;
+  const at = (v: number[], q: number) => { const up = v[v.length - 1] >= v[0], i = v.findIndex((w, k) => k > 0 && (up ? w >= q : w <= q)); return i < 0 ? -1 : i; };
+  const lo = (v: number[]) => Math.min(v[0], v[v.length - 1]), hi = (v: number[]) => Math.max(v[0], v[v.length - 1]);
+  if (x < lo(g.x) || x > hi(g.x) || y < lo(g.y) || y > hi(g.y)) return null;
+  const i = at(g.x, x), j = at(g.y, y);
+  if (i < 0 || j < 0) return null;
+  const fx = (x - g.x[i - 1]) / ((g.x[i] - g.x[i - 1]) || 1), fy = (y - g.y[j - 1]) / ((g.y[j] - g.y[j - 1]) || 1);
+  const z = (jj: number, ii: number) => g.z[jj]?.[ii] ?? null;
+  if (g.nearest) return z(fy < 0.5 ? j - 1 : j, fx < 0.5 ? i - 1 : i);
+  const c = [z(j - 1, i - 1), z(j - 1, i), z(j, i - 1), z(j, i)];
+  if (c.some(v => v === null)) return null;
+  const [a, b, cc, d] = c as number[];
+  return a * (1 - fx) * (1 - fy) + b * fx * (1 - fy) + cc * (1 - fx) * fy + d * fx * fy;
+};
+
 export const [zoomG, setZoomG] = createSignal(1.5);
 /** Format › Annotate: the kind of note the next click (text) or drag (arrow, line, box) adds. */
 export const [tool, setTool] = createSignal<string | null>(null);
@@ -73,7 +92,8 @@ export const GraphView = (p: { g: Graph }) => {
     } else if (near && near.d * k() < 12) {
       const [s, x, y, n, sd, sem] = near.q;
       setTip({ x: e.clientX, y: e.clientY, text: [tb?.sets[s]?.title || `Data set ${s + 1}`, tb?.kind === "survival" ? `X ${xt(x)} · ${num(+y.toPrecision(4))}% survival` : tb?.kind === "column" || tb?.kind === "nested" ? `mean ${num(+y.toPrecision(6))}` : `X ${xt(x)} · mean ${num(+y.toPrecision(6))}`, tb?.kind === "survival" ? `${n} at risk` : n > 1 ? `n ${n} · SD ${num(+sd.toPrecision(4))} · SEM ${num(+sem.toPrecision(4))}` : `n ${n}`] });
-    } else { const [x, y] = toData(px, py); setTip({ x: e.clientX, y: e.clientY, text: [tb?.kind === "column" || tb?.kind === "nested" ? `Y ${num(+y.toPrecision(4))}` : `X ${tb?.xFormat ? xt(x) : num(+x.toPrecision(4))}   Y ${num(+y.toPrecision(4))}`] }); }
+    } else if (R.is3d) setTip(null);  // 0.5.22 (#104): on 3D axes the flat X, Y under the mouse meant nothing
+    else { const [x, y] = toData(px, py), z = zAt(R, x, y); if (z !== null) return setTip({ x: e.clientX, y: e.clientY, text: [`X ${num(+x.toPrecision(4))}   Y ${num(+y.toPrecision(4))}`, `Z ${num(+z.toPrecision(5))}`] }); setTip({ x: e.clientX, y: e.clientY, text: [tb?.kind === "column" || tb?.kind === "nested" ? `Y ${num(+y.toPrecision(4))}` : `X ${tb?.xFormat ? xt(x) : num(+x.toPrecision(4))}   Y ${num(+y.toPrecision(4))}`] }); }
   };
   // ---------- working on the graph: notes, points, zoom and pan ----------
   const [sel, setSel] = createSignal<number | null>(null), [shift, setShift] = createSignal<[number, number] | null>(null);

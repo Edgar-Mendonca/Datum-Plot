@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.22 — 2026-12-14
+
+The colour bar's range and what is drawn beyond it, and Z at the cursor on heat and contour maps.
+
+**New**
+- **Colour bar range**: set the values the colours span (from, to) on heat maps, contour maps, surfaces and every other colour-mapped graph. Leave a box empty to take that end from the data.
+- **Beyond the range**: values above or below the range can take the end colour, be left out, or get a colour of their own.
+- **Triangle ends** on the colour bar show where the range cuts the data.
+- On heat maps and contour maps, the readout under the mouse also gives Z: the cell's value on a heat map, read between the grid points on a contour map.
+
+**Fixed**
+- 3D graphs no longer show an X and Y readout under the mouse. It read a flat plane that is not in the picture, so it misled.
+
 ## 0.5.21 — 2026-12-14
 
 A Z Axis page and tick spacing for 3D graphs, 3D minor tick length, and long 3D titles kept inside layout panels.

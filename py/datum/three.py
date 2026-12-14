@@ -120,7 +120,8 @@ def surface(ax, X, Y, Z, cmap, flat=False):
     """A grid surface coloured by Z (lit unless flat); returns a mappable for the colour bar."""
     from matplotlib import cm, colors as mc
     Zm = np.ma.masked_invalid(Z)
-    norm = mc.Normalize(float(np.nanmin(Z)), float(np.nanmax(Z)))
+    rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113): the colour bar's range
+    norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.nanmin(Z)), rng[1] if rng[1] is not None else float(np.nanmax(Z)))
     sm = cm.ScalarMappable(norm=norm, cmap=cmap)
     if flat:
         ax.plot_surface(X, Y, Zm, cmap=cmap, norm=norm, linewidth=0.2, edgecolor="#FFFFFF55", antialiased=True)
@@ -180,7 +181,8 @@ def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None):
     tri = Triangulation(x, y)
     t = tri.triangles
     allz = np.concatenate(Zs)
-    norm = mc.Normalize(float(np.min(allz)), float(np.max(allz)))
+    rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113)
+    norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.min(allz)), rng[1] if rng[1] is not None else float(np.max(allz)))
     verts, rgba = [], []
     for k, z in enumerate(Zs):
         col = cmap(norm(z[t].mean(axis=1))) if len(Zs) == 1 else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))

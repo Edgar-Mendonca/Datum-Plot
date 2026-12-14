@@ -749,6 +749,15 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn colour_bar_range_is_kept() {
+    // 0.5.22 (#113): the range and what is drawn beyond it round-trip; unknown choices go back to the default
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"cbarMin":0.2,"cbarMax":0.8,"cbarOver":"hide","cbarUnder":"colour","cbarUnderColor":"#000000","cbarEnds":"tri"}},{"id":3,"table":1,"name":"H","settings":{"cbarOver":"<x>","cbarEnds":"round"}}],"nextId":4}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.cbar_min, s.cbar_max, s.cbar_over.as_str(), s.cbar_under.as_str(), s.cbar_ends.as_str()), (Some(0.2), Some(0.8), "hide", "colour", "tri"));
+    assert_eq!((p.graphs[1].settings.cbar_over.as_str(), p.graphs[1].settings.cbar_ends.as_str()), ("", ""));
+}
+
+#[test]
 fn z_axis_is_kept() {
     // 0.5.21 (#110): a 3D graph's Z axis (range, major tick spacing, title) round-trips
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"column":"surface","z":{"auto":false,"min":0,"max":2,"step":0.5,"title":"Height"}}}],"nextId":3}"##).unwrap();

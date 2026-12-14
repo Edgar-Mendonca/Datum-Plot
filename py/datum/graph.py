@@ -67,10 +67,43 @@ CMAPS = {"viridis": "viridis", "cividis": "cividis", "magma": "magma", "plasma":
 
 
 def colormap(graph):
-    """A graph's colour map (viridis unless it names one), turned around when `cmapReverse` is set."""
+    """A graph's colour map (viridis unless it names one), turned around when `cmapReverse` is set. 0.5.22 (#113): with
+    the colour bar's range (`cbarMin`, `cbarMax`, kept on the map as `_datum_range`) and what is drawn beyond it at each
+    end (`cbarOver`, `cbarUnder`: "" the end colour, "hide" left out, "colour" `cbarOverColor` / `cbarUnderColor`)."""
     from matplotlib import colormaps
     cmap = colormaps[CMAPS.get((graph.get("palette") or "").strip(), "viridis")]
-    return cmap.reversed() if graph.get("cmapReverse") else cmap
+    cmap = cmap.reversed() if graph.get("cmapReverse") else cmap
+    rng = crange(graph)
+    if rng:
+        cmap._datum_range = rng
+    for end, put, dflt in (("Over", cmap.set_over, "#FFFFFF"), ("Under", cmap.set_under, "#000000")):
+        how = graph.get(f"cbar{end}") or ""
+        if how == "hide":
+            put((0, 0, 0, 0))
+        elif how == "colour":
+            put(graph.get(f"cbar{end}Color") or dflt)
+    return cmap
+
+
+def crange(graph):
+    """0.5.22 (#113): the colour bar's range (lo, hi; either may be None), or None when it is automatic."""
+    num_ = lambda v: float(v) if isinstance(v, (int, float)) and math.isfinite(v) else None
+    lo, hi = num_(graph.get("cbarMin")), num_(graph.get("cbarMax"))
+    if lo is not None and hi is not None and hi <= lo:
+        return None
+    return (lo, hi) if lo is not None or hi is not None else None
+
+
+def apply_crange(fig, graph):
+    """0.5.22 (#113): every colour-mapped part of the graph (maps, surfaces, coloured points, arrows) and its colour bar
+    take the range you set; values beyond it get the colour chosen for that end."""
+    rng = crange(graph)
+    if not rng:
+        return
+    from matplotlib.cm import ScalarMappable
+    for m in fig.findobj(lambda o: isinstance(o, ScalarMappable) and o.get_array() is not None and getattr(getattr(o, "axes", None), "_colorbar", None) is None):
+        lo, hi = m.get_clim()
+        m.set_clim(rng[0] if rng[0] is not None else lo, rng[1] if rng[1] is not None else hi)
 
 
 def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
@@ -83,6 +116,9 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
     loc = graph.get("cbarLoc") or ""
     if loc == "none":
         return None
+    if graph.get("cbarEnds") == "tri":  # 0.5.22 (#113): triangles at the ends that are cut by the range (both when automatic)
+        rng = crange(graph) or (None, None)
+        kw["extend"] = {(True, True): "both", (True, False): "min", (False, True): "max", (False, False): "both"}[(rng[0] is not None, rng[1] is not None)]
     mm = lambda px: px / fig.dpi * 25.4  # a layout's panel (SubFigure) has no get_size_inches (#78): its box does
     axw, axh = mm(ax.bbox.width) or 1, mm(ax.bbox.height) or 1
     length, width, pad = float(graph.get("cbarLength") or 0), float(graph.get("cbarWidth") or 0), float(graph.get("cbarPad") or 0)
@@ -97,7 +133,7 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
         x = edge / axw if loc.endswith("l") else 1 - edge / axw - w
         y = 1 - edge / axh - h if loc[7] == "u" else edge / axh
         cax = ax.inset_axes([x, y, w, h])
-        cb = fig.colorbar(m, cax=cax, orientation="horizontal" if orient == "horizontal" else "vertical")
+        cb = fig.colorbar(m, cax=cax, orientation="horizontal" if orient == "horizontal" else "vertical", **({"extend": kw["extend"]} if "extend" in kw else {}))
         if orient == "horizontal":
             if loc[7] == "l":  # the numbers face into the plot: above a bar at the bottom, below one at the top
                 cax.xaxis.set_ticks_position("top"); cax.xaxis.set_label_position("top")
@@ -848,6 +884,7 @@ def figure(table, graph, overlays=(), fig=None):
     panel of a page layout); returns (fig, ax, legend, points)."""
     graph = styled(graph)
     fig, ax, leg, points = build(table, graph, overlays, fig)
+    apply_crange(fig, graph)  # 0.5.22 (#113)
     new = finish_legend(fig, graph, table)
     leg = leg if new is False else new
     style_texts(fig)  # 0.4.84: before titles are measured and wrapped
@@ -2631,11 +2668,18 @@ def render(table, graph, overlays=()):
         buf = io.StringIO()
         fig.savefig(buf, format="svg", metadata={"Date": None, "Creator": "Datum Plot"})
     n = len(table.get("sets") or [])
+    zg = {}
+    if table.get("kind") == "matrix" and (graph.get("column") or "contour") in ("contour", "heatmap"):  # 0.5.22 (#104): Z at the cursor
+        gx, gy, Z = matrix_grid(table)
+        if 0 < len(gx) * len(gy) <= 250000:
+            zg = {"zgrid": {"x": [float(v) for v in gx], "y": [float(v) for v in gy], "z": [[float(v) if math.isfinite(v) else None for v in row] for row in np.asarray(Z, float)],
+                            "nearest": graph.get("column") == "heatmap"}}
+    is3d = any(getattr(a, "name", "") == "3d" for a in fig.axes)
     cols = palette(graph, n)  # each data set's colour as drawn, for Format Graph
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
     return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts,
-            "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), "entryLabels": getattr(fig, "_legend_labels", []), **g}
+            "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), "entryLabels": getattr(fig, "_legend_labels", []), "is3d": is3d, **zg, **g}
 
 
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}
