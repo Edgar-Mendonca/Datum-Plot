@@ -1798,6 +1798,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const rt = (await q.textContent(".rview").catch(() => "")) || "";
     const tip = await q.evaluate(() => [...document.querySelectorAll(".rview td, .rview th")].find(e => e.textContent.replace(/\u2060/g, "").trim() === "P value")?.getAttribute("title") || "");
     check("…results: the engine's titles, rows and answer in Chinese, numbers as given, P value in English with its meaning in the tip", /斜率/.test(rt) && /答案|结论|回答/.test(rt) && rt.includes(lin.result.tabs[0].tables[0].rows[0][1]) && /P/.test(tip) && /值/.test(tip), rt.slice(0, 160) + " | tip " + tip);
+    // "Text in graphs": the engine gets the labels it writes, and the results' own plots show them in Chinese
+    await q.click('.tabs .file'); await q.waitForTimeout(200);
+    await q.click('.bs aside button:has-text("选项")'); await q.waitForTimeout(200);
+    await q.click('.options label.chk:has-text("图表自身的文字也使用此语言")'); await q.waitForTimeout(400);
+    const gm = await q.evaluate(() => window.__calls.filter(x => x[0] === "set_graph_text").map(x => x[1].map).pop() || {});
+    await q.click(".bs .back"); await q.waitForTimeout(200);
+    await q.click('.nav .nitem:has-text("Growth fit")'); await q.waitForTimeout(500);
+    const pic = decodeURIComponent((await q.getAttribute(".rplots img >> nth=0", "src").catch(() => "")) || "");
+    check("…Text in graphs: the engine gets the labels it writes in Chinese, and a residual plot shows 残差 (0.6.0)", gm.Residual === "残差" && pic.includes(">残差</text>"), JSON.stringify([gm.Residual, Object.keys(gm).length, pic.includes("Residual")]));
     // the View tab switches back, and "Terms too"
     const view = await q.$$eval(".tabs > button", bs => bs.findIndex(b => b.textContent === "视图"));
     await q.click(`.tabs > button >> nth=${view}`); await q.waitForTimeout(150);

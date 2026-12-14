@@ -152,6 +152,16 @@ export const graphText = async (on: boolean, send: (m: Record<string, string>) =
   await send(m).catch(() => {});
   setGraphRev(r => r + 1);
 };
+const unesc = (s: string) => s.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+const esc2 = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+/** 0.6.0 (J18): a picture the engine drew for a results sheet (SVG with its text as text), with its own labels in
+ *  the chosen language when Options › Language › "Text in graphs" is on. */
+export const svgText = (svg: string, on: boolean): string => {
+  const l = lang(), b = books()[l];
+  if (!on || l === "en" || !b) return svg;
+  const keys = new Set(GRAPH_KEYS as string[]);
+  return svg.replace(/>([^<>]{2,60})<\/text>/g, (m, s: string) => { const k = unesc(s).trim(), v = keys.has(k) ? b.text.get(k) : undefined; return v ? `>${esc2(v)}</text>` : m; });
+};
 /** The system's language, when the window has a translation for it ("" for English or another language). */
 export const systemLang = (): string => {
   const l = (navigator.languages?.[0] ?? navigator.language ?? "").toLowerCase();

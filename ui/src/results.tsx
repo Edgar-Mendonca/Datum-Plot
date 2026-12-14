@@ -1,6 +1,6 @@
 // Results: the options dialog of each analysis, and the results sheet (tabs of tables, small
 // plots, and the Explain panel with the answer, checks, methods text and Python code).
-import { label, meaning, tx } from "./i18n";
+import { label, meaning, tx, svgText } from "./i18n";
 import { For, Show, createSignal, createEffect, on, createResource } from "solid-js";
 import { Analysis, Result, Table, invoke, letter, isEmpty, gridColumns } from "./api";
 import { act, call, out, P, open, openDialog, closeDialog, toast, item, opts, setOpts } from "./store";
@@ -556,7 +556,7 @@ export const ResultsView = (p: { a: Analysis }) => {
                 <table class="tbl"><thead><tr><For each={tb.columns}>{c => <th title={meaning(c.trim()) || undefined}>{label(c)}</th>}</For></tr></thead>
                   <tbody><For each={tb.rows}>{row => <tr><For each={row}>{(c, i) => <td classList={{ r: i() > 0, sub: i() === 0 && c.startsWith("  ") }} title={i() === 0 ? meaning(c.trim()) || undefined : undefined}>{label(c)}</td>}</For></tr>}</For></tbody></table></div>
             )}</For>
-            <Show when={tab() === res().tabs[0]?.name && res().plots.length}><div class="rplots"><For each={res().plots}>{pl => <figure><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(pl.svg)}`} /><figcaption>{label(pl.title)}</figcaption></figure>}</For></div></Show>
+            <Show when={tab() === res().tabs[0]?.name && res().plots.length}><div class="rplots"><For each={res().plots}>{pl => <figure><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText(pl.svg, !!opts().langGraphs))}`} /><figcaption>{label(pl.title)}</figcaption></figure>}</For></div></Show>
           </div>
           <aside class="explain">
             <h4>Answer</h4><p class="ans">{tx(res().answer)}</p>

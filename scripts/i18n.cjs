@@ -228,8 +228,8 @@ function main() {
     fs.writeFileSync(enFile, JSON.stringify(next, null, 1) + "\n");
     // Datum Plot 0.6.0: the engine's graph text (exact keys from the drawing modules), which Options › Language ›
     // "Text in graphs" sends to the engine translated (ui/src/i18n.tsx, graphText).
-    const GRAPH = /^(graph|three|special|multiplot|diagrams|distrib|matrix|surface|groups|survival|signal|region)\.py:/;
-    fs.writeFileSync(path.join(CAT, "graph.json"), JSON.stringify([...eng].filter(([k, at]) => GRAPH.test(at) && !/\{\d+\}/.test(k) && k.length < 80).map(([k]) => k).sort()) + "\n");
+    // (short labels from every module: the results' own plots, residuals and the like, use them too)
+    fs.writeFileSync(path.join(CAT, "graph.json"), JSON.stringify([...eng].filter(([k, at]) => /\.py:/.test(at) && !/\{\d+\}/.test(k) && k.length <= 40 && !/[.:;?!]$/.test(k)).map(([k]) => k).sort()) + "\n");
     Object.assign(en, next);
     // The other languages follow English: its keys in its order (a key no longer used is dropped).
     for (const l of LANGS) {
