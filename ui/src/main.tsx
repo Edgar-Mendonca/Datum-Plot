@@ -122,4 +122,9 @@ const App = () => {
   );
 };
 
+// 0.5.20 (#106): a number box without its own step takes any decimal (the browser's default step of 1 marked 2.5 as
+// not valid, with a warning on hover): axis ranges, note coordinates and every other number box.
+const anyStep = (root: ParentNode) => root.querySelectorAll?.('input[type="number"]:not([step])').forEach(e => e.setAttribute("step", "any"));
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n instanceof HTMLElement) { if (n.matches('input[type="number"]:not([step])')) n.setAttribute("step", "any"); anyStep(n); } }))).observe(document.body, { childList: true, subtree: true });
+
 render(() => <App />, document.getElementById("app")!);

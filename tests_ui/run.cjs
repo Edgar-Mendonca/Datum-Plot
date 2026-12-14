@@ -199,6 +199,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg header", { position: { x: 20, y: 10 } }); await p.waitForTimeout(100);
   check("each data set's colour shows the colour the engine drew, and its pop-up offers the graph's scheme",
     JSON.stringify(squares.map(hex)) === JSON.stringify(render.colors.map(c => c.toUpperCase())) && offered.join() === "#0072B2,#E69F00,#009E73,#D55E00,#CC79A7,#56B4E9,#F0E442,#000000", JSON.stringify([squares.map(hex), offered]));
+  check("number boxes take decimals without a warning (step any) (0.5.20)", await p.evaluate(() => [...document.querySelectorAll('input[type="number"]')].every(e => e.getAttribute("step"))));
   check("XY data sets have their own symbol fill colour (0.5.19)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Symbol fill"));
   check("Data Sets can go on a right, third or fourth Y axis (0.5.16)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Y axis") && (await p.$$eval(".dlg .setfmt tbody select option", os => os.map(o => o.textContent))).includes("Fourth"));
   // 0.3.20 (#35): Ctrl+Z and Ctrl+Y work while Format Graph is open (it is docked beside the graph).

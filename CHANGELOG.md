@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.20 — 2026-12-14
+
+Axis breaks keep a right Y axis, and notes cross the parts of a broken axis.
+
+**Fixed**
+- Putting a data set on the right Y axis no longer removes an axis break (Y or X). With a Y break, the right axis spans the whole plot. With an X break, it continues on both sides of the gap with one scale.
+- Notes on a graph with an axis break are placed in data units across its parts. A note in the top or right part stays there, and boxes, lines and arrows can cross the gap. Before, they followed the first part only, and a box on the second part was invisible.
+- Notes no longer widen the gap of a broken axis.
+- Number boxes accept decimals without a warning: note coordinates, axis ranges and every other number field.
+
 ## 0.5.19 — 2026-12-14
 
 Symbol fill colours, see-through unfilled symbols, the right preview for legend entries, and legends across axis breaks.

@@ -559,30 +559,65 @@ def draw_overlays(ax, table, graph, overlays, size, colors=OKABE_ITO, pos=None, 
                 bbox={"facecolor": "white", "alpha": 0.85, "edgecolor": "none", "pad": 0.6})
 
 
+class BrokenData(matplotlib.transforms.Transform):
+    """0.5.20 (#106): data coordinates on a broken axis: a point goes to the part its value falls in, and a value in the
+    gap to a straight line across it, so notes keep their place whichever part they are on, and lines and boxes join
+    the parts. Worked out when drawn, so it follows the layout."""
+    input_dims = output_dims = 2
+
+    def __init__(self, axis, lo, hi):
+        super().__init__()
+        self.k, self.lo, self.hi = (1 if axis == "y" else 0), lo, hi
+
+    def transform_non_affine(self, values):
+        v = np.atleast_2d(np.asarray(values, float))
+        lim = (lambda a: sorted(a.get_ylim())) if self.k else (lambda a: sorted(a.get_xlim()))
+        e0, e1 = lim(self.lo)[1], lim(self.hi)[0]  # the break: from, to
+        c = v[:, self.k]
+        out = np.where((c >= e1)[:, None], self.hi.transData.transform(v), self.lo.transData.transform(v))
+        gap = (c > e0) & (c < e1)
+        if gap.any() and e1 > e0:
+            a_, b_ = v[gap].copy(), v[gap].copy()
+            a_[:, self.k], b_[:, self.k] = e0, e1
+            f = ((c[gap] - e0) / (e1 - e0))[:, None]
+            out[gap] = self.lo.transData.transform(a_) * (1 - f) + self.hi.transData.transform(b_) * f
+        return out
+
+
 def draw_notes(ax, graph, size):
-    """Annotations (D15): text, arrows, lines and boxes in data coordinates."""
+    """Annotations (D15): text, arrows, lines and boxes in data coordinates. 0.5.20 (#106): on a broken axis, in data
+    units across its parts (`BrokenData`), and out of the layout, so a note never widens the gap."""
     from matplotlib.patches import Rectangle
+    brk = getattr(ax, "_datum_break", None)
+    tr = BrokenData(*brk) if brk else ax.transData
+    made = []
     for n in graph.get("notes") or []:
         col, fs = n.get("color") or "#222222", float(n.get("size") or 0) or size
         x, y, x2, y2, kind = float(n.get("x", 0)), float(n.get("y", 0)), float(n.get("x2", 0)), float(n.get("y2", 0)), n.get("kind", "text")
         fw = "bold" if n.get("bold") else "normal"
         if kind == "arrow":
-            ax.annotate(n.get("text", ""), xy=(x2, y2), xytext=(x, y), color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6,
-                        arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.0, "shrinkA": 4 if n.get("text") else 0, "shrinkB": 1})
+            made.append(ax.annotate(n.get("text", ""), xy=(x2, y2), xytext=(x, y), xycoords=tr, textcoords=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6,
+                                    arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.0, "shrinkA": 4 if n.get("text") else 0, "shrinkB": 1}))
         elif kind == "line":
-            ax.plot([x, x2], [y, y2], color=col, linewidth=1.0, zorder=6)
+            made += ax.plot([x, x2], [y, y2], color=col, linewidth=1.0, zorder=6, transform=tr, clip_on=not brk)
             if n.get("text"):
-                ax.text((x + x2) / 2, (y + y2) / 2, n["text"], color=col, fontsize=fs, fontweight=fw, ha="center", va="bottom", zorder=6)
+                made.append(ax.text((x + x2) / 2, (y + y2) / 2, n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="bottom", zorder=6))
         elif kind == "vline":  # 0.3.12: a vertical line across the plot at X (a typed date), its label at the top
-            ax.axvline(x, color=col, linewidth=1.0, linestyle="--", zorder=6)
+            hosts = [ax] if not brk else ([brk[1], brk[2]] if brk[0] == "y" else [brk[2] if x >= sorted(brk[2].get_xlim())[0] else brk[1]])
+            for h_ in hosts:
+                made.append(h_.axvline(x, color=col, linewidth=1.0, linestyle="--", zorder=6))
             if n.get("text"):
-                ax.text(x, 1.0, " " + n["text"], transform=ax.get_xaxis_transform(), color=col, fontsize=fs, fontweight=fw, ha="left", va="top", zorder=6)
+                top_ = hosts[-1] if not brk or brk[0] == "x" else brk[2]
+                made.append(top_.text(x, 1.0, " " + n["text"], transform=top_.get_xaxis_transform(), color=col, fontsize=fs, fontweight=fw, ha="left", va="top", zorder=6))
         elif kind == "box":
-            ax.add_patch(Rectangle((min(x, x2), min(y, y2)), abs(x2 - x), abs(y2 - y), fill=False, edgecolor=col, linewidth=1.0, linestyle="--", zorder=6))
+            made.append(ax.add_patch(Rectangle((min(x, x2), min(y, y2)), abs(x2 - x), abs(y2 - y), transform=tr, clip_on=not brk, fill=False, edgecolor=col, linewidth=1.0, linestyle="--", zorder=6)))
             if n.get("text"):
-                ax.text(min(x, x2), max(y, y2), " " + n["text"], color=col, fontsize=fs, fontweight=fw, ha="left", va="bottom", zorder=6)
+                made.append(ax.text(min(x, x2), max(y, y2), " " + n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="left", va="bottom", zorder=6))
         elif n.get("text"):
-            ax.text(x, y, n["text"], color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6)
+            made.append(ax.text(x, y, n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6))
+    if brk:
+        for m in made:
+            m.set_in_layout(False)
 
 
 def _recorded_legend(self, *args, **kwargs):
@@ -1377,7 +1412,7 @@ def build(table, graph, overlays=(), fig=None):
     right = {k for k, x in enumerate(graph.get("sets") or []) if x.get("right") and k not in extra}
     ya = graph.get("y") or {}
     bf, bt = ya.get("breakFrom"), ya.get("breakTo")
-    broken = bf is not None and bt is not None and bt > bf and ya.get("scale") != "log" and not right and not extra
+    broken = bf is not None and bt is not None and bt > bf and ya.get("scale") != "log" and not extra  # 0.5.20 (#100): a right Y axis keeps the break
 
     def plot_sets(ax, which=None):
         """Draws the data sets (all, or only those on the left or right Y axis) into `ax`."""
@@ -1449,8 +1484,8 @@ def build(table, graph, overlays=(), fig=None):
             a_.patch.set_alpha(0)
             for side in ("top", "right"):
                 a_.spines[side].set_visible(frame)
-        points = plot_sets(ax)
-        plot_sets(top)
+        points = plot_sets(ax, "left" if right else None)
+        plot_sets(top, "left" if right else None)
         axes(ax, table, graph, points)
         axes(top, table, graph, points)
         lo = ax.get_ylim()[0]
@@ -1465,15 +1500,34 @@ def build(table, graph, overlays=(), fig=None):
         break_marks(top, ax, "y", gs)
         if graph.get("title") and graph.get("showTitle", True):
             top.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
-        top._datum_span = [top, ax]
-        leg = legend(top)
+        top._datum_span = ax._datum_span = [top, ax]
+        ax._datum_break = top._datum_break = ("y", ax, top)  # 0.5.20 (#106): notes cross the parts in data units
+        if right:  # 0.5.20 (#100): the right Y axis spans the whole plot (its data have their own scale, unbroken)
+            ax2 = fig.add_subplot(gs[:, 0], sharex=ax)
+            ax2.patch.set_alpha(0)
+            ax2.yaxis.tick_right(); ax2.yaxis.set_label_position("right")
+            ax2.tick_params(axis="x", which="both", bottom=False, top=False, labelbottom=False, labeltop=False)
+            pts2 = plot_sets(ax2, "right")
+            y2 = dict(graph.get("y2") or {})
+            if not y2.get("title"):
+                y2["title"] = ", ".join(table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sorted(right) if k < len(table["sets"]))
+            axes(ax2, table, {**graph, "y": y2}, pts2, only_y=True, x=False)
+            ax2.set_xlabel("")
+            right_axis(ax, ax2, graph)
+            top.spines["right"].set_visible(False); top.tick_params(axis="y", which="both", right=False)
+            points += [q + [float("nan")] for q in pts2]
+            h1, l1_ = top.get_legend_handles_labels()
+            h2, l2_ = ax2.get_legend_handles_labels()
+            leg = legend(top, (h1 + h2, l1_ + l2_))
+        else:
+            leg = legend(top)
         if overlays and points:
             draw_overlays(top, table, graph, overlays, size, colors, label=False)
             draw_overlays(ax, table, graph, overlays, size, colors)
         return fig, ax, leg, points
     xa = graph.get("x") or {}
     xf, xt = xa.get("breakFrom"), xa.get("breakTo")
-    if xf is not None and xt is not None and xt > xf and xa.get("scale") != "log" and not right and not extra:
+    if xf is not None and xt is not None and xt > xf and xa.get("scale") != "log" and not extra:
         # An X axis break: a wide left panel (before the gap) and a narrow right one (after it).
         fig.clear()
         gs = fig.add_gridspec(1, 2, width_ratios=break_shares(xa, False), wspace=0.04)
@@ -1483,8 +1537,8 @@ def build(table, graph, overlays=(), fig=None):
             a_.patch.set_alpha(0)
             for side in ("top", "right"):
                 a_.spines[side].set_visible(frame)
-        points = plot_sets(ax)
-        plot_sets(rt)
+        points = plot_sets(ax, "left" if right else None)
+        plot_sets(rt, "left" if right else None)
         axes(ax, table, graph, points)
         axes(rt, table, graph, points)
         lo = ax.get_xlim()[0]
@@ -1500,8 +1554,29 @@ def build(table, graph, overlays=(), fig=None):
         if graph.get("title") and graph.get("showTitle", True):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         centre_title(ax, rt, "title")  # 0.4.76 (#88): over the whole X axis
-        rt._datum_span = [ax, rt]
-        leg = legend(rt)
+        rt._datum_span = ax._datum_span = [ax, rt]
+        ax._datum_break = rt._datum_break = ("x", ax, rt)  # 0.5.20 (#106)
+        if right:  # 0.5.20 (#100): each part has the right axis's data, one scale, the axis drawn on the right part
+            a2, r2 = ax.twinx(), rt.twinx()
+            r2.sharey(a2)
+            for t_ in (a2, r2):
+                t_.patch.set_alpha(0)
+            pts2 = plot_sets(a2, "right")
+            plot_sets(r2, "right")
+            y2 = dict(graph.get("y2") or {})
+            if not y2.get("title"):
+                y2["title"] = ", ".join(table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sorted(right) if k < len(table["sets"]))
+            axes(r2, table, {**graph, "y": y2}, pts2, only_y=True, x=False)
+            right_axis(rt, r2, graph)
+            for s_ in a2.spines.values():
+                s_.set_visible(False)
+            a2.yaxis.set_visible(False)  # its scale shows on the right part only
+            points += [q + [float("nan")] for q in pts2]
+            h1, l1_ = rt.get_legend_handles_labels()
+            h2, l2_ = r2.get_legend_handles_labels()
+            leg = legend(rt, (h1 + h2, l1_ + l2_))
+        else:
+            leg = legend(rt)
         if overlays and points:
             draw_overlays(rt, table, graph, overlays, size, colors, label=False)
             draw_overlays(ax, table, graph, overlays, size, colors)
