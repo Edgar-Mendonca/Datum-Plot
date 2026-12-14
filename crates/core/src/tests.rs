@@ -749,6 +749,14 @@ fn horizontal_and_bar_labels_are_kept() {
 }
 
 #[test]
+fn z_axis_is_kept() {
+    // 0.5.21 (#110): a 3D graph's Z axis (range, major tick spacing, title) round-trips
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"column":"surface","z":{"auto":false,"min":0,"max":2,"step":0.5,"title":"Height"}}}],"nextId":3}"##).unwrap();
+    let z = &p.graphs[0].settings.z;
+    assert_eq!((z.auto, z.min, z.max, z.step, z.title.as_str()), (false, Some(0.0), Some(2.0), Some(0.5), "Height"));
+}
+
+#[test]
 fn contour_below_is_kept() {
     // 0.5.17 (D69): a surface over its contour map round-trips
     let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"column":"surface","contourBelow":true}}],"nextId":3}"##).unwrap();

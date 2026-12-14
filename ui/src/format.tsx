@@ -11,6 +11,8 @@ import { lastRender } from "./graph";
 import { draws, KINDS } from "./results";
 
 export const OKABE_ITO = ["#0072B2", "#E69F00", "#009E73", "#D55E00", "#CC79A7", "#56B4E9", "#F0E442", "#000000"];
+/** 0.5.21 (#110): the graph types drawn on 3D axes, which have a Z Axis page. */
+const IN3D = ["surface", "wireframe", "bars3d", "waterfall3d", "scatter3d", "trisurf", "line3d", "ribbon3d", "wall3d", "param3d"];
 export const SYMBOLS: [string, string][] = [["circle", "● Circle"], ["square", "■ Square"], ["triangle", "▲ Triangle"], ["down", "▼ Down triangle"], ["diamond", "◆ Diamond"], ["pentagon", "⬟ Pentagon"], ["hexagon", "⬢ Hexagon"], ["star", "★ Star"], ["none", "No symbol"]];
 /** 0.4.24 (#66): where box plots' whiskers end. */
 const WHISKERS: [string, string][] = [["", "Min to max (all the data)"], ["tukey", "Tukey (1.5 × IQR; values beyond as points; best with 10 or more values per box)"], ["p10", "10th to 90th percentile"], ["p5", "5th to 95th percentile"], ["p1", "1st to 99th percentile"]];
@@ -121,7 +123,7 @@ export const entryDialog = (start: CustomEntry, done: (c: CustomEntry) => void) 
 });
 
 const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, tab: () => string, setTab: (p: string) => void, close: () => void) => {
-  createEffect(on(item, it => { if (it.s !== "graphs" || !out()?.project.graphs.some(x => x.id === it.id)) close(); else { setGid(it.id); if (tab() === "y2") setTab("y"); } }, { defer: true }));
+  createEffect(on(item, it => { if (it.s !== "graphs" || !out()?.project.graphs.some(x => x.id === it.id)) close(); else { setGid(it.id); if (tab() === "y2" || tab() === "z") setTab("y"); } }, { defer: true }));
   let last: Graph | undefined = g0;  // a deleted graph: keep showing it until the window closes
   const g = () => (last = out()!.project.graphs.find(x => x.id === gid()) ?? last)!, s = () => g().settings;
   const t = () => out()!.project.tables.find(x => x.id === g().table);
@@ -173,13 +175,13 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const drawn = (k: number) => st(k).color || lastRender(g().id)?.colors?.[k] || OKABE_ITO[k % 8];
   const scheme = () => { const p = s().palette || "okabe"; return p.includes("#") ? p.split(",").map(c => c.trim()).filter(c => /^#[0-9a-fA-F]{6}$/.test(c)) : (!ORDERED.includes(p) && PALETTES.find(x => x[0] === p)?.[2]) || (lastRender(g().id)?.colors ?? OKABE_ITO); };
   createEffect(() => setSchemeNow(scheme()));  // 0.5.18 (#108): every colour picker offers this graph's scheme first
-  const AxisPage = (p: { k: "x" | "y" | "y2" }) => {
+  const AxisPage = (p: { k: "x" | "y" | "y2" | "z" }) => {
     const a = () => s()[p.k] ?? { title: "", scale: "lin", auto: true, min: null, max: null, step: null, minor: false, grid: false }, put = (patch: Partial<Axis>) => set(x => { x[p.k] = { ...a(), ...patch } as Axis; });
     /** 0.3.11: a date X axis takes its limits as typed dates (read by the engine's own date rules). */
     const isDate = () => p.k === "x" && !!t()?.xFormat;
     const asDate = async (text: string, k: "min" | "max") => { const v = text.trim() ? await invoke<number | null>("date_number", { text }) : null; if (text.trim() && v === null) return toast(`“${text}” is not a date: type it as 2026-11-05 or 5 Nov 2026.`); put({ [k]: v }); };
-    const auto = () => p.k === "y2" ? "the titles of the right-axis data sets" : `${p.k === "x" ? t()?.xTitle : t()?.yTitle}${(p.k === "x" ? t()?.xUnits : t()?.yUnits) ? ` (${p.k === "x" ? t()?.xUnits : t()?.yUnits})` : ""}`;
-    const breaks = () => p.k !== "y2" && a().scale === "lin" && !s().polar && (["xy", "sheet"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && !["ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d"].includes(s().column)) || (p.k === "y" && ["column", "grouped", "contingency", "nested"].includes(t()?.kind ?? "") && !["heatmap", "percent"].includes(s().column)));
+    const auto = () => p.k === "y2" ? "the titles of the right-axis data sets" : p.k === "z" ? "as the graph names it" : `${p.k === "x" ? t()?.xTitle : t()?.yTitle}${(p.k === "x" ? t()?.xUnits : t()?.yUnits) ? ` (${p.k === "x" ? t()?.xUnits : t()?.yUnits})` : ""}`;
+    const breaks = () => p.k !== "y2" && p.k !== "z" && a().scale === "lin" && !s().polar && (["xy", "sheet"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && !["ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d"].includes(s().column)) || (p.k === "y" && ["column", "grouped", "contingency", "nested"].includes(t()?.kind ?? "") && !["heatmap", "percent"].includes(s().column)));
     return <div class="form">
       <label>Title</label><input value={a().title} placeholder={`From the table: ${auto()}`} onChange={e => put({ title: e.currentTarget.value })} />
       <label>Scale</label><Pick value={a().scale} set={v => put({ scale: v as Axis["scale"] })} options={[["lin", "Linear"], ["log", "Logarithmic (log10)"]]} />
@@ -198,7 +200,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
       {/* 0.4.40: how the numbers are written, and an axis from high to low */}
       <Show when={!isDate()}><label>Numbers <Help k="numfmt" /></label><span class="inline"><Pick value={a().format ?? ""} set={v => put({ format: v })} options={[["", "Automatic"], ["plain", "Plain (0.001, 25000)"], ["sci", "Scientific (1×10⁻³)"], ["frac", "Fraction as percent (0.25 → 25%)"], ["pct", "Add % (25 → 25%)"], ["thou", "Thousands separated (12,500)"]]} />
         <Check label="Reverse (high to low)" value={!!a().reverse} set={v => put({ reverse: v })} /></span></Show>
-      <Show when={breaks()} fallback={<Show when={p.k !== "y2"}><label>Axis break</label><span class="muted">{a().scale !== "lin" ? "Breaks need a linear axis." : "Breaks are for XY graphs (also of tables of many variables) and the Y axis of column, grouped and nested graphs."}</span></Show>}><label>Axis break</label><span class="inline"><span class="muted">leave out from</span><input type="number" style={{ width: "90px" }} value={a().breakFrom ?? ""} onChange={e => put({ breakFrom: num(e.currentTarget.value) })} />
+      <Show when={breaks()} fallback={<Show when={p.k !== "y2" && p.k !== "z"}><label>Axis break</label><span class="muted">{a().scale !== "lin" ? "Breaks need a linear axis." : "Breaks are for XY graphs (also of tables of many variables) and the Y axis of column, grouped and nested graphs."}</span></Show>}><label>Axis break</label><span class="inline"><span class="muted">leave out from</span><input type="number" style={{ width: "90px" }} value={a().breakFrom ?? ""} onChange={e => put({ breakFrom: num(e.currentTarget.value) })} />
         <span class="muted">to</span><input type="number" style={{ width: "90px" }} value={a().breakTo ?? ""} onChange={e => put({ breakTo: num(e.currentTarget.value) })} /><span class="muted">empty = no break</span></span>
         <Show when={a().breakFrom != null && a().breakTo != null}>
           <label>Break position</label><span class="inline"><span class="muted">{p.k === "x" ? "the part before the break takes" : "the part below the break takes"}</span>
@@ -244,7 +246,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   return (
     <Dialog title={`Format Graph · ${g().name}`} side help="format" cancel="Close">
-      <Tabs tabs={[["sets", "Data Sets"], ["x", "X Axis"], ["y", "Y Axis"], ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["legend", "Legend"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
+      <Tabs tabs={[["sets", "Data Sets"], ["x", "X Axis"], ["y", "Y Axis"], ...(IN3D.includes(s().column) ? [["z", "Z Axis"] as [string, string]] : []), ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["legend", "Legend"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
       <div class="fmtpage">
         <Show when={tab() === "sets"}>
           <div class="form">
@@ -365,6 +367,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
         <Show when={tab() === "x"}><AxisPage k="x" /></Show>
         <Show when={tab() === "y"}><AxisPage k="y" /></Show>
         <Show when={tab() === "y2"}><AxisPage k="y2" /></Show>
+        <Show when={tab() === "z"}><AxisPage k="z" /></Show>
         <Show when={tab() === "notes"}>
           <p class="inline"><For each={[["text", "Text"], ["arrow", "Arrow"], ["line", "Line"], ["box", "Box"]]}>{([k, l]) => <button class="btn sm" onClick={() => import("./graph").then(m => m.annotate(k))}>＋ {l}</button>}</For>
             <button class="btn sm" title="A dashed vertical line across the graph at an X value (on a date axis: a date)" onClick={lineAt}>＋ Line at {t()?.xFormat ? "a date" : "an X value"}…</button></p>

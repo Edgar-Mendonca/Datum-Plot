@@ -542,6 +542,8 @@ pub struct GraphSettings {
     pub notes: Vec<Note>,
     /// The second Y axis (right), for data sets marked `right`.
     pub y2: Axis,
+    /// 0.5.21 (#110): the Z axis of 3D graphs (range, ticks, title); unset, it follows Y as before.
+    pub z: Axis,
     /// Colour scheme: okabe, tableau, bright, muted, dark, pastel, viridis, cividis, magma, grey, or "#hex, #hex…".
     pub palette: String,
     /// XY graphs drawn on polar axes (X is the angle in degrees).
@@ -565,7 +567,7 @@ impl Default for GraphSettings {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
             bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
-            column: "scatter".into(), palette: String::new(), y2: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
+            column: "scatter".into(), palette: String::new(), y2: Axis::default(), z: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
         }
     }
 }
@@ -991,7 +993,7 @@ impl Project {
             (s.elev, s.azim, s.levels, s.offset) = (fit(s.elev, -90.0, 90.0, 28.0), fit(s.azim, -360.0, 360.0, -60.0), s.levels.min(200), fit(s.offset, 0.0, 1e12, 0.0));
             s.notes.truncate(500);
             s.order.truncate(1000);
-            for a in [&mut s.x, &mut s.y, &mut s.y2] {
+            for a in [&mut s.x, &mut s.y, &mut s.y2, &mut s.z] {
                 a.break_ratio = a.break_ratio.filter(|r| r.is_finite()).map(|r| r.clamp(0.1, 0.9));
                 a.break_step = a.break_step.filter(|v| v.is_finite() && *v > 0.0);
             }
@@ -1020,7 +1022,7 @@ impl Project {
             }
             s.under_table = s.under_table.split(',').filter(|r| matches!(*r, "n" | "mean" | "sd" | "sem" | "median" | "ci")).collect::<Vec<_>>().join(",");
             s.group_gap = s.group_gap.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 80.0));
-            for a in [&mut s.x, &mut s.y, &mut s.y2] {
+            for a in [&mut s.x, &mut s.y, &mut s.y2, &mut s.z] {
                 if !matches!(a.format.as_str(), "" | "plain" | "sci" | "frac" | "pct" | "thou") {
                     a.format.clear();
                 }

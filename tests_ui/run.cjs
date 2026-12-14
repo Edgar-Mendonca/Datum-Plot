@@ -1694,6 +1694,9 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.selectOption(".dlg .cbar select >> nth=1", "horizontal", { timeout: 5000 }); await q.waitForTimeout(150);
     const co = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean).pop());
     check("…and its direction (0.4.77)", co?.cbarOrient === "horizontal", JSON.stringify(co?.cbarOrient));
+    // 0.5.21 (#110): 3D graphs have a Z Axis page
+    const tabs3 = await q.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent));
+    check("3D graphs have a Z Axis page in Format Graph (0.5.21)", tabs3.includes("Z Axis"), JSON.stringify(tabs3));
     await q.close();
   }
   // 0.4.54 (I10): the Data tab's Number group and the quick access bar's undo list

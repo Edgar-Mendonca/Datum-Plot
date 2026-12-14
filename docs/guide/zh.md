@@ -249,7 +249,7 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 ### 三维图表
 
-三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴：X 跟随 X 轴，Y 和 Z 跟随 Y 轴。
+三维曲面带有光照，形状更易辨认（取消勾选 **Format Graph › Graph › Light shading**（光照着色）即为平面颜色）；**Shadows on the floor and walls**（地面与墙面投影）会在曲面下方添加填充等值线，并在后墙上显示其轮廓。不在网格上的测量点（多变量表中的 X、Y、Z）可绘制为 **3D surface from points**（由点生成的三维曲面）：Datum Plot 用三角形连接这些点，并在曲面上显示各点。**tilt** 和 **turn**（倾斜与旋转）用于设置视角。次刻度（**Format Axes › Minor ticks**）也适用于三维坐标轴，并有自己的长度。**Z Axis**（Z 轴）页（0.5.21）设置 Z 的范围、标题、主刻度间距和次刻度；未作修改时，Z 仍像以前一样跟随 Y 轴。**Major tick spacing**（主刻度间距）适用于全部三个三维坐标轴。在页面布局中，较长的标题会留在其面板之内。
 
 更多三维图表（**Graph › Graph Type**，图表类型）：分组表和矩阵表的 **3D bars**（三维柱状图：分组表每行每个数据组一根柱，高度为均值；矩阵表每个单元格一根柱，按 Z 着色）；按行顺序穿过 X、Y、Z 的 **3D line**（三维线，用于路径和轨迹，如有第四个变量则按其着色）；以及**同一图中的多个曲面**：在多变量表中，X 和 Y 之后的每个变量各成一个曲面，各有颜色并带图例。
 

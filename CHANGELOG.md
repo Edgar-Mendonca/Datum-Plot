@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.21 — 2026-12-14
+
+A Z Axis page and tick spacing for 3D graphs, 3D minor tick length, and long 3D titles kept inside layout panels.
+
+**New**
+- 3D graphs have a **Z Axis** page in Format Graph: Z's range, title, major tick spacing and minor ticks. While it is left as it is, Z follows the Y axis as before.
+
+**Fixed**
+- **Major tick spacing** now works on 3D axes (X, Y and Z).
+- The length of minor ticks on 3D axes follows the setting. Before, it was always half the major tick length.
+- On a page layout, a long 3D graph title that wraps onto several lines stays inside its panel.
+
 ## 0.5.20 — 2026-12-14
 
 Axis breaks keep a right Y axis, and notes cross the parts of a broken axis.

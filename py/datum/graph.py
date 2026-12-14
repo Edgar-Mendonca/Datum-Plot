@@ -2654,6 +2654,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
     fig.patch.set_facecolor("white")
     style, n = LETTERS.get(layout.get("letters", "A"), LETTERS["A"]), 0
     cursors = []  # 0.5.16 (D51): what a linked cursor reads on each XY panel
+    placed = []  # 0.5.21 (#101): the graph panels, to keep their titles inside them
     items = sorted(layout.get("items") or [], key=lambda it: bool(it.get("inset")))  # insets on top
     def strip(f, it):
         """A stacked panel above another keeps its X axis but drops its title and numbers (D12)."""
@@ -2743,10 +2744,12 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
                         sets.append({"name": tb["sets"][k].get("title") or f"Data set {chr(65 + k)}", "color": st["color"], "x": [a_ for a_, _ in q], "y": [b_ for _, b_ in q]})
                 cursors.append({"box": [(x + b[0] * w) / W, (y + (1 - b[1] - b[3]) * h) / H, (x + (b[0] + b[2]) * w) / W, (y + (1 - b[1]) * h) / H],
                                 "xlim": list(map(float, ax0.get_xlim())), "log": ax0.get_xscale() == "log", "sets": sets})
+            placed.append(sf)
             lab = "" if it.get("inset") else style(n)
             if lab:
                 sf.text(0.0, 1.0, lab, ha="left", va="top", fontsize=float(layout.get("letterSize") or 10), fontweight="bold")
             n += 0 if it.get("inset") else 1
+    keep_titles_in(fig, placed)
     with matplotlib.rc_context(rc_for(base)):
         buf = io.BytesIO() if fmt != "svg" or path else io.StringIO()
         save_fmt = "png" if fmt == "tiff" and cmyk else fmt
@@ -2761,6 +2764,26 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
         write_bytes(path, data)
         return {"path": path, "bytes": len(data)}
     return {"data": base64.b64encode(data).decode()}
+
+
+def keep_titles_in(fig, panels):
+    """0.5.21 (#101): a panel whose title or subtitle sticks out of its top (a long wrapped title over a small graph,
+    3D ones above all) has its plot made shorter by that much, so the titles stay inside the panel."""
+    tall = [sf for sf in panels if any(a.get_title() or any(getattr(t, "datum_subtitle", False) for t in a.texts) for a in sf.axes)]
+    if not tall:
+        return
+    fig.canvas.draw()
+    r = fig.canvas.get_renderer()
+    for sf in tall:
+        tops = [a.title.get_window_extent(r).y1 for a in sf.axes if a.get_title()] + [t.get_window_extent(r).y1 for a in sf.axes for t in a.texts if getattr(t, "datum_subtitle", False)]
+        over = max(tops) + 2 - sf.bbox.y1 if tops else 0
+        if over <= 0 or sf.bbox.height <= 0:
+            continue
+        boxes = [a.get_position().bounds for a in sf.axes]
+        hi = max(b[1] + b[3] for b in boxes)
+        s = max(0.3, (hi - over / sf.bbox.height) / hi)  # every plot of the panel squeezed down toward its bottom
+        for a, (x0, y0, w, h) in zip(sf.axes, boxes):
+            a.set_position([x0, y0 * s, w, h * s])
 
 
 def cmyk_tiff(png, dpi):

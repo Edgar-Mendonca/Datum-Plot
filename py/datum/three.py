@@ -8,18 +8,36 @@ LIGHT = np.array([-0.45, -0.55, 0.70])  # from the upper left front, as most pro
 LIGHT = LIGHT / np.linalg.norm(LIGHT)
 
 
+def z_axis(graph):
+    """0.5.21 (#110): the Z axis's own settings (Format Graph › Z Axis); a graph made before them follows Y as it did."""
+    za = graph.get("z") or {}
+    set_ = any(za.get(k) not in (None, "", False) for k in ("title", "step", "minor", "min", "max", "minorStep", "minorCount", "format")) or za.get("auto") is False
+    return za if set_ else (graph.get("y") or {})
+
+
 def view(ax, graph):
-    """The graph's view: tilt (elevation) and turn (azimuth) in degrees; its minor ticks and tick length."""
+    """The graph's view: tilt (elevation) and turn (azimuth) in degrees; its minor ticks and tick length; 0.5.21: each
+    axis's major tick spacing, the Z axis's range and title, and the minor ticks' own length."""
     ax.view_init(elev=float(graph["elev"]) if graph.get("elev") is not None else 28.0, azim=float(graph["azim"]) if graph.get("azim") is not None else -60.0)
-    xa, ya = graph.get("x") or {}, graph.get("y") or {}
+    xa, ya, za = graph.get("x") or {}, graph.get("y") or {}, z_axis(graph)
+    from matplotlib.ticker import MultipleLocator
     from .graph import grid_kw
     major = grid_kw(graph) if (graph.get("gridWidth") or graph.get("gridColor") or graph.get("gridAlpha")) else None
     mg = grid_kw(graph, True) if float(graph.get("minorGridWidth") or 0) else None
-    for axis, a in ((ax.xaxis, xa), (ax.yaxis, ya), (ax.zaxis, ya)):  # Z has no tab of its own: it follows Y
+    tl = float(graph.get("tickLength") or 0) or 4.0
+    frac = min(1.0, (float(graph.get("minorLength") or 0) or tl / 2) / tl)  # 0.5.21 (#111): a minor tick's length, as a share of a major one's
+    if not za.get("auto", True) and za.get("min") is not None and za.get("max") is not None and za["max"] > za["min"]:
+        ax.set_zlim(za["min"], za["max"])
+    if (graph.get("z") or {}).get("title"):
+        ax.set_zlabel(graph["z"]["title"], fontweight="bold" if graph.get("boldTitles", True) else "normal", labelpad=2)
+    for axis, a, lim in ((ax.xaxis, xa, ax.get_xlim()), (ax.yaxis, ya, ax.get_ylim()), (ax.zaxis, za, ax.get_zlim())):
+        step = a.get("step")
+        if isinstance(step, (int, float)) and step > 0 and abs(lim[1] - lim[0]) / step <= 200:  # 0.5.21 (#110): Major ticks every
+            axis.set_major_locator(MultipleLocator(step))
         if major:  # 0.4.73 (#81): your gridlines' width, colour and opacity
             axis._axinfo["grid"].update(color=major["color"], linewidth=major["linewidth"])
         if a.get("minor") or mg:
-            minor(axis, a, mg, marks=bool(a.get("minor")))
+            minor(axis, a, mg, marks=bool(a.get("minor")), frac=frac)
     # 0.4.72 (#79): the Graph page's tick length reaches the 3D axes (their ticks are a share of the axis, not points:
     # matplotlib's own shares at the usual 4 pt); widths and the axis lines already follow it
     k = (float(graph.get("tickLength") or 0) or 4.0) / 4.0
@@ -27,9 +45,10 @@ def view(ax, graph):
         axis._axinfo["tick"].update(inward_factor=0.2 * k, outward_factor=0.1 * k)
 
 
-def minor(axis, a=None, mg=None, marks=True):
+def minor(axis, a=None, mg=None, marks=True, frac=0.5):
     """0.4.58 (tester): minor ticks on a 3D axis. matplotlib draws them as long as the major ticks and adds a gridline
-    for each; here they are half as long and the grid stays on the major ticks. 0.4.73 (#81): `mg` (colour, width) draws
+    for each; here they are `frac` as long (0.5.21, #111: the Graph page's minor tick length; half by default) and the
+    grid stays on the major ticks. 0.4.73 (#81): `mg` (colour, width) draws
     minor gridlines too, in their own lighter style; `marks` False hides the minor ticks themselves."""
     from .graph import minor_locator
     axis.set_minor_locator(minor_locator(a or {}))
@@ -62,8 +81,8 @@ def minor(axis, a=None, mg=None, marks=True):
                     t.tick1line.set_visible(False)
                     continue
                 xs, ys = t.tick1line.get_data()
-                if len(xs) == 2:  # outer end, inner end: the outer half kept
-                    t.tick1line.set_data([xs[0], (xs[0] + xs[1]) / 2], [ys[0], (ys[0] + ys[1]) / 2])
+                if len(xs) == 2:  # outer end, inner end: the outer share kept
+                    t.tick1line.set_data([xs[0], xs[0] + (xs[1] - xs[0]) * frac], [ys[0], ys[0] + (ys[1] - ys[0]) * frac])
         return out
     axis.draw_grid, axis._get_updated_ticks = draw_grid, updated
 
