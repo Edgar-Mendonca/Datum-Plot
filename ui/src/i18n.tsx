@@ -29,6 +29,9 @@ const book = (c: Cat): Book => {
   for (const [k, v] of Object.entries(c.terms ?? {})) terms.set(k, v);
   // A pattern needs words of its own ("{0} days"), so that "{0} {1}" never rewrites a user's text.
   for (const [m, term] of [[text, false], [terms, true]] as const) for (const [k, v] of m) if (/\{\d+\}/.test(k) && (k.replace(/\{\d+\}/g, "").match(/[A-Za-z]/g)?.length ?? 0) >= 3) pats.push([pat(k), v, term]);
+  // The most specific pattern first ("Row {0} title" before "Row {0}"): the one with the most words of its own.
+  const own = (re: RegExp) => re.source.replace(/\(\[\\s\\S\]\+\?\)/g, "").length;
+  pats.sort((a, b) => own(b[0]) - own(a[0]));
   return { text, terms, pats, memo: new Map() };
 };
 /** Loads a language (English needs nothing). */

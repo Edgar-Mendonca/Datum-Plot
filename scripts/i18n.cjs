@@ -82,7 +82,7 @@ function scan(file, src, opt = {}) {
       const r = run; run = [];
       if (!r.length) return;
       const texts = r.filter(c => ts.isJsxText(c));
-      if (!texts.some(c => isText(decode(jsxText(c.text))))) {
+      if (!texts.some(c => isText(decode(jsxText(c.text))) || isWord(clean(decode(jsxText(c.text)))) && /^[a-z]{3,}( [a-z]+)*$/.test(clean(decode(jsxText(c.text)))))) {
         for (const c of r) if (ts.isJsxExpression(c) && c.expression) {
           // Datum Plot 0.6.0: a value drawn as it is ({l} from a list, {x.name}) goes through tv(): known text is
           // translated, anything else (a user's name, a number, an element) is drawn unchanged.
@@ -99,7 +99,7 @@ function scan(file, src, opt = {}) {
       }
       const lead = k.match(/^\s*/)[0], trail = k.slice(lead.length).match(/\s*$/)[0], body = clean(k);
       for (const c of r) if (ts.isJsxText(c)) covered.add(c);
-      key(body, r[0]);
+      key(body, r[0], /^[a-z]{3,}( [a-z]+)*$/.test(body));
       const s = ts.isJsxText(r[0]) ? r[0].pos : r[0].getStart(sf), e = r[r.length - 1].end;
       const pad = w => (w ? `{${JSON.stringify(w.replace(/\s+/g, " "))}}` : "");
       edit(s, e, `${pad(lead)}{${args.length ? "__tj" : "__t"}(${JSON.stringify(body)}${args.map(a => ", " + a).join("")})}${pad(trail)}`);
