@@ -372,6 +372,7 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | Session 17 | **0.5.21 (D73)**: issues #110, #111, #101 (3D axes: Z Axis page, major spacing, minor length; titles in layout panels) | the user, 2026-12-14 |
 | Session 17 | **0.5.22 (D74)**: issues #113, #104 (colour bar range, beyond-range colours, triangle ends; Z readout on maps, none on 3D) | the user, 2026-12-14 |
 | Session 17 | **0.5.23 (J17)**: issues #103, #112, #102, #109 (ribbon labels, Format Graph group titles, zoom per layout, layout text size/rotation/font) | the user, 2026-12-14 |
+| Session 17 | **PLAN-0.5.24 (answered)**: machine learning in two steps: 0.5.24 classification (B59), 0.5.25 regression, redundancy analysis and Predict New Rows (B60, a new ID); HDF5/NetCDF import (A32) moves to 0.5.26; an optional **Machine Learning** module, on for new installs; SVM, random forest and k-NN (classification), random forest and neural network (regression); every graph (confusion matrix, importance, decision regions, predicted vs measured, RDA triplot); a shown seed (1) | the user, 2026-12-14 |
 | Session 14 | **Dated audit exceptions** (`audit-allow.json` + `scripts/audit.cjs`, used by the CI `audit` job and the checks before pushing): npm audit fails on any high or critical advisory not listed, and on any listed one past its review date; `npm audit --omit=dev` (what ships) stays strict. First entry: GHSA-fc5q-39xc-vjpf (picomatch ReDoS, published 2026-11-17, no fixed version, only in the build tool through vite), until 2026-12-17 | The user chose option 2 ("a narrow 30-day exception") over leaving CI red; the shipped app had 0 advisories. When picomatch publishes a fix: update and empty the list. |
 | Session 14 | **Wavelets are operations of the Signals analysis** (`op`: cwt, stft), not a new analysis: Morlet (ω0 = 6) by FFT in NumPy (SciPy 1.15+ has no cwt), power normalised by the variance, cone of influence shaded and kept out of the "strongest" answer; spectrogram by `scipy.signal.spectrogram` (Hann, 75 % overlap); the result's table is the ridge (strongest frequency over time) | Tested against theory: a sine peaks at its frequency, a chirp's ridge follows its instantaneous frequency (median error < 8 %), white noise has mean normalised power 1 (Torrence & Compo). |
 ---
@@ -545,8 +546,9 @@ Bump `src-tauri/Cargo.toml` + `crates/core/Cargo.toml` → CHANGELOG `## x.y.z �
 | **0.5.21** | PLAN-0.5.18 | 3D axes (D73) | ✅ |
 | **0.5.22** | PLAN-0.5.18 | Colour bar range and Z at the cursor (D74) | ✅ |
 | **0.5.23** | PLAN-0.5.18 | Ribbon, dialogs and layouts (J17) | ✅ |
-| **0.5.24** | PLAN-0.5.0 | Machine learning (B59) | 🔜 |
-| **0.5.25** | PLAN-0.5.0 | HDF5 and NetCDF import (A32) | 🔜 |
+| **0.5.24** | PLAN-0.5.24 | Machine learning: classification (B59) | 🔜 |
+| **0.5.25** | PLAN-0.5.24 | Machine learning: regression and redundancy analysis (B60) | 🔜 |
+| **0.5.26** | PLAN-0.5.0 | HDF5 and NetCDF import (A32) | 🔜 |
 | later | Graphs | Marginal plots, scatter matrix, ridgeline, more and linked axes (D50, D51) | |
 | later | AI Link | Without the window, on .dplot files (J16), when asked | |
 | later | Platforms | Mac and Linux versions (I7; #5), on hold | |

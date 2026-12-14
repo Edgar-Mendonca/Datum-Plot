@@ -61,6 +61,10 @@ The usual rule: made-up data only, checked against outside values.
 - cross-validation folds, the confusion matrix and the scores against hand counts;
 - RDA against `vegan::rda` (variance explained, eigenvalues, the permutation test's statistic).
 
+**Answers (the user, 2026-12-14):** 1. two steps: **0.5.24 classification** (B59), **0.5.25 regression, redundancy
+analysis and Predict New Rows** (B60), HDF5/NetCDF import moves to 0.5.26; 2. a new optional module **Machine
+Learning**, on for new installs; 3. the methods as listed; 4. all the graphs. The unasked points go as recommended.
+
 ## 5. Questions
 
 1. **One release or two?** (a) Two small steps, as you prefer since session 8 (recommended): **0.5.24
