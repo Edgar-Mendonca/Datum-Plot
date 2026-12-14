@@ -348,9 +348,10 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | D73 | 3D axes (PLAN-0.5.18): A Z Axis page, major tick spacing and minor tick length in 3D, long 3D titles kept inside layout panels. | ✅ 0.5.21 |
 | D74 | Colour bar range and Z at the cursor (PLAN-0.5.18): The colour bar's range and what happens beyond it, triangle ends, and the Z value at the cursor on heat and contour maps. | ✅ 0.5.22 |
 | J17 | Ribbon, dialogs and layouts (PLAN-0.5.18): Ribbon tiles with long labels, group titles level with their first row, each layout's own zoom, layout text size, rotation and font. | ✅ 0.5.23 |
-| B59 | Machine learning: classification (PLAN-0.5.24): Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions. | 🔜 0.5.24 |
-| B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | 🔜 0.5.25 |
-| A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.5.26 |
+| J18 | The window in five languages (PLAN-0.6.0): English, Simplified Chinese, Japanese, French and Spanish, chosen in Options or on the View tab; statistical terms stay English with their meaning in a tip. | 🔜 0.6.0 |
+| B59 | Machine learning: classification (PLAN-0.5.24): Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions. | 🔜 0.6.1 |
+| B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | 🔜 0.6.2 |
+| A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.6.3 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |

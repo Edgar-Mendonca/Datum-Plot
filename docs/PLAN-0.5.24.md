@@ -65,6 +65,9 @@ The usual rule: made-up data only, checked against outside values.
 analysis and Predict New Rows** (B60), HDF5/NetCDF import moves to 0.5.26; 2. a new optional module **Machine
 Learning**, on for new installs; 3. the methods as listed; 4. all the graphs. The unasked points go as recommended.
 
+**Renumbered (the user, 2026-12-14):** languages come first as 0.6.0 (PLAN-0.6.0), so classification is **0.6.1**,
+regression and redundancy analysis **0.6.2**, HDF5/NetCDF import **0.6.3**.
+
 ## 5. Questions
 
 1. **One release or two?** (a) Two small steps, as you prefer since session 8 (recommended): **0.5.24
