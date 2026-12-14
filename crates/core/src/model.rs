@@ -815,6 +815,8 @@ pub struct SetStyle {
     /// 35 % for bars, 30 % for boxes and violins, 85 % for grouped bars).
     #[serde(rename = "markerEdge")]
     pub marker_edge: String,
+    /// 0.5.19 (#108): the symbols' face colour on graphs without bars (empty = the symbol's colour).
+    pub face: String,
     pub alpha: Option<f64>,
     /// 0.4.2 (#42, #43): the symbols' own fill switch on bar, box and violin graphs (none = filled); the strength
     /// (0–1, none = full) of the bars' border, the symbols' fill and the symbols' border; the error bars' colour
@@ -846,7 +848,7 @@ pub const PATTERNS: [&str; 9] = ["diag", "rdiag", "horiz", "vert", "cross", "xcr
 
 impl Default for SetStyle {
     fn default() -> Self {
-        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None }
+        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, face: String::new(), fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None }
     }
 }
 

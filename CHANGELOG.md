@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.19 — 2026-12-14
+
+Symbol fill colours, see-through unfilled symbols, the right preview for legend entries, and legends across axis breaks.
+
+**New**
+- **Symbol fill** (Format Graph › Data Sets, graphs without bars): the symbols' inside can have a colour of its own. Automatic means the symbol's colour.
+
+**Changed**
+- A symbol that is not Filled is now see-through everywhere, as your own legend entries' symbols are (before, data sets drew it white).
+
+**Fixed**
+- The preview of a legend entry you build shows the symbol chosen (down triangle, pentagon, hexagon, star); before, those showed a circle.
+- On a graph with an axis break, the legend is placed in the whole plot, across the gap, with its corner, Best, Outside or Custom place. Before, it sat in the second part and could widen the gap.
+
 ## 0.5.18 — 2026-12-14
 
 A new colour picker for every colour, with a pipette that takes a colour from anywhere on the screen.

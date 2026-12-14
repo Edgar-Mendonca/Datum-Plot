@@ -343,7 +343,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B58 | About 120 fitting models (PLAN-0.5.0): The model library doubled, in categories, each with its picture and reference. | ✅ 0.5.14 |
 | D69 | Venn and Taylor diagrams, more 3D (PLAN-0.5.0): Venn and Taylor diagrams, 3D parametric surfaces, 3D ribbons and walls, a surface over its contour map. | ✅ 0.5.17 |
 | D70 | A better colour picker (PLAN-0.5.18): One colour picker everywhere: a spectrum, hue and opacity, HEX and RGB, the scheme's colours, recent and saved colours, and a pipette that takes a colour from anywhere on the screen. | ✅ 0.5.18 |
-| D71 | Legend markers (PLAN-0.5.18): Custom entries preview their symbol; one rule for unfilled markers, with a marker face colour; legends over the whole of a broken axis. | 🔜 0.5.19 |
+| D71 | Legend markers (PLAN-0.5.18): Custom entries preview their symbol; one rule for unfilled markers, with a marker face colour; legends over the whole of a broken axis. | ✅ 0.5.19 |
 | D72 | Broken axes with a right Y axis and notes (PLAN-0.5.18): A right Y axis keeps axis breaks; notes on broken axes drawn over the whole plot in data units. | 🔜 0.5.20 |
 | D73 | 3D axes (PLAN-0.5.18): A Z Axis page, major tick spacing and minor tick length in 3D, long 3D titles kept inside layout panels. | 🔜 0.5.21 |
 | D74 | Colour bar range and Z at the cursor (PLAN-0.5.18): The colour bar's range and what happens beyond it, triangle ends, and the Z value at the cursor on heat and contour maps. | 🔜 0.5.22 |
@@ -636,5 +636,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.16** ✅ | Clustered heat maps, correlation plots, parallel coordinates, wind roses, third and fourth Y axes, and linked cursors on page layouts (D51) |
 | **0.5.17** ✅ | Venn and Taylor diagrams, 3D ribbons and walls, parametric surfaces, and a surface over its contour map (D69) |
 | **0.5.18** ✅ | A new colour picker for every colour, with a pipette that takes a colour from anywhere on the screen (D70) |
+| **0.5.19** ✅ | Symbol fill colours, see-through unfilled symbols, the right preview for legend entries, and legends across axis breaks (D71) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

@@ -141,7 +141,8 @@ def style_of(graph, k, colors=OKABE_ITO):
             # 0.3.21 (#38): bars, boxes and violins, and the symbols, each take their colour from the scheme unless set,
             # so changing one leaves the others (older graphs are converted on loading so they look as before).
             "fill": s.get("fill") or colors[k % len(colors)], "edge": s.get("edge") or colors[k % len(colors)],
-            "medge": s.get("markerEdge") or None, "alpha": s.get("alpha") if isinstance(s.get("alpha"), (int, float)) else None,
+            "medge": s.get("markerEdge") or None, "face": s.get("face") or None, "alpha": s.get("alpha") if isinstance(s.get("alpha"), (int, float)) else None,
+            # 0.5.19 (#108): "face", the symbols' own face colour (none: the symbol's colour)
             # 0.4.2 (#42, #43): the symbols' own fill switch (bar, box and violin graphs), the strengths of the bars' border
             # and of the symbols' fill and border, the error bars' colour, and the scheme's colour (an automatic symbol
             # border on those graphs follows it, not the symbol's fill).
@@ -602,6 +603,23 @@ _AXES_LEGEND = _Axes.legend
 _Axes.legend = _recorded_legend
 
 
+class Span(matplotlib.transforms.BboxBase):
+    """0.5.19 (#105): the box around every part of a broken axis, in display units, worked out when drawn (so it
+    follows the layout): a legend is placed in it (its corner, Best, Outside or Custom place), not in one part."""
+
+    def __init__(self, parts):
+        super().__init__()
+        self.parts = parts
+
+    def get_points(self):
+        return matplotlib.transforms.Bbox.union([a.bbox for a in self.parts]).get_points()
+
+
+def span_of(a):
+    """The parts of a's broken axis, or None (a plain axes)."""
+    return getattr(a, "_datum_span", None)
+
+
 def custom_handle(c):
     """0.4.82 (#96): the symbol of an entry you built: a line, a symbol, both, a box (filled or not, with a pattern),
     or nothing (a text row, such as a heading)."""
@@ -625,14 +643,17 @@ def legend_kw(box, kw, a):
     kw = dict(kw)
     kw.pop("ncol", None)
     loc = box.get("loc") or "best"
+    where = matplotlib.transforms.BboxTransformTo(Span(span_of(a))) if span_of(a) else a.transAxes  # 0.5.19 (#105)
     if loc == "custom":
-        kw.update(loc="upper left", bbox_to_anchor=(float(box.get("x") or 0) / 100, 1 - float(box.get("y") or 0) / 100), bbox_transform=a.transAxes, borderaxespad=0)
+        kw.update(loc="upper left", bbox_to_anchor=(float(box.get("x") or 0) / 100, 1 - float(box.get("y") or 0) / 100), bbox_transform=where, borderaxespad=0)
     elif "loc" not in kw or box is not None and box.get("_more"):
         if loc == "outside":
-            kw.update(loc="upper left", bbox_to_anchor=(1.02, 1), bbox_transform=a.transAxes, borderaxespad=0)
+            kw.update(loc="upper left", bbox_to_anchor=(1.02, 1), bbox_transform=where, borderaxespad=0)
         else:
             kw.update(loc=LEGEND.get(loc, "best"))
             kw.pop("bbox_to_anchor", None); kw.pop("bbox_transform", None)
+            if span_of(a):
+                kw.update(bbox_to_anchor=(0, 0, 1, 1), bbox_transform=where)
     if box.get("title"):
         kw["title"] = box["title"]
         kw["title_fontsize"] = kw.get("fontsize") or matplotlib.rcParams["legend.fontsize"]
@@ -781,6 +802,8 @@ def finish_legend(fig, graph, table=None):
                 L = Legend(a, [h for h, *_ in keep], [t for _, t, _ in keep], **k_)
                 a.add_artist(L)
             styled_legend(L, keep, box)
+            if span_of(a) and (box.get("loc") or "best") != "outside":  # 0.5.19 (#105): over the whole broken plot, out of the layout
+                L.set_in_layout(False)
             fig._datum_legends = getattr(fig, "_datum_legends", []) + [(L, a, g_)]
     return made
 
@@ -1367,7 +1390,7 @@ def build(table, graph, overlays=(), fig=None):
                 continue
             xs, ys = [p["x"] for p in pts], [centre_of(p, err) for p in pts]
             mk, col = SYMBOLS.get(st["symbol"], "o"), st["color"]
-            face = col if st["filled"] else "white"
+            face = (st["face"] or col) if st["filled"] else "none"  # 0.5.19 (#108): its own face colour; unfilled = see-through
             line = st["line"] if st["line"] is not None else conn
             label = (s.get("title") or f"Data set {chr(65 + k)}") + (" (right axis)" if which == "right" else "")
             big = len(pts) > BIG
@@ -1405,9 +1428,16 @@ def build(table, graph, overlays=(), fig=None):
         if not legend_for(lg, nsets):
             return None
         h, l_ = handles or ax.get_legend_handles_labels()
+        # 0.5.19 (#105): on a broken axis the legend sits in the whole plot (every part), not in one part, and stays
+        # out of the layout, so it never widens the gap
+        where = matplotlib.transforms.BboxTransformTo(Span(span_of(ax))) if span_of(ax) else ax.transAxes
         if lg.get("loc") == "outside":
-            return ax.legend(h, l_, loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0)
-        return ax.legend(h, l_, loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False)
+            L = ax.legend(h, l_, loc="upper left", bbox_to_anchor=(1.02, 1), bbox_transform=where, frameon=False, borderaxespad=0)
+        else:
+            L = ax.legend(h, l_, loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False, **({"bbox_to_anchor": (0, 0, 1, 1), "bbox_transform": where} if span_of(ax) else {}))
+            if span_of(ax):
+                L.set_in_layout(False)
+        return L
 
     if broken:
         # An axis break: the same data in a short top panel (above the gap) and a tall bottom one (below it).
@@ -1435,6 +1465,7 @@ def build(table, graph, overlays=(), fig=None):
         break_marks(top, ax, "y", gs)
         if graph.get("title") and graph.get("showTitle", True):
             top.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
+        top._datum_span = [top, ax]
         leg = legend(top)
         if overlays and points:
             draw_overlays(top, table, graph, overlays, size, colors, label=False)
@@ -1469,6 +1500,7 @@ def build(table, graph, overlays=(), fig=None):
         if graph.get("title") and graph.get("showTitle", True):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         centre_title(ax, rt, "title")  # 0.4.76 (#88): over the whole X axis
+        rt._datum_span = [ax, rt]
         leg = legend(rt)
         if overlays and points:
             draw_overlays(rt, table, graph, overlays, size, colors, label=False)
@@ -1889,7 +1921,7 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             xs = i + (swarm(v, ms / plot_h * (yr or 1.0), ms / plot_w * max(len(data), 1), lim) if kind != "paired" else np.zeros(len(v)))
             from .analysis import values
             mark_dots(ax, k, xs, v, [cell for _, cell in values(table, k)])
-            ax.plot(xs, v, linestyle="none", marker=mk, markersize=ms, markerfacecolor=rgba(col, 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "white",
+            ax.plot(xs, v, linestyle="none", marker=mk, markersize=ms, markerfacecolor=rgba(st["face"] or col, 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "none",
                     markeredgecolor=rgba(st["medge"] or (st["base"] if kind in ("scatter", "paired", "bars") else "white"), 0.9 if st["mealpha"] is None else st["mealpha"]),
                     markeredgewidth=0.6 if kind in ("box", "violin") else 1.0, zorder=3)
         if kind in ("scatter", "bars", "mean") or (kind == "paired" and err != "none"):
@@ -1935,7 +1967,7 @@ def group_legend(ax, table, graph, ks, colors, kind):
             handles.append(hatched(Patch(facecolor=rgba(st["fill"], a) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2), st))
         else:
             handles.append(Line2D([], [], linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"], color=st["color"],
-                                  markerfacecolor=rgba(st["color"], st["malpha"]) if st["mfilled"] else "white", markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"])))
+                                  markerfacecolor=rgba(st["face"] or st["color"], st["malpha"]) if st["mfilled"] else "none", markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"])))
     labels = [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in ks]
     if lg.get("loc") == "outside":
         return ax.legend(handles, labels, loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0)
@@ -2004,7 +2036,7 @@ def nested_figure(fig, ax, table, graph, colors, size):
         m = len(subs)
         for j, v in enumerate(subs):
             x = i + (j - (m - 1) / 2) * min(0.8 / max(m, 1), 0.22)
-            ax.plot(np.full(len(v), x), v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"] * 0.7, markerfacecolor=rgba(st["color"], 0.85 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "white",
+            ax.plot(np.full(len(v), x), v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"] * 0.7, markerfacecolor=rgba(st["face"] or st["color"], 0.85 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "none",
                     markeredgecolor=rgba(st["medge"] or st["base"], 0.85 if st["mealpha"] is None else st["mealpha"]), zorder=3)
             ax.hlines(v.mean(), x - 0.06, x + 0.06, color="#222222", linewidth=1.0, zorder=4)
             points.append([k, float(x), float(v.mean()), len(v), float(v.std(ddof=1)) if len(v) > 1 else 0.0, float(v.std(ddof=1) / math.sqrt(len(v))) if len(v) > 1 else 0.0])
@@ -2038,7 +2070,7 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
         th, r = np.radians([p["x"] for p in pts]), [p["mean"] for p in pts]
         line = st["line"] if st["line"] is not None else graph.get("line", False)
         ax.plot(th, r, linestyle="-" if line else "none", linewidth=st["width"], marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.8,
-                color=st["color"], markerfacecolor=st["color"] if st["filled"] else "white", label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
+                color=st["color"], markerfacecolor=(st["face"] or st["color"]) if st["filled"] else "none", label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
     ya = graph.get("y") or {}
     if not ya.get("auto", True) and ya.get("min") is not None and ya.get("max") is not None and ya["max"] > ya["min"]:
         ax.set_ylim(ya["min"], ya["max"])
@@ -2222,7 +2254,7 @@ def estimation_figure(fig, ax, table, graph, colors, size):
         dot = st["size"] * 1.05  # a dot's size in points, as on column graphs: its height in Y units, its width in X units
         xs = i + swarm(v, dot / plot_h * span, dot / plot_w * 3.7, 0.33)
         mark_dots(ax, k, xs, v, [list(c) for _, c in cells[k]])
-        ax.plot(xs, v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"], color=st["color"], markerfacecolor=rgba(st["color"], st["malpha"]) if st["mfilled"] else "white", zorder=3)
+        ax.plot(xs, v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"], color=st["color"], markerfacecolor=rgba(st["face"] or st["color"], st["malpha"]) if st["mfilled"] else "none", zorder=3)
         m = float(v.mean())
         ax.hlines(m, i - 0.32, 2.65, color=st["color"], linewidth=0.8, linestyle=":", zorder=1)
         points.append([k, float(i), m, len(v), float(v.std(ddof=1)) if len(v) > 1 else 0.0, 0.0])
@@ -2354,7 +2386,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         elif kind == "stacked":
             ax.bar(xs, [m - b for m, b in zip(ms_, bs)], bottom=bs, width=w, color=col, edgecolor="white", linewidth=0.6, label=lab, zorder=1)
         else:
-            ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(col, st["malpha"]) if st["mfilled"] else "white",
+            ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(st["face"] or col, st["malpha"]) if st["mfilled"] else "none",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
     for k, subjects in spots.items():  # 0.4.42 (D40): one thin line per subject, through its values row after row
         st = style_of(graph, k, colors)
@@ -2479,7 +2511,7 @@ def grouped_shapes(fig, ax, table, graph, overlays, colors, size, kind, rows, cv
             if each:
                 xs = x + swarm(v, (max(allv) - min(allv) or 1) * 0.02, w * 0.08, w * 0.3)
                 mark_dots(ax, k, xs, v, [[r, c] for c in cell_cols(table, k, r)])
-                ax.plot(xs, v, linestyle="none", marker=mk, markersize=st["size"] * 0.5, markerfacecolor=rgba(st["color"], 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "white",
+                ax.plot(xs, v, linestyle="none", marker=mk, markersize=st["size"] * 0.5, markerfacecolor=rgba(st["face"] or st["color"], 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "none",
                         markeredgecolor=rgba(st["medge"] or st["base"], 0.9 if st["mealpha"] is None else st["mealpha"]), markeredgewidth=0.6, zorder=3)
         handles.append(hatched(Patch(facecolor=face, edgecolor=edge, linewidth=1.2, label=names[j]), st))
     group_axis(ax, labels, names, len(shown), X)
@@ -2507,7 +2539,7 @@ def geometry(fig, ax, leg):
     out = {"w": w, "h": h, "all": box(ax.get_tightbbox(r)), "legend": box(leg.get_window_extent(r)) if leg else None, **lim(ax)}
     # 0.4.83 (#96): every legend's box, the plot box its Custom place is measured in, and which legend it is
     ls = getattr(fig, "_datum_legends", None) or ([(leg, leg.axes, 0)] if leg else [])
-    out["legends"] = [{"box": box(L.get_window_extent(r)), "ref": box(A.get_window_extent(r)), "group": g_} for L, A, g_ in ls if L.figure is not None]
+    out["legends"] = [{"box": box(L.get_window_extent(r)), "ref": box(Span(span_of(A)) if span_of(A) else A.get_window_extent(r)), "group": g_} for L, A, g_ in ls if L.figure is not None]
     if getattr(fig, "_broken", None):  # 0.4.80 (#93): each part of a broken axis, so the cursor reads both
         from matplotlib.transforms import Bbox
         ps = plot_axes(fig)

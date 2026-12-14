@@ -175,6 +175,12 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.click(".dlg .addentry"); await p.waitForTimeout(150);
     await p.selectOption(".dlg .entryform select >> nth=0", "box"); await p.fill(".dlg .entrytext", "Range"); await p.waitForTimeout(100);
     const pv = !!(await p.$(".dlg .entryform svg.entrypv rect"));
+    // 0.5.19 (#107): a symbol entry's preview shows the chosen symbol (a star: ten corners), not a circle
+    await p.selectOption(".dlg .entryform select >> nth=0", "symbol"); await p.waitForTimeout(80);
+    await p.selectOption('.dlg .entryform select:has(option[value="star"])', "star"); await p.waitForTimeout(80);
+    const star = await p.$eval(".dlg .entryform svg.entrypv polygon", el => el.getAttribute("points").trim().split(/\s+/).length).catch(() => 0);
+    check("a legend entry's preview shows the symbol chosen (a star), not always a circle (0.5.19)", star === 10, String(star));
+    await p.selectOption(".dlg .entryform select >> nth=0", "box"); await p.waitForTimeout(80);
     await p.click('.dlg:has(.entryform) .btn.pri'); await p.waitForTimeout(200);
     const lc = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
     await reset();
@@ -193,6 +199,7 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click(".dlg header", { position: { x: 20, y: 10 } }); await p.waitForTimeout(100);
   check("each data set's colour shows the colour the engine drew, and its pop-up offers the graph's scheme",
     JSON.stringify(squares.map(hex)) === JSON.stringify(render.colors.map(c => c.toUpperCase())) && offered.join() === "#0072B2,#E69F00,#009E73,#D55E00,#CC79A7,#56B4E9,#F0E442,#000000", JSON.stringify([squares.map(hex), offered]));
+  check("XY data sets have their own symbol fill colour (0.5.19)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Symbol fill"));
   check("Data Sets can go on a right, third or fourth Y axis (0.5.16)", ((await p.textContent(".dlg .setfmt thead")) || "").includes("Y axis") && (await p.$$eval(".dlg .setfmt tbody select option", os => os.map(o => o.textContent))).includes("Fourth"));
   // 0.3.20 (#35): Ctrl+Z and Ctrl+Y work while Format Graph is open (it is docked beside the graph).
   await reset();

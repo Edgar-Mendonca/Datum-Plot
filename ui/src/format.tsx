@@ -79,9 +79,14 @@ export const formatGraph = (g0: Graph, page = "sets") => {
 const EntryPreview = (p: { c: CustomEntry }) => {
   const dash = () => ({ dashed: "6 3", dotted: "1.5 3", dashdot: "6 3 1.5 3" } as Record<string, string>)[p.c.line] ?? "";
   const col = () => p.c.color || "#222222", edge = () => p.c.edge || col(), fill = () => (p.c.filled ? col() : "none");
-  const mark = () => { const r = Math.max(2, (p.c.size || 6) / 2), sym = p.c.symbol || "circle";
-    return sym === "square" ? <rect x={30 - r} y={12 - r} width={2 * r} height={2 * r} fill={fill()} stroke={edge()} /> : sym === "triangle" ? <polygon points={`30,${12 - r} ${30 + r},${12 + r} ${30 - r},${12 + r}`} fill={fill()} stroke={edge()} />
-      : sym === "diamond" ? <polygon points={`30,${12 - r} ${30 + r},12 30,${12 + r} ${30 - r},12`} fill={fill()} stroke={edge()} /> : sym === "none" ? null : <circle cx="30" cy="12" r={r} fill={fill()} stroke={edge()} />; };
+  /** 0.5.19 (#107): every symbol the entry can have, drawn as the engine draws it (before, only four were). */
+  const mark = () => {
+    const r = Math.max(2, (p.c.size || 6) / 2), sym = p.c.symbol || "circle";
+    const ring = (n: number, turn: number, rad: (i: number) => number = () => r) => Array.from({ length: n }, (_, i) => { const a = turn + (2 * Math.PI * i) / n; return `${30 + rad(i) * Math.sin(a)},${12 - rad(i) * Math.cos(a)}`; }).join(" ");
+    const pts: Record<string, string> = { triangle: ring(3, 0), down: ring(3, Math.PI), diamond: ring(4, 0), pentagon: ring(5, 0), hexagon: ring(6, 0), star: ring(10, 0, i => (i % 2 ? r * 0.45 : r * 1.15)) };
+    return sym === "none" ? null : sym === "square" ? <rect x={30 - r} y={12 - r} width={2 * r} height={2 * r} fill={fill()} stroke={edge()} />
+      : pts[sym] ? <polygon points={pts[sym]} fill={fill()} stroke={edge()} /> : <circle cx="30" cy="12" r={r} fill={fill()} stroke={edge()} />;
+  };
   return <svg class="entrypv" width="60" height="24" viewBox="0 0 60 24">
     <Show when={p.c.kind === "box"}><rect x="14" y="5" width="32" height="14" fill={fill()} stroke={edge()} stroke-width={p.c.width || 0.8} /></Show>
     <Show when={p.c.kind === "line" || p.c.kind === "linesymbol"}><line x1="6" y1="12" x2="54" y2="12" stroke={col()} stroke-width={p.c.width || 1.5} stroke-dasharray={dash()} /></Show>
@@ -302,13 +307,13 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           </div>
           {/* 0.3.21 (#38): bars, boxes and violins first, then the symbols; every colour opens a pop-up with the scheme's
               colours, your own colour and Automatic; fills show and set their strength. */}
-          <p class="inline"><button class="btn sm" title="Every colour back to the colour scheme" onClick={() => set(x => { x.sets = x.sets.map(v => ({ ...v, color: "", fill: "", edge: "", markerEdge: "", errColor: "", patternColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null })); x.setLook = { ...(x.setLook ?? {}), errColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null }; })}>Reset all colours</button>
+          <p class="inline"><button class="btn sm" title="Every colour back to the colour scheme" onClick={() => set(x => { x.sets = x.sets.map(v => ({ ...v, color: "", face: "", fill: "", edge: "", markerEdge: "", errColor: "", patternColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null })); x.setLook = { ...(x.setLook ?? {}), errColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null }; })}>Reset all colours</button>
             <span class="muted">A colour marked A is automatic: it follows the colour scheme.</span></p>
           <Show when={picked().length > 1}><p class="pickhint"><b>{picked().length} data sets picked</b>: a change to one of them applies to all of them. <button class="btn sm" onClick={() => setPicked([])}>Unpick</button></p></Show>
           <div class="setwrap"><table class="tbl setfmt"><thead>
             <Show when={bars()}><tr class="grouphead"><th colSpan={ordered() ? 4 : 3} /><th colSpan={6} class="gs">Bars, boxes and violins</th><th colSpan={5} class="gs">Symbols</th><Show when={!boxy()}><th class="gs">Error bars</th></Show></tr></Show>
             <tr><th class="pickrow" title="Pick every data set (click again to pick none)" onClick={() => setPicked(picked().length === rows().length ? [] : [...rows()])}>All</th><th>Data set</th><Show when={ordered()}><th title="The order along the graph; the table keeps its own">Order</th></Show><th>Show</th>
-            <Show when={bars()} fallback={<><th>Symbol</th><th>Size</th><th title="The symbols and the line">Colour</th><th title="The symbols' outline">Symbol border</th><th title="Filled symbols (or hollow)">Filled</th>
+            <Show when={bars()} fallback={<><th>Symbol</th><th>Size</th><th title="The symbols and the line">Colour</th><th title="The symbols' outline">Symbol border</th><th title="Filled symbols, or see-through">Filled</th><th title="The symbols' inside (automatic: the symbol's colour)">Symbol fill</th>
               <Show when={lined()}><th title="Connect the points of this data set with a line">Connect</th><th title="Thickness of that line, in points">Line width</th></Show><th title="The error bars' colour">Error bars</th></>}>
               <th class="gs" title="Filled bars, or outlines only">Filled</th><th>Fill</th><th>Border</th><th title="A fill pattern: stripes, cross-hatching, dots…">Pattern</th><th title="The pattern's colour (automatic: a darker shade of the border) and its strength">Pattern colour</th><th title="The thickness of the pattern's lines">Pattern lines</th><th class="gs" title="Filled symbols, or hollow">Filled</th><th>Shape</th><th>Size</th><th>Fill</th><th>Border</th><Show when={!boxy()}><th class="gs" title="The error bars' colour">Colour</th></Show></Show>
             <Show when={t()?.kind === "xy"}><th title="Draw against the left Y axis, a second one on the right, or a third or fourth further out">Y axis</th></Show></tr></thead><tbody>
@@ -322,6 +327,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <td><Swatch title="Colour (symbols and line)" value={st(k()).color} auto={base(k())} scheme={scheme()} set={c => setStyle(k(), { color: c })} /></td>
                 <td><Swatch title="Symbol border" value={st(k()).markerEdge ?? ""} auto={drawn(k())} scheme={scheme()} set={c => setStyle(k(), { markerEdge: c })} /></td>
                 <td><input type="checkbox" checked={st(k()).filled} onChange={e => setStyle(k(), { filled: e.currentTarget.checked })} /></td>
+                <td><Swatch title="Symbol fill" value={st(k()).face ?? ""} auto={drawn(k())} scheme={scheme()} set={c => setStyle(k(), { face: c })} /></td>
                 <Show when={lined()}>
                   <td><Pick value={st(k()).line === null ? "" : st(k()).line ? "1" : "0"} set={v => setStyle(k(), { line: v === "" ? null : v === "1" })} options={[["", "As the graph"], ["1", "Line"], ["0", "No line"]]} /></td>
                   <td><input type="number" min="0.25" max="6" step="0.25" style={{ width: "58px" }} value={st(k()).width} onChange={e => setStyle(k(), { width: +e.currentTarget.value })} /></td></Show>

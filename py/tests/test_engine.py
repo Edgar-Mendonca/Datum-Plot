@@ -529,7 +529,7 @@ class Symbols(unittest.TestCase):
         fig, ax, *_ = self.fig({"column": "bars", "points": "each", "sets": [{"filled": False}, {"filled": False, "markerFilled": False}]})
         a, b = self.dots(ax)
         self.assertNotEqual(matplotlib.colors.to_hex(a.get_markerfacecolor()), "#ffffff", "#42: the bars' switch leaves the symbols")
-        self.assertEqual(matplotlib.colors.to_hex(b.get_markerfacecolor()), "#ffffff")
+        self.assertEqual(matplotlib.colors.to_rgba(b.get_markerfacecolor())[3], 0.0)  # 0.5.19 (#108): unfilled = see-through (was white)
 
     def test_symbol_border_follows_the_scheme_and_strengths(self):
         fig, ax, *_ = self.fig({"column": "bars", "points": "each", "sets": [{"color": "#ff0000", "markerAlpha": 0.5, "markerEdgeAlpha": 0.25, "edgeAlpha": 0.6}]})
