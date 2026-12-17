@@ -248,6 +248,11 @@ export const Ribbon = () => (
       <Show when={moduleOn("quality")}><G l="Quality" h="quality"><B big i="line" l="Control Chart" title="Individuals, X̄–R, X̄–S or p chart with capability" {...an("B35c", "Quality")} /><S><B i="table" l="New Design" title="A two-level factorial design as a new table" run={T.newDesign} /><B i="sigma" l="Factorial Analysis" title="Effects, Pareto chart and main effects of a factorial design" {...an("B35d", "Factorial Analysis")} /></S><S><B i="sigma" l="Process Assessment" title="Control chart, capability (Cp, Cpk, Pp, Ppk, Cpm), parts per million and normality on one page" {...an("K6", "Process Assessment")} /><B i="repeat" l="Assess a Process" title="A guided task: measurements in time order from files, assessed against the specification (0.5.7)" run={W.processTask} /></S></G></Show>
       <Show when={moduleOn("chem")}><G l="Analytical Chemistry" h="chem"><B big i="line" l="Calibration" title="A calibration line from standards, LOD and LOQ, and unknowns' concentrations" {...an("K5", "Calibration")} /><B big i="repeat" l="Calibration and Unknowns" title="A guided task: standards and unknown samples from files, read by their headings (0.5.6)" run={W.calibTask} /></G></Show>
       <Show when={moduleOn("astro")}><G l="Astronomy" h="astro"><B big i="curve" l="Light Curve" title="The period of a light curve: periodogram, false-alarm probability and the folded curve" {...an("K7", "Light Curve")} /><B big i="repeat" l="Analyze a Light Curve" title="A guided task: light curves from files (time, magnitude or flux, error, quality flag) (0.5.8)" run={W.lightTask} /></G></Show>
+      {/* 0.6.1–0.6.2 (B59, B60, PLAN-0.5.24): the Machine Learning module: classification, then regression */}
+      <Show when={moduleOn("ml")}><>
+        {/* 0.6.1 (B59): the Classification group goes here */}
+        {/* 0.6.2 (B60): the Regression group goes here */}
+      </></Show>
       <G l="Modules" h="modules"><B big i="cube" l="Modules" title="Choose the fields you work in" run={() => pickModules()} /><Show when={MODULES.every(m => !moduleOn(m[0]))}><p class="muted small rnote">All modules are off: click Modules to switch some on.</p></Show></G>
     </Show>
     <Show when={tab() === "graph"}>

@@ -49,7 +49,7 @@ jobs:
           python -m pip install --target rt/Lib/site-packages --only-binary=:all: --no-compile -r py/requirements.txt
           # Leave out what the app never runs: test suites, pip's scripts, sample data.
           find rt/Lib/site-packages -type d \( -name tests -o -name __pycache__ \) -prune -exec rm -rf {} +
-          rm -rf rt/Lib/site-packages/bin rt/Lib/site-packages/matplotlib/mpl-data/sample_data
+          rm -rf rt/Lib/site-packages/bin rt/Lib/site-packages/matplotlib/mpl-data/sample_data rt/Lib/site-packages/sklearn/datasets/images
           # 0.5.0: the libraries as compiled files only (beside where the .py was), the sources left out: about 60 MB
           # less on disk; the whole engine test suite passes this way, and the smoke test below runs on it.
           rt/python.exe -m compileall -q -b -j 0 rt/Lib/site-packages

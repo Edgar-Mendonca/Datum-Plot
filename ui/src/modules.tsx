@@ -13,6 +13,7 @@ export const MODULES: [string, string, string][] = [
   ["quality", "Quality", "Control charts and capability, Assess a Process, two-level designs and factorial analysis"],
   ["chem", "Analytical Chemistry", "Calibration lines, LOD and LOQ, unknown samples' concentrations; Calibration and Unknowns"],
   ["astro", "Astronomy", "Light curves: periodogram, period and its error, false-alarm probability, phase folding; Analyze a Light Curve"],
+  ["ml", "Machine Learning", "Classification (support vector machines, random forests, nearest neighbours) with cross-validation; regression, redundancy analysis and predictions for new rows"],
 ];
 
 /** The modules of each analysis (its Analyze key); not listed: the Core, always on. */
