@@ -108,6 +108,7 @@ const ANALYSES: Choice[] = [
   { id: "B57", key: "B57c", name: "Convolution fit", icon: "curve", group: "Regression and fitting", desc: "A model blurred by the instrument: a Gaussian response of fitted width, or a measured one." },
   { id: "B57", key: "B57r", name: "Fit and rank models", icon: "sigma", group: "Regression and fitting", desc: "Every library model fitted at once and ranked by AICc, with Akaike weights." },
   { id: "B14", key: "B14s", name: "Smooth, derivative, integral", icon: "curve", group: "Regression and fitting", desc: "Savitzky-Golay, LOWESS or moving-average smoothing; first and second derivatives; cumulative integral." },
+  { id: "B59", name: "Classification", icon: "group", group: "Machine learning", desc: "Learn each row's group from the other variables (support vector machine, random forest or k-nearest neighbours): cross-validated accuracy, the confusion matrix, which predictors matter and the decision regions." },
   { id: "K7", name: "Light curve", icon: "curve", group: "Astronomy", desc: "The period of a variable star or planet transit: a weighted Lomb-Scargle periodogram, the period with its error, the false-alarm probability and the folded light curve." },
   { id: "K5", name: "Calibration", icon: "line", group: "Analytical chemistry", desc: "A calibration line (or curve) from standards, LOD and LOQ, and the unknown samples' concentrations with their 95 % intervals, flagged outside the calibrated range." },
   { id: "B27", name: "Tensile test", icon: "line", group: "Materials", desc: "Young's modulus, 0.2 % offset yield, UTS, elongation at break and toughness of each specimen, with mean ± SD." },
@@ -161,6 +162,7 @@ const FITS: Record<string, string[]> = {
   B9: XY, B10: XY, B57: XY, B57s: XY, B57c: XY, B57r: XY, K5: XY, K7: ["xy"], B56: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
   B21: ["multi"], B53: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
+  B59: ["multi"],  // 0.6.1
 };
 const TABLE_NAME: Record<string, string> = { xy: "an XY table", sheet: "a worksheet", column: "a column table", grouped: "a grouped table", contingency: "a contingency table", parts: "a parts-of-whole table", survival: "a survival table", multi: "a many-variables table", matrix: "a matrix table", nested: "a nested table" };
 /** Does the analysis `id` work with tables of this kind? (No table open: everything is offered.) */

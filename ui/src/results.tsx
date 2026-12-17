@@ -22,6 +22,7 @@ export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B1: ["describe", {}], B2: ["normality", {}], B3: ["outliers", {}], A16: ["outliers", {}], B9: ["linear", {}], B13: ["linear", { unknowns: "" }],
   B10: ["fit", {}], B57: ["odefit", {}], B57s: ["segmented", {}], B57c: ["convfit", {}], B57r: ["rankfit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
   B16: ["correlation", {}], B21: ["multireg", {}], B56: ["timeseries", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
+  B59: ["mlclass", {}],  // 0.6.1 (B59): machine learning, classification
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -237,6 +238,18 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
           <Show when={kind === "manova" || kind === "lda"}>
             <label>Groups from</label><Pick value={String(o().group ?? "rows")} set={v => put("group", v)} options={[["rows", "The row titles"], ...t.sets.map((s, k) => [String(k + 1), `${letter(k)}: ${s.title || `Data set ${letter(k)}`} (numbers the groups)`] as [string, string])]} />
             <label /><span class="muted">The other ticked data sets are the variables; rows with a missing value are left out.</span>
+          </Show>
+          {/* 0.6.1 (B59): machine learning, classification */}
+          <Show when={kind === "mlclass"}>
+            <label>Answer</label><Pick value={String(o().y ?? "rows")} set={v => put("y", v === "rows" ? v : +v)} options={[["rows", "The row titles (each names the row's group)"], ...t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`} (numbers the groups)`] as [string, string])]} />
+            <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
+            <label>Method</label><Pick value={o().method ?? "svm"} set={v => put("method", v)} options={[["svm", "Support vector machine"], ["forest", "Random forest"], ["knn", "k-nearest neighbours"]]} />
+            <Show when={(o().method ?? "svm") === "svm"}><label>Kernel</label><span class="inline"><Pick value={o().kernel ?? "rbf"} set={v => put("kernel", v)} options={[["rbf", "RBF (curved boundaries)"], ["linear", "Linear (straight boundaries)"]]} /><span class="muted">cost C</span><N k="cost" w={70} ph="1" /></span></Show>
+            <Show when={o().method === "forest"}><label>Trees</label><N k="trees" w={80} ph="200" /></Show>
+            <Show when={o().method === "knn"}><label>Neighbours k</label><N k="k" w={70} ph="5" /></Show>
+            <label>Cross-validation</label><Pick value={String(o().folds ?? 5)} set={v => put("folds", v === "loo" ? v : +v)} options={[["5", "5 folds, stratified (recommended)"], ["10", "10 folds, stratified"], ["3", "3 folds, stratified"], ["loo", "Leave-one-out (small tables)"]]} />
+            <label>Seed</label><span class="inline"><N k="seed" w={70} ph="1" /><span class="muted">the same seed gives the same numbers</span></span>
+            <label /><span class="muted">The support vector machine and k-nearest neighbours scale the predictors (mean 0, SD 1) in each training set.</span>
           </Show>
           <Show when={kind === "factor"}>
             <label>Factors</label><N k="factors" w={60} ph="2" />

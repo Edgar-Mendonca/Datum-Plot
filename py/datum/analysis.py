@@ -1066,6 +1066,7 @@ def more_kinds():
     KINDS.update({"control": quality.control, "process": quality.process, "odefit": fitplus.odefit, "segmented": fitplus.segmented, "convfit": fitplus.convfit, "rankfit": fitplus.rankfit, "timeseries": tseries.timeseries, "lightcurve": astro.lightcurve, "doe": quality.doe, "multit": many.multit, "threeway": more.threeway, "nway": more.nway, "ancova": more.ancova, "agreement": more.agreement, "bootstrap": more.bootstrap, "surface": surface.surface, "thermal": thermal.thermal, "implicit": implicit.implicit, "reshape": reshape.reshape, "matrixtools": matrix.matrixtools, "distfit": dist.distfit, "manova": multivar.manova, "lda": multivar.lda, "factor": multivar.factor, "sn": thermal.sn, "peaks": signal.peaks, "signal": signal.signal, "nested": nested.nested, "survival": survival.survival, "multireg": regress.multireg, "pca": regress.pca, "cluster": regress.cluster, "ttest": groups.ttest, "ic50": dose.ic50, "nonparam": groups.nonparam, "anova": groups.anova, "correlation": groups.correlation, "power": groups.power, "twoway": groups.twoway, "contingency": groups.contingency, "parts": groups.parts, "blandaltman": groups.blandaltman, "roc": groups.roc,
                   "transform": tools.transform, "check": tools.check, "frequency": tools.frequency, "auc": tools.auc, "smooth": tools.smooth, "tensile": tools.tensile, "weibull": tools.weibull,
                   "calibration": chem.calibration})  # 0.5.6 (K5)
+    from . import mlclass; KINDS.update({"mlclass": mlclass.mlclass})  # 0.6.1 (B59): machine learning, classification
     return KINDS
 
 
@@ -1082,10 +1083,10 @@ def other_of(project, a):
 def run(kind, table, sets, options, other=None):
     if other is not None:
         options = {**(options or {}), "_other": other}
-    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor"):
+    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass"):
         from .regress import xy_view
         table = xy_view(table)  # the first variable is X for every other analysis
-    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor"):
+    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass"):
         from .sheet import sheet_view
         table = sheet_view(table)  # the worksheet's X column is X; Y columns are the data sets
         if not sets:

@@ -21,12 +21,14 @@ const OF: Record<string, string[]> = {
   B38: ["life"], B19: ["life"], B18: ["life"], B18r: ["life"], B34c: ["life"], B14: ["life", "eng"],
   B27: ["eng"], B29: ["eng"], B28: ["eng"], B30: ["eng"], B31: ["eng"], B24: ["eng"], B48: ["eng"], B25: ["eng"], B36: ["eng"], B14s: ["eng"], B26: ["eng"],
   B35c: ["quality"], B35d: ["quality"], newDesign: ["quality"], K6: ["quality"], K5: ["chem"], K7: ["astro"],
+  B59: ["ml"],  // 0.6.1
 };
 /** The modules of each analysis kind (as saved in projects). */
 const KIND_OF: Record<string, string[]> = {
   ic50: ["life"], survival: ["life"], roc: ["life"], blandaltman: ["life"], agreement: ["life"], auc: ["life", "eng"],
   tensile: ["eng"], weibull: ["eng"], arrhenius: ["eng"], sn: ["eng"], thermal: ["eng"], peaks: ["eng"], signal: ["eng"], smooth: ["eng"], surface: ["eng"],
   control: ["quality"], process: ["quality"], doe: ["quality"], calibration: ["chem"], lightcurve: ["astro"],
+  mlclass: ["ml"],  // 0.6.1
 };
 /** The samples of each module (by template id); the others are Core samples. */
 const SAMPLES: Record<string, string[]> = {
