@@ -69,7 +69,8 @@
     "Matrix tools: grid scattered X, Y, Z points, then transpose, rotate, expand, shrink, crop or profile the matrix.",
     "Distribution fitting (normal, log-normal, Weibull, gamma and more) compared by AIC, with goodness-of-fit tests; partial correlation.",
     "Multivariate statistics checked against R: MANOVA, discriminant analysis, factor analysis and stepwise regression.",
-    "The window in five languages: English, 简体中文, 日本語, Français and Español; statistical terms stay in English with their meaning in a tip, and graphs stay in English unless you ask."
+    "The window in five languages: English, 简体中文, 日本語, Français and Español; statistical terms stay in English with their meaning in a tip, and graphs stay in English unless you ask.",
+    "Machine learning: classification and regression with cross-validation, which predictors matter and predictions for new rows, and redundancy analysis."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -77,18 +78,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.6.1–0.6.2",
-      "title": "Machine learning",
-      "when": "Next",
-      "items": [
-        "Classification: support vector machines, random forests and nearest neighbours with cross-validation and a confusion matrix",
-        "Regression with random forests and neural networks, redundancy analysis, predictions for new rows"
-      ]
-    },
-    {
       "v": "0.6.3",
       "title": "Instrument files",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "HDF5 and NetCDF import: browse a file, choose what to load, keep its units and labels"
       ]
@@ -96,7 +88,7 @@
     {
       "v": "0.6.x",
       "title": "More languages in the guide",
-      "when": "Later",
+      "when": "Soon",
       "items": [
         "The guide in Japanese and Spanish",
         "Native speakers' review of the translations"

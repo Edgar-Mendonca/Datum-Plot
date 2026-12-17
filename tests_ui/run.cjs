@@ -1790,6 +1790,48 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     const lost = [...new Set(texts.filter(s => s && !ok(s)))];
     check("…its results (three methods) have Chinese for every title, label, answer and check", lost.length === 0 && mres.every(r => r.plots.length === 3), lost.slice(0, 8).join(" | "));
   }
+  // 0.6.2 (B60): Machine Learning › Regression: regression, redundancy analysis and Predict New Rows (a model made by
+  // the engine is stood in for by an analysis added to the state the mocked shell returns)
+  {
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
+    await p.evaluate(() => {
+      const inv = window.__TAURI__.core.invoke;
+      window.__TAURI__.core.invoke = async (c, a) => {
+        const r = await inv(c, a);
+        if (c !== "apply" || !r?.project || r.project.analyses.some(x => x.id === 77)) return r;
+        return { ...r, project: { ...r.project, analyses: [...r.project.analyses, { id: 77, table: r.project.tables[0].id, name: "Forest model", kind: "mlreg", sets: [0, 1], options: { y: 0, method: "rf", seed: 3 } }] } };
+      };
+    });
+    await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+    const grp = !!(await p.$('.ribbon .rb:has-text("Redundancy Analysis")')) && !!(await p.$('.ribbon .rb:has-text("Predict New Rows")'));
+    await p.click('.ribbon .rb[title^="Random-forest or neural-network"]'); await p.waitForTimeout(200);
+    await p.selectOption('.dlg select:has(option[value="mlp"])', "mlp"); await p.waitForTimeout(50);
+    await p.fill('.dlg .form label:text-is("Hidden layers") + span input', "10, 5"); await p.press('.dlg .form label:text-is("Hidden layers") + span input', "Tab");
+    await p.selectOption('.dlg select:has(option[value="loo"])', "10");
+    await p.click('.dlg .form label:has-text("Method") .help'); await p.waitForTimeout(150);
+    const mh = (await p.textContent(".dlg >> nth=-1").catch(() => "")) || "";
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(250);
+    const ml = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis;
+    check("Modules › Machine Learning › Regression adds a neural network with its layers, folds and seed, not drawn (0.6.2)", grp && ml?.analysis.kind === "mlreg" && ml.analysis.options.method === "mlp" && ml.analysis.options.hidden === "10, 5" && ml.analysis.options.folds === 10 && ml.analysis.options.seed === 1 && ml.overlay === false, JSON.stringify(ml));
+    check("…and its ? explains the methods, cross-validation and Predict New Rows (0.6.2)", mh.includes("Random forest") && mh.includes("Cross-validation") && mh.includes("Predict New Rows"), mh.slice(0, 120));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
+    await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+    await p.click('.ribbon .rb:has-text("Redundancy Analysis")'); await p.waitForTimeout(200);
+    await p.click('.dlg .form label:text-is("Explanatory") + span .chk >> nth=1');
+    await p.click('.dlg .form .chk:has-text("Scale each response")');
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(250);
+    const rd = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+    check("…Redundancy Analysis sends the explanatory variables ticked and the responses scaled (0.6.2)", rd?.kind === "rda" && JSON.stringify(rd.options.x) === "[1]" && rd.options.scale === true && rd.options.perms === 999, JSON.stringify(rd));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
+    await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+    await p.click('.ribbon .rb:has-text("Predict New Rows")'); await p.waitForTimeout(200);
+    await p.selectOption('.dlg select:has(option:text-is("Forest model"))', "77");
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(250);
+    const pr = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+    check("…Predict New Rows offers the models and copies the chosen one's kind, options, data sets and table (0.6.2)", pr?.kind === "predict" && pr.options.model === 77 && pr.options.kind === "mlreg" && pr.options.of?.seed === 3 && JSON.stringify(pr.options.sets) === "[0,1]" && pr.options.other === P.tables[0].id && pr.options.modelName === "Forest model", JSON.stringify(pr));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
+  }
   // 0.6.0 (J18): languages. A page whose system is in Chinese: the first start asks once; the View tab and Options
   // switch the window at once; the ribbon, tabs, navigator and status bar are then without English; statistical
   // terms stay English unless asked.

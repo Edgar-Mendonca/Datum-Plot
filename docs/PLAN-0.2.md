@@ -350,7 +350,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J17 | Ribbon, dialogs and layouts (PLAN-0.5.18): Ribbon tiles with long labels, group titles level with their first row, each layout's own zoom, layout text size, rotation and font. | ✅ 0.5.23 |
 | J18 | The window in five languages (PLAN-0.6.0): English, Simplified Chinese, Japanese, French and Spanish, chosen in Options or on the View tab; statistical terms stay English with their meaning in a tip. | ✅ 0.6.0 |
 | B59 | Machine learning: classification (PLAN-0.5.24): Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions. | ✅ 0.6.1 |
-| B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | 🔜 0.6.2 |
+| B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | ✅ 0.6.2 |
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.6.3 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -645,5 +645,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.5.23** ✅ | Ribbon names on two lines, group titles level with their first row, a zoom for each layout, and a page's text with its own size, rotation and font (J17) |
 | **0.6.0** ✅ | The window in five languages: English, Chinese, Japanese, French and Spanish (J18) |
 | **0.6.1** ✅ | Machine learning, first step: classification, in the new Machine Learning module (B59) |
+| **0.6.2** ✅ | Machine learning, second step: regression by a random forest or a neural network, redundancy analysis, and predictions for new rows (B60) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

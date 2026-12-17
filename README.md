@@ -47,6 +47,7 @@ Datum Plot keeps a project as a chain: **data tables → analyses → results �
 - **Peaks and signals**: find peaks above a baseline, fit Gaussian, Lorentzian or Voigt peaks, Fourier spectra and filters, wavelet scalograms and spectrograms.
 - **Quality**: control charts (individuals, X̄–R, X̄–S, p) with capability, and two-level factorial designs with their effects.
 - **Materials testing**: tensile tests, Weibull strength, Arrhenius activation energies, S–N fatigue curves, and DSC/TGA thermal analysis (onsets, enthalpies, mass loss).
+- **Machine learning** (the Machine Learning module): classification by support vector machines, random forests or nearest neighbours, and regression by random forests or neural networks, each with cross-validation, which predictors matter, and predictions for new rows; redundancy analysis with a triplot.
 - **Choosing an analysis**: the **Analyze Data** window has a search box, lists the analyses that suit your table first (and those you used recently), lets you tick the data sets, and explains each analysis. Long option windows are in tabs.
 - **Multiple comparisons, made clear**: after one- or two-way ANOVA, compare the data sets within each row, the rows within each data set (across rows), every cell, or the main effects; every pair, each against a control, or only the pairs you choose. A small picture of your table shows exactly which means are compared. Corrections: Tukey, Dunnett, Šidák, Holm-Šidák, Bonferroni, the false discovery rate, or none.
 - **What will be done**: the ANOVA windows say in plain words what will be run before you press Analyze; with repeated measures a picture shows which values belong to one subject. Residual plots (residuals, spread, normal QQ) check the model.
@@ -76,7 +77,7 @@ Everything stays on your computer. The only network call is the update check to 
 
 ### Coming next
 - Testers' requests from GitHub issues come first, released in small steps.
-- **Machine learning**: classification, regression and redundancy analysis (0.6.1–0.6.2), then HDF5 and NetCDF import.
+- **HDF5 and NetCDF import** for instrument files (0.6.3).
 - **1.0 Stable**: a signed installer and a validation report against reference values.
 - Mac and Linux versions are on hold for now. The full plan is in the [roadmap](docs/MEMORY.md#3-roadmap).
 
@@ -107,13 +108,13 @@ The ⓘ How to use button in the console and the ? beside it in the ribbon show 
 
 If Datum Plot helped your work, please cite it with the version you used (File › Updates shows it):
 
-> Mendonca, E. (2026). *Datum Plot* (Version 0.6.1) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
+> Mendonca, E. (2026). *Datum Plot* (Version 0.6.2) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
 
 ```bibtex
 @software{datum_plot,
   author  = {Mendonca, Edgar},
   title   = {Datum Plot},
-  version = {0.6.1},
+  version = {0.6.2},
   year    = {2026},
   url     = {https://github.com/Edgar-Mendonca/Datum-Plot},
   license = {MIT}

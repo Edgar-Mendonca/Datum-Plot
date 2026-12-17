@@ -1067,6 +1067,8 @@ def more_kinds():
                   "transform": tools.transform, "check": tools.check, "frequency": tools.frequency, "auc": tools.auc, "smooth": tools.smooth, "tensile": tools.tensile, "weibull": tools.weibull,
                   "calibration": chem.calibration})  # 0.5.6 (K5)
     from . import mlclass; KINDS.update({"mlclass": mlclass.mlclass})  # 0.6.1 (B59): machine learning, classification
+    from . import mlreg  # 0.6.2 (B60): machine learning regression, redundancy analysis, Predict New Rows
+    KINDS.update({"mlreg": mlreg.mlreg, "rda": mlreg.rda, "predict": mlreg.predict_rows})
     return KINDS
 
 
@@ -1083,10 +1085,10 @@ def other_of(project, a):
 def run(kind, table, sets, options, other=None):
     if other is not None:
         options = {**(options or {}), "_other": other}
-    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass"):
+    if table.get("kind") == "multi" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass", "mlreg", "rda", "predict"):
         from .regress import xy_view
         table = xy_view(table)  # the first variable is X for every other analysis
-    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass"):
+    if table.get("kind") == "sheet" and kind not in ("multireg", "correlation", "pca", "cluster", "surface", "reshape", "matrixtools", "manova", "lda", "factor", "mlclass", "mlreg", "rda", "predict"):
         from .sheet import sheet_view
         table = sheet_view(table)  # the worksheet's X column is X; Y columns are the data sets
         if not sets:

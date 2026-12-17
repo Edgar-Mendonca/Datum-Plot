@@ -23,6 +23,7 @@ export const BY_ID: Record<string, [string, Record<string, any>]> = {
   B10: ["fit", {}], B57: ["odefit", {}], B57s: ["segmented", {}], B57c: ["convfit", {}], B57r: ["rankfit", {}], B11: ["fit", {}], B12: ["fit", { shared: "" }], B28: ["arrhenius", {}], B4: ["ttest", {}], B8: ["ttest", {}], B5: ["nonparam", {}], B6: ["anova", {}], B15: ["twoway", {}], B33: ["multit", {}], D18: ["multit", {}], B35c: ["control", {}], K6: ["process", {}], B35d: ["doe", {}], B34a: ["threeway", {}], B34b: ["ancova", {}], B34c: ["agreement", {}], B34d: ["bootstrap", {}], B34s: ["smooth", { method: "spline" }], B17: ["contingency", {}], A6: ["parts", {}], B18: ["blandaltman", {}], B18r: ["roc", {}], B7: ["anova", { posthoc: "tukey" }],
   B16: ["correlation", {}], B21: ["multireg", {}], B56: ["timeseries", {}], B53: ["nway", {}], B22: ["pca", {}], B19: ["survival", {}], B20: ["nested", {}], B24: ["peaks", {}], B25: ["signal", {}], B36: ["signal", { op: "cwt" }], B37: ["ttest", { bayes: true }], B38: ["ic50", {}], K5: ["calibration", {}], K7: ["lightcurve", {}], B31: ["thermal", {}], B26: ["surface", {}], B30: ["sn", {}], B22c: ["cluster", {}], B23: ["power", {}], A15: ["transform", {}], A18: ["check", {}], D4: ["frequency", {}], B14: ["auc", {}], B14s: ["smooth", {}], B27: ["tensile", {}], B29: ["weibull", {}], B46: ["implicit", {}], A28: ["reshape", {}], A29: ["reshape", { op: "pivot" }], A30: ["matrixtools", {}], B50: ["distfit", {}], B51: ["manova", {}], B51d: ["lda", {}], B51f: ["factor", {}], B51s: ["multireg", { stepwise: "both" }], B48: ["peaks", { fit: "gauss", find: "deriv", fitBase: "line" }],
   B59: ["mlclass", {}],  // 0.6.1 (B59): machine learning, classification
+  B60: ["mlreg", {}], B60r: ["rda", {}], B60p: ["predict", {}],  // 0.6.2
 };
 
 const DEFAULTS: Record<string, Record<string, any>> = Object.fromEntries(Object.entries(CAT).map(([k, c]) => [k, c.options]));
@@ -255,6 +256,30 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Factors</label><N k="factors" w={60} ph="2" />
             <label>Rotation</label><Pick value={o().rotation ?? "varimax"} set={v => put("rotation", v)} options={[["varimax", "Varimax (each variable mostly on one factor)"], ["none", "None"]]} />
           </Show>
+          {/* 0.6.2 (B60): machine learning regression, redundancy analysis, Predict New Rows */}
+          <Show when={kind === "mlreg"}>
+            <label>Answer</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
+            <label>Method <Help k="mlreg" /></label><Pick value={o().method ?? "rf"} set={v => put("method", v)} options={[["rf", "Random forest (many decision trees, averaged)"], ["mlp", "Neural network (a small multilayer network; scaled predictors)"]]} />
+            <Show when={(o().method ?? "rf") === "rf"}><label>Trees</label><N k="trees" w={80} ph="200" /></Show>
+            <Show when={o().method === "mlp"}><label>Hidden layers</label><span class="inline"><input style={{ width: "90px" }} value={o().hidden ?? "20"} onChange={e => put("hidden", e.currentTarget.value.trim())} /><span class="muted">units in each, e.g. 20 or 20, 10</span></span></Show>
+            <label>Cross-validation</label><Pick value={String(o().folds ?? 5)} set={v => put("folds", v === "loo" ? v : +v)} options={[["5", "5 folds (recommended)"], ["10", "10 folds"], ["loo", "Leave one out (small tables)"]]} />
+            <label>Seed</label><span class="inline"><N k="seed" w={80} ph="1" /><span class="muted">fixes every random step: the same data give the same numbers</span></span>
+            <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
+          </Show>
+          <Show when={kind === "rda"}>
+            <label>Explanatory</label><span class="inline"><For each={t.sets}>{(s, k) => <Check label={`${letter(k())}: ${s.title || `Data set ${letter(k())}`}`} value={(o().x ?? []).includes(k())} set={v => put("x", v ? [...(o().x ?? []), k()].sort((a: number, b: number) => a - b) : (o().x ?? []).filter((i: number) => i !== k()))} />}</For></span>
+            <label>Responses</label><Check label="Scale each response to SD 1 (recommended when their units differ)" value={!!o().scale} set={v => put("scale", v)} />
+            <label>Permutations</label><span class="inline"><N k="perms" w={80} ph="999" /><span class="muted">seed</span><N k="seed" w={70} ph="1" /></span>
+            <label /><span class="muted">The other ticked data sets are the responses, explained by the ones ticked here. Rows with a missing value are left out.</span>
+          </Show>
+          <Show when={kind === "predict"}>{(() => {
+            // a model is an analysis that can predict: regression (0.6.2) or classification (0.6.1, catalogue id B59)
+            const models = () => (out()?.project.analyses ?? []).filter(a => a.kind === "mlreg" || a.kind === "mlclass" || CAT[a.kind]?.id === "B59");
+            const choose = (id: string) => { const a = models().find(x => x.id === +id); setO({ ...o(), model: a ? a.id : "", kind: a?.kind ?? "", of: a?.options ?? {}, sets: a?.sets ?? [], other: a ? a.table : "", modelName: a?.name ?? "" }); };
+            return <>
+              <label>Model</label><Pick value={String(o().model ?? "")} set={choose} options={[["", models().length ? "Choose a model…" : "No model yet: make a Regression first"], ...models().map(a => [String(a.id), a.name] as [string, string])]} />
+              <label /><span class="muted">This table holds the new rows: its columns named as the model's predictors. The model is fitted again to every row of its own table.</span>
+            </>; })()}</Show>
           <Show when={kind === "pca" || kind === "cluster"}>
             <Show when={kind === "cluster"}>
               <label>Method</label><Pick value={o().method} set={v => put("method", v)} options={[["ward", "Hierarchical, Ward's linkage (recommended)"], ["average", "Hierarchical, average linkage"], ["complete", "Hierarchical, complete linkage"], ["kmeans", "k-means"]]} />
