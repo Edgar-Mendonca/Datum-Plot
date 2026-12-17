@@ -4,8 +4,8 @@
     {
       "id": "GHSA-fc5q-39xc-vjpf",
       "package": "picomatch (through vite, the build tool)",
-      "reason": "published 2026-11-17 with no fixed version; only in the build tool (vite > tinyglobby > fdir > picomatch), which runs on our own files; nothing of it ships in the app (npm audit --omit=dev finds 0)",
-      "until": "2026-12-17"
+      "reason": "published 2026-11-17, still no fixed version on 2026-12-17 (picomatch 4.0.7 is the latest); only in the build tool (vite > tinyglobby > fdir > picomatch), which runs on our own files; nothing of it ships in the app (npm audit --omit=dev finds 0)",
+      "until": "2027-01-17"
     }
   ]
 }
