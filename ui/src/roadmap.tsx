@@ -109,6 +109,10 @@ const ANALYSES: Choice[] = [
   { id: "B57", key: "B57r", name: "Fit and rank models", icon: "sigma", group: "Regression and fitting", desc: "Every library model fitted at once and ranked by AICc, with Akaike weights." },
   { id: "B14", key: "B14s", name: "Smooth, derivative, integral", icon: "curve", group: "Regression and fitting", desc: "Savitzky-Golay, LOWESS or moving-average smoothing; first and second derivatives; cumulative integral." },
   { id: "K7", name: "Light curve", icon: "curve", group: "Astronomy", desc: "The period of a variable star or planet transit: a weighted Lomb-Scargle periodogram, the period with its error, the false-alarm probability and the folded light curve." },
+  // 0.6.2 (B60)
+  { id: "B60", name: "Machine learning regression", icon: "curve", group: "Machine learning", desc: "Predict a number from other columns with a random forest or a neural network: cross-validated R², RMSE and MAE beside least squares, which predictors matter, predicted vs measured." },
+  { id: "B60", key: "B60r", name: "Redundancy analysis", icon: "group", group: "Machine learning", desc: "How much of several responses a set of explanatory variables explains: constrained and unconstrained variance, permutation tests of the model and each axis, a triplot." },
+  { id: "B60", key: "B60p", name: "Predict new rows", icon: "table", group: "Machine learning", desc: "Apply a regression or classification model to a table of new rows with the same predictors." },
   { id: "K5", name: "Calibration", icon: "line", group: "Analytical chemistry", desc: "A calibration line (or curve) from standards, LOD and LOQ, and the unknown samples' concentrations with their 95 % intervals, flagged outside the calibrated range." },
   { id: "B27", name: "Tensile test", icon: "line", group: "Materials", desc: "Young's modulus, 0.2 % offset yield, UTS, elongation at break and toughness of each specimen, with mean ± SD." },
   { id: "B29", name: "Weibull analysis", icon: "sigma", group: "Materials", desc: "Weibull modulus and characteristic strength (maximum likelihood or regression) with the Weibull plot." },
@@ -148,7 +152,7 @@ const ANALYSES: Choice[] = [
 const SUITS: Record<string, string[]> = {
   xy: ["B9", "B10", "B57r", "B57s", "B57", "B57c", "K5", "K7", "B56", "B38", "B12", "B46", "B13", "B28", "B14", "B14s", "B34s", "B34b", "B27", "B24", "B48", "B25", "B36", "B16", "B1"],
   column: ["B1", "B2", "B3", "B4", "B5", "B6", "B37", "B7", "B8", "B34d", "D4", "B29", "B50", "B18", "B18r", "B16", "B35c", "K6"],
-  grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B53", "B22", "B16", "B51", "B51d", "B51f", "B35d"],
+  grouped: ["B15", "B34a", "B33", "K6", "B1"], contingency: ["B17", "B34c", "A6"], parts: ["A6"], survival: ["B19"], multi: ["B21", "B53", "B22", "B16", "B51", "B51d", "B51f", "B35d", "B60", "B60r", "B60p"],
   matrix: ["B26"], sheet: ["B9", "B10", "B24", "B48", "B25", "B36", "B14", "B16"], nested: ["B1"],
 };
 /** 0.4.38 (#73): the table types each Analyze-tab analysis works with; the others are greyed out on the ribbon, with
@@ -160,6 +164,7 @@ const FITS: Record<string, string[]> = {
   B4: COL, B5: COL, B6: COL, B7: COL, B8: COL, B18: COL, B18r: COL, B29: COL, B35c: COL, K6: ["column", "grouped"],
   B9: XY, B10: XY, B57: XY, B57s: XY, B57c: XY, B57r: XY, K5: XY, K7: ["xy"], B56: ["xy"], B12: XY, B46: XY, B13: XY, B14: XY, B14s: XY, B38: XY, B28: XY, B27: XY, B24: XY, B48: XY, B25: XY, B31: XY, B30: XY,
   B16: ["xy", "sheet", "column", "multi"], B15: ["grouped"], B33: ["grouped"], B17: ["contingency"], B19: ["survival"], B20: ["nested"],
+  B60: ["multi"], B60r: ["multi"], B60p: ["multi"],  // 0.6.2
   B21: ["multi"], B53: ["multi"], B22: ["multi"], B22c: ["multi"], B35d: ["multi"], B26: ["matrix", "multi"],
 };
 const TABLE_NAME: Record<string, string> = { xy: "an XY table", sheet: "a worksheet", column: "a column table", grouped: "a grouped table", contingency: "a contingency table", parts: "a parts-of-whole table", survival: "a survival table", multi: "a many-variables table", matrix: "a matrix table", nested: "a nested table" };
