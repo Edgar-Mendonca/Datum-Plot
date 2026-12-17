@@ -250,7 +250,8 @@ export const Ribbon = () => (
       <Show when={moduleOn("astro")}><G l="Astronomy" h="astro"><B big i="curve" l="Light Curve" title="The period of a light curve: periodogram, false-alarm probability and the folded curve" {...an("K7", "Light Curve")} /><B big i="repeat" l="Analyze a Light Curve" title="A guided task: light curves from files (time, magnitude or flux, error, quality flag) (0.5.8)" run={W.lightTask} /></G></Show>
       {/* 0.6.1–0.6.2 (B59, B60, PLAN-0.5.24): the Machine Learning module: classification, then regression */}
       <Show when={moduleOn("ml")}><>
-        {/* 0.6.1 (B59): the Classification group goes here */}
+        {/* 0.6.1 (B59) */}
+        <G l="Classification" h="mlclass"><B big i="group" l="Classification" title="Learn each row's group from the other variables: support vector machine, random forest or k-nearest neighbours, cross-validated" {...an("B59", "Classification")} /></G>
         {/* 0.6.2 (B60): the Regression group goes here */}
       </></Show>
       <G l="Modules" h="modules"><B big i="cube" l="Modules" title="Choose the fields you work in" run={() => pickModules()} /><Show when={MODULES.every(m => !moduleOn(m[0]))}><p class="muted small rnote">All modules are off: click Modules to switch some on.</p></Show></G>

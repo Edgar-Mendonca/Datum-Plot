@@ -1759,6 +1759,37 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
       !!d && near(d.calib.x[1].px, 360) && near(d.calib.x[1].py, 270) && d.calib.x[1].value === 10 && near(d.calib.y[1].py, 30) && d.calib.y[1].value === 100 && d.calib.xlog === false, JSON.stringify(d?.calib));
     check("…and the clicked points (right-click removed the last)", !!d && d.sets.length === 1 && d.sets[0].points.length === 1 && near(d.sets[0].points[0][0], 200) && near(d.sets[0].points[0][1], 150), JSON.stringify(d?.sets));
   }
+  // 0.6.1 (B59): Modules › Machine Learning › Classification: its options, the analysis it adds, its ? card, and a real
+  // result from the engine whose titles, labels, answer and checks all have Chinese in the catalogue
+  {
+    await reset(); await p.click('.tabs button:text-is("Modules")'); await p.waitForTimeout(100);
+    const mlBtn = !!(await p.$('.ribbon .rb.big:has(span:text-is("Classification"))'));
+    await p.click('.ribbon .rb.big:has(span:text-is("Classification"))'); await p.waitForTimeout(200);
+    const mlTxt = (await p.textContent(".dlg")) || "";
+    await p.selectOption('.dlg select:has(option[value="forest"])', "forest"); await p.waitForTimeout(100);
+    const trees = (await p.textContent(".dlg")) || "";
+    await p.selectOption('.dlg select:has(option[value="loo"])', "loo");
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+    const ma = (await ops()).find(o => o.AddAnalysis)?.AddAnalysis.analysis;
+    check("Modules › Machine Learning › Classification asks for the Answer, method, cross-validation and seed, and adds the analysis (0.6.1)",
+      mlBtn && ["Answer", "Support vector machine", "Cross-validation", "Seed"].every(w => mlTxt.includes(w)) && trees.includes("Trees") && ma?.kind === "mlclass" && ma?.options?.method === "forest" && ma?.options?.folds === "loo" && ma?.options?.seed === 1,
+      JSON.stringify([mlBtn, mlTxt.slice(0, 80), ma?.kind, ma?.options]));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    await p.click('.tabs button:text-is("Modules")'); await p.click(".ribbon .grp .cap:text-is('Classification') .help"); await p.waitForTimeout(150);
+    check("…its ? card explains cross-validation and permutation importance", /Cross-validation/.test((await p.textContent(".dlg").catch(() => "")) || "") && /Permutation importance/.test((await p.textContent(".dlg").catch(() => "")) || ""));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    const pyml = `import json,sys; sys.path.insert(0, sys.argv[1]); import numpy as np; from datum import analysis as A
+r = np.random.default_rng(1); X = np.r_[r.normal(0, 1, (12, 2)), r.normal(2.5, 1, (12, 2))]; n = 24
+t = {"kind": "multi", "rows": n, "rowTitles": [], "excluded": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in ["G", "a", "b"]], "cols": [[None] * n, [1] * 12 + [2] * 12, X[:, 0].tolist(), X[:, 1].tolist()]}
+print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) for m in ("svm", "forest", "knn")]))`;
+    const mres = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pyml, path.join(__dirname, "../py")], { maxBuffer: 1 << 26 }).toString());
+    const zh = JSON.parse(fs.readFileSync(path.join(__dirname, "../ui/src/i18n/zh-CN.json"), "utf8")), known = { ...zh.terms, ...zh.ui, ...zh.engine };
+    const pats = Object.keys(known).filter(k => /\{\d+\}/.test(k)).map(k => new RegExp("^" + k.split(/(\{\d+\})/).map(x => /^\{\d+\}$/.test(x) ? "[\\s\\S]+?" : x.replace(/[.*+?^$()|[\]\\]/g, "\\$&")).join("") + "$"));
+    const ok = s => !/[A-Za-z]{2}/.test(s) || s.trim() in known || pats.some(re => re.test(s)) || /^(G|a|b|1|2|Yes|No)$/.test(s.trim());
+    const texts = mres.flatMap(r => [r.title, r.answer, ...r.checks.map(c => c[1]), ...r.plots.map(x => x.title), ...r.tabs.flatMap(tb => [tb.name, ...tb.tables.flatMap(x => [x.title, ...x.columns, ...x.rows.map(row => row[0]), ...(x.title.startsWith("Cross-validated") ? x.rows.map(row => row[1]) : [])])])]);
+    const lost = [...new Set(texts.filter(s => s && !ok(s)))];
+    check("…its results (three methods) have Chinese for every title, label, answer and check", lost.length === 0 && mres.every(r => r.plots.length === 3), lost.slice(0, 8).join(" | "));
+  }
   // 0.6.0 (J18): languages. A page whose system is in Chinese: the first start asks once; the View tab and Options
   // switch the window at once; the ribbon, tabs, navigator and status bar are then without English; statistical
   // terms stay English unless asked.
