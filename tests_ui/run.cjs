@@ -16,6 +16,10 @@ render.handles = [[99, 0, render.xlim[0] + (render.xlim[1] - render.xlim[0]) * 0
 // A real linear regression of the sample's first data set, for the results sheet.
 const pyr = `import json,sys; sys.path.insert(0, sys.argv[1]); from datum import analysis; p = json.load(open(sys.argv[2]))["state"]["project"]; print(json.dumps({"result": analysis.run("linear", p["tables"][0], [], {"xmax": 10}), "models": analysis.model_list()}))`;
 const lin = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pyr, path.join(__dirname, "../py"), path.join(__dirname, "fixture.json")], { maxBuffer: 1 << 26 }).toString());
+// 0.6.4 (#120): the page the engine draws for the fixture's layout (Figure 1: the first graph), with its linked-cursor data
+const pyp = `import json,sys; sys.path.insert(0, sys.argv[1]); from datum import graph; p = json.load(open(sys.argv[2]))["state"]["project"]; t = {x["id"]: x for x in p["tables"]}; g = p["graphs"][0]
+print(json.dumps(graph.page({"width": 174, "height": 70, "letters": "A", "items": [{"kind": "graph", "graph": g["id"], "x": 0, "y": 0, "w": 85, "h": 70}]}, {str(g["id"]): {"table": t[g["table"]], "graph": g["settings"], "overlays": []}})))`;
+const page0 = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pyp, path.join(__dirname, "../py"), path.join(__dirname, "fixture.json")], { maxBuffer: 1 << 26 }).toString());
 // 0.4.51 (D48): a real 3D viewer mesh from the engine (a matrix surface), for the 3D View.
 const pym = `import json,sys; sys.path.insert(0, sys.argv[1]); sys.path.insert(0, sys.argv[1] + "/tests"); from datum import viewer; from test_surface import matrix; print(json.dumps(viewer.mesh(matrix(lambda x, y: x * y), {"column": "surface"})))`;
 const mesh3d = JSON.parse(execFileSync(process.env.PYTHON || "python3", ["-c", pym, path.join(__dirname, "../py")], { maxBuffer: 1 << 26 }).toString());
@@ -1155,6 +1159,19 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const lz = (await p.textContent(".lbar")) || "";
   await p.keyboard.press("Control+0"); await p.waitForTimeout(100);
   check("Ctrl+= zooms the layout page, Ctrl+0 goes back to 100 %", lz.includes("115%") && ((await p.textContent(".lbar")) || "").includes("100%"), lz.slice(-60));
+  // 0.6.4 (#120): Linked Cursor shows that it is on, and over a real page the same X is marked and read on the graph
+  {
+    await p.evaluate(pg => { const inv = window.__TAURI__.core.invoke; window.__inv1 = inv; window.__TAURI__.core.invoke = async (c, a) => (c === "render_page" ? pg : inv(c, a)); }, page0);
+    await p.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await p.waitForTimeout(200); await p.click('.nav .nitem:has-text("Figure 1")'); await p.waitForTimeout(400);
+    await p.click('.lbar button:has-text("Linked Cursor")'); await p.waitForTimeout(150);
+    const onCls = await p.$eval('.lbar button:has-text("Linked Cursor")', b => b.classList.contains("on") && b.getAttribute("aria-pressed") === "true").catch(() => false);
+    const box = page0.cursors[0].box, pr = await p.evaluate(() => { const r = document.querySelector(".lpaper").getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; });
+    await p.mouse.move(pr[0] + pr[2] * (box[0] + 0.5 * (box[2] - box[0])), pr[1] + pr[3] * (box[1] + 0.5 * (box[3] - box[1])), { steps: 3 }); await p.waitForTimeout(150);
+    const read = (await p.textContent(".lcread").catch(() => "")) || "";
+    check("Linked Cursor shows that it is on, and over a page's graph marks and reads the same X (0.6.4, #120)", onCls && !!(await p.$(".lcline")) && read.includes("X =") && read.includes("Wild type"), JSON.stringify([onCls, read.slice(0, 80), page0.cursors.length]));
+    await p.click('.lbar button:has-text("Linked Cursor")'); await p.mouse.move(5, 5);
+    await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv1; });
+  }
   // 0.5.23 (#109): Add Text opens the Text dialog: size, rotation, font
   await p.click('.ctxgrp button:text-is("Arrange")'); await p.waitForTimeout(100); await reset();
   await p.click('.ribbon .rb:has-text("Add Text")'); await p.waitForTimeout(150);

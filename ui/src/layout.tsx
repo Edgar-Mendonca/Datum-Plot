@@ -218,7 +218,7 @@ const LayoutView = () => {
         <button class="btn sm" onClick={e => openMenu(e, graphMenu(l()))}>＋ Graph ▾</button><button class="btn sm" onClick={() => addText(l())}>＋ Text</button>
         <button class="btn sm" onClick={e => openMenu(e, arrangeMenu(l()))}>Arrange ▾</button><button class="btn sm" onClick={e => openMenu(e, letterMenu(l()))}>Letters ▾</button>
         <button class="btn sm" onClick={e => openMenu(e, sizeMenu(l()))}>Page size ▾</button>
-        <button class="btn sm" classList={{ on: cur() }} title="Move over a graph: the same X is marked and read on every XY panel (0.5.16)" onClick={() => { setCur(!cur()); setCx(null); }}>Linked Cursor</button>
+        <button class="btn sm toggle" classList={{ on: cur() }} aria-pressed={cur()} title="Move over a graph: the same X is marked and read on every XY panel (0.5.16)" onClick={() => { setCur(!cur()); setCx(null); }}>Linked Cursor</button>
         <span class="inline"><input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().width} onChange={e => set({ ...l(), width: +e.currentTarget.value })} /><span class="muted">×</span>
           <input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().height} onChange={e => set({ ...l(), height: +e.currentTarget.value })} /><span class="muted">mm</span></span>
         <span class="grow" /><button class="btn sm" title="Zoom out (Ctrl+−, Ctrl+scroll)" onClick={() => zoomLayout(1 / 1.2)}>−</button><span class="muted">{Math.round(zoom() * 100)}%</span><button class="btn sm" title="Zoom in (Ctrl+=, Ctrl+scroll); Ctrl+0: 100 %" onClick={() => zoomLayout(1.2)}>＋</button>

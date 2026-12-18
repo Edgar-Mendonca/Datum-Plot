@@ -160,6 +160,7 @@ tr.link:hover td { background: var(--pale); }
 .btn { padding: 4px 13px; border: 1px solid var(--line3); border-radius: 4px; background: var(--bg2); display: inline-flex; align-items: center; gap: 5px; }
 .btn:hover:not(:disabled) { border-color: var(--blue); color: var(--blue); }
 .btn.pri { background: var(--blue); color: var(--bg2); border-color: var(--blue); }
+.btn.toggle.on { background: var(--sel); border-color: var(--blue); color: var(--blue); font-weight: 600; }  /* 0.6.4 (#120): a switch that is on */
 .btn.pri:hover:not(:disabled) { background: var(--blue2); color: var(--bg2); }
 .btn.sm { padding: 1px 8px; font-size: 11.5px; }
 .btn.wide { width: 100%; margin-top: 8px; justify-content: center; }

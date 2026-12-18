@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.4 — 2026-12-18
+
+Testers' fixes: notes and legends on broken axes, and the linked cursor in layouts.
+
+**Fixed**
+- On a graph with a broken X axis, a line at an X value is drawn on the part its value is in, measured against the break. Changing the line's X in the notes table now moves the whole line.
+- Legends on graphs with an axis break keep their place in layouts, the same as in the graph: a corner, Outside or a Custom place. Before, the legend kept where the plot was before the layout placed it, so it could sit off to the side.
+- Notes on column graphs with a Y axis break are placed across both parts, as on XY graphs.
+- Linked Cursor in layouts works on every flat XY graph. Before, it showed nothing on graphs with a graph style set, which is most of them. Its button is highlighted while it is on.
+
 ## 0.6.3 — 2026-12-18
 
 Testers' fixes: the screen pipette, your own legend entries' symbol fill, and translations.

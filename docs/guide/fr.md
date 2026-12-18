@@ -269,7 +269,7 @@ Autres graphiques 3D (**Graph › Graph Type**, Graphique › Type) : des **3D b
 
 Une mise en page dispose plusieurs graphiques et du texte sur une même page : une figure à plusieurs panneaux pour une revue, un poster ou une diapositive.
 
-**Linked Cursor** (curseur lié, dans la barre de la mise en page) : passez sur un panneau XY, et le même X est marqué sur chaque panneau XY avec la valeur de chaque jeu de données.
+**Linked Cursor** (curseur lié, dans la barre de la mise en page) : passez sur un panneau XY, et le même X est marqué sur chaque panneau XY avec la valeur de chaque jeu de données. Tant qu’il est actif, son bouton est mis en évidence (0.6.4).
 
 ![Une figure à deux panneaux (onglet Layout).](img/layout.png)
 

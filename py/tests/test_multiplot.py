@@ -66,6 +66,9 @@ class ManyVariables(unittest.TestCase):
         self.assertTrue(5 / 180 < b[0] < b[2] < 90 / 180 and 5 / 120 < b[1] < b[3] < 60 / 120)
         self.assertEqual([s["name"] for s in c[0]["sets"]], ["T", "P"])
         self.assertEqual(c[0]["sets"][0]["y"][:2], [20.0, 20 + XS[1]])
+        # 0.6.4 (#120): also graphs with a style (most XY graphs are "scatter", Points and lines); a waterfall has none
+        for col, n in (("scatter", 1), ("waterfall", 0)):
+            self.assertEqual(len(graph.page(lay, {"1": {"table": t, "graph": {"column": col}, "overlays": []}})["cursors"]), n, col)
 
 
 if __name__ == "__main__":

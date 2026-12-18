@@ -269,7 +269,7 @@ More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar
 
 A layout places several graphs and text on one page: a multi-panel figure for a journal, a poster or a slide.
 
-**Linked Cursor** (on the layout's bar): move over any XY panel, and the same X is marked on every XY panel with each data set's value there.
+**Linked Cursor** (on the layout's bar): move over any XY panel, and the same X is marked on every XY panel with each data set's value there. While it is on, its button is highlighted (0.6.4).
 
 ![A two-panel figure (Layout tab).](img/layout.png)
 

@@ -639,7 +639,13 @@ def draw_notes(ax, graph, size):
             if n.get("text"):
                 made.append(ax.text((x + x2) / 2, (y + y2) / 2, n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="bottom", zorder=6))
         elif kind == "vline":  # 0.3.12: a vertical line across the plot at X (a typed date), its label at the top
-            hosts = [ax] if not brk else ([brk[1], brk[2]] if brk[0] == "y" else [brk[2] if x >= sorted(brk[2].get_xlim())[0] else brk[1]])
+            # 0.6.4 (#116): on an X break, the part the value is in, measured against the break itself (a value in the gap:
+            # the nearer part), so the line is never put on a part whose range it is outside
+            if brk and brk[0] == "x":
+                e0, e1 = sorted(brk[1].get_xlim())[1], sorted(brk[2].get_xlim())[0]
+                hosts = [brk[2] if x >= e1 or (x > e0 and x - e0 > e1 - x) else brk[1]]
+            else:
+                hosts = [ax] if not brk else [brk[1], brk[2]]
             for h_ in hosts:
                 made.append(h_.axvline(x, color=col, linewidth=1.0, linestyle="--", zorder=6))
             if n.get("text"):
@@ -681,8 +687,12 @@ class Span(matplotlib.transforms.BboxBase):
     def __init__(self, parts):
         super().__init__()
         self.parts = parts
+        # 0.6.4 (#117): told when a part moves (the layout places the plots after the legend is made), so a legend
+        # placed in it moves too; before, it kept the parts' first place, and the window and layouts disagreed
+        self.set_children(*[a.bbox for a in parts])
 
     def get_points(self):
+        self._invalid = 0  # up to date again, so the next move of a part reaches the legend (an invalid node stops the news)
         return matplotlib.transforms.Bbox.union([a.bbox for a in self.parts]).get_points()
 
 
@@ -1212,6 +1222,7 @@ def with_break(fig, ax, graph, frame, size, draw):
     top.tick_params(axis="x", which="both", bottom=False, labelbottom=False, top=frame and matplotlib.rcParams["xtick.top"])
     ax.tick_params(axis="x", which="both", top=False)
     break_marks(top, ax, "y", gs)
+    ax._datum_break = top._datum_break = ("y", ax, top)  # 0.6.4: notes on column graphs cross the parts too (as #106)
     return fig, ax, leg, points
 
 
@@ -2809,7 +2820,9 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             strip(sf, it)
             for a, b in zip(sf.axes, pos):
                 a.set_position(b)
-            if p["table"].get("kind") in ("xy", "sheet") and pos and not g.get("polar") and not g.get("column"):
+            # 0.6.4 (#120): every flat XY graph (its style is usually "scatter", Points and lines); before, only a graph
+            # with no style at all, so the cursor showed nothing on most layouts
+            if p["table"].get("kind") in ("xy", "sheet") and pos and not g.get("polar") and g.get("column") not in ("waterfall", "ribbon3d", "wall3d"):
                 b = pos[0]
                 ax0 = sf.axes[0]
                 sets = []
