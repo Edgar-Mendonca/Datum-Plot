@@ -142,17 +142,18 @@ export const Navigator = () => {
   );
   const Items = (q: { s: Section; none?: string }) => {
     const loose = () => list(q.s).filter(e => !navUi().folder?.[e.id]);
-    const Each = (r: { e: Entry }) => <><Row e={r.e} s={q.s} />
-      <Show when={q.s === "graphs" && thumbs()}><div class="nthumbs" classList={{ infold: !!navUi().folder?.[r.e.id] }} onContextMenu={e => ctx(e, r.e.id, "graphs")}><Thumb id={r.e.id} on={item().s === "graphs" && item().id === r.e.id} /></div></Show></>;
+    // 0.6.6 (#121): keyed by id, so a change of the project keeps each row and its thumbnail (no redraw of every graph)
+    const Each = (r: { id: number }) => { const e = () => list(q.s).find(x => x.id === r.id)!; return <Show when={e()}><Row e={e()} s={q.s} />
+      <Show when={q.s === "graphs" && thumbs()}><div class="nthumbs" classList={{ infold: !!navUi().folder?.[r.id] }} onContextMenu={e => ctx(e, r.id, "graphs")}><Thumb id={r.id} on={item().s === "graphs" && item().id === r.id} /></div></Show></Show>; };
     return <>
       <For each={folders(q.s)}>{f => { const key = `${q.s}:${f}`, open_ = () => !shut().includes(key); return <>
         <button class="nfolder" classList={{ dropin: (dropAt() as { folder?: string })?.folder === f }} style={{ color: navUi().fcolor?.[key] || undefined }}
           onDragOver={e => drag.over(e, q.s, { folder: f })} onDrop={e => drag.drop(e, q.s)} onClick={() => setShut(open_() ? [...shut(), key] : shut().filter(x => x !== key))} onContextMenu={e => folderMenu(e, q.s, f)} title="Click to open or close; right-click to rename, colour or remove">
           <span class="caret">{open_() ? "▾" : "▸"}</span><Icon n="folder" /><span>{f}</span><small>{list(q.s).filter(e => navUi().folder?.[e.id] === f).length}</small></button>
         {/* 0.4.8 (#44): an open folder's items sit in a shaded block edged in the folder's colour, so its end is clear */}
-        <Show when={open_()}><div class="nfoldbox" style={{ "--fc": navUi().fcolor?.[key] || "var(--line3)" }}><For each={list(q.s).filter(e => navUi().folder?.[e.id] === f)}>{e => <Each e={e} />}</For></div></Show>
+        <Show when={open_()}><div class="nfoldbox" style={{ "--fc": navUi().fcolor?.[key] || "var(--line3)" }}><For each={list(q.s).filter(e => navUi().folder?.[e.id] === f).map(e => e.id)}>{id => <Each id={id} />}</For></div></Show>
       </>; }}</For>
-      <For each={loose()} fallback={folders(q.s).length || !q.none ? null : <p class="nnone">{tx(q.none)}</p>}>{e => <Each e={e} />}</For>
+      <For each={loose().map(e => e.id)} fallback={folders(q.s).length || !q.none ? null : <p class="nnone">{tx(q.none)}</p>}>{id => <Each id={id} />}</For>
     </>;
   };
   const keys = (e: KeyboardEvent) => { if (e.key === "Delete" && sel().length > 1) { e.preventDefault(); delMany(sel()); } if (e.key === "Escape") setSel([]); };

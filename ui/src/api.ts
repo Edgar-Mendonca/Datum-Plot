@@ -48,7 +48,7 @@ export interface Result {
 export interface Info { title: string; experiment: string; researcher: string; organisation: string; date: string; notes: string }
 /** A page layout: items placed in millimetres from the page's top-left. */
 export interface LayoutItem { kind: string; graph: number; x: number; y: number; w: number; h: number; text: string; size: number; bold: boolean; inset?: boolean; hideX?: boolean; /** 0.4.81 (#96): an inset without its white card. */ noCard?: boolean; /** 0.5.23 (#109): a text's rotation (degrees) and font ("": the page's). */ angle?: number; font?: string }
-export interface Layout { id: number; name: string; width: number; height: number; letters: string; letterSize: number; font: string; fontSize: number; align?: boolean; items: LayoutItem[] }
+export interface Layout { id: number; name: string; width: number; height: number; letters: string; letterSize: number; font: string; fontSize: number; align?: boolean; items: LayoutItem[]; /** 0.6.6 (#118): the layout's font for every graph on it. */ oneFont?: boolean }
 export interface Project { format: number; name: string; info: Info; tables: Table[]; graphs: Graph[]; analyses: Analysis[]; layouts: Layout[]; nextId: number; ui: any }
 export interface Out { project: Project; path: string | null; dirty: boolean; undo: boolean; redo: boolean; /** 0.4.54: the next changes Undo and Redo take back. */ undo_steps?: string[]; redo_steps?: string[]; rev: number; /** 0.3.18: the program whose embedded graph this window edits. */ embedded?: string | null }
 /** A graph drawn by the Python engine: SVG and where things are, in points from the top-left. */
@@ -77,6 +77,7 @@ export interface Options {
   /** 0.4.48 (K1): the modules switched off (none: all on), and whether the user has chosen at the first start. */ modulesOff?: string[]; modulesAsked?: boolean;
   /** 0.4.57 (B45): curve-fit equations saved as My functions. */ fitFuncs?: { name: string; equation: string }[]; /** 0.5.18 (D70): saved colours and the last colours used, for every project. */ colours?: string[]; recentColours?: string[];
   /** 0.6.0 (J18): the window's language ("" or en: English), statistical terms and the graphs' own text in it too, and whether the first start asked. */ lang?: string; langTerms?: boolean; langGraphs?: boolean; langAsked?: boolean;
+  /** 0.6.6 (#118): the font of new layouts (letters, texts, and graphs when Same font for all graphs). */ layoutFont?: string;
 }
 
 /** Spreadsheet-style column letters: A, B, … Z, AA. */

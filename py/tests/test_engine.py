@@ -990,4 +990,5 @@ class TextStyling(unittest.TestCase):
             self.assertIn(s, texts)
             self.assertEqual(texts[s].get_fontproperties().get_math_fontfamily(), "custom")  # in the graph's own font
         self.assertEqual(graph.render(T, g)["entries"], ["H~2~O", "CO~2~"])  # the Legend page keeps the names as typed
-        self.assertEqual(graph.rc_for({"font": "Georgia"})["mathtext.it"], "serif:italic")
+        # 0.6.6 (#118): the first serif font this computer has (Georgia on Windows), no longer the generic family
+        self.assertEqual(graph.rc_for({"font": "Georgia"})["mathtext.it"], graph.installed_fonts(["Georgia", "Times New Roman", "DejaVu Serif"])[0] + ":italic")

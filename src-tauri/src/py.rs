@@ -140,7 +140,7 @@ impl Py {
         }
         let v = self.ask(app, &q)?;
         self.cache.insert(0, (key, v.clone()));
-        self.cache.truncate(24);
+        self.cache.truncate(64); // 0.6.6 (#121): room for every graph of a larger project and its pages
         Ok(v)
     }
 }

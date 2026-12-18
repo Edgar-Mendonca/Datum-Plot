@@ -73,6 +73,8 @@ struct Options {
     lang_terms: bool,
     lang_graphs: bool,
     lang_asked: bool,
+    /// 0.6.6 (#118): the font of new layouts ("" = Arial).
+    layout_font: String,
 }
 
 impl Default for Options {
@@ -81,7 +83,7 @@ impl Default for Options {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
             new_style: String::new(), new_look: json!({}), ai_link: false, modules_off: Vec::new(), modules_asked: false,
-            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(), lang: String::new(), lang_terms: false, lang_graphs: false, lang_asked: false,
+            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(), lang: String::new(), lang_terms: false, lang_graphs: false, lang_asked: false, layout_font: String::new(),
         }
     }
 }

@@ -271,6 +271,8 @@ XY 图表也可以绘制成极坐标图（**Format Graph › Graph › Polar**�
 
 **Linked Cursor**（联动光标，在版面工具栏上）：在任一 XY 面板上移动，所有 XY 面板上都会标出同一个 X，并显示各数据集在该处的值。开启时，其按钮会高亮显示（0.6.4）。
 
+**Font ▾**（字体，在版面工具栏上）：版面文字和面板字母的字体；**Same font for all graphs**（所有图形使用同一字体）让每个面板都用该字体绘制，而图形本身的设置不变。**Options › Font for new layouts**（新版面的字体）设定新版面的初始字体。移动或缩放面板时只重绘页面，因此大型版面也保持流畅（0.6.6）。
+
 ![一张双面板插图（Layout 选项卡）。](img/layout.png)
 
 1. **Layout**（版面）。**New Layout**（新建版面）、**Panel Letters**（面板字母：A、a、(a)）、**Arrange**（排列：对齐面板并调整大小）、**Journal Figure**（期刊插图：期刊的单栏或双栏宽度）和 **Add Graph**（添加图表）。

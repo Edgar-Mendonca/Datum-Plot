@@ -7,6 +7,7 @@ part of Format Graph on a double-click.
 import base64
 import functools
 import io
+import json
 import logging
 import math
 import re
@@ -311,6 +312,22 @@ def centre_of(d, kind):
     return float(np.median(d["values"])) if kind in MEDIAN and d.get("values") and d["n"] > 1 else d["mean"]
 
 
+_FONTS = None
+
+
+def installed_fonts(names):
+    """The fonts of `names` that this computer has, in order, each once (0.6.6, #118)."""
+    global _FONTS
+    if _FONTS is None:
+        from matplotlib import font_manager
+        _FONTS = {f.name for f in font_manager.fontManager.ttflist}
+    out = []
+    for n in names:
+        if n in _FONTS and n not in out:
+            out.append(n)
+    return out
+
+
 def rc_for(graph):
     """matplotlib settings for a graph's font and style; they must be active while saving too."""
     font = graph.get("font") or "Arial"
@@ -318,10 +335,14 @@ def rc_for(graph):
     rc = {"font.family": "sans-serif", "font.sans-serif": [font, "Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"], "font.serif": [font, "Times New Roman", "DejaVu Serif"],
           "font.size": float(graph.get("fontSize") or 10), "xtick.direction": "in" if frame else "out", "ytick.direction": "in" if frame else "out",
           "xtick.top": frame, "ytick.right": frame, "svg.fonttype": "none", "svg.hashsalt": "datum-plot", "axes.unicode_minus": True}
-    if font in ("Times New Roman", "Georgia", "Cambria"):
-        rc["font.family"] = "serif"
+    serif = font in ("Times New Roman", "Georgia", "Cambria")
+    # 0.6.6 (#118): the graph's text names its font (the first of these that is installed) before the generic family, so
+    # a page drawn with another font (a layout's) keeps each graph's own; before, the generic family was looked up when
+    # the page was saved, under the layout's settings, so every graph took the layout's font
+    named = installed_fonts(rc["font.serif" if serif else "font.sans-serif"])
+    rc["font.family"] = named + ["serif" if serif else "sans-serif"]
     # 0.4.84 (#96): styled text (**bold**, *italic*, ^sup^, ~sub~) is drawn as math text in the graph's own font
-    fam = "serif" if rc["font.family"] == "serif" else "sans"
+    fam = named[0] if named else ("serif" if serif else "sans")
     rc.update({"mathtext.rm": fam, "mathtext.it": f"{fam}:italic", "mathtext.bf": f"{fam}:bold", "mathtext.bfit": f"{fam}:italic:bold", "mathtext.cal": fam})
     # 0.4.59 (tester): the axis lines' width and the ticks' length and width in pt (0 = as before: 1, 4 × 1, 2 × 0.6)
     pt = lambda k, d: float(graph.get(k) or 0) or d
@@ -2730,6 +2751,9 @@ def render(table, graph, overlays=()):
 LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda i: f"({chr(97 + i)})", "none": lambda i: ""}
 
 
+_PASS1 = {}  # 0.6.6 (#121): each panel's first pass (its axes' places), by graph, data and panel size
+
+
 def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
     """A page layout (F1, F2): graphs, text and panel letters at their places in millimetres.
     `panels` maps a graph id (as text) to {table, graph, overlays}. Each graph is drawn twice: once on
@@ -2760,14 +2784,25 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             done.append((it, None, None))
             continue
         g = {**p["graph"], "width": w, "height": h}
+        if layout.get("oneFont"):  # 0.6.6 (#118): the layout's font for every graph on it (else each graph keeps its own)
+            g["font"] = base["font"]
         g["fontSize"] = max(float(g.get("fontSize") or 10), float(layout.get("fontSize") or 0))  # posters and slides: text that reads from afar
         if it.get("inset"):  # smaller text in an inset
             g["fontSize"] = max(5.0, float(g.get("fontSize") or 10) * 0.75)
-        with matplotlib.rc_context(rc_for(g)):
-            one, *_ = figure(p["table"], g, p.get("overlays", []))
-            strip(one, it)
-            one.canvas.draw()
-        done.append((it, g, [list(a.get_position().bounds) for a in one.axes]))
+        # 0.6.6 (#121): the first pass depends only on the graph, its data and the panel's size (not on where the panel is),
+        # so it is kept: moving a panel or editing another one no longer draws every graph twice again
+        key = json.dumps([p["table"], g, p.get("overlays", []), {k: v for k, v in it.items() if k not in ("x", "y")}], sort_keys=True, default=str)
+        pos = _PASS1.get(key)
+        if pos is None:
+            with matplotlib.rc_context(rc_for(g)):
+                one, *_ = figure(p["table"], g, p.get("overlays", []))
+                strip(one, it)
+                one.canvas.draw()
+            pos = [list(a.get_position().bounds) for a in one.axes]
+            _PASS1[key] = pos
+            while len(_PASS1) > 64:
+                _PASS1.pop(next(iter(_PASS1)))
+        done.append((it, g, [list(b) for b in pos]))
     # Align the plot frames of panels in the same column (left and right) and row (bottom and top).
     if layout.get("align", True):
         frames = [(it, pos) for it, g, pos in done if pos and not it.get("inset")]
@@ -2844,7 +2879,8 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             placed.append(sf)
             lab = "" if it.get("inset") else style(n)
             if lab:
-                sf.text(0.0, 1.0, lab, ha="left", va="top", fontsize=float(layout.get("letterSize") or 10), fontweight="bold")
+                # 0.6.6 (#118): panel letters in the layout's font (before, the graph's, as they are drawn with it)
+                sf.text(0.0, 1.0, lab, ha="left", va="top", fontsize=float(layout.get("letterSize") or 10), fontweight="bold", fontfamily=rc_for(base)["font.family"])
             n += 0 if it.get("inset") else 1
     keep_titles_in(fig, placed)
     with matplotlib.rc_context(rc_for(base)):

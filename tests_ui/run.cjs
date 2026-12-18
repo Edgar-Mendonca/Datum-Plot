@@ -1172,6 +1172,27 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.click('.lbar button:has-text("Linked Cursor")'); await p.mouse.move(5, 5);
     await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv1; });
   }
+  // 0.6.6 (#118, #121): the layout's Font ▾ (its font, and the same font for every graph); moving a panel redraws no graph
+  {
+    await reset();
+    await p.click('.lbar button:has-text("Font ▾")'); await p.waitForTimeout(100);
+    const fm = (await p.textContent(".menu").catch(() => "")) || "";
+    await p.click('.menu button:has-text("Georgia")'); await p.waitForTimeout(150);
+    const lf = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+    await reset();
+    await p.click('.lbar button:has-text("Font ▾")'); await p.click('.menu button:has-text("Same font for all graphs")'); await p.waitForTimeout(150);
+    const lo = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+    check("the layout's Font ▾ sets its font and the same font for all graphs (0.6.6, #118)", fm.includes("Same font for all graphs") && lf?.font === "Georgia" && lo?.oneFont === true, JSON.stringify([lf?.font, lo?.oneFont]));
+    // as the real shell does, every change comes back with a new revision (before 0.6.6 every graph was redrawn on it)
+    await p.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__inv2 = inv; let rv = 1000; window.__TAURI__.core.invoke = async (c, a) => { const r = await inv(c, a); return c === "apply" && r && r.project ? { ...r, rev: ++rv } : r; }; window.__calls = window.__calls.filter(x => x[0] !== "render"); });
+    await reset();
+    const b0 = await p.evaluate(() => { const r = document.querySelector(".lpaper .litem").getBoundingClientRect(); return [r.left + 30, r.top + 30]; });
+    await p.mouse.move(b0[0], b0[1]); await p.mouse.down(); await p.mouse.move(b0[0] + 30, b0[1] + 10, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(300);
+    const rendersAfter = await p.evaluate(() => window.__calls.filter(x => x[0] === "render").length);
+    const rw = await p.evaluate(() => JSON.stringify(window.__calls.filter(x => x[0] === "render").map(x => x[1])).slice(0, 600));
+    check("…and moving a panel redraws no graph or thumbnail, only the page (0.6.6, #121)", rendersAfter === 0 && !!(await ops()).find(o => o.LayoutSet), rw);
+    await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv2; });
+  }
   // 0.5.23 (#109): Add Text opens the Text dialog: size, rotation, font
   await p.click('.ctxgrp button:text-is("Arrange")'); await p.waitForTimeout(100); await reset();
   await p.click('.ribbon .rb:has-text("Add Text")'); await p.waitForTimeout(150);

@@ -71,5 +71,51 @@ class ManyVariables(unittest.TestCase):
             self.assertEqual(len(graph.page(lay, {"1": {"table": t, "graph": {"column": col}, "overlays": []}})["cursors"]), n, col)
 
 
+class LayoutFontsAndSpeed(unittest.TestCase):
+    """0.6.6 (#118, #121): each graph on a page keeps its own font unless the layout's Same font for all graphs is on;
+    panel letters use the layout's font; a panel's first pass is kept, so a moved panel draws the same, faster."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def _page(self, lay, panels):
+        from matplotlib.figure import Figure
+        keep, orig = {}, Figure.savefig
+        Figure.savefig = lambda self, *a, **k: (keep.setdefault("f", self), orig(self, *a, **k))[1]
+        try:
+            r = graph.page(lay, panels)
+        finally:
+            Figure.savefig = orig
+        keep["f"].canvas.draw()
+        return keep["f"], r
+
+    def test_fonts(self):
+        from matplotlib.text import Text
+        t = dict(XY, sets=XY["sets"][:2], cols=XY["cols"][:3])
+        items = [{"kind": "graph", "graph": 1, "x": 0, "y": 0, "w": 90, "h": 70}, {"kind": "graph", "graph": 2, "x": 95, "y": 0, "w": 90, "h": 70}]
+        panels = {"1": {"table": t, "graph": {"font": "DejaVu Serif", "title": "One"}, "overlays": []}, "2": {"table": t, "graph": {"font": "DejaVu Sans", "title": "Two"}, "overlays": []}}
+        names = lambda sf: {x.get_fontname() for x in sf.findobj(Text) if x.get_text().strip() and x.get_text() not in ("A", "B")}
+        f, _ = self._page({"width": 190, "height": 80, "letters": "A", "font": "DejaVu Sans Mono", "items": items}, panels)
+        self.assertEqual([names(sf) for sf in f.subfigs], [{"DejaVu Serif"}, {"DejaVu Sans"}])  # each graph its own
+        self.assertEqual({x.get_fontname() for x in f.findobj(Text) if x.get_text() in ("A", "B")}, {"DejaVu Sans Mono"})  # letters: the layout's
+        f, _ = self._page({"width": 190, "height": 80, "letters": "A", "font": "DejaVu Sans Mono", "oneFont": True, "items": items}, panels)
+        self.assertEqual([names(sf) for sf in f.subfigs], [{"DejaVu Sans Mono"}] * 2)  # Same font for all graphs
+
+    def test_moved_panel_same_and_kept(self):
+        t = dict(XY, sets=XY["sets"][:2], cols=XY["cols"][:3])
+        lay = lambda x: {"width": 200, "height": 100, "letters": "none", "items": [{"kind": "graph", "graph": 1, "x": x, "y": 5, "w": 90, "h": 70}]}
+        pan = {"1": {"table": t, "graph": {}, "overlays": []}}
+        graph._PASS1.clear()
+        f1, _ = self._page(lay(5), pan)
+        n = len(graph._PASS1)
+        f2, _ = self._page(lay(60), pan)  # moved: the first pass is reused
+        self.assertEqual(len(graph._PASS1), n)
+        b1, b2 = f1.subfigs[0].axes[0].get_position(), f2.subfigs[0].axes[0].get_position()
+        self.assertEqual([round(v, 6) for v in b1.bounds], [round(v, 6) for v in b2.bounds])  # the same plot in its panel
+        self.assertAlmostEqual(f2.subfigs[0].bbox.x0 - f1.subfigs[0].bbox.x0, 55 / 200 * f1.bbox.width, 3)  # the panel 55 mm further right
+        t2 = dict(t, cols=[t["cols"][0], [v * 10 for v in t["cols"][1]], t["cols"][2]])
+        self._page(lay(60), {"1": {"table": t2, "graph": {}, "overlays": []}})  # other data: drawn anew
+        self.assertEqual(len(graph._PASS1), n + 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.6 — 2026-12-18
+
+A layout's own font, a default font for new layouts, and faster layouts.
+
+**New**
+- Layouts have a Font ▾ button: the font of the layout's text and panel letters, and Same font for all graphs, which draws every panel in that font without changing the graphs themselves.
+- Options › Font for new layouts sets the font a new layout starts with.
+
+**Fixed**
+- The layout font now reaches every text on the page, also in exported files: panels no longer fall back to a different font family when the chosen one is a common system font.
+- Large layouts are much faster: moving or resizing a panel redraws only the page, not every graph and thumbnail, and panels that did not change are not worked out again.
+
 ## 0.6.5 — 2026-12-18
 
 Testers' fixes: line style and width for annotations, and 3D ticks that follow the tick direction.

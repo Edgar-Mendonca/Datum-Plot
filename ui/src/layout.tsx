@@ -72,7 +72,7 @@ export const templateLayout = async (kind: "poster" | "slide") => {
   const items = [t(P().info?.title || P().name || "Title", m * 0.6, poster ? 60 : 14, poster ? 72 : 28, true),
     ...ids.map((g, i) => ({ kind: "graph", graph: g, x: m + (i % cols) * (w + gap), y: top + Math.floor(i / cols) * (h + gap), w, h, text: "", size: 0, bold: false })),
     ...(poster ? [t([P().info?.researcher, P().info?.organisation].filter(Boolean).join(" · ") || "Authors · Organisation", H - foot, 30, 28, false)] : [])];
-  const l: Layout = { id: 0, name: poster ? "Poster" : "Slide", width: W, height: H, letters: poster ? "A" : "none", letterSize: poster ? 40 : 14, font: "Arial", fontSize: poster ? 24 : 14, items };
+  const l: Layout = { id: 0, name: poster ? "Poster" : "Slide", width: W, height: H, letters: poster ? "A" : "none", letterSize: poster ? 40 : 14, font: opts().layoutFont || "Arial", fontSize: poster ? 24 : 14, items };
   if (await act({ AddLayout: { layout: l } })) {
     const ls = out()!.project.layouts;
     open("layouts", ls[ls.length - 1].id);
@@ -83,7 +83,7 @@ export const templateLayout = async (kind: "poster" | "slide") => {
 /** A new layout of the project's graphs (up to four, two per row), or of the given graph. */
 export const newLayout = async (graphs?: number[]) => {
   const ids = graphs ?? navOrder("graphs").slice(0, 4), wide = ids.length > 1;
-  const l: Layout = { id: 0, name: "", width: wide ? 174 : 85, height: wide ? (ids.length > 2 ? 130 : 70) : 70, letters: wide ? "A" : "none", letterSize: 10, font: "Arial", fontSize: 8,
+  const l: Layout = { id: 0, name: "", width: wide ? 174 : 85, height: wide ? (ids.length > 2 ? 130 : 70) : 70, letters: wide ? "A" : "none", letterSize: 10, font: opts().layoutFont || "Arial", fontSize: 8,
     items: ids.map(g => ({ kind: "graph", graph: g, x: 0, y: 0, w: 80, h: 60, text: "", size: 0, bold: false })) };
   if (await act({ AddLayout: { layout: l } })) {
     const ls = out()!.project.layouts;
@@ -125,6 +125,9 @@ export const stack = (l: Layout) => {
 /** A small graph on a white card in the top-right of a graph panel (D12). */
 const addInset = (l: Layout, at: LayoutItem, g: number) => set({ ...l, items: [...l.items, { kind: "graph", graph: g, x: at.x + at.w * 0.52, y: at.y + 2, w: at.w * 0.45, h: at.h * 0.45, text: "", size: 0, bold: false, inset: true }] });
 export const sizeMenu = (l: Layout): Item[] => PAGES.map(([t, w, h]) => ({ label: t, on: l.width === w && l.height === h, run: () => set({ ...l, width: w, height: h }) }));
+/** 0.6.6 (#118): the layout's font (letters, texts; graphs too when Same font for all graphs is on). */
+export const fontMenu = (l: Layout): Item[] => [...FONTS.map(f => ({ label: f, on: (l.font || "Arial") === f, run: () => set({ ...l, font: f }) })), "-" as const,
+  { label: "Same font for all graphs", on: !!l.oneFont, run: () => set({ ...l, oneFont: !l.oneFont }) }];
 export const letterMenu = (l: Layout): Item[] => [["A", "A, B, C"], ["a", "a, b, c"], ["(a)", "(a), (b), (c)"], ["none", "No letters"]].map(([k, t]) => ({ label: t, on: l.letters === k, run: () => set({ ...l, letters: k }) }));
 
 /** Export: format, resolution and CMYK for journals; the page at its real size. */
@@ -217,6 +220,7 @@ const LayoutView = () => {
       <div class="lbar"><Icon n="layout" /><b>{l().name}</b><Help k="layouts" />
         <button class="btn sm" onClick={e => openMenu(e, graphMenu(l()))}>＋ Graph ▾</button><button class="btn sm" onClick={() => addText(l())}>＋ Text</button>
         <button class="btn sm" onClick={e => openMenu(e, arrangeMenu(l()))}>Arrange ▾</button><button class="btn sm" onClick={e => openMenu(e, letterMenu(l()))}>Letters ▾</button>
+        <button class="btn sm" title="The layout's font: panel letters and texts, and every graph when Same font for all graphs is ticked (else each graph keeps its own)" onClick={e => openMenu(e, fontMenu(l()))}>Font ▾</button>
         <button class="btn sm" onClick={e => openMenu(e, sizeMenu(l()))}>Page size ▾</button>
         <button class="btn sm toggle" classList={{ on: cur() }} aria-pressed={cur()} title="Move over a graph: the same X is marked and read on every XY panel (0.5.16)" onClick={() => { setCur(!cur()); setCx(null); }}>Linked Cursor</button>
         <span class="inline"><input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().width} onChange={e => set({ ...l(), width: +e.currentTarget.value })} /><span class="muted">×</span>

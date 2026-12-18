@@ -2,7 +2,7 @@
 // axes and legend are, so the window can show values under the mouse and open the right page of
 // Format Graph on a double-click.
 import { graphRev } from "./i18n";
-import { Show, For, createSignal, createEffect, createResource, on, onCleanup } from "solid-js";
+import { createMemo, Show, For, createSignal, createEffect, createResource, on, onCleanup } from "solid-js";
 import { Graph, Render, Note, num, invoke, spans, dateText } from "./api";
 import { act, call, engine, openMenu, out, toast, open, openDialog, opts } from "./store";
 import { formatGraph, setG } from "./format";
@@ -44,7 +44,12 @@ export const GraphImg = (p: { r: Render; scale: number }) => <img class="gimg" s
 export const useRender = (id: () => number | undefined) => {
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal("");
   let n = 0;
-  createEffect(on([id, () => out()?.rev, graphRev], ([g]) => {
+  // 0.6.6 (#121): drawn again only when what the engine draws it from changes (the graph, its table, its analyses), not
+  // on every change of the project: moving a panel on a layout no longer redraws every graph and thumbnail, which also
+  // kept the engine busy before the page itself
+  const sig = createMemo(() => { const P = out()?.project, gr = P?.graphs.find(x => x.id === id()); if (!P || !gr) return "";
+    return JSON.stringify([gr, P.tables.find(t => t.id === gr.table), gr.settings.overlays.map(o => P.analyses.find(a => a.id === o) ?? o)]); });
+  createEffect(on([id, sig, graphRev], ([g]) => {
     if (!g) return;
     const k = ++n;
     invoke<Render>("render", { id: g }).then(x => { if (k === n) { renders.set(g, x); setRenderTick(t => t + 1); setR(x); setErr(""); } }).catch(e => { if (k === n) setErr(String(e)); });

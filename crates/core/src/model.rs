@@ -334,11 +334,14 @@ pub struct Layout {
     /// Line up the plot frames of graphs in the same column and row (D12).
     pub align: bool,
     pub items: Vec<LayoutItem>,
+    /// 0.6.6 (#118): the layout's font for every graph on it (else each graph keeps its own; letters and texts always
+    /// use the layout's).
+    pub one_font: bool,
 }
 
 impl Default for Layout {
     fn default() -> Self {
-        Self { id: 0, name: "Layout 1".into(), width: 180.0, height: 120.0, letters: "A".into(), letter_size: 10.0, font: "Arial".into(), font_size: 8.0, align: true, items: vec![] }
+        Self { id: 0, name: "Layout 1".into(), width: 180.0, height: 120.0, letters: "A".into(), letter_size: 10.0, font: "Arial".into(), font_size: 8.0, align: true, items: vec![], one_font: false }
     }
 }
 

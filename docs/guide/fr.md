@@ -271,6 +271,8 @@ Une mise en page dispose plusieurs graphiques et du texte sur une même page : 
 
 **Linked Cursor** (curseur lié, dans la barre de la mise en page) : passez sur un panneau XY, et le même X est marqué sur chaque panneau XY avec la valeur de chaque jeu de données. Tant qu’il est actif, son bouton est mis en évidence (0.6.4).
 
+**Font ▾** (police, dans la barre de la mise en page) : la police des textes et des lettres de panneau de la mise en page, et **Same font for all graphs** (même police pour tous les graphiques), qui dessine chaque panneau dans cette police sans changer les graphiques eux-mêmes. **Options › Font for new layouts** (police des nouvelles mises en page) fixe la police de départ d’une nouvelle mise en page. Déplacer ou redimensionner un panneau ne redessine que la page, si bien que les grandes mises en page restent rapides (0.6.6).
+
 ![Une figure à deux panneaux (onglet Layout).](img/layout.png)
 
 1. **Layout** (Mise en page). **New Layout** (Nouvelle mise en page), **Panel Letters** (Lettres des panneaux : A, a, (a)), **Arrange** (Disposer : aligner et dimensionner les panneaux), **Journal Figure** (Figure de revue : sur une ou deux colonnes d’une revue) et **Add Graph** (Ajouter un graphique).
