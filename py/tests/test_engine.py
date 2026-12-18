@@ -361,8 +361,10 @@ class ColourMapsAndBars(unittest.TestCase):
         # 0.4.72 (#79): the Graph page's tick length reached only the colour bar; now the 3D axes
         for g, k in (({"column": "surface"}, 1.0), ({"column": "surface", "tickLength": 8}, 2.0)):
             fig, ax = self.fig(g)
-            self.assertAlmostEqual(ax.xaxis._axinfo["tick"]["outward_factor"], 0.1 * k)
-            self.assertAlmostEqual(ax.zaxis._axinfo["tick"]["inward_factor"], 0.2 * k)
+            # 0.6.5 (#119): the whole length (0.3 of the axis' share) now goes one way, outward by default
+            tk = ax.xaxis._axinfo["tick"]
+            self.assertAlmostEqual(tk["outward_factor"] + tk["inward_factor"], 0.3 * k)
+            self.assertAlmostEqual(ax.zaxis._axinfo["tick"]["outward_factor"], 0.3 * k)
 
     def test_heat_map_numbers_stay_readable(self):
         T = {"kind": "grouped", "rows": 3, "rowTitles": ["a", "b", "c"], "excluded": [], "sets": [{"title": "A", "entry": "rep", "reps": 1}], "cols": [[None] * 3, [1, 5, 9]]}

@@ -72,5 +72,34 @@ class Axes3D(unittest.TestCase):
         self.assertLessEqual(max(tops), sf.bbox.y1 + 0.5)
 
 
+class TickDirections(unittest.TestCase):
+    """0.6.5 (#119): 3D ticks follow the tick direction (the style's, or Frame sides: X and Y the bottom side, Z the
+    left one) and start at the axis line; a minor tick is shortened around the line, so it still touches it."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_direction_and_start(self):
+        f = lambda g: [(round(x._axinfo["tick"]["inward_factor"], 3), round(x._axinfo["tick"]["outward_factor"], 3)) for x in (ax3(g).xaxis, ax3(g).yaxis, ax3(g).zaxis)]
+        self.assertEqual(f({"column": "surface"}), [(0.0, 0.3)] * 3)  # out: from the line outwards
+        self.assertEqual(f({"column": "surface", "style": "frame"}), [(0.3, 0.0)] * 3)  # in
+        self.assertEqual(f({"column": "surface", "sides": {"bottom": {"dir": "inout"}, "left": {"ticks": "off"}}}), [(0.15, 0.15), (0.15, 0.15), (0.0, 0.0)])
+        self.assertEqual(f({"column": "surface", "tickLength": 8})[0], (0.0, 0.6))  # the Graph page's length
+
+    def test_minor_ticks_touch_the_line(self):
+        a = ax3({"column": "surface", "x": {"minor": True}})
+        a.figure.canvas.draw()
+        majors = [t.tick1line.get_data() for t in a.xaxis.majorTicks if len(t.tick1line.get_data()[0]) == 2]
+        minors = [t.tick1line.get_data() for t in a.xaxis.minorTicks if t.tick1line.get_visible() and len(t.tick1line.get_data()[0]) == 2]
+        self.assertTrue(majors and minors)
+        # direction out: the inner end of every tick is on the axis line, so it is the same line for majors and minors:
+        # the inner ends of all ticks lie on one straight line (the axis), and each minor is shorter than a major
+        import numpy as np
+        pts = np.array([[xs[1], ys[1]] for xs, ys in majors + minors], float)
+        u = pts - pts.mean(0)
+        self.assertLess(np.linalg.svd(u, compute_uv=False)[-1], 1e-6 * (1 + np.abs(pts).max()))
+        ln = lambda d: np.hypot(d[0][1] - d[0][0], d[1][1] - d[1][0])
+        self.assertLess(max(ln(m) for m in minors), min(ln(m) for m in majors))
+
+
 if __name__ == "__main__":
     unittest.main()

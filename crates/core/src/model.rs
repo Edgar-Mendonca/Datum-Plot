@@ -780,11 +780,15 @@ pub struct Note {
     /// Font size in points; 0 = the graph's size.
     pub size: f64,
     pub bold: bool,
+    /// 0.6.5 (#115): the line of a line, arrow, box or line at X: its width in points (0 = 1 pt) and style ("" = the
+    /// kind's own: solid, or dashed for boxes and lines at X; solid, dashed, dotted, dashdot).
+    pub width: f64,
+    pub style: String,
 }
 
 impl Default for Note {
     fn default() -> Self {
-        Self { kind: "text".into(), x: 0.0, y: 0.0, x2: 0.0, y2: 0.0, text: String::new(), color: String::new(), size: 0.0, bold: false }
+        Self { kind: "text".into(), x: 0.0, y: 0.0, x2: 0.0, y2: 0.0, text: String::new(), color: String::new(), size: 0.0, bold: false, width: 0.0, style: String::new() }
     }
 }
 

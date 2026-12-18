@@ -1,5 +1,6 @@
 // Format Graph: data sets, axes and the whole graph. Every change applies at once (with undo),
 // so the graph behind the dialog shows it.
+import { tl } from "./i18n";
 import { For, Show, createSignal, createEffect, on, JSX } from "solid-js";
 import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
@@ -384,12 +385,15 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           <p class="inline"><For each={[["text", "Text"], ["arrow", "Arrow"], ["line", "Line"], ["box", "Box"]]}>{([k, l]) => <button class="btn sm" onClick={() => import("./graph").then(m => m.annotate(k))}>＋ {l}</button>}</For>
             <button class="btn sm" title="A dashed vertical line across the graph at an X value (on a date axis: a date)" onClick={lineAt}>＋ Line at {t()?.xFormat ? "a date" : "an X value"}…</button></p>
           <Show when={s().notes?.length} fallback={<p class="muted">No notes yet. Add one with the buttons above (then click or drag on the graph), or Format › Annotate.</p>}>
-            <table class="tbl setfmt"><thead><tr><th>Kind</th><th>Text</th><th>X</th><th>Y</th><th>To X</th><th>To Y</th><th>Colour</th><th>Size</th><th>Bold</th><th /></tr></thead><tbody>
+            <table class="tbl setfmt"><thead><tr><th>Kind</th><th>Text</th><th>X</th><th>Y</th><th>To X</th><th>To Y</th><th>Colour</th><th>Line</th><th>Size</th><th>Bold</th><th /></tr></thead><tbody>
               <For each={s().notes}>{(n, i) => { const put = (patch: Partial<Note>) => set(x => { x.notes[i()] = { ...x.notes[i()], ...patch }; }); const N = (q: { k: "x" | "y" | "x2" | "y2" }) =>
                 <input type="number" style={{ width: "70px" }} value={+n[q.k].toPrecision(5)} onChange={e => { const v = num(e.currentTarget.value); if (v !== null) put(n.kind === "vline" && q.k === "x" ? { x: v, x2: v } : { [q.k]: v }); }} />;  // 0.6.4: a line at X keeps both ends
                 const vl = n.kind === "vline", D = () => <input style={{ width: "96px" }} value={dateText(n.x, "iso")} onChange={async e => { const v = await invoke<number | null>("date_number", { text: e.currentTarget.value }); if (v !== null) put({ x: v, x2: v }); }} />;
                 return <tr><td>{vl ? "line at X" : n.kind}</td><td><input value={n.text} onChange={e => put({ text: e.currentTarget.value })} /></td><td>{vl && t()?.xFormat ? <D /> : <N k="x" />}</td><td>{!vl && <N k="y" />}</td>
                   <td>{n.kind !== "text" && !vl && <N k="x2" />}</td><td>{n.kind !== "text" && !vl && <N k="y2" />}</td><td><ColourBox title="Note colour" value={n.color || "#222222"} noAuto set={v => put({ color: v })} /></td>
+                  {/* 0.6.5 (#115): the line's style and width (lines, arrows, boxes, lines at X) */}
+                  <td><Show when={n.kind !== "text"}><span class="inline notelines"><Pick value={n.style ?? ""} set={v => put({ style: v })} options={[["", n.kind === "box" || vl ? tl("Dashed (usual)") : tl("Solid (usual)")], ["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} />
+                    <input type="number" min="0" max="20" step="0.25" style={{ width: "52px" }} placeholder="1" title="Line width in points (empty: 1)" value={n.width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /></span></Show></td>
                   <td><input type="number" min="0" max="48" style={{ width: "54px" }} value={n.size} title="0 = the graph's size" onChange={e => put({ size: +e.currentTarget.value })} /></td>
                   <td><input type="checkbox" checked={n.bold} onChange={e => put({ bold: e.currentTarget.checked })} /></td><td><button class="btn sm" onClick={() => set(x => { x.notes.splice(i(), 1); })}>Delete</button></td></tr>; }}</For>
             </tbody></table>

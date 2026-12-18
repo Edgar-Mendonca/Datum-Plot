@@ -353,7 +353,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | ✅ 0.6.2 |
 | J19 | Testers' fixes (GitHub #114, #108, #2): the screen pipette on its own hook thread (no lag; Esc and a right-click give up without reaching the window; buttons swallowed in pairs), a symbol fill for your own legend entries, dialog buttons and fallbacks translated. | ✅ 0.6.3 |
 | J20 | Testers' fixes (GitHub #116, #117, #120, PLAN-0.6.4): a line at X on the right part of a broken X axis; legends on broken axes placed alike in layouts and graphs; the linked cursor on every flat XY graph, its button shown on. | ✅ 0.6.4 |
-| J21 | Testers' fixes (GitHub #115, #119, PLAN-0.6.4): line style and width for annotation lines, boxes and arrows; 3D ticks following the tick direction, starting at the axis line. | 🔜 0.6.5 |
+| J21 | Testers' fixes (GitHub #115, #119, PLAN-0.6.4): line style and width for annotation lines, boxes and arrows; 3D ticks following the tick direction, starting at the axis line. | ✅ 0.6.5 |
 | J22 | Layout fonts and faster layouts (GitHub #118, #121, PLAN-0.6.4): the layout's font or each graph's own, a default for new layouts, only changed panels redrawn. | 🔜 0.6.6 |
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | 🔜 0.6.7 |
 | D44 | Three-way graphs (panels by a third factor) | later |
@@ -652,5 +652,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.2** ✅ | Machine learning, second step: regression by a random forest or a neural network, redundancy analysis, and predictions for new rows (B60) |
 | **0.6.3** ✅ | Testers' fixes: the screen pipette, your own legend entries' symbol fill, and translations (J19) |
 | **0.6.4** ✅ | Testers' fixes: notes and legends on broken axes, and the linked cursor in layouts (J20) |
+| **0.6.5** ✅ | Testers' fixes: line style and width for annotations, and 3D ticks that follow the tick direction (J21) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

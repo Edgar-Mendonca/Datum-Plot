@@ -55,5 +55,28 @@ class Breaks(unittest.TestCase):
         self.assertTrue([t for a in plain.axes for t in a.texts if t.get_text() == "in top"][0].get_in_layout())  # unbroken graphs as before
 
 
+class NoteLines(unittest.TestCase):
+    """0.6.5 (#115): a note's line has its own width and style; without them, lines are solid and boxes and lines at X
+    dashed, 1 pt, as before."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_width_and_style(self):
+        from matplotlib.patches import Rectangle
+        g = {"notes": [{"kind": "line", "x": 1, "y": 2, "x2": 5, "y2": 8, "width": 2.5, "style": "dotted"},
+                       {"kind": "box", "x": 1, "y": 2, "x2": 3, "y2": 4},
+                       {"kind": "vline", "x": 6, "width": 1.5, "style": "solid"},
+                       {"kind": "arrow", "x": 1, "y": 2, "x2": 5, "y2": 5, "width": 3, "style": "dashed"}]}
+        f, ax = fig_of(g)
+        line = next(l for l in ax.get_lines() if list(l.get_xdata()) == [1.0, 5.0])
+        self.assertEqual((line.get_linewidth(), line.get_linestyle()), (2.5, ":"))
+        vl = next(l for l in ax.get_lines() if list(l.get_xdata()) == [6.0, 6.0])
+        self.assertEqual((vl.get_linewidth(), vl.get_linestyle()), (1.5, "-"))
+        box = next(p_ for p_ in ax.patches if isinstance(p_, Rectangle) and p_.get_width() == 2)
+        self.assertEqual((box.get_linewidth(), box.get_linestyle()), (1.0, "--"))
+        arrow = next(a_ for a_ in ax.texts if hasattr(a_, "arrow_patch") and a_.arrow_patch is not None)
+        self.assertEqual((arrow.arrow_patch.get_linewidth(), arrow.arrow_patch.get_linestyle()), (3.0, "--"))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1863,6 +1863,28 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("…Predict New Rows offers the models and copies the chosen one's kind, options, data sets and table (0.6.2)", pr?.kind === "predict" && pr.options.model === 77 && pr.options.kind === "mlreg" && pr.options.of?.seed === 3 && JSON.stringify(pr.options.sets) === "[0,1]" && pr.options.other === P.tables[0].id && pr.options.modelName === "Forest model", JSON.stringify(pr));
     await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
   }
+  // 0.6.5 (#115): Format Graph › Notes: each note's line has a style and a width
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.graphs[0].settings.notes = [{ kind: "line", x: 1, y: 0.2, x2: 10, y2: 1.2, text: "", color: "", size: 0, bold: false }];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Notes")'); await q.waitForTimeout(150);
+    const head = (await q.textContent(".dlg .setfmt thead").catch(() => "")) || "";
+    await q.selectOption(".dlg .notelines select", "dotted"); await q.waitForTimeout(150);
+    await q.fill(".dlg .notelines input", "2.5"); await q.press(".dlg .notelines input", "Tab"); await q.waitForTimeout(150);
+    const ns = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.notes?.[0]).filter(Boolean));
+    check("Format Graph › Notes gives each note's line a style and a width (0.6.5, #115)", head.includes("Line") && ns.some(n => n.style === "dotted") && ns.some(n => n.width === 2.5), JSON.stringify([head.slice(0, 80), ns.map(n => [n.style, n.width])]));
+    await q.close();
+  }
   // 0.6.0 (J18): languages. A page whose system is in Chinese: the first start asks once; the View tab and Options
   // switch the window at once; the ribbon, tabs, navigator and status bar are then without English; statistical
   // terms stay English unless asked.

@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.5 — 2026-12-18
+
+Testers' fixes: line style and width for annotations, and 3D ticks that follow the tick direction.
+
+**New**
+- Annotation lines, arrows, boxes and lines at an X value have their own line style (solid, dashed, dotted, dash-dot) and width: the new Line column in Format Graph › Notes.
+
+**Fixed**
+- Ticks on 3D axes follow the tick direction: out, in or across, from the graph style or Format Graph › Graph › Frame sides (X and Y follow the bottom side, Z the left one). Ticks can be turned off there too.
+- 3D ticks start at the axis line. Before, every tick reached a little inside and outside it, so short minor ticks looked as if they floated away from the axis.
+
 ## 0.6.4 — 2026-12-18
 
 Testers' fixes: notes and legends on broken axes, and the linked cursor in layouts.

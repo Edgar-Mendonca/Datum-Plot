@@ -2,6 +2,7 @@
 
 matplotlib draws 3D as flat polygons sorted by depth; shading each polygon by its angle to a light makes the shape
 readable, and the shadows (filled contours projected onto the floor and two walls) show where the peaks are."""
+import matplotlib
 import numpy as np
 
 LIGHT = np.array([-0.45, -0.55, 0.70])  # from the upper left front, as most programs light 3D
@@ -41,8 +42,15 @@ def view(ax, graph):
     # 0.4.72 (#79): the Graph page's tick length reaches the 3D axes (their ticks are a share of the axis, not points:
     # matplotlib's own shares at the usual 4 pt); widths and the axis lines already follow it
     k = (float(graph.get("tickLength") or 0) or 4.0) / 4.0
-    for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
-        axis._axinfo["tick"].update(inward_factor=0.2 * k, outward_factor=0.1 * k)
+    # 0.6.5 (#119): the ticks follow the tick direction (the graph style's, or Format Graph › Graph › Frame sides: X and
+    # Y follow the bottom side, Z the left one) and start at the axis line; before, every tick reached 0.2 inside and
+    # 0.1 outside it. "Ticks off" on that side hides them. The length is as before (0.3 of the axis' share).
+    sides = graph.get("sides") or {}
+    for axis, side, rc in ((ax.xaxis, "bottom", "xtick.direction"), (ax.yaxis, "bottom", "xtick.direction"), (ax.zaxis, "left", "ytick.direction")):
+        s = sides.get(side) or {}
+        total = 0.0 if s.get("ticks") == "off" else 0.3 * k
+        inward, outward = {"in": (total, 0.0), "inout": (total / 2, total / 2)}.get(s.get("dir") or matplotlib.rcParams[rc], (0.0, total))
+        axis._axinfo["tick"].update(inward_factor=inward, outward_factor=outward)
 
 
 def minor(axis, a=None, mg=None, marks=True, frac=0.5):
@@ -81,8 +89,12 @@ def minor(axis, a=None, mg=None, marks=True, frac=0.5):
                     t.tick1line.set_visible(False)
                     continue
                 xs, ys = t.tick1line.get_data()
-                if len(xs) == 2:  # outer end, inner end: the outer share kept
-                    t.tick1line.set_data([xs[0], xs[0] + (xs[1] - xs[0]) * frac], [ys[0], ys[0] + (ys[1] - ys[0]) * frac])
+                if len(xs) == 2:  # outer end, inner end: shortened around the axis line, so it still starts there (#119)
+                    f_ = axis._axinfo["tick"]
+                    o_, i_ = f_["outward_factor"], f_["inward_factor"]
+                    at = o_ / (o_ + i_) if o_ + i_ > 0 else 0.0
+                    lx, ly = xs[0] + (xs[1] - xs[0]) * at, ys[0] + (ys[1] - ys[0]) * at
+                    t.tick1line.set_data([lx + (xs[0] - lx) * frac, lx + (xs[1] - lx) * frac], [ly + (ys[0] - ly) * frac, ly + (ys[1] - ly) * frac])
         return out
     axis.draw_grid, axis._get_updated_ticks = draw_grid, updated
 

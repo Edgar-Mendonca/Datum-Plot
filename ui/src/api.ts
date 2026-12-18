@@ -32,7 +32,7 @@ export interface GraphSettings {
   /** XY: polar axes. Matrix: contour levels and the 3D view. */ polar?: boolean; levels?: number; elev?: number; azim?: number; /** 3D (D46): flat colours, shadows on the floor and walls. */ flat?: boolean; shadows?: boolean; /** Waterfall: lift between curves (0 = automatic). */ offset?: number;
 }
 /** An annotation in data coordinates: text at (x, y); an arrow from (x, y) to (x2, y2); a line; a box with those corners. */
-export interface Note { kind: string; x: number; y: number; x2: number; y2: number; text: string; color: string; size: number; bold: boolean }
+export interface Note { kind: string; x: number; y: number; x2: number; y2: number; text: string; color: string; size: number; bold: boolean; /** 0.6.5 (#115): line width in pt (0 = 1) and style ("" = the kind's own). */ width?: number; style?: string }
 export interface Graph { id: number; table: number; name: string; settings: GraphSettings }
 export interface Analysis { id: number; table: number; name: string; kind: string; sets: number[]; options: Record<string, any> }
 /** An analysis's results from Python (py/datum/analysis.py). */

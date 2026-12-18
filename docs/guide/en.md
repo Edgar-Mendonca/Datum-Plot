@@ -232,7 +232,7 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 
 - Hover a point to see its values: on a mean, the mean, n, SD and SEM; on a single value (when the graph shows each value), that value with its row and replicate in the table.
 - Box plots: **Format Graph › Whiskers** sets where the whiskers end: min to max (the default), Tukey (1.5 × IQR, values beyond as points) or percentiles.
-- Drag a note to move it; double-click it to edit.
+- Drag a note to move it; double-click it to edit. In **Format Graph › Notes**, the **Line** column sets the line of a line, arrow, box or line at X: its style (solid, dashed, dotted, dash-dot) and width in points (0.6.5).
 - Right-click a point to exclude it.
 - **Zoom to a Box**, **Pan** and **Region Tools** are in the graph's right-click menu; [[Ctrl]] and the mouse wheel zoom the view.
 - **Region Tools**: drag over part of the curves and the region stays on the graph. Move it, or drag its edges; its panel follows as you drag, with **Statistics**, **Integrate**, **Quick Fit** (a line or any model), **Quick Peaks** and **FFT**. **Keep** turns it into a linked analysis limited to that X range.
@@ -255,7 +255,7 @@ More diagrams and 3D (0.5.17): a column table can be a **Venn diagram** (two or 
 
 ### 3D graphs
 
-3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view. Minor ticks (**Format Axes › Minor ticks**) work on 3D axes too, with their own length. The **Z Axis** page (0.5.21) sets Z's range, title, major tick spacing and minor ticks; while it is left as it is, Z follows the Y axis as before. **Major tick spacing** works on all three 3D axes. On a page layout, a long title stays inside its panel.
+3D surfaces are lit, so their shape is easy to read (untick **Format Graph › Graph › Light shading** for flat colours), and **Shadows on the floor and walls** adds filled contours under the surface and its profiles on the back walls. Measured points that are not on a grid (X, Y and Z in a table of many variables) make a **3D surface from points**: Datum Plot joins them with triangles and shows the points on the surface. **Tilt** and **turn** set the view. Minor ticks (**Format Axes › Minor ticks**) work on 3D axes too, with their own length. 3D ticks follow the tick direction (the graph style's, or **Format Graph › Graph › Frame sides**: X and Y follow the bottom side, Z the left one) and start at the axis line (0.6.5). The **Z Axis** page (0.5.21) sets Z's range, title, major tick spacing and minor ticks; while it is left as it is, Z follows the Y axis as before. **Major tick spacing** works on all three 3D axes. On a page layout, a long title stays inside its panel.
 
 More 3D graphs (**Graph › Graph Type**): **3D bars** for grouped tables (a bar per row and data set, as tall as the mean) and matrix tables (a bar per cell, coloured by Z); a **3D line** through X, Y and Z in row order, for paths and trajectories, coloured by a fourth variable if there is one; and **several surfaces in one plot**: in a table of many variables, every variable after X and Y becomes its own surface, each in its colour, with a legend.
 

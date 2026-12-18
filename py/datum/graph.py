@@ -631,11 +631,14 @@ def draw_notes(ax, graph, size):
         col, fs = n.get("color") or "#222222", float(n.get("size") or 0) or size
         x, y, x2, y2, kind = float(n.get("x", 0)), float(n.get("y", 0)), float(n.get("x2", 0)), float(n.get("y2", 0)), n.get("kind", "text")
         fw = "bold" if n.get("bold") else "normal"
+        # 0.6.5 (#115): the note's own line width and style ("" keeps the kind's own: dashed boxes and lines at X)
+        lw = float(n.get("width") or 0) or 1.0
+        own = {"solid": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}.get(n.get("style") or "")
         if kind == "arrow":
             made.append(ax.annotate(n.get("text", ""), xy=(x2, y2), xytext=(x, y), xycoords=tr, textcoords=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="center", zorder=6,
-                                    arrowprops={"arrowstyle": "-|>", "color": col, "lw": 1.0, "shrinkA": 4 if n.get("text") else 0, "shrinkB": 1}))
+                                    arrowprops={"arrowstyle": "-|>", "color": col, "lw": lw, "linestyle": own or "-", "shrinkA": 4 if n.get("text") else 0, "shrinkB": 1}))
         elif kind == "line":
-            made += ax.plot([x, x2], [y, y2], color=col, linewidth=1.0, zorder=6, transform=tr, clip_on=not brk)
+            made += ax.plot([x, x2], [y, y2], color=col, linewidth=lw, linestyle=own or "-", zorder=6, transform=tr, clip_on=not brk)
             if n.get("text"):
                 made.append(ax.text((x + x2) / 2, (y + y2) / 2, n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="center", va="bottom", zorder=6))
         elif kind == "vline":  # 0.3.12: a vertical line across the plot at X (a typed date), its label at the top
@@ -647,12 +650,12 @@ def draw_notes(ax, graph, size):
             else:
                 hosts = [ax] if not brk else [brk[1], brk[2]]
             for h_ in hosts:
-                made.append(h_.axvline(x, color=col, linewidth=1.0, linestyle="--", zorder=6))
+                made.append(h_.axvline(x, color=col, linewidth=lw, linestyle=own or "--", zorder=6))
             if n.get("text"):
                 top_ = hosts[-1] if not brk or brk[0] == "x" else brk[2]
                 made.append(top_.text(x, 1.0, " " + n["text"], transform=top_.get_xaxis_transform(), color=col, fontsize=fs, fontweight=fw, ha="left", va="top", zorder=6))
         elif kind == "box":
-            made.append(ax.add_patch(Rectangle((min(x, x2), min(y, y2)), abs(x2 - x), abs(y2 - y), transform=tr, clip_on=not brk, fill=False, edgecolor=col, linewidth=1.0, linestyle="--", zorder=6)))
+            made.append(ax.add_patch(Rectangle((min(x, x2), min(y, y2)), abs(x2 - x), abs(y2 - y), transform=tr, clip_on=not brk, fill=False, edgecolor=col, linewidth=lw, linestyle=own or "--", zorder=6)))
             if n.get("text"):
                 made.append(ax.text(min(x, x2), max(y, y2), " " + n["text"], transform=tr, color=col, fontsize=fs, fontweight=fw, ha="left", va="bottom", zorder=6))
         elif n.get("text"):
