@@ -87,8 +87,13 @@ function scan(file, src, opt = {}) {
           // Datum Plot 0.6.0: a value drawn as it is ({l} from a list, {x.name}) goes through tv(): known text is
           // translated, anything else (a user's name, a number, an element) is drawn unchanged.
           const x = c.expression;
-          if ((ts.isIdentifier(x) || ts.isPropertyAccessExpression(x) || ts.isElementAccessExpression(x)) && !/children$/.test(x.getText(sf))) edit(x.getStart(sf), x.end, `__tv(${x.getText(sf)})`);
-          else wrap(x, true, true);
+          const ref = y => (ts.isIdentifier(y) || ts.isPropertyAccessExpression(y) || ts.isElementAccessExpression(y)) && !/children$/.test(y.getText(sf));
+          if (ref(x)) edit(x.getStart(sf), x.end, `__tv(${x.getText(sf)})`);
+          else {
+            // {p.okText ?? "OK"}, {p.title || "Colour"}: the value given is drawn through tv() too, not only the fallback
+            if (ts.isBinaryExpression(x) && [ts.SyntaxKind.QuestionQuestionToken, ts.SyntaxKind.BarBarToken].includes(x.operatorToken.kind) && ref(x.left)) edit(x.left.getStart(sf), x.left.end, `__tv(${x.left.getText(sf)})`);
+            wrap(x, true, true);
+          }
         }
         return;
       }

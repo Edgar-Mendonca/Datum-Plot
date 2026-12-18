@@ -705,7 +705,7 @@ def custom_handle(c):
     ls = {"dashed": "--", "dotted": ":", "dashdot": "-."}.get(c.get("line") or "", "-")
     return Line2D([], [], color=col, linestyle="none" if kind == "symbol" else ls, linewidth=float(c.get("width") or 0) or 1.5,
                   marker="" if kind == "line" else (SYMBOLS.get(c.get("symbol") or "circle") or "o"), markersize=float(c.get("size") or 0) or 6,
-                  markerfacecolor=col if filled else "none", markeredgecolor=edge)
+                  markerfacecolor=(c.get("face") or col) if filled else "none", markeredgecolor=edge)  # 0.6.3 (#108): its own fill
 
 
 def legend_kw(box, kw, a):

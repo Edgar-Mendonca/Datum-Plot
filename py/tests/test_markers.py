@@ -58,6 +58,16 @@ class Markers(unittest.TestCase):
         handle = graph.custom_handle({"kind": "symbol", "symbol": "star", "filled": False, "color": "#123456"})
         self.assertEqual(to_rgba(handle.get_markerfacecolor())[3], 0.0)
 
+    def test_custom_entry_symbol_fill(self):
+        """0.6.3 (#108): your own legend entries have a symbol fill of their own, as data sets do (none: the colour)."""
+        own = graph.custom_handle({"kind": "linesymbol", "symbol": "circle", "filled": True, "color": "#123456", "face": "#FFCC00"})
+        self.assertEqual(to_rgba(own.get_markerfacecolor())[:3], to_rgba("#FFCC00")[:3])
+        self.assertEqual(to_rgba(own.get_color())[:3], to_rgba("#123456")[:3])
+        auto = graph.custom_handle({"kind": "symbol", "symbol": "circle", "filled": True, "color": "#123456"})
+        self.assertEqual(to_rgba(auto.get_markerfacecolor())[:3], to_rgba("#123456")[:3])
+        hollow = graph.custom_handle({"kind": "symbol", "symbol": "circle", "filled": False, "color": "#123456", "face": "#FFCC00"})
+        self.assertEqual(to_rgba(hollow.get_markerfacecolor())[3], 0.0)  # not filled: see-through whatever the fill
+
 
 if __name__ == "__main__":
     unittest.main()

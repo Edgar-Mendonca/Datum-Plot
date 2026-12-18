@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.3 — 2026-12-18
+
+Testers' fixes: the screen pipette, your own legend entries' symbol fill, and translations.
+
+**Fixed**
+- The screen pipette no longer slows the mouse. Before, the mouse could lag for seconds while picking, and Windows could stop the pipette from seeing the keyboard and the mouse.
+- Esc now gives the pipette up: it no longer closes Format Graph while the pipette stays on.
+- A right-click gives the pipette up without opening a menu.
+- After the pipette, the mouse always reaches other programs again. Before, giving up could leave the mouse unable to click outside Datum Plot until a restart.
+- Buttons of some dialogs (for example Create in New Data Table) and a few other texts now show in the chosen language.
+- The Number group on the Data tab is now translated as number formats in Chinese, Japanese and French.
+
+**New**
+- Your own legend entries have a symbol fill colour, as data sets do (Format Graph › Legend › Add Entry…); automatic is the entry's colour.
+
 ## 0.6.2 — 2026-12-17
 
 Machine learning, second step: regression by a random forest or a neural network, redundancy analysis, and predictions for new rows.

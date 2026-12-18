@@ -1,6 +1,6 @@
 // Small building blocks: icons, menus, dialogs, tabs and form rows.
 import { For, Show, JSX, createSignal, onMount, onCleanup, createContext, useContext } from "solid-js";
-import { menu, setMenu, Item, closeDialog, msg, setMsg } from "./store";
+import { menu, setMenu, Item, closeDialog, msg, setMsg, screenPick } from "./store";
 import { Help } from "./help";
 import { LANGS, tx } from "./i18n";
 
@@ -50,7 +50,7 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
   const me = useContext(DialogOf), close = () => closeDialog(me);
   const done = async () => { if (!p.ok || (await p.ok()) !== false) close(); };
   const key = (e: KeyboardEvent) => {
-    if (e.key === "Escape") { e.stopPropagation(); close(); }
+    if (e.key === "Escape") { e.stopPropagation(); if (!screenPick()) close(); }
     // 0.3.12: Enter in a text box first commits what was typed (its change event), then presses OK.
     if (e.key === "Enter" && !(e.target instanceof HTMLTextAreaElement) && !(e.target instanceof HTMLButtonElement)) {
       e.preventDefault();
@@ -75,7 +75,7 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
       <div class="dlg" classList={{ wide: p.wide }} ref={el}>
         <header onMouseDown={drag}>{tx(p.title)}{p.help && <Help k={p.help} />}<button class="x" onClick={close}>×</button></header>
         <div class="bd">{p.children}</div>
-        <footer>{p.extra}<span class="grow" />{p.ok && <button class="btn pri" onClick={done}>{p.okText ?? "OK"}</button>}<button class="btn" onClick={close}>{p.cancel ?? (p.ok ? "Cancel" : "Close")}</button></footer>
+        <footer>{p.extra}<span class="grow" />{p.ok && <button class="btn pri" onClick={done}>{tx(p.okText ?? "OK")}</button>}<button class="btn" onClick={close}>{tx(p.cancel ?? (p.ok ? "Cancel" : "Close"))}</button></footer>
       </div>
     </div>
   );

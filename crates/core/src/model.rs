@@ -689,11 +689,13 @@ pub struct CustomEntry {
     pub filled: bool,
     pub edge: String,
     pub pattern: String,
+    /// 0.6.3 (#108): a filled symbol's own inside colour ("" = the entry's colour), as Data Sets' Symbol fill.
+    pub face: String,
 }
 
 impl Default for CustomEntry {
     fn default() -> Self {
-        Self { id: String::new(), kind: "line".into(), text: String::new(), color: String::new(), line: "solid".into(), width: 0.0, symbol: "circle".into(), size: 0.0, filled: true, edge: String::new(), pattern: String::new() }
+        Self { id: String::new(), kind: "line".into(), text: String::new(), color: String::new(), line: "solid".into(), width: 0.0, symbol: "circle".into(), size: 0.0, filled: true, edge: String::new(), pattern: String::new(), face: String::new() }
     }
 }
 

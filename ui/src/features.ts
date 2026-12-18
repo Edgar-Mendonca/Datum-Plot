@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.2";
+export const VERSION_NOW = "0.6.3";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -71,7 +71,8 @@ export const RELEASES: Record<string, string> = {
   "0.6.0": "The window in five languages",
   "0.6.1": "Machine learning: classification",
   "0.6.2": "Machine learning: regression and redundancy analysis",
-  "0.6.3": "HDF5 and NetCDF import",
+  "0.6.3": "Testers' fixes: the pipette, your own legend entries' symbol fill, translations",
+  "0.6.4": "HDF5 and NetCDF import",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -319,7 +320,8 @@ export const FEATURES: Feature[] = [
   ["J18", "The window in five languages", "0.6.0", "English, Simplified Chinese, Japanese, French and Spanish, chosen in Options or on the View tab; statistical terms stay English with their meaning in a tip.", ""],
   ["B59", "Machine learning: classification", "0.6.1", "Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions.", "scikit-learn"],
   ["B60", "Machine learning: regression and redundancy analysis", "0.6.2", "Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows.", "scikit-learn"],
-  ["A32", "HDF5 and NetCDF import", "0.6.3", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py"],
+  ["J19", "Testers' fixes: the pipette and legend entries", "0.6.3", "The screen pipette no longer slows the mouse, Esc and a right-click give it up cleanly; your own legend entries have a symbol fill; buttons and fallbacks translated.", ""],
+  ["A32", "HDF5 and NetCDF import", "0.6.4", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
   ["D28", "Label angles and text sizes", "0.4.13", "The X axis labels' angle (automatic: tilted only if they would overlap; or horizontal, 30°, 45°, 90°) and sizes of their own for the title, axis titles, axis numbers and group names, and the legend.", ""],

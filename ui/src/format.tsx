@@ -90,13 +90,14 @@ export const formatGraph = (g0: Graph, page = "sets") => {
 const EntryPreview = (p: { c: CustomEntry }) => {
   const dash = () => ({ dashed: "6 3", dotted: "1.5 3", dashdot: "6 3 1.5 3" } as Record<string, string>)[p.c.line] ?? "";
   const col = () => p.c.color || "#222222", edge = () => p.c.edge || col(), fill = () => (p.c.filled ? col() : "none");
+  const face = () => (p.c.filled ? p.c.face || col() : "none");  // 0.6.3 (#108): a symbol's own fill
   /** 0.5.19 (#107): every symbol the entry can have, drawn as the engine draws it (before, only four were). */
   const mark = () => {
     const r = Math.max(2, (p.c.size || 6) / 2), sym = p.c.symbol || "circle";
     const ring = (n: number, turn: number, rad: (i: number) => number = () => r) => Array.from({ length: n }, (_, i) => { const a = turn + (2 * Math.PI * i) / n; return `${30 + rad(i) * Math.sin(a)},${12 - rad(i) * Math.cos(a)}`; }).join(" ");
     const pts: Record<string, string> = { triangle: ring(3, 0), down: ring(3, Math.PI), diamond: ring(4, 0), pentagon: ring(5, 0), hexagon: ring(6, 0), star: ring(10, 0, i => (i % 2 ? r * 0.45 : r * 1.15)) };
-    return sym === "none" ? null : sym === "square" ? <rect x={30 - r} y={12 - r} width={2 * r} height={2 * r} fill={fill()} stroke={edge()} />
-      : pts[sym] ? <polygon points={pts[sym]} fill={fill()} stroke={edge()} /> : <circle cx="30" cy="12" r={r} fill={fill()} stroke={edge()} />;
+    return sym === "none" ? null : sym === "square" ? <rect x={30 - r} y={12 - r} width={2 * r} height={2 * r} fill={face()} stroke={edge()} />
+      : pts[sym] ? <polygon points={pts[sym]} fill={face()} stroke={edge()} /> : <circle cx="30" cy="12" r={r} fill={face()} stroke={edge()} />;
   };
   return <svg class="entrypv" width="60" height="24" viewBox="0 0 60 24">
     <Show when={p.c.kind === "box"}><rect x="14" y="5" width="32" height="14" fill={fill()} stroke={edge()} stroke-width={p.c.width || 0.8} /></Show>
@@ -121,7 +122,9 @@ export const entryDialog = (start: CustomEntry, done: (c: CustomEntry) => void) 
         <Show when={k() === "line" || k() === "linesymbol"}><label>Line</label><span class="inline"><Pick value={c().line} set={v => put({ line: v })} options={[["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} />
           <input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1.5" value={c().width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
         <Show when={k() === "symbol" || k() === "linesymbol"}><label>Symbol</label><span class="inline"><Pick value={c().symbol} set={v => put({ symbol: v })} options={SYMBOLS.filter(x => x[0] !== "none")} />
-          <input type="number" min="0" max="40" step="0.5" style={{ width: "55px" }} placeholder="6" value={c().size || ""} onChange={e => { const v = +e.currentTarget.value; put({ size: isFinite(v) ? Math.min(40, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
+          <input type="number" min="0" max="40" step="0.5" style={{ width: "55px" }} placeholder="6" value={c().size || ""} onChange={e => { const v = +e.currentTarget.value; put({ size: isFinite(v) ? Math.min(40, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span>
+            {/* 0.6.3 (#108): the symbol's own fill, as Data Sets' Symbol fill (automatic: the colour) */}
+            <Show when={c().filled}><span class="muted">fill</span><span class="symfill"><ColourBox title="Symbol fill" value={c().face || ""} auto={c().color || "#222222"} set={v => put({ face: v })} /></span></Show></span></Show>
         <Show when={k() === "box"}><label>Pattern</label><span class="inline"><Pick value={c().pattern} set={v => put({ pattern: v })} options={PATTERNS} />
           <span class="muted">border</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="0.8" value={c().width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /><span class="muted">pt</span></span></Show>
         <label>Preview</label><span class="inline"><EntryPreview c={c()} /><Show when={k() === "text"}><b>{c().text || "Heading"}</b></Show><Show when={k() !== "text"}><span>{c().text}</span></Show></span>

@@ -77,7 +77,7 @@ Everything stays on your computer. The only network call is the update check to 
 
 ### Coming next
 - Testers' requests from GitHub issues come first, released in small steps.
-- **HDF5 and NetCDF import** for instrument files (0.6.3).
+- **HDF5 and NetCDF import** for instrument files (0.6.4).
 - **1.0 Stable**: a signed installer and a validation report against reference values.
 - Mac and Linux versions are on hold for now. The full plan is in the [roadmap](docs/MEMORY.md#3-roadmap).
 
@@ -108,13 +108,13 @@ The ⓘ How to use button in the console and the ? beside it in the ribbon show 
 
 If Datum Plot helped your work, please cite it with the version you used (File › Updates shows it):
 
-> Mendonca, E. (2026). *Datum Plot* (Version 0.6.2) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
+> Mendonca, E. (2026). *Datum Plot* (Version 0.6.3) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
 
 ```bibtex
 @software{datum_plot,
   author  = {Mendonca, Edgar},
   title   = {Datum Plot},
-  version = {0.6.2},
+  version = {0.6.3},
   year    = {2026},
   url     = {https://github.com/Edgar-Mendonca/Datum-Plot},
   license = {MIT}

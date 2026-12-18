@@ -181,6 +181,8 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await p.selectOption('.dlg .entryform select:has(option[value="star"])', "star"); await p.waitForTimeout(80);
     const star = await p.$eval(".dlg .entryform svg.entrypv polygon", el => el.getAttribute("points").trim().split(/\s+/).length).catch(() => 0);
     check("a legend entry's preview shows the symbol chosen (a star), not always a circle (0.5.19)", star === 10, String(star));
+    // 0.6.3 (#108): a filled symbol entry has a Symbol fill of its own, as data sets do
+    check("…and a filled symbol entry offers its own symbol fill (0.6.3)", !!(await p.$(".dlg .entryform .symfill button")));
     await p.selectOption(".dlg .entryform select >> nth=0", "box"); await p.waitForTimeout(80);
     await p.click('.dlg:has(.entryform) .btn.pri'); await p.waitForTimeout(200);
     const lc = (await ops()).find(o => o.GraphSet)?.GraphSet.settings.legend;
@@ -229,6 +231,18 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const typedC = (await ops()).filter(o => o.GraphSet).pop()?.GraphSet.settings.sets[0]?.color;
     const kept = (await calls("set_options")).pop()?.opts?.recentColours ?? [];
     check("…a typed HEX is applied and kept among the recent colours, with your options", typedC?.toUpperCase() === "#336699" && kept[0] === "#336699" && !(await p.$(".swpop")), JSON.stringify([typedC, kept]));
+    // 0.6.3 (#114): while the pipette picks, Esc belongs to it: Format Graph and the picker stay open, the colour still comes
+    await p.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__inv0 = inv; window.__TAURI__.core.invoke = async (c, a) => (c === "pick_screen_colour" ? new Promise(r => setTimeout(() => r("#AA5500"), 700)) : inv(c, a)); });
+    await reset();
+    await p.click(".dlg .setfmt tbody tr >> nth=0 >> .swbtn >> nth=0"); await p.waitForTimeout(150);
+    await p.click(".swpop .cp-pip"); await p.waitForTimeout(100);
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+    const open2 = !!(await p.$(".dlg .setfmt")) && !!(await p.$(".swpop"));
+    await p.waitForTimeout(900);
+    const slow = (await ops()).filter(o => o.GraphSet).pop()?.GraphSet.settings.sets[0]?.color;
+    await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv0; });
+    check("…while the pipette picks, Esc closes neither Format Graph nor the picker, and the colour is taken (0.6.3, #114)", open2 && slow?.toUpperCase() === "#AA5500", JSON.stringify([open2, slow]));
+    await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   }
   await reset();
   await p.click('.dlg button:has-text("Reset all colours")'); await p.waitForTimeout(200);

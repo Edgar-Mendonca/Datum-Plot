@@ -19,6 +19,8 @@ export const [opts, setOpts] = createSignal<Options>({
   dpi: 300, paper: "A4", landscape: false, company: "", logo: "", styles: {},
 });
 /** 0.6.0 (J18): the window's language and whether statistical terms are translated too, shown at once. */
+/** 0.6.3 (#114): the screen pipette is picking: Esc and a right-click belong to it, not to the window's dialogs and menus. */
+export const [screenPick, setScreenPick] = createSignal(false);
 export const applyLang = async (o: Options) => {
   setTermsOn(!!o.langTerms); await setLang(o.lang || "en");
   await graphText(!!o.langGraphs, map => invoke("set_graph_text", { map }));
@@ -109,6 +111,7 @@ export const toast = (text: string, ok = false) => { setMsg({ text, ok }); clear
 export type Item = { label: string; run?: () => void; keys?: string; off?: boolean; on?: boolean; sub?: Item[]; icon?: string } | "-";
 export const [menu, setMenu] = createSignal<{ x: number; y: number; items: Item[] } | null>(null);
 export const openMenu = (e: MouseEvent | { x: number; y: number }, items: Item[]) => {
+  if (screenPick()) return;  // 0.6.3 (#114): a right-click while the pipette picks gives up, it opens no menu
   if ("preventDefault" in e) e.preventDefault();
   const r = (e as MouseEvent).currentTarget instanceof HTMLElement && (e as MouseEvent).type === "click" ? ((e as MouseEvent).currentTarget as HTMLElement).getBoundingClientRect() : null;
   setMenu({ x: r ? r.left : (e as MouseEvent).clientX ?? (e as any).x, y: r ? r.bottom + 2 : (e as MouseEvent).clientY ?? (e as any).y, items });
