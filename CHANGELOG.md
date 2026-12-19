@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.14 — 2026-12-19
+
+A Plot page for the other graphs of many variables.
+
+**New**
+- Ternary, bubble, vector, parallel-coordinates, scatter-matrix and scatter-with-margins graphs (tables of many variables) also get a **Plot** page instead of a list of data sets. Each graph shows the options it uses:
+  - One colour (instead of the scheme or the colour map), and the **Opacity**.
+  - The symbols and their size, and the symbols' border.
+  - The **Largest bubble**, in points across.
+  - The **Arrow width**, and the width of parallel-coordinates lines.
+
 ## 0.6.13 — 2026-12-19
 
 A Plot page for 3D scatter, 3D lines and surfaces from points.

@@ -104,5 +104,33 @@ class PointsLook(unittest.TestCase):
         self.assertEqual((len(fig.axes), len(ax.collections)), (2, 2))  # the colour bar, and the measured points
 
 
+class OtherLook(unittest.TestCase):
+    """0.6.14 (D79, #123): ternary, bubble, vector, parallel coordinates, scatter matrix and margins take the Plot page."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_points(self):
+        from matplotlib.colors import to_hex
+        _, ax = draw3("ternary", {"color": "#FF0000", "alpha": 0.3, "edge": "none"})
+        sc = ax.collections[-1]
+        self.assertEqual((to_hex(sc.get_facecolors()[0][:3]), sc.get_alpha(), float(sc.get_linewidths()[0])), ("#ff0000", 0.3, 0.0))
+        _, ax = draw3("marginal", {"color": "#00FF00", "symbol": "square", "size": 6})
+        ln = ax.lines[0]
+        self.assertEqual((ln.get_color(), ln.get_marker(), ln.get_markersize()), ("#00FF00", "s", 6.0))
+        fig, _ = draw3("matrix", {"color": "#0000FF", "alpha": 0.4})
+        pts = [ln for a in fig.axes for ln in a.lines if ln.get_marker() == "o"]
+        self.assertTrue(pts and all(ln.get_color() == "#0000FF" and ln.get_alpha() == 0.4 for ln in pts))
+
+    def test_bubbles_arrows_lines(self):
+        fig, ax = draw3("bubble", {"size": 50, "color": "#123456"})
+        self.assertEqual(len(fig.axes), 1)  # one colour: no colour bar
+        self.assertAlmostEqual(float(ax.collections[0].get_sizes().max()), 2400 + 4, places=3)  # 50 pt across
+        fig, ax = draw3("vector", {"color": "#FF0000", "lineWidth": 2})
+        self.assertEqual((len(fig.axes), ax.collections[0].width), (1, 0.01))
+        _, ax = draw3("parallel", {"lineWidth": 2, "alpha": 0.9})
+        data = [ln for ln in ax.lines if ln.get_linewidth() == 2]
+        self.assertTrue(data and all(ln.get_alpha() == 0.9 for ln in data))
+
+
 if __name__ == "__main__":
     unittest.main()

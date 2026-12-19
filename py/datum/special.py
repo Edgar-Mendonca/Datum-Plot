@@ -34,7 +34,6 @@ def title(ax, graph, size):
 
 
 def ternary_figure(fig, ax, table, graph, colors, size):
-    from .graph import style_of
     V, names = variables(table, 3)
     V = V[(V >= 0).all(1) & (V.sum(1) > 0)]
     f = V / V.sum(1, keepdims=True)
@@ -52,10 +51,12 @@ def ternary_figure(fig, ax, table, graph, colors, size):
             ax.text(*(a + (a - corner[k]) * 0.04), f"{t * 100:.0f}", fontsize=size * 0.6, color="#8A96A3", ha="center", va="center")
     for (x, y), n, (ha, va, dx, dy) in zip(corner, names, [("center", "bottom", 0, 0.04), ("right", "top", -0.02, -0.03), ("left", "top", 0.02, -0.03)]):
         ax.text(x + dx, y + dy, n, fontsize=size, fontweight="bold" if graph.get("boldTitles", True) else "normal", ha=ha, va=va)
-    st = style_of(graph, 0, colors)
+    st, look = point_look(graph, colors)  # 0.6.14 (D79, #123): Format Graph › Plot
     from .graph import SYMBOLS
+    from .three import edges
+    lw, ec = edges(look, 0.8, st["color"])
     ax.scatter(xy[:, 0], xy[:, 1], s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=st["color"] if st["filled"] else "white",
-               edgecolors=st["color"], linewidths=0.8, zorder=3)
+               edgecolors=ec, linewidths=lw, alpha=look.get("alpha"), zorder=3)
     ax.set_xlim(-0.08, 1.08)
     ax.set_ylim(-0.1, math.sqrt(3) / 2 + 0.1)
     title(ax, graph, size)
@@ -68,9 +69,15 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     V, names = variables(table, n)
     x, y, z = V[:, 0], V[:, 1], np.abs(V[:, 2])
     zmax = z.max() if len(z) and z.max() > 0 else 1.0
-    area = 600 * z / zmax + 4  # points²: the largest bubble about 25 pt across
-    kw = dict(s=area, alpha=0.7, edgecolors="white", linewidths=0.6, zorder=3)
-    if n == 4:
+    look = graph.get("plot") or {}  # 0.6.14 (D79, #123): the largest bubble's size, one colour, opacity and edges
+    big = (float(look.get("size") or 25.0) / 25.0) ** 2 * 600
+    area = big * z / zmax + 4  # points²: the largest bubble about 25 pt across (or as set)
+    from .three import edges
+    lw, ec = edges(look, 0.6, "white")
+    kw = dict(s=area, alpha=0.7 if look.get("alpha") is None else look["alpha"], edgecolors=ec, linewidths=lw, zorder=3)
+    if look.get("color"):
+        colors = [look["color"]]
+    if n == 4 and not look.get("color"):
         from .graph import colorbar, colormap
         sc = ax.scatter(x, y, c=V[:, 3], cmap=colormap(graph), **kw)
         colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, location="top", pad=0.02, fraction=0.05, aspect=30)  # above, so the size key has the right side
@@ -83,7 +90,7 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     ax.margins(0.12)
     # A key of three bubble sizes.
     ref = [v for v in (zmax, zmax / 2, zmax / 4)]
-    handles = [ax.scatter([], [], s=600 * v / zmax + 4, color="#B8C0CA", edgecolors="white") for v in ref]
+    handles = [ax.scatter([], [], s=big * v / zmax + 4, color="#B8C0CA", edgecolors="white") for v in ref]
     leg = ax.legend(handles, [f"{v:.3g}" for v in ref], title=names[2], title_fontsize=size * 0.8, fontsize=size * 0.75, frameon=False, loc="upper left",
                     bbox_to_anchor=(1.02, 1), labelspacing=1.4, borderaxespad=0) if (graph.get("legend") or {}).get("show", True) else None
     title(ax, graph, size)
@@ -323,8 +330,13 @@ def vector_figure(fig, ax, table, graph, colors, size):
     gap = float(np.median([np.sort(np.hypot(*(P - p).T))[1] for p in P[:400]])) if len(P) > 1 else 1.0
     scale = ref / (0.9 * gap) if ref > 0 and gap > 0 else None
     from .graph import colorbar, colormap
-    q = ax.quiver(x, y, u, v, mag, cmap=colormap(graph), angles="xy", scale_units="xy", scale=scale, pivot="tail", width=0.005, zorder=3)
-    colorbar(fig, q, ax, graph, f"Length of ({names[2]}, {names[3]})", {"fontsize": size * 0.8}, size * 0.75, pad=0.02, fraction=0.05)
+    look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour (no colour bar), the arrows' width and opacity
+    kw = dict(angles="xy", scale_units="xy", scale=scale, pivot="tail", width=0.005 * float(look.get("lineWidth") or 1.0), alpha=look.get("alpha"), zorder=3)
+    if look.get("color"):
+        ax.quiver(x, y, u, v, color=look["color"], **kw)
+    else:
+        q = ax.quiver(x, y, u, v, mag, cmap=colormap(graph), **kw)
+        colorbar(fig, q, ax, graph, f"Length of ({names[2]}, {names[3]})", {"fontsize": size * 0.8}, size * 0.75, pad=0.02, fraction=0.05)
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(axis_title(graph.get("x") or {}, names[0], ""), fontsize=size, fontweight=bold)
     ax.set_ylabel(axis_title(graph.get("y") or {}, names[1], ""), fontsize=size, fontweight=bold)

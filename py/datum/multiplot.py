@@ -116,6 +116,7 @@ def parallel_figure(fig, ax, table, graph, colors, size):
     """Each row a line across the variables, each variable scaled to its own range (its min and max written at the
     ends of its axis); rows coloured by their row title (a group), or by the first variable."""
     from .graph import colormap
+    look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour, the lines' width and opacity
     V, names = all_vars(table)
     rows = row_names(table, V)
     lo, hi = V.min(0), V.max(0)
@@ -130,7 +131,7 @@ def parallel_figure(fig, ax, table, graph, colors, size):
             c = colors[groups.index(rows[i]) % len(colors)]
         else:
             c = colormap(graph)(float(S[i, 0]))
-        h, = ax.plot(xs, s, color=c, lw=0.8, alpha=0.6)
+        h, = ax.plot(xs, s, color=look.get("color") or c, lw=float(look.get("lineWidth") or 0.8), alpha=0.6 if look.get("alpha") is None else look["alpha"])  # 0.6.14 (D79)
         if groups:
             handles.setdefault(rows[i], h)
     for j in xs:

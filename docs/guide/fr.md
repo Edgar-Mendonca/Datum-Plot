@@ -247,6 +247,8 @@ Sur un graphique de matrice, la première page de Format Graph est **Plot** (tra
 
 Les nuages 3D, les lignes 3D et les surfaces à partir de points d’un tableau à plusieurs variables ont aussi une page **Plot** : une couleur ou le jeu de couleurs (ou la palette de la quatrième variable), l’**Opacity** (opacité), les **Symbols** (symboles) et leur taille, leur bordure, les **Drop lines** (lignes au sol) de chaque point, l’épaisseur de la ligne, les bords des triangles, et l’affichage des **Measured points** (points mesurés) (0.6.13).
 
+Les graphiques ternaires, à bulles, vectoriels, en coordonnées parallèles, les matrices de nuages et les nuages avec marges ont aussi une page **Plot** : une seule couleur, l’**Opacity** (opacité), les symboles et leur taille, la **Largest bubble** (plus grosse bulle, en points de diamètre), la bordure des symboles, l’**Arrow width** (largeur des flèches) et l’épaisseur des lignes, là où le graphique les utilise (0.6.14).
+
 ![Un tableau matrice représenté en carte de contours avec un ajustement de surface.](img/contour.png)
 
 ![Une étude de survie : courbes de Kaplan-Meier avec les sujets censurés marqués.](img/survival.png)

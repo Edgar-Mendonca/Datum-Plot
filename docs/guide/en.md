@@ -247,6 +247,8 @@ On a matrix graph, Format Graph's first page is **Plot**: the graph's own look i
 
 3D scatter, 3D lines and surfaces from points of a many-variables table have a **Plot** page too: one colour or the scheme (or the fourth variable's colour map), the **Opacity**, the **Symbols** and their size, the symbols' border, **Drop lines** from each point to the floor, the line width, the triangles' edges, and whether the **Measured points** show (0.6.13).
 
+Ternary, bubble, vector, parallel-coordinates, scatter-matrix and scatter-with-margins graphs have a **Plot** page as well: one colour, the **Opacity**, the symbols and their size, the **Largest bubble** (in points across), the symbols' border, the **Arrow width** and the line width, wherever the graph uses them (0.6.14).
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)

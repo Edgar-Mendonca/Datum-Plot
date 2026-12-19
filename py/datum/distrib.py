@@ -122,6 +122,9 @@ def kde_figure(fig, ax, table, graph, colors, size):
 def matrix_figure_vars(fig, ax, table, graph, colors, size):
     """Every pair of variables (up to 8): scatter plots below the diagonal, densities on it, and the correlation r
     above it."""
+    from .graph import SYMBOLS
+    look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour, the symbols, their size and opacity
+    colors = [look.get("color") or colors[0]] + list(colors[1:])
     n = min(len(table["sets"]), 8)
     V, names = variables(table, n)
     gs = fig.add_gridspec(n, n, hspace=0.08, wspace=0.08)
@@ -138,7 +141,7 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
                 a.plot(xs, d, color=colors[0], lw=1)
                 a.set_yticks([])
             elif i > j:
-                a.plot(V[:, j], V[:, i], "o", ms=2.2, color=colors[0], alpha=0.7, mec="none")
+                a.plot(V[:, j], V[:, i], SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 2.2), color=colors[0], alpha=0.7 if look.get("alpha") is None else look["alpha"], mec="none")
             else:
                 r = float(np.corrcoef(V[:, j], V[:, i])[0, 1]) if len(V) > 2 else float("nan")
                 a.text(0.5, 0.5, f"r = {r:.2f}".replace("-", "−"), ha="center", va="center", transform=a.transAxes, fontsize=size * (0.7 + 0.5 * abs(r) if math.isfinite(r) else 0.8))
@@ -165,7 +168,10 @@ def marginal_figure(fig, ax, table, graph, colors, size):
     or a density (`margin`)."""
     V, names = variables(table, 2)
     x, y = V[:, 0], V[:, 1]
-    ax.plot(x, y, "o", ms=3.2, color=colors[0], alpha=0.75, mec="white", mew=0.4)
+    look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour, the symbols, their size and opacity
+    colors = [look.get("color") or colors[0]] + list(colors[1:])
+    from .graph import SYMBOLS
+    ax.plot(x, y, SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 3.2), color=colors[0], alpha=0.75 if look.get("alpha") is None else look["alpha"], mec="white", mew=0.4)
     top, right = ax.inset_axes([0, 1.03, 1, 0.22], sharex=ax), ax.inset_axes([1.03, 0, 0.22, 1], sharey=ax)
     how = graph.get("margin") or "hist"
     for a, v, horiz in ((top, x, False), (right, y, True)):
