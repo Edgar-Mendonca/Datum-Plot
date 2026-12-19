@@ -69,6 +69,16 @@ class ManyVariables(unittest.TestCase):
         # 0.6.4 (#120): also graphs with a style (most XY graphs are "scatter", Points and lines); a waterfall has none
         for col, n in (("scatter", 1), ("waterfall", 0)):
             self.assertEqual(len(graph.page(lay, {"1": {"table": t, "graph": {"column": col}, "overlays": []}})["cursors"]), n, col)
+        # 0.6.9 (#120): an X break gives a reading for each part, side by side; a Y break one line through both parts
+        lo, hi = min(XS), max(XS)
+        xb = graph.page(lay, {"1": {"table": t, "graph": {"x": {"breakFrom": lo + (hi - lo) * 0.3, "breakTo": lo + (hi - lo) * 0.6}}, "overlays": []}})["cursors"]
+        self.assertEqual(len(xb), 2)
+        self.assertLess(xb[0]["box"][2], xb[1]["box"][0] + 1e-9)
+        self.assertLess(xb[0]["xlim"][1], xb[1]["xlim"][0])
+        yb = graph.page(lay, {"1": {"table": t, "graph": {"y": {"breakFrom": 21, "breakTo": 22}}, "overlays": []}})["cursors"]
+        plain = graph.page(lay, {"1": {"table": t, "graph": {}, "overlays": []}})["cursors"][0]["box"]
+        self.assertEqual(len(yb), 1)
+        self.assertLess(abs((yb[0]["box"][3] - yb[0]["box"][1]) - (plain[3] - plain[1])), 0.05)  # both parts, about the plot's height
 
 
 class LayoutFontsAndSpeed(unittest.TestCase):

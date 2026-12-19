@@ -886,3 +886,6 @@ input.mono { font-family: var(--mono) !important; }
 /* 0.6.8 (#114): while the pipette picks, nothing of the window's own follows the mouse (crosshair, tips, hover colours) */
 body.picking * { pointer-events: none !important; }
 body.picking .xh, body.picking .yh, body.picking .gtip, body.picking .lcline, body.picking .lcread { display: none !important; }
+/* 0.6.9 (#115): a note's line style and width side by side, so the row keeps its height */
+.notelines { flex-wrap: nowrap; }
+.notelines select { max-width: 112px; }

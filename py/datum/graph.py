@@ -2874,8 +2874,20 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
                     if st["show"] and pts and not (g.get("sets") or [{}] * (k + 1))[k:k + 1] == [{"show": False}]:
                         q = sorted((pp["x"], centre_of(pp, g.get("error", "sd"))) for pp in pts if pp["x"] is not None)
                         sets.append({"name": tb["sets"][k].get("title") or f"Data set {chr(65 + k)}", "color": st["color"], "x": [a_ for a_, _ in q], "y": [b_ for _, b_ in q]})
-                cursors.append({"box": [(x + b[0] * w) / W, (y + (1 - b[1] - b[3]) * h) / H, (x + (b[0] + b[2]) * w) / W, (y + (1 - b[1]) * h) / H],
-                                "xlim": list(map(float, ax0.get_xlim())), "log": ax0.get_xscale() == "log", "sets": sets})
+                box = lambda b: [(x + b[0] * w) / W, (y + (1 - b[1] - b[3]) * h) / H, (x + (b[0] + b[2]) * w) / W, (y + (1 - b[1]) * h) / H]
+                at = {id(a): q for a, q in zip(sf.axes, pos)}
+                brk = getattr(ax0, "_datum_break", None)
+                # 0.6.9 (#120): on a broken axis the cursor crosses every part: one reading per part of an X break,
+                # one line through both parts of a Y break
+                if brk and brk[0] == "x" and id(brk[1]) in at and id(brk[2]) in at:
+                    parts = [(box(at[id(a)]), a) for a in brk[1:]]
+                elif brk and brk[0] == "y" and id(brk[1]) in at and id(brk[2]) in at:
+                    u, v = box(at[id(brk[1])]), box(at[id(brk[2])])
+                    parts = [([min(u[0], v[0]), min(u[1], v[1]), max(u[2], v[2]), max(u[3], v[3])], ax0)]
+                else:
+                    parts = [(box(b), ax0)]
+                for bx, a in parts:
+                    cursors.append({"box": bx, "xlim": list(map(float, a.get_xlim())), "log": a.get_xscale() == "log", "sets": sets})
             placed.append(sf)
             lab = "" if it.get("inset") else style(n)
             if lab:

@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.8";
+export const VERSION_NOW = "0.6.9";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -77,6 +77,10 @@ export const RELEASES: Record<string, string> = {
   "0.6.6": "Layout fonts and faster layouts",
   "0.6.7": "HDF5 and NetCDF import",
   "0.6.8": "Testers' fixes: the pipette",
+  "0.6.9": "Testers' fixes: navigator, notes and the linked cursor",
+  "0.6.10": "Tick label formats",
+  "0.6.11": "Change a table's type",
+  "0.6.12": "Options for 3D and matrix graphs",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -329,6 +333,10 @@ export const FEATURES: Feature[] = [
   ["J21", "Testers' fixes: annotation lines and 3D ticks", "0.6.5", "Line style and width for annotation lines, boxes and arrows; 3D ticks that follow the tick direction and start at the axis line.", ""],
   ["J22", "Layout fonts and faster layouts", "0.6.6", "A layout's own font or each graph's own, a default font for new layouts, and layouts that redraw only what changed.", ""],
   ["J23", "Testers' fixes: the pipette", "0.6.8", "Esc always gives the pipette up, and the graph's crosshair and hover colours no longer get in its way.", ""],
+  ["J24", "Testers' fixes: navigator, notes and the linked cursor", "0.6.9", "Dragging in the navigator works, a note's line style and width sit side by side, and the linked cursor reads every part of a broken axis.", ""],
+  ["D75", "Tick label formats", "0.6.10", "Divide the labels by a factor such as π or 1000, label in multiples of π, engineering prefixes (10k, 2m), and a number of decimals.", ""],
+  ["A33", "Change a table's type", "0.6.11", "Turn a table into another type that holds the same values, for example a column table into a many-variables table for a 3D scatter.", ""],
+  ["D76", "Options for 3D and matrix graphs", "0.6.12", "Each 3D and matrix graph's own options (colours, transparency, shading, symbols, levels, bars) in place of the Data Sets list, and the X and Y values of a matrix.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],

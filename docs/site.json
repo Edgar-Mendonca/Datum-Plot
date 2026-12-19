@@ -78,9 +78,19 @@
   ],
   "roadmap": [
     {
+      "v": "0.6.10–0.6.12",
+      "title": "Testers' requests",
+      "when": "Next",
+      "items": [
+        "Tick labels divided by a factor, in multiples of π or with engineering prefixes",
+        "Change a table's type",
+        "Options for each 3D and matrix graph"
+      ]
+    },
+    {
       "v": "0.6.x",
       "title": "More languages in the guide",
-      "when": "Next",
+      "when": "Soon",
       "items": [
         "The guide in Japanese and Spanish",
         "Native speakers' review of the translations"

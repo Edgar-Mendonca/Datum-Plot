@@ -1925,6 +1925,8 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.selectOption(".dlg .notelines select", "dotted"); await q.waitForTimeout(150);
     await q.fill(".dlg .notelines input", "2.5"); await q.press(".dlg .notelines input", "Tab"); await q.waitForTimeout(150);
     const ns = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.notes?.[0]).filter(Boolean));
+    const row = await q.evaluate(() => { const s = document.querySelector(".dlg .notelines select").getBoundingClientRect(), i = document.querySelector(".dlg .notelines input").getBoundingClientRect(); return Math.abs(s.top + s.height / 2 - (i.top + i.height / 2)) < 4 && i.left > s.left; });
+    check("…the style and the width sit side by side, so the row keeps its height (0.6.9, #115)", row);
     check("Format Graph › Notes gives each note's line a style and a width (0.6.5, #115)", head.includes("Line") && ns.some(n => n.style === "dotted") && ns.some(n => n.width === 2.5), JSON.stringify([head.slice(0, 80), ns.map(n => [n.style, n.width])]));
     await q.close();
   }

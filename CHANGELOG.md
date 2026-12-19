@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.9 — 2026-12-19
+
+Testers' fixes: dragging in the navigator, notes' line settings, the linked cursor on broken axes.
+
+**Fixed**
+- Dragging tables, results, graphs and layouts in the navigator works on Windows, also into and out of folders. The window's shell used to take every drag for itself.
+- Format Graph › Notes keeps a line's style and width side by side, so rows with lines no longer grow taller.
+- On a layout, the linked cursor works on every part of a graph with an axis break: one reading in each part of an X break, and one line through both parts of a Y break.
+
 ## 0.6.8 — 2026-12-19
 
 Testers' fixes: the pipette's Esc and the graph's crosshair.
