@@ -539,3 +539,22 @@ export const convertDialog = (t0?: Table) => {
     );
   });
 };
+
+/** 0.6.12 (D76, #123): a matrix's X values (down the rows) and Y values (its columns' titles) from a first and a last
+ *  value in equal steps; they replace the table's own values (not a zoom). */
+export const matrixValuesDialog = (t: Table) => openDialog(() => {
+  const xs = t.cols[0]?.filter((v): v is number => v != null) ?? [], ys = t.sets.map(s => +s.title).filter(v => isFinite(v));
+  const [x0, setX0] = createSignal(xs.length ? String(xs[0]) : ""), [x1, setX1] = createSignal(xs.length ? String(xs[xs.length - 1]) : "");
+  const [y0, setY0] = createSignal(ys.length ? String(ys[0]) : ""), [y1, setY1] = createSignal(ys.length ? String(ys[ys.length - 1]) : "");
+  const pair = (a: string, b: string) => { const p = a.trim() === "" ? NaN : +a, q = b.trim() === "" ? NaN : +b; return isFinite(p) && isFinite(q) ? [p, q] : null; };
+  const go = () => act({ MatrixValues: { table: t.id, x: pair(x0(), x1()), y: pair(y0(), y1()) } });
+  return (
+    <Dialog title={`X and Y Values · ${t.name}`} help="transform" okText="Set the Values" ok={go}>
+      <div class="form mxvals">
+        <label>X (down the rows)</label><span class="inline"><span class="muted">from</span><input type="number" step="any" style={{ width: "100px" }} value={x0()} onInput={e => setX0(e.currentTarget.value)} /><span class="muted">to</span><input type="number" step="any" style={{ width: "100px" }} value={x1()} onInput={e => setX1(e.currentTarget.value)} /><span class="muted">{t.rows} values</span></span>
+        <label>Y (the columns)</label><span class="inline"><span class="muted">from</span><input type="number" step="any" style={{ width: "100px" }} value={y0()} onInput={e => setY0(e.currentTarget.value)} /><span class="muted">to</span><input type="number" step="any" style={{ width: "100px" }} value={y1()} onInput={e => setY1(e.currentTarget.value)} /><span class="muted">{t.sets.length} values</span></span>
+      </div>
+      <p class="muted">Equal steps from the first to the last value replace the table's X column and its columns' titles; the Z values stay. Empty a pair to keep that axis as it is. Undo takes it back.</p>
+    </Dialog>
+  );
+});

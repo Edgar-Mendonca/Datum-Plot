@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.11";
+export const VERSION_NOW = "0.6.12";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -80,7 +80,8 @@ export const RELEASES: Record<string, string> = {
   "0.6.9": "Testers' fixes: navigator, notes and the linked cursor",
   "0.6.10": "Tick label formats",
   "0.6.11": "Change a table's type",
-  "0.6.12": "Options for 3D and matrix graphs",
+  "0.6.12": "Options for matrix graphs",
+  "0.6.13": "Options for 3D points and lines",
   "0.6.15": "Data from other tables on one graph",
   "1.0": "Stable, signed, validated",
 };
@@ -337,7 +338,8 @@ export const FEATURES: Feature[] = [
   ["J24", "Testers' fixes: navigator, notes and the linked cursor", "0.6.9", "Dragging in the navigator works, a note's line style and width sit side by side, and the linked cursor reads every part of a broken axis.", ""],
   ["D75", "Tick label formats", "0.6.10", "Divide the labels by a factor such as π or 1000, label in multiples of π, engineering prefixes (10k, 2m), and a number of decimals.", ""],
   ["A33", "Change a table's type", "0.6.11", "Turn a table into another type that holds the same values, for example a column table into a many-variables table for a 3D scatter.", ""],
-  ["D76", "Options for 3D and matrix graphs", "0.6.12", "Each 3D and matrix graph's own options (colours, transparency, shading, symbols, levels, bars) in place of the Data Sets list, and the X and Y values of a matrix.", ""],
+  ["D76", "Options for matrix graphs", "0.6.12", "A Plot page for contour maps, heat maps, surfaces, wireframes, 3D bars and waterfalls: one colour or the map, opacity, grid lines and edges, contour lines and values, cell values, bar width; and a matrix's X and Y values.", ""],
+  ["D78", "Options for 3D points and lines", "0.6.13", "A Plot page for 3D scatter, 3D lines, surfaces from points and the other many-variables graphs: symbols, sizes, colours, transparency and lines.", ""],
   ["D77", "Data from other tables on one graph", "0.6.15", "Add data sets of other XY tables to a graph, each with its own X values, colour and legend entry.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],

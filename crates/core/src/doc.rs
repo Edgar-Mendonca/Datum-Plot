@@ -32,6 +32,9 @@ pub enum Op {
     /// 0.6.11 (A33, #122): a new table of another type holding the same values (`crate::convert`); `mean` makes one
     /// column of each data set's replicates. The original stays; the new table gets a graph when `graph` is given.
     ConvertTable { table: u32, kind: String, #[serde(default)] mean: bool, graph: Option<Box<GraphSettings>> },
+    /// 0.6.12 (D76, #123): a matrix's X values (down the rows) and Y values (the data sets' titles) replaced by equal
+    /// steps from the first to the last given; none leaves that axis as it is.
+    MatrixValues { table: u32, x: Option<[f64; 2]>, y: Option<[f64; 2]> },
     /// Typed values: (row, grid column, text); column -1 is the row title. Empty text clears.
     /// Cells that cannot take the text are skipped; it fails only when none could be set.
     Cells { table: u32, cells: Vec<(usize, i64, String)> },
@@ -103,6 +106,7 @@ impl Op {
             Op::XFormat { .. } => "Date format",
             Op::Duplicate { .. } => "Duplicate",
             Op::ConvertTable { .. } => "Change Table Type",
+            Op::MatrixValues { .. } => "X and Y values",
             Op::Cells { .. } => "Typing",
             Op::Paste { .. } => "Paste",
             Op::Import { .. } => "Import",
@@ -439,6 +443,24 @@ pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
                 a.name = name;
             } else if let Some(l) = p.layouts.iter_mut().find(|l| l.id == id) {
                 l.name = name;
+            }
+        }
+        Op::MatrixValues { table, x, y } => {
+            let t = p.table_mut(table)?;
+            if t.kind != "matrix" {
+                return Err("X and Y values are for matrix tables.".into());
+            }
+            let step = |[a, b]: [f64; 2], n: usize, k: usize| if n < 2 { a } else { a + (b - a) * k as f64 / (n - 1) as f64 };
+            if let Some(r) = x.filter(|r| r.iter().all(|v| v.is_finite())) {
+                let n = t.rows;
+                t.cols[0] = (0..n).map(|k| Some(step(r, n, k))).collect();
+            }
+            if let Some(r) = y.filter(|r| r.iter().all(|v| v.is_finite())) {
+                let n = t.sets.len();
+                for (k, s) in t.sets.iter_mut().enumerate() {
+                    let v = step(r, n, k);
+                    s.title = format!("{}", (v * 1e9).round() / 1e9);
+                }
             }
         }
         Op::ConvertTable { table, kind, mean, graph } => {

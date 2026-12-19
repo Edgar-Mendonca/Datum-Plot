@@ -987,3 +987,23 @@ fn convert_keeps_every_value() {
     d.undo();
     assert_eq!(d.p.tables.len(), n);
 }
+
+/// 0.6.12 (D76, #123): a matrix's X and Y values from a start and an end, in equal steps; other tables refuse.
+#[test]
+fn matrix_values_replace_x_and_y() {
+    let (mut d, _) = doc();
+    let mut m = Table { kind: "matrix".into(), rows: 3, ..Default::default() };
+    m.sets = (0..4).map(|k| DataSet { title: format!("{k}"), reps: 1, ..Default::default() }).collect();
+    m.cols = vec![vec![Some(1.0), Some(2.0), Some(3.0)]; 5];
+    d.apply(Op::NewTable { table: Box::new(m), graph: None }).unwrap();
+    let id = d.p.tables.last().unwrap().id;
+    d.apply(Op::MatrixValues { table: id, x: Some([0.0, 1.0]), y: Some([-0.3, 0.6]) }).unwrap();
+    let t = d.p.tables.last().unwrap();
+    assert_eq!(t.cols[0], vec![Some(0.0), Some(0.5), Some(1.0)]);
+    assert_eq!(t.sets.iter().map(|s| s.title.as_str()).collect::<Vec<_>>(), vec!["-0.3", "0", "0.3", "0.6"]);
+    assert_eq!(t.get(1, 2), Some(2.0), "the Z values stay");
+    d.apply(Op::MatrixValues { table: id, x: None, y: Some([1.0, 4.0]) }).unwrap();
+    assert_eq!((d.p.tables.last().unwrap().cols[0][2], d.p.tables.last().unwrap().sets[3].title.as_str()), (Some(1.0), "4"));
+    let xy = d.p.tables[0].id;
+    assert!(d.apply(Op::MatrixValues { table: xy, x: Some([0.0, 1.0]), y: None }).is_err());
+}

@@ -243,6 +243,8 @@ Vos propres couleurs se saisissent dans la dernière ligne (#hex, séparées par
 
 ![Comparaison de groupes : chaque valeur, moyenne et écart-type, avec les étoiles de significativité de l’ANOVA.](img/anova.png)
 
+Sur un graphique de matrice, la première page de Format Graph est **Plot** (tracé) : l’aspect propre au graphique au lieu d’une liste de séries de données. Choisissez **One colour** (une seule couleur) ou la palette, l’**Opacity** (opacité), les lignes de grille, bordures de cellules ou bords des barres (une couleur à eux, ou aucune, et leur épaisseur), la **Grid density** (densité de la grille) des surfaces et maillages, si les cartes de contours sont remplies, en lignes seulement ou les deux avec **Values on the lines** (valeurs sur les lignes), la valeur de chaque cellule écrite sur une carte de chaleur, et la largeur des barres 3D. **Set X and Y Values…** (définir les valeurs X et Y) remplace les valeurs X et Y de la matrice par des pas égaux d’une première à une dernière valeur (0.6.12).
+
 ![Un tableau matrice représenté en carte de contours avec un ajustement de surface.](img/contour.png)
 
 ![Une étude de survie : courbes de Kaplan-Meier avec les sujets censurés marqués.](img/survival.png)

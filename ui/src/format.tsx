@@ -2,7 +2,7 @@
 // so the graph behind the dialog shows it.
 import { tl } from "./i18n";
 import { For, Show, createSignal, createEffect, on, JSX } from "solid-js";
-import { Graph, GraphSettings, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
+import { Graph, GraphSettings, PlotLook, Table, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
 import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
@@ -45,6 +45,32 @@ const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => v
   <label>3D look</label><span class="inline"><Show when={!p.wire}><Check label="Light shading" value={!p.s.flat} set={v => p.set(x => { x.flat = !v; })} /></Show>
     <Check label="Shadows on the floor and walls" value={!!p.s.shadows} set={v => p.set(x => { x.shadows = v; })} />
     <Show when={p.contour}><Check label="Contour map underneath (0.5.17)" value={!!p.s.contourBelow} set={v => p.set(x => { x.contourBelow = v; })} /></Show></span></>;
+
+/** 0.6.12 (D76, #123): a matrix graph's own look (Format Graph › Plot), each option where the graph uses it. */
+const MatrixLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; t: Table }) => {
+  const k = () => ["heatmap", "surface", "wireframe", "bars3d", "waterfall3d"].includes(p.s.column) ? p.s.column : "contour";
+  const L = () => p.s.plot ?? {};
+  const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
+  const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
+  return <>
+    <Show when={k() !== "contour" || L().contour === "lines"}><label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", k() === "waterfall3d" ? "Each curve from the colour map" : "The colour map"], ["one", "One colour"]]} />
+      <Show when={L().color}><ColourBox title="The graph's colour" value={L().color!} noAuto set={v => put({ color: v })} /></Show></span></Show>
+    <label>Opacity</label><span class="inline"><input type="number" min="0" max="1" step="0.05" style={{ width: "70px" }} placeholder={k() === "waterfall3d" ? "0.18" : "1"} title={k() === "waterfall3d" ? "The fill under each curve, 0–1" : "0 = clear, 1 = solid"} value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} />
+      <span class="muted">{k() === "waterfall3d" ? "of the fill under each curve" : "0 clear, 1 solid"}</span></span>
+    <Show when={["surface", "heatmap", "bars3d", "contour"].includes(k()) && L().contour !== "lines" && L().contour !== "filled"}><label>{k() === "surface" ? tl("Grid lines") : k() === "heatmap" ? tl("Cell borders") : k() === "bars3d" ? tl("Bar edges") : tl("Contour lines")}</label>
+      <span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", k() === "heatmap" ? "None (usual)" : "As usual"], ["colour", "A colour of its own"], ["none", "None"]]} />
+        <Show when={L().edge && L().edge !== "none"}><ColourBox title="Their colour" value={L().edge!} noAuto set={v => put({ edge: v })} /></Show>
+        <Show when={L().edge !== "none"}><span class="muted">width</span><input type="number" min="0" max="5" step="0.1" style={{ width: "60px" }} placeholder="auto" value={k() === "contour" ? (L().lineWidth ?? "") : (L().edgeWidth ?? "")} onChange={e => put(k() === "contour" ? { lineWidth: n(e.currentTarget.value, 0, 5) } : { edgeWidth: n(e.currentTarget.value, 0, 5) })} /></Show></span></Show>
+    <Show when={k() === "surface" || k() === "wireframe"}><label>Grid density</label><span class="inline"><span class="muted">every</span><input type="number" min="1" max="50" step="1" style={{ width: "60px" }} placeholder="auto" title="Draw every nth row and column of the grid (empty: automatic)" value={L().stride ?? ""} onChange={e => { const v = n(e.currentTarget.value, 1, 50); put({ stride: v === null ? null : Math.round(v) }); }} /><span class="muted">grid lines</span></span></Show>
+    <Show when={k() === "contour"}><label>Contours</label><span class="inline"><Pick value={L().contour ?? ""} set={v => put({ contour: v })} options={[["", "Filled, with lines"], ["filled", "Filled only"], ["lines", "Lines only"]]} />
+      <Check label="Values on the lines" value={!!L().labels} set={v => put({ labels: v })} />
+      <Show when={L().contour === "lines"}><span class="muted">width</span><input type="number" min="0" max="5" step="0.1" style={{ width: "60px" }} placeholder="0.8" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0, 5) })} /></Show></span></Show>
+    <Show when={k() === "heatmap"}><label>Cell values</label><Check label="Write each cell's value in it" value={!!L().values} set={v => put({ values: v })} /></Show>
+    <Show when={k() === "bars3d"}><label>Bar width</label><span class="inline"><input type="number" min="0.1" max="1" step="0.05" style={{ width: "70px" }} placeholder="0.6" value={L().barWidth ?? ""} onChange={e => put({ barWidth: n(e.currentTarget.value, 0.1, 1) })} /><span class="muted">of a cell (1 = touching)</span></span></Show>
+    <Show when={k() === "wireframe" || k() === "waterfall3d"}><label>Line width</label><input type="number" min="0.1" max="6" step="0.1" style={{ width: "70px" }} placeholder={k() === "wireframe" ? "0.8" : "1.3"} value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 6) })} /></Show>
+    <label>X and Y values</label><span class="inline"><button class="btn sm" onClick={() => import("./tools").then(m => m.matrixValuesDialog(p.t))}>Set X and Y Values…</button><span class="muted">replace the matrix's own values (equal steps)</span></span>
+  </>;
+};
 
 /** 0.4.60 (tester): the colour map (reversed or not) and the colour bar: place, length, thickness and title. */
 const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => <>
@@ -266,7 +292,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   return (
     <Dialog title={`Format Graph · ${g().name}`} side help="format" cancel="Close">
-      <Tabs tabs={[["sets", "Data Sets"], ["x", "X Axis"], ["y", "Y Axis"], ...(IN3D.includes(s().column) ? [["z", "Z Axis"] as [string, string]] : []), ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["legend", "Legend"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
+      <Tabs tabs={[["sets", t()?.kind === "matrix" ? tl("Plot") : tl("Data Sets")], ["x", "X Axis"], ["y", "Y Axis"], ...(IN3D.includes(s().column) ? [["z", "Z Axis"] as [string, string]] : []), ...(s().sets.some(x => x?.right) ? [["y2", "Right Y Axis"] as [string, string]] : []), ["graph", "Graph"], ["legend", "Legend"], ["notes", `Notes${s().notes?.length ? ` (${s().notes.length})` : ""}`]]} on={tab()} set={setTab} />
       <div class="fmtpage">
         <Show when={tab() === "sets"}>
           <div class="form">
@@ -281,6 +307,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <span class="muted">turn</span><input type="number" min="-180" max="180" style={{ width: "70px" }} value={s().azim ?? -60} onChange={e => set(x => { x.azim = +e.currentTarget.value; })} /><span class="muted">degrees</span></span></Show>
               <Show when={s().column === "surface" || s().column === "wireframe"}><Look3D s={s()} set={set} wire={s().column === "wireframe"} contour={s().column === "surface"} /></Show>
               <Show when={s().column !== "wireframe"}><ColourBar s={s()} set={set} /></Show>
+              <MatrixLook s={s()} set={set} t={t()!} />
             </Show>
             <Show when={["xy", "sheet"].includes(t()?.kind ?? "")}><label>Graph</label><span class="inline"><Pick value={["waterfall", "ribbon3d", "wall3d"].includes(s().column) ? s().column : "scatter"} set={v => set(x => { x.column = v; })} options={[["scatter", "Points and lines"], ["waterfall", "Waterfall"], ["ribbon3d", "3D ribbons"], ["wall3d", "3D walls"]]} />
               <Show when={s().column === "waterfall"}><span class="muted">lift</span><input type="number" min="0" step="any" style={{ width: "80px" }} title="Distance between the curves in Y units; 0 = automatic" value={s().offset ?? 0} onChange={e => set(x => { x.offset = Math.max(0, +e.currentTarget.value || 0); })} /></Show></span></Show>
@@ -318,7 +345,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>
-            <label>Colours</label><span class="inline"><Pick value={s().palette.includes("#") ? "own" : s().palette || "okabe"} set={v => v !== "own" && set(x => { x.palette = v; x.sets = x.sets.map(q => ({ ...q, color: "" })); })} options={[...PALETTES.map(p => [p[0], paletteName(p)] as [string, string]), ...(s().palette.includes("#") ? [["own", "Your colours"] as [string, string]] : [])]} />
+            <Show when={t()?.kind !== "matrix"}><label>Colours</label></Show><span class="inline" style={{ display: t()?.kind === "matrix" ? "none" : undefined }}><Pick value={s().palette.includes("#") ? "own" : s().palette || "okabe"} set={v => v !== "own" && set(x => { x.palette = v; x.sets = x.sets.map(q => ({ ...q, color: "" })); })} options={[...PALETTES.map(p => [p[0], paletteName(p)] as [string, string]), ...(s().palette.includes("#") ? [["own", "Your colours"] as [string, string]] : [])]} />
               <button class="btn sm" onClick={() => import("./tools").then(m => m.paletteDialog())}>Colour schemes…</button></span>
             <Show when={s().points === "mean" && (t()?.kind === "xy" || t()?.kind === "sheet")}>
               <label>Error bars</label><span class="inline"><Pick value={s().error} set={v => set(x => { x.error = v; })} options={ERRORS} />
@@ -329,6 +356,8 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           </div>
           {/* 0.3.21 (#38): bars, boxes and violins first, then the symbols; every colour opens a pop-up with the scheme's
               colours, your own colour and Automatic; fills show and set their strength. */}
+          {/* 0.6.12 (D76, #123): a matrix graph has no data sets to format: its Plot page has the graph's own look */}
+          <Show when={t()?.kind !== "matrix"}>
           <p class="inline"><button class="btn sm" title="Every colour back to the colour scheme" onClick={() => set(x => { x.sets = x.sets.map(v => ({ ...v, color: "", face: "", fill: "", edge: "", markerEdge: "", errColor: "", patternColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null })); x.setLook = { ...(x.setLook ?? {}), errColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null }; })}>Reset all colours</button>
             <span class="muted">A colour marked A is automatic: it follows the colour scheme.</span></p>
           <Show when={picked().length > 1}><p class="pickhint"><b>{picked().length} data sets picked</b>: a change to one of them applies to all of them. <button class="btn sm" onClick={() => setPicked([])}>Unpick</button></p></Show>
@@ -383,6 +412,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             </tbody></table>
           </Show>
           <p class="muted">Order changes this graph only; the table keeps its own. Automatic colours follow the colour scheme (Okabe-Ito by default, readable with colour-blindness); other empty settings follow the data set's position.</p>
+          </Show>
         </Show>
         <Show when={tab() === "x"}><AxisPage k="x" /></Show>
         <Show when={tab() === "y"}><AxisPage k="y" /></Show>

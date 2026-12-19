@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.12 — 2026-12-19
+
+A Plot page for matrix graphs, and a matrix's X and Y values.
+
+**New**
+- On a matrix graph (contour map, heat map, 3D surface, wireframe, 3D bars, 3D waterfall), Format Graph's first page is now **Plot**: the graph's own options instead of a list of data sets that did nothing there.
+  - **One colour** or the colour map, and the **Opacity**.
+  - Grid lines on surfaces, cell borders on heat maps, bar edges and contour lines: as usual, a colour of their own or none, and their width.
+  - **Grid density** of surfaces and wireframes (every nth grid line).
+  - Contour maps filled, lines only, or both, with **Values on the lines**.
+  - Each cell's value written on a heat map.
+  - The width of 3D bars, and the line width of wireframes and 3D waterfalls.
+- **Set X and Y Values…** (on the Plot page) replaces a matrix's X and Y values with equal steps from a first to a last value. The Z values stay, and Undo takes it back.
+
 ## 0.6.11 — 2026-12-19
 
 Change a table's type: the same values as another kind of table.

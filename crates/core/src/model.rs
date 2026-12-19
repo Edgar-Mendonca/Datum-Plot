@@ -438,6 +438,8 @@ pub struct GraphSettings {
     pub bar_labels: String,
     /// 0.5.9 (B53): rows of a small table under a column graph, comma-separated: n, mean, sd, sem, median, ci.
     pub under_table: String,
+    /// 0.6.12 (D76, #123): a matrix or 3D graph's own look (Format Graph › Plot), in place of the data sets' list.
+    pub plot: PlotLook,
     /// 0.5.15 (D50): kernel densities' bandwidth × Scott's (none = 1); a scatter's margins ("" histogram, "box",
     /// "kde"); how much a ridgeline's curves overlap (0–1, none = 0.6).
     pub bw: Option<f64>,
@@ -580,7 +582,7 @@ pub struct GraphSettings {
 impl Default for GraphSettings {
     fn default() -> Self {
         Self {
-            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
+            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), plot: PlotLook::default(), bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
             bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), z: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
         }
@@ -725,6 +727,30 @@ impl Default for Legend {
         Self { show: true, loc: "best".into(), groups: false, single: false, title: String::new(), cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(),
                round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![], custom: vec![], more: vec![] }
     }
+}
+
+/// 0.6.12 (D76, #123): how a matrix graph (surface, wireframe, contour, heat map, 3D bars, 3D waterfall) is drawn.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct PlotLook {
+    /// One colour for the surface, mesh, bars or curves ("" = the colour map).
+    pub color: String,
+    /// Opacity 0–1 (none = as usual).
+    pub alpha: Option<f64>,
+    /// Grid, cell or bar edges: "" as usual, "none", or a colour; their width in points.
+    pub edge: String,
+    pub edge_width: Option<f64>,
+    /// Surfaces and wireframes: every nth grid line (none or 1 = all).
+    pub stride: Option<u32>,
+    /// Contour maps: "" filled with lines, "filled", or "lines"; the values written on the lines.
+    pub contour: String,
+    pub labels: bool,
+    /// Heat maps: each cell's value written in it.
+    pub values: bool,
+    /// 3D bars: their width as a share of a cell (0.1–1, none = 0.6).
+    pub bar_width: Option<f64>,
+    /// Wireframes, contour lines and 3D waterfall curves: the line width in points.
+    pub line_width: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

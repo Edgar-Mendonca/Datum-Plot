@@ -131,15 +131,19 @@ def scaled(*v):
     return out
 
 
-def surface(ax, X, Y, Z, cmap, flat=False):
-    """A grid surface coloured by Z (lit unless flat); returns a mappable for the colour bar."""
+def surface(ax, X, Y, Z, cmap, flat=False, look=None):
+    """A grid surface coloured by Z (lit unless flat); returns a mappable for the colour bar. 0.6.12 (D76): `look` (the
+    graph's Plot page) gives its opacity, grid lines (colour or none, width) and every nth grid line."""
+    look = look or {}
+    lw, ec = edges(look, 0.2 if flat else 0.15, "#FFFFFF55" if flat else "#FFFFFF33")
+    kw = {"alpha": look.get("alpha"), **strides(look)}
     from matplotlib import cm, colors as mc
     Zm = np.ma.masked_invalid(Z)
     rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113): the colour bar's range
     norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.nanmin(Z)), rng[1] if rng[1] is not None else float(np.nanmax(Z)))
     sm = cm.ScalarMappable(norm=norm, cmap=cmap)
     if flat:
-        ax.plot_surface(X, Y, Zm, cmap=cmap, norm=norm, linewidth=0.2, edgecolor="#FFFFFF55", antialiased=True)
+        ax.plot_surface(X, Y, Zm, cmap=cmap, norm=norm, linewidth=lw, edgecolor=ec, antialiased=True, **kw)
         return sm
     # the facets' colours (mean Z of each cell) lit by their normals; plot_surface takes one colour per grid point
     xs, ys, zs = scaled(X, Y, np.where(np.isfinite(Z), Z, np.nanmean(Z)))
@@ -147,8 +151,23 @@ def surface(ax, X, Y, Z, cmap, flat=False):
     with np.errstate(divide="ignore", invalid="ignore"):
         nx, ny = -np.nan_to_num(dzdx / np.gradient(xs, axis=1)), -np.nan_to_num(dzdy / np.gradient(ys, axis=0))
     rgba = shade(cmap(norm(np.where(np.isfinite(Z), Z, np.nanmin(Z)))), np.dstack([nx, ny, np.ones_like(nx)]))
-    ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=0.15, edgecolor="#FFFFFF33", antialiased=True, shade=False)
+    ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=lw, edgecolor=ec, antialiased=True, shade=False, **kw)
     return sm
+
+
+def edges(look, width, colour):
+    """0.6.12 (D76): grid or edge lines from the Plot page: (width, colour); "none" hides them."""
+    e = look.get("edge") or ""
+    if e == "none":
+        return 0.0, "none"
+    w = look.get("edgeWidth")
+    return (float(w) if isinstance(w, (int, float)) and w >= 0 else (width if not e else max(width, 0.5))), (e or colour)
+
+
+def strides(look):
+    """Every nth grid line of a surface or wireframe (0.6.12, D76), else matplotlib's own."""
+    s = look.get("stride")
+    return {"rstride": int(s), "cstride": int(s)} if isinstance(s, (int, float)) and s >= 1 else {}
 
 
 def shadows(ax, X, Y, Z, cmap, levels=10):
@@ -223,20 +242,23 @@ def lines(ax, P, c, cmap):
     return lc
 
 
-def bars(ax, H, colors, xlabels, ylabels, size):
+def bars(ax, H, colors, xlabels, ylabels, size, look=None):
     """3D bars (D47): H[i, j] tall at row i (along X) and column j (along Y), each in its colour, lit by matplotlib's
     own bar shading; missing cells are left out. Labels name the rows and columns."""
     i, j = np.nonzero(np.isfinite(H))
     h = H[i, j]
     base = np.minimum(h, 0)
-    ax.bar3d(i - 0.3, j - 0.3, base, 0.6, 0.6, np.abs(h), color=[colors[a][b] for a, b in zip(i, j)], shade=True, edgecolor="#FFFFFF55", linewidth=0.3)
+    look = look or {}
+    w = min(1.0, max(0.1, float(look.get("barWidth") or 0.6)))  # 0.6.12 (D76): the bars' width, opacity and edges
+    lw, ec = edges(look, 0.3, "#FFFFFF55")
+    ax.bar3d(i - w / 2, j - w / 2, base, w, w, np.abs(h), color=[colors[a][b] for a, b in zip(i, j)], shade=True, edgecolor=ec, linewidth=lw, alpha=look.get("alpha"))
     ax.set_xticks(range(H.shape[0]), xlabels, fontsize=size * 0.7)
     ax.set_yticks(range(H.shape[1]), ylabels, fontsize=size * 0.7)
     lo, hi = float(min(0.0, np.nanmin(H))), float(max(0.0, np.nanmax(H)))
     ax.set_zlim(lo, hi + 0.05 * (hi - lo or 1.0))
 
 
-def waterfall(ax, x, y, Z, cmap):
+def waterfall(ax, x, y, Z, cmap, look=None):
     """A 3D waterfall (D49): the curve Z[k] along X drawn at depth y[k], each in its colour from the colour map, with
     a faint fill down to the lowest Z so the curves in front hide those behind; returns the mappable for the colour bar."""
     from matplotlib import cm, colors as mc
@@ -248,7 +270,9 @@ def waterfall(ax, x, y, Z, cmap):
         if ok.sum() < 2:
             continue
         u, z, c = x[ok], Z[k][ok], cmap(norm(y[k]))
-        ax.add_collection3d(Poly3DCollection([list(zip(u, np.full_like(u, y[k]), z)) + [(u[-1], y[k], base), (u[0], y[k], base)]], facecolor=(*c[:3], 0.18), edgecolor="none"))
-        ax.plot(u, np.full_like(u, y[k]), z, color=c, linewidth=1.3)
+        look = look or {}  # 0.6.12 (D76): the curves' width and the fill's opacity
+        fa = look.get("alpha")
+        ax.add_collection3d(Poly3DCollection([list(zip(u, np.full_like(u, y[k]), z)) + [(u[-1], y[k], base), (u[0], y[k], base)]], facecolor=(*c[:3], 0.18 if fa is None else float(fa)), edgecolor="none"))
+        ax.plot(u, np.full_like(u, y[k]), z, color=c, linewidth=float(look.get("lineWidth") or 1.3))
     ax.set_zlim(base, float(np.nanmax(Z)) + 0.05 * (float(np.nanmax(Z)) - base or 1.0))
     return cm.ScalarMappable(norm=norm, cmap=cmap)

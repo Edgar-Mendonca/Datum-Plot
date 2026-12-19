@@ -2373,7 +2373,13 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
     kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d") else "contour"
     x, y, Z = matrix_grid(table)
+    look = graph.get("plot") or {}
     cmap = colormap(graph)
+    one = look.get("color") or ""  # 0.6.12 (D76, #123): one colour instead of the colour map (no colour bar then)
+    if one:
+        from matplotlib.colors import ListedColormap
+        cmap = ListedColormap([one])
+    bar = (lambda *a, **k: None) if one else colorbar
     ztitle = axis_title({}, table.get("yTitle") or "Z", table.get("yUnits") or "")
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     xa, ya = graph.get("x") or {}, graph.get("y") or {}
@@ -2396,15 +2402,15 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         ax = three.axes3d(fig, ax)
         H = Z.T  # rows along X, the Y values across
         norm = mc.Normalize(float(np.nanmin(Z)), float(np.nanmax(Z)))
-        three.bars(ax, H, cmap(norm(np.nan_to_num(H))), [f"{v:g}" for v in x], [f"{v:g}" for v in y], size)
+        three.bars(ax, H, cmap(norm(np.nan_to_num(H))), [f"{v:g}" for v in x], [f"{v:g}" for v in y], size, look)
         from matplotlib import cm
-        colorbar(fig, cm.ScalarMappable(norm=norm, cmap=cmap), ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
+        bar(fig, cm.ScalarMappable(norm=norm, cmap=cmap), ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
     elif kind == "waterfall3d":  # D49: one curve per Y value (a spectrum per time), set back in depth
         from . import three
         ax = three.axes3d(fig, ax)
-        m = three.waterfall(ax, x, y, Z, cmap)
-        colorbar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
+        m = three.waterfall(ax, x, y, Z, cmap, look)
+        bar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
         ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
     elif kind in ("surface", "wireframe"):
@@ -2414,29 +2420,47 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         if graph.get("shadows"):  # D46: under the surface, so drawn first
             three.shadows(ax, X, Y, Z, cmap)
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
-            m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")))
+            m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")), look)
             if graph.get("contourBelow"):  # 0.5.17 (D69): its contour map on the floor
                 from .diagrams import contour_below
                 contour_below(ax, X, Y, np.ma.filled(np.ma.masked_invalid(Z), np.nan), cmap, int(graph.get("levels") or 12))
-            colorbar(fig, m, ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
-        else:
-            ax.plot_wireframe(X, Y, Zm, color=(graph.get("sets") or [{}])[0].get("color") or "#0072B2", linewidth=0.8)
+            bar(fig, m, ax, graph, ztitle, {"fontweight": bold}, shrink=0.6, pad=0.12)
+        else:  # 0.6.12 (D76): its colour, line width, opacity and density from the Plot page
+            ax.plot_wireframe(X, Y, Zm, color=one or (graph.get("sets") or [{}])[0].get("color") or "#0072B2", linewidth=float(look.get("lineWidth") or 0.8),
+                              alpha=look.get("alpha"), **three.strides(look))
         for f in fits:
             ax.plot_wireframe(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), color="#D55E00", linewidth=0.6, alpha=0.8)
         three.view(ax, graph)
         if kind == "wireframe":  # the surface's colour bar carries the Z title
             ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
     else:
-        if kind == "heatmap":
-            m = ax.pcolormesh(X, Y, np.ma.masked_invalid(Z), cmap=cmap, shading="nearest")
-        else:
+        from .three import edges
+        if kind == "heatmap":  # 0.6.12 (D76): cell borders, opacity and each cell's value
+            lw, ec = edges(look, 0.0, "face")
+            m = ax.pcolormesh(X, Y, np.ma.masked_invalid(Z), cmap=cmap, shading="nearest", edgecolors=ec if lw else "face", linewidth=lw, alpha=look.get("alpha"))
+            if look.get("values"):
+                from matplotlib.colors import to_rgb
+                for (i, j), v in np.ndenumerate(Z):
+                    if np.isfinite(v):
+                        r, g_, b_ = to_rgb(m.to_rgba(v))
+                        ax.text(x[j], y[i], f"{v:.3g}", ha="center", va="center", fontsize=size * 0.6, color="#000000" if 0.299 * r + 0.587 * g_ + 0.114 * b_ > 0.55 else "#FFFFFF")
+        else:  # 0.6.12 (D76): filled, lines only, or both; the lines' colour and width; their values written on them
             lv = int(graph.get("levels") or 12)
-            m = ax.contourf(X, Y, Z, levels=lv, cmap=cmap)
-            ax.contour(X, Y, Z, levels=m.levels, colors="#FFFFFF", linewidths=0.4, alpha=0.6)
+            mode = look.get("contour") or ""
+            lw = float(look.get("lineWidth") or (0.8 if mode == "lines" else 0.4))
+            if mode == "lines":
+                m = ax.contour(X, Y, Z, levels=lv, cmap=None if one else cmap, colors=one or None, linewidths=lw, alpha=look.get("alpha"))
+                cs = m
+            else:
+                m = ax.contourf(X, Y, Z, levels=lv, cmap=cmap, alpha=look.get("alpha"))
+                e = look.get("edge") or ""
+                cs = None if mode == "filled" or e == "none" else ax.contour(X, Y, Z, levels=m.levels, colors=e or "#FFFFFF", linewidths=lw, alpha=1.0 if e else 0.6)
+            if look.get("labels") and cs is not None:
+                ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")
         for f in fits:
             cs = ax.contour(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), levels=8, colors="#222222", linewidths=0.8, linestyles="--")
             ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")
-        colorbar(fig, m, ax, graph, ztitle, {"fontweight": bold})
+        bar(fig, m, ax, graph, ztitle, {"fontweight": bold})
         for side in ("top", "right"):
             ax.spines[side].set_visible(True)
     in3d = kind in ("surface", "wireframe", "bars3d", "waterfall3d")  # 3D titles a little smaller and closer, so they fit
