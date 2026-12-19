@@ -103,6 +103,10 @@ def read_file(path):
     ext = os.path.splitext(path)[1].lower()
     if ext in (".pzfx", ".xlsx", ".xlsm", ".csv", ".tsv", ".txt", ".dat", ".prn") and os.path.getsize(path) > MAX_BYTES:
         raise ValueError(f"{os.path.basename(path)} is larger than {MAX_BYTES >> 20} MB; split it into smaller files.")
+    from .hdf import EXTS
+    if ext in EXTS:  # 0.6.7 (A32): the variables, for the Import dialog to choose from
+        from .hdf import listing
+        return {"sheets": [], "hdf": listing(path)}
     if ext == ".pzfx":
         from .imports import read_pzfx
         return {"sheets": [], "tables": read_pzfx(path)}
@@ -118,7 +122,7 @@ def read_file(path):
     elif ext in (".csv", ".tsv", ".txt", ".dat", ".prn"):
         sheets = read_text(path)
     else:
-        raise ValueError(f"Datum Plot cannot read {ext or 'this kind of'} files yet. Use CSV, TXT, .xlsx or .pzfx.")
+        raise ValueError(f"Datum Plot cannot read {ext or 'this kind of'} files yet. Use CSV, TXT, .xlsx, .pzfx, .h5 or .nc.")
     from .imports import plates
     return {"sheets": sheets, "plates": plates(sheets)}
 

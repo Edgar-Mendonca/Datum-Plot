@@ -296,9 +296,45 @@ export const importFiles = async () => {
     else toast("Imported the files.", true);
   }
 };
+type HVar = { name: string; shape: number[]; units: string; label: string; dims: string[]; coord: boolean; attrs: Record<string, string> };
+type Hdf = { format: string; vars: HVar[]; attrs: Record<string, string> };
+/** 0.6.7 (A32): an HDF5 or NetCDF file: tick the variables to load and choose X; units and attributes come along. */
+const importVars = (file: string, h: Hdf) => openDialog(() => {
+  const one = h.vars.filter(v => v.shape.length === 1);
+  const x0 = one.find(v => v.coord) ?? null;
+  const [x, setX] = createSignal(x0?.name ?? ""), [name, setName] = createSignal(file);
+  const [on, setOn] = createSignal<string[]>(h.vars.filter(v => v.shape.length <= 2 && !v.coord && (!x0 || v.shape[0] === x0.shape[0])).slice(0, 20).map(v => v.name));
+  const size = (v: HVar) => v.shape.map(n => n.toLocaleString()).join(" × ");
+  const go = async () => {
+    const vs = on().filter(n => n !== x());
+    if (!vs.length) { toast("Tick at least one variable to load."); return false; }
+    const o = await call<any>("import_vars", { vars: vs, x: x(), name: name() || file });
+    if (!o) return false;
+    setOut(o); const ts = o.project.tables; open("data", ts[ts.length - 1].id);
+    toast(`Imported ${vs.length} variable${vs.length > 1 ? "s" : ""}.${o.note ? " " + o.note : ""}`, true);
+    return true;
+  };
+  return (
+    <Dialog title={`Import · ${file}`} help="import" wide okText="Import" ok={go}>
+      <div class="form">
+        <label>Table name</label><input value={name()} onInput={e => setName(e.currentTarget.value)} />
+        <label>X</label><Pick value={x()} set={setX} options={[["", "Row number"] as [string, string], ...one.map(v => [v.name, `${v.name}${v.units ? ` (${v.units})` : ""}, ${size(v)}`] as [string, string])]} />
+      </div>
+      <p class="muted">{h.format} file · {h.vars.length} numeric variables. Tick the ones to load: each 1-D variable becomes a data set, each column of a 2-D one too. Units go into the titles, attributes into the table's notes.</p>
+      <div class="impprev hvars"><table class="tbl"><tbody>
+        <For each={h.vars}>{v => { const ok = v.shape.length <= 2; return (
+          <tr classList={{ muted: !ok }} title={ok ? Object.entries(v.attrs).map(([k, s]) => `${k}: ${s}`).join("\n") : "Only 1- and 2-D variables can be loaded"}>
+            <td><input type="checkbox" disabled={!ok || v.name === x()} checked={on().includes(v.name) && v.name !== x()} onChange={e => setOn(e.currentTarget.checked ? [...on(), v.name] : on().filter(n => n !== v.name))} aria-label={v.name} /></td>
+            <td>{v.name}</td><td>{v.label !== v.name.split("/").pop() ? v.label : ""}</td><td>{v.units}</td><td class="r">{size(v)}</td><td>{v.dims.filter(Boolean).join(", ")}</td>
+          </tr>); }}</For>
+      </tbody></table></div>
+    </Dialog>
+  );
+});
 export const importFile = async () => {
-  const r = await call<{ name: string; sheets: { name: string; rows: string[][]; note?: string }[]; tables?: any[]; plates?: any[] } | null>("import_file");
+  const r = await call<{ name: string; sheets: { name: string; rows: string[][]; note?: string }[]; tables?: any[]; plates?: any[]; hdf?: Hdf } | null>("import_file");
   if (!r) return;
+  if (r.hdf) return importVars(r.name, r.hdf);
   if (r.tables?.length) return addTables(r.tables, `${r.tables.length} table${r.tables.length > 1 ? "s" : ""} from ${r.name}`);
   if (!r.sheets.some(s => s.rows.length)) return toast("That file has no data.");
   openDialog(() => {

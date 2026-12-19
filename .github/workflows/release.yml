@@ -56,7 +56,7 @@ jobs:
           find rt/Lib/site-packages -name '*.py' -delete
           printf '{"cmd":"ping"}\n' | rt/python.exe -X utf8 py/worker.py | tee ping.txt
           grep -q '"matplotlib"' ping.txt
-          rt/python.exe -c "import pptx, docx, statsmodels, lmfit; print('slides, reports and statistics load')"
+          rt/python.exe -c "import pptx, docx, statsmodels, lmfit, h5py; print('slides, reports, statistics and HDF5 load')"
           # Every sample project through the shipped Python (drawing, exports, analyses)
           cargo run -q -p datum-core --example dump all > all.json
           rt/python.exe -X utf8 py/tests/smoke.py all.json

@@ -1,4 +1,4 @@
-use crate::doc::{number, Doc, Op};
+use crate::doc::{number, Doc, ImportMeta, Op};
 use crate::*;
 
 fn doc() -> (Doc, u32) {
@@ -282,12 +282,22 @@ fn import_builds_a_table_with_titles_and_sets() {
     let (mut d, _) = doc();
     let rows: Vec<Vec<String>> = [vec!["Strain", "Sample 1", "", "Sample 2", ""], vec!["0", "0", "0.1", "0", "0.2"], vec!["0.01", "70", "72", "68", "x"]]
         .iter().map(|r| r.iter().map(|s| s.to_string()).collect()).collect();
-    d.apply(Op::Import { name: "Tensile".into(), entry: Entry::Replicates, reps: 2, header: true, rows, graph: Some(Box::default()), dates: String::new() }).unwrap();
+    d.apply(Op::Import { name: "Tensile".into(), entry: Entry::Replicates, reps: 2, header: true, rows, graph: Some(Box::default()), dates: String::new(), meta: Default::default() }).unwrap();
     let t = d.p.tables.last().unwrap();
     assert_eq!((t.name.as_str(), t.x_title.as_str(), t.rows, t.sets.len(), t.width()), ("Tensile", "Strain", 2, 2, 5));
     assert_eq!((t.sets[0].title.as_str(), t.sets[1].title.as_str()), ("Sample 1", "Sample 2"));
     assert_eq!((t.get(1, 0), t.get(1, 2), t.get(1, 4)), (Some(0.01), Some(72.0), None), "text that is not a number stays empty");
     assert_eq!(d.p.graphs.last().unwrap().table, t.id);
+}
+
+#[test]
+fn import_keeps_a_files_units_and_notes() {
+    let (mut d, _) = doc();
+    let rows = vec![vec!["time".to_string(), "Temperature".into()], vec!["0".into(), "20".into()]];
+    let meta = ImportMeta { notes: "Imported from run.h5.".into(), x_units: "s".into(), y_title: "Temperature".into(), y_units: "degC".into() };
+    d.apply(Op::Import { name: "Run".into(), entry: Entry::Replicates, reps: 1, header: true, rows, graph: None, dates: String::new(), meta }).unwrap();
+    let t = d.p.tables.last().unwrap();
+    assert_eq!((t.x_units.as_str(), t.y_title.as_str(), t.y_units.as_str(), t.notes.as_str()), ("s", "Temperature", "degC", "Imported from run.h5."));
 }
 
 #[test]
@@ -453,10 +463,10 @@ fn date_axis_choices_are_kept_and_imports_read_dates() {
     assert!(serde_json::to_string(&g).unwrap().contains(r#""dateStep":"w2""#));
     let rows = vec![vec!["Date".into(), "DO".into()], vec!["2026-11-05".into(), "8.1".into()], vec!["12 Nov 2026".into(), "7.9".into()]];
     let mut d = Doc::new(Project::default());
-    d.apply(Op::Import { name: "River".into(), entry: Entry::Replicates, reps: 1, header: true, rows: rows.clone(), graph: None, dates: "date".into() }).unwrap();
+    d.apply(Op::Import { name: "River".into(), entry: Entry::Replicates, reps: 1, header: true, rows: rows.clone(), graph: None, dates: "date".into(), meta: Default::default() }).unwrap();
     let t = &d.p.tables[0];
     assert_eq!((t.x_format.as_str(), t.get(0, 0), t.get(1, 0)), ("date", crate::doc::days_from_civil(2026, 11, 5), crate::doc::days_from_civil(2026, 11, 12)));
-    d.apply(Op::Import { name: "Numbers".into(), entry: Entry::Replicates, reps: 1, header: true, rows, graph: None, dates: String::new() }).unwrap();
+    d.apply(Op::Import { name: "Numbers".into(), entry: Entry::Replicates, reps: 1, header: true, rows, graph: None, dates: String::new(), meta: Default::default() }).unwrap();
     assert_eq!((d.p.tables[1].x_format.as_str(), d.p.tables[1].get(0, 0)), ("", None), "without the offer, dates stay empty as before");
 }
 

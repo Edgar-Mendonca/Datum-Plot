@@ -7,6 +7,16 @@ const UNDO_LIMIT: usize = 200;
 /// Cells kept across all undo steps (about 1 GB of values at most).
 const UNDO_CELLS: usize = 60_000_000;
 
+/// 0.6.7 (A32): what an HDF5 or NetCDF file says about the variables it gave a table.
+#[derive(Debug, Clone, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ImportMeta {
+    pub notes: String,
+    pub x_units: String,
+    pub y_title: String,
+    pub y_units: String,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub enum Op {
     /// Adds a data table (its id is assigned here), with a graph of it when `graph` is given.
@@ -28,7 +38,8 @@ pub enum Op {
     /// A new table from imported rows (CSV, .xlsx): column 0 is X, then the Y columns, `reps` (or
     /// 3 for mean/SD/N) per data set. With `header`, the first row holds the titles. `dates` ("date", "datetime")
     /// reads the X column as dates (0.3.12: the Import dialog offers it when the X column looks like dates).
-    Import { name: String, entry: Entry, reps: usize, header: bool, rows: Vec<Vec<String>>, graph: Option<Box<GraphSettings>>, #[serde(default)] dates: String },
+    /// 0.6.7 (A32): `meta` brings an HDF5 or NetCDF file's units, Y title and attributes (the table's notes).
+    Import { name: String, entry: Entry, reps: usize, header: bool, rows: Vec<Vec<String>>, graph: Option<Box<GraphSettings>>, #[serde(default)] dates: String, #[serde(default)] meta: ImportMeta },
     /// 0.4.1 (E8): points clicked on a picture of a graph become an XY table (values worked out in `digitize`).
     Digitize { name: String, calib: crate::digitize::Calib, sets: Vec<crate::digitize::Traced>, graph: Option<Box<GraphSettings>> },
     Exclude { table: u32, cells: Vec<(usize, usize)>, on: bool },
@@ -494,7 +505,7 @@ pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
             let t = crate::digitize::table(&name, &calib, &sets)?;
             p.add_table(t, graph.map(|g| *g));
         }
-        Op::Import { name, entry, reps, header, mut rows, graph, dates } => {
+        Op::Import { name, entry, reps, header, mut rows, graph, dates, meta } => {
             let head = if header && !rows.is_empty() { rows.remove(0) } else { vec![] };
             let set = DataSet { title: String::new(), entry, reps: reps.clamp(1, 50), ..Default::default() };
             let (w, ny) = (set.width(), rows.iter().map(|r| r.len()).max().unwrap_or(1).saturating_sub(1).max(1));
@@ -505,6 +516,8 @@ pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
             }
             t.normalize();
             if let Some(x) = head.first().map(|h| h.trim()).filter(|h| !h.is_empty()) { t.x_title = x.into(); }
+            (t.notes, t.x_units, t.y_units) = (meta.notes, meta.x_units, meta.y_units);
+            if !meta.y_title.is_empty() { t.y_title = meta.y_title; }
             for (k, s) in t.sets.iter_mut().enumerate().take(n) {
                 if let Some(h) = head.get(1 + k * w).map(|h| h.trim()).filter(|h| !h.is_empty()) { s.title = h.into(); }
             }

@@ -51,6 +51,9 @@ def main():
         if cmd == "read":
             from datum import io as dio
             return dio.read_file(q["path"])
+        if cmd == "read_vars":  # 0.6.7 (A32): chosen variables of an HDF5 or NetCDF file
+            from datum import hdf
+            return hdf.load(q["path"], q.get("vars") or [], q.get("x") or "")
         if cmd == "workbook":
             from datum import io as dio
             return dio.write_workbook(q["path"], q["project"], q.get("analyses", []))

@@ -920,6 +920,24 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.ribbon .rb:has-text("Several Files")');
   await p.waitForTimeout(150);
   check("Several Files asks the shell to import several runs", (await calls("import_files")).length === 1);
+  // 0.6.7 (A32): an HDF5 file: its variables are listed, a coordinate is X, ticked variables are loaded
+  {
+    await p.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__inv3 = inv; window.__TAURI__.core.invoke = async (c, a) => c === "import_file" ? (window.__calls.push([c, a]), {
+      name: "run", sheets: [], hdf: { format: "HDF5", attrs: { title: "Bench" }, vars: [
+        { name: "sensors/time", shape: [5], units: "s", label: "time", dims: ["time"], coord: true, attrs: { units: "s" } },
+        { name: "sensors/temp", shape: [5], units: "degC", label: "Temperature", dims: ["time"], coord: false, attrs: { units: "degC" } },
+        { name: "sensors/cube", shape: [2, 2, 2], units: "", label: "cube", dims: [], coord: false, attrs: {} }] } }) : c === "import_vars" ? (window.__calls.push([c, a]), await inv("state")) : inv(c, a); });
+    await reset();
+    await p.click('.ribbon .rb:has-text("Import")'); await p.waitForTimeout(200);
+    const dlg = (await p.textContent(".dlg").catch(() => "")) || "";
+    const cube = await p.$eval('.hvars input[aria-label="sensors/cube"]', e => e.disabled).catch(() => null);
+    const temp = await p.$eval('.hvars input[aria-label="sensors/temp"]', e => e.checked).catch(() => null);
+    await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+    const iv = (await calls("import_vars"))[0];
+    check("Import of an HDF5 file lists its variables and loads the ticked ones against the coordinate (0.6.7, A32)", dlg.includes("sensors/temp") && dlg.includes("degC") && cube === true && temp === true
+      && JSON.stringify(iv?.vars) === '["sensors/temp"]' && iv?.x === "sensors/time" && iv?.name === "run" && !(await p.$(".dlg")), JSON.stringify([cube, temp, iv]));
+    await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv3; });
+  }
   await reset();
   await p.click('.ribbon .rb:has-text("Column Formula")');
   await p.waitForTimeout(150);

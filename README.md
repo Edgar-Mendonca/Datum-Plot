@@ -36,7 +36,7 @@ Datum Plot keeps a project as a chain: **data tables → analyses → results �
 ### Data
 - **Tables for every kind of experiment**: XY, column (one group per column), grouped (two factors), contingency (counts), survival, nested and multiple-variable tables. Replicates or a mean with SD or SEM and N; dates and times in the X column, drawn on date axes. Paste from a spreadsheet, fill series, exclude a value without deleting it.
 - **Worksheets** with free columns, units and comments, and **column formulas** such as `log10(A)` or `(B - mean(B)) / sd(B)` that update as the data change.
-- **Import** CSV, TXT, .xlsx and .pzfx files, 96- and 384-well plates and many runs at once. Large data sets (hundreds of thousands of points) stay quick.
+- **Import** CSV, TXT, .xlsx and .pzfx files, HDF5 and NetCDF variables (.h5, .nc) with their units, 96- and 384-well plates and many runs at once. Large data sets (hundreds of thousands of points) stay quick.
 - **Graph digitizer**: read the points of a published graph from its picture into a table.
 
 ### Analysis
@@ -108,13 +108,13 @@ The ⓘ How to use button in the console and the ? beside it in the ribbon show 
 
 If Datum Plot helped your work, please cite it with the version you used (File › Updates shows it):
 
-> Mendonca, E. (2026). *Datum Plot* (Version 0.6.6) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
+> Mendonca, E. (2026). *Datum Plot* (Version 0.6.7) [Computer software]. https://github.com/Edgar-Mendonca/Datum-Plot
 
 ```bibtex
 @software{datum_plot,
   author  = {Mendonca, Edgar},
   title   = {Datum Plot},
-  version = {0.6.6},
+  version = {0.6.7},
   year    = {2026},
   url     = {https://github.com/Edgar-Mendonca/Datum-Plot},
   license = {MIT}

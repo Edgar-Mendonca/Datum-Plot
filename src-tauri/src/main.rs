@@ -167,7 +167,7 @@ fn apply(st: State<St>, op: Op) -> R<Value> {
     // New tables and graphs without settings follow the options.
     let op = match op {
         Op::AddGraph { table, settings: None } => Op::AddGraph { table, settings: Some(Box::new(a.opts.graph())) },
-        Op::Import { name, entry, reps, header, rows, graph: None, dates } => Op::Import { name, entry, reps, header, rows, graph: Some(Box::new(a.opts.graph())), dates },
+        Op::Import { name, entry, reps, header, rows, graph: None, dates, meta } => Op::Import { name, entry, reps, header, rows, graph: Some(Box::new(a.opts.graph())), dates, meta },
         Op::Digitize { name, calib, sets, graph: None } => Op::Digitize { name, calib, sets, graph: Some(Box::new(a.opts.graph())) },
         o => o,
     };
@@ -795,12 +795,35 @@ fn read_clipboard(app: AppHandle) -> String {
 /// File › Import: a CSV, TXT or .xlsx file read by Python, for the Import dialog.
 #[tauri::command]
 async fn import_file(app: AppHandle) -> R<Option<Value>> {
-    let Some(path) = pick(&app, "Data files", &["csv", "tsv", "txt", "dat", "prn", "xlsx", "xlsm", "pzfx"]) else { return Ok(None) };
+    let Some(path) = pick(&app, "Data files", &["csv", "tsv", "txt", "dat", "prn", "xlsx", "xlsm", "pzfx", "h5", "hdf5", "hdf", "he5", "nc", "nc4", "cdf"]) else { return Ok(None) };
     let q = json!({ "cmd": "read", "path": path.display().to_string() });
     let h = app.clone();
     let mut r = tauri::async_runtime::spawn_blocking(move || h.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
     r["name"] = json!(path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default());
+    *PICKED.lock().unwrap_or_else(PoisonError::into_inner) = r.get("hdf").map(|_| path.display().to_string());
     Ok(Some(r))
+}
+
+/// 0.6.7 (A32): the HDF5 or NetCDF file just chosen in File › Import (the window names variables, never a path).
+static PICKED: Mutex<Option<String>> = Mutex::new(None);
+
+/// 0.6.7 (A32): the variables chosen in the Import dialog become an XY table (X a variable or the row number), with the
+/// file's units and attributes (one undo step).
+#[tauri::command]
+async fn import_vars(app: AppHandle, st: State<'_, St>, vars: Vec<String>, x: String, name: String) -> R<Value> {
+    let path = PICKED.lock().unwrap_or_else(PoisonError::into_inner).clone().ok_or("Choose the file again in File › Import.")?;
+    let q = json!({ "cmd": "read_vars", "path": path, "vars": vars, "x": x });
+    let h = app.clone();
+    let r = tauri::async_runtime::spawn_blocking(move || h.state::<Engine>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())??;
+    let rows: Vec<Vec<String>> = serde_json::from_value(r["rows"].clone()).map_err(|e| e.to_string())?;
+    let meta = serde_json::from_value(r.clone()).map_err(|e| e.to_string())?;
+    let mut a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
+    let op = Op::Import { name, entry: Entry::Replicates, reps: 1, header: true, rows, graph: Some(Box::new(a.opts.graph())), dates: String::new(), meta };
+    guard(|| a.doc.apply(op))?;
+    a.rev += 1;
+    let mut v = out(&a);
+    v["note"] = r["note"].clone();
+    Ok(v)
 }
 
 fn base64_decode(s: &str) -> R<Vec<u8>> {
@@ -1119,7 +1142,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             set_graph_text,
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.7 — 2026-12-19
+
+Import of HDF5 and NetCDF files: choose the variables, keep their units and attributes.
+
+**New**
+- Import reads HDF5 and NetCDF files (.h5, .hdf5, .he5, .nc, .nc4, .cdf). The Import dialog lists the file's numeric variables with their size and units: tick the ones to load and choose X. A coordinate such as time is chosen for you, or use the row number.
+- Each 1-D variable becomes a data set, as does each column of a 2-D one; fields of HDF5 tables can be loaded too.
+- Units go into the titles and onto the axis, fill values become empty cells, packed values are unpacked, and the file's attributes are kept in the table's notes.
+- The AI Link's import_file loads HDF5 and NetCDF variables too.
+
 ## 0.6.6 — 2026-12-18
 
 A layout's own font, a default font for new layouts, and faster layouts.

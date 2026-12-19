@@ -10,7 +10,7 @@
 //! Claude Desktop learns about Datum Plot from an extension file (`Datum Plot.mcpb`, made by `extension`): one
 //! click on Install, no settings to edit. Writing Claude Desktop's settings file (`setup_claude`) is the fallback.
 use super::{calc, calc_ask, clear_recovery, draw, formula_now, graph_req, guard, import_now, new_project_now, out, page_req, remember, App, St};
-use datum_core::{assist, doc::{write_atomic, Doc, Op}, GraphSettings, Table};
+use datum_core::{assist, doc::{write_atomic, Doc, Op}, Entry, GraphSettings, Table};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
@@ -225,6 +225,20 @@ fn run(app: &AppHandle, name: &str, a: &Value) -> Result<Value, String> {
             if let Some(ts) = ready("tables").or_else(|| ready("plates").filter(|_| a["plate"].as_bool() == Some(true))) {
                 let ts = ts?;
                 return change(app, name, |ap| { let n0 = ap.doc.p.tables.len(); import_now(ap, ts)?; Ok(json!({ "tables": ap.doc.p.tables[n0..].iter().map(|t| t.id).collect::<Vec<_>>() })) });
+            }
+            if let Some(h) = r.get("hdf") {  // 0.6.7 (A32): HDF5 or NetCDF: the named variables (all 1-D ones if none), X a variable
+                let all = h["vars"].as_array().cloned().unwrap_or_default();
+                let x = a["x"].as_str().map(String::from).or_else(|| all.iter().find(|v| v["coord"] == true).and_then(|v| v["name"].as_str().map(String::from))).unwrap_or_default();
+                let vars: Vec<String> = match a["vars"].as_array() {
+                    Some(v) => v.iter().filter_map(|s| s.as_str().map(String::from)).collect(),
+                    None => all.iter().filter(|v| v["shape"].as_array().is_some_and(|s| s.len() == 1) && v["name"] != x.as_str()).filter_map(|v| v["name"].as_str().map(String::from)).collect(),
+                };
+                let l = draw(app, &json!({ "cmd": "read_vars", "path": path.display().to_string(), "vars": vars, "x": x }))?;
+                let rows: Vec<Vec<String>> = serde_json::from_value(l["rows"].clone()).map_err(|e| e.to_string())?;
+                let n = rows.len() - 1;
+                let op = Op::Import { name: a["name"].as_str().filter(|x| !x.trim().is_empty()).unwrap_or(&stem).into(), entry: Entry::Replicates, reps: 1, header: true, rows, graph: None, dates: String::new(),
+                    meta: serde_json::from_value(l.clone()).map_err(|e| e.to_string())? };
+                return change(app, name, |ap| { ap.doc.apply(op)?; Ok(json!({ "table": ap.doc.p.tables.last().map(|t| t.id), "rows": n, "x": x, "vars": vars, "note": l["note"], "variables": all.iter().map(|v| json!({ "name": v["name"], "shape": v["shape"], "units": v["units"] })).collect::<Vec<_>>() })) });
             }
             let sheets = r["sheets"].as_array().cloned().unwrap_or_default();
             let k = match &a["sheet"] {

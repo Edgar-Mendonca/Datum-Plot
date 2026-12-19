@@ -16,7 +16,7 @@ what it shows, files, and from 0.4.45 the Python engine's results and pictures).
 | Data › Clipboard | Cut, copy, paste, paste special, transposed | ✅ `paste_rows`, `set_cells`, `get_table` |
 | Data › Font, Alignment | Text formatting of cells | ✅ `apply_operation` `Style` |
 | Data › Insert | New Table (every kind) | ✅ `new_table` |
-| Data › Insert | Import, Several Files, Digitize Graph | ✅ `import_file`, `import_files` (Digitize: — it needs the user's clicks) |
+| Data › Insert | Import (also HDF5 and NetCDF variables, 0.6.7), Several Files, Digitize Graph | ✅ `import_file`, `import_files` (Digitize: — it needs the user's clicks) |
 | Data › Insert | Add / Remove Data Set | ✅ `apply_operation` `SetDef` |
 | Data › Insert | Add / remove rows | ✅ `insert_rows`, `delete_rows` |
 | Data › Transform | Transform, Column Formula | ✅ `add_analysis` kind transform, `set_formula` |
