@@ -940,3 +940,50 @@ fn data_sets_keep_their_own_number() {
     let again = Project::from_json(&serde_json::to_string(&p).unwrap()).unwrap();
     assert_eq!(again.tables[0].sets.iter().map(|s| s.uid).collect::<Vec<_>>(), u, "saved and opened: the same");
 }
+
+/// 0.6.11 (A33, #122): Change Table Type makes a new table of the other type with the same values; the original stays.
+#[test]
+fn convert_keeps_every_value() {
+    use crate::convert::{convert, targets};
+    let col = |v: &[f64]| v.iter().map(|x| Some(*x)).collect::<Vec<_>>();
+    // a column table of three data sets (two replicates in the first) becomes many variables, and an XY table
+    let mut c = Table { name: "Runs".into(), kind: "column".into(), rows: 3, y_title: "Force".into(), ..Default::default() };
+    c.sets = vec![DataSet { title: "A".into(), reps: 2, ..Default::default() }, DataSet { title: "B".into(), reps: 1, ..Default::default() }, DataSet { title: "C".into(), reps: 1, ..Default::default() }];
+    c.cols = vec![vec![None; 3], col(&[1.0, 2.0, 3.0]), col(&[1.5, 2.5, 3.5]), col(&[10.0, 20.0, 30.0]), vec![Some(5.0), None, Some(7.0)]];
+    c.normalize();
+    let m = convert(&c, "multi", false).unwrap();
+    assert_eq!((m.kind.as_str(), m.name.as_str(), m.sets.iter().map(|s| s.title.as_str()).collect::<Vec<_>>()), ("multi", "Runs as many variables", vec!["A 1", "A 2", "B", "C"]));
+    assert_eq!((m.get(2, 2), m.get(1, 4), m.y_title.as_str()), (Some(3.5), None, "Force"));
+    let mean = convert(&c, "multi", true).unwrap();
+    assert_eq!((mean.sets.len(), mean.get(0, 1)), (3, Some(1.25)));
+    let xy = convert(&c, "xy", false).unwrap();
+    assert_eq!((xy.x_title.as_str(), xy.get(1, 0), xy.sets.len(), xy.get(1, 1)), ("A 1", Some(2.0), 3, Some(2.5)));
+    // and back: XY's X becomes the first variable
+    let back = convert(&xy, "column", false).unwrap();
+    assert_eq!((back.sets[0].title.as_str(), back.get(2, 1)), ("A 1", Some(3.0)));
+    // column → grouped: one row per data set, its values side by side
+    let g = convert(&c, "grouped", false).unwrap();
+    assert_eq!((g.rows, g.row_titles[3].as_str(), g.sets[0].reps, g.get(3, 1), g.get(3, 2)), (4, "C", 3, Some(5.0), Some(7.0)));
+    // grouped → column: one data set per group and data set
+    let gc = convert(&g, "column", false).unwrap();
+    assert_eq!((gc.sets[0].title.as_str(), gc.get(1, 1)), ("A 1 · Force", Some(2.0)));
+    // a matrix becomes X, Y, Z rows (Y from the data sets' titles)
+    let mut mx = Table { kind: "matrix".into(), rows: 2, x_title: "x".into(), ..Default::default() };
+    mx.sets = vec![DataSet { title: "0.5".into(), reps: 1, ..Default::default() }, DataSet { title: "1.5".into(), reps: 1, ..Default::default() }];
+    mx.cols = vec![col(&[0.0, 1.0]), col(&[1.0, 2.0]), col(&[3.0, 4.0])];
+    mx.normalize();
+    let p = convert(&mx, "multi", false).unwrap();
+    assert_eq!((p.rows, p.sets.iter().map(|s| s.title.as_str()).collect::<Vec<_>>()), (4, vec!["x", "Y", "Z"]));
+    assert_eq!((p.get(1, 1), p.get(1, 2), p.get(1, 3)), (Some(0.0), Some(1.5), Some(3.0)));
+    // what cannot be converted says so
+    assert!(convert(&mx, "grouped", false).unwrap_err().contains("cannot become"));
+    assert!(targets("survival").is_empty());
+    // as an edit: one undo step, the original kept
+    let (mut d, _) = doc();
+    let id = d.p.tables[0].id;
+    let n = d.p.tables.len();
+    d.apply(Op::ConvertTable { table: id, kind: "multi".into(), mean: false, graph: None }).unwrap();
+    assert_eq!((d.p.tables.len(), d.p.tables.last().unwrap().kind.as_str()), (n + 1, "multi"));
+    d.undo();
+    assert_eq!(d.p.tables.len(), n);
+}

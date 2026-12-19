@@ -29,6 +29,9 @@ pub enum Op {
     /// Copies a table (with its data) or a graph.
     /// A copy of a table (with its graphs and results, or alone with `only`), graph, result or layout.
     Duplicate { id: u32, #[serde(default)] only: bool },
+    /// 0.6.11 (A33, #122): a new table of another type holding the same values (`crate::convert`); `mean` makes one
+    /// column of each data set's replicates. The original stays; the new table gets a graph when `graph` is given.
+    ConvertTable { table: u32, kind: String, #[serde(default)] mean: bool, graph: Option<Box<GraphSettings>> },
     /// Typed values: (row, grid column, text); column -1 is the row title. Empty text clears.
     /// Cells that cannot take the text are skipped; it fails only when none could be set.
     Cells { table: u32, cells: Vec<(usize, i64, String)> },
@@ -99,6 +102,7 @@ impl Op {
             Op::Rename { .. } => "Rename",
             Op::XFormat { .. } => "Date format",
             Op::Duplicate { .. } => "Duplicate",
+            Op::ConvertTable { .. } => "Change Table Type",
             Op::Cells { .. } => "Typing",
             Op::Paste { .. } => "Paste",
             Op::Import { .. } => "Import",
@@ -436,6 +440,10 @@ pub(crate) fn exec(p: &mut Project, op: Op) -> Result<(), String> {
             } else if let Some(l) = p.layouts.iter_mut().find(|l| l.id == id) {
                 l.name = name;
             }
+        }
+        Op::ConvertTable { table, kind, mean, graph } => {
+            let t = crate::convert::convert(p.table(table).ok_or("No such table.")?, &kind, mean)?;
+            p.add_table(t, graph.map(|g| *g));
         }
         Op::Duplicate { id, only } => {
             if let Some(t) = p.table(id).cloned() {

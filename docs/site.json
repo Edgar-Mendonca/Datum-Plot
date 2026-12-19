@@ -78,11 +78,10 @@
   ],
   "roadmap": [
     {
-      "v": "0.6.11–0.6.15",
+      "v": "0.6.12–0.6.15",
       "title": "Testers' requests",
       "when": "Next",
       "items": [
-        "Change a table's type",
         "Options for each 3D and matrix graph",
         "Data from other tables on one graph, each with its own X values"
       ]

@@ -4,6 +4,7 @@ import { tx } from "./i18n";
 import { For, Show, JSX, createSignal } from "solid-js";
 import { Info } from "./api";
 import { P, item, open, Section, navOpen, act, openMenu, thumbs, setThumbs, graph } from "./store";
+import { convertDialog } from "./tools";
 import { C } from "./cmds";
 import { newGraph, useRender, GraphImg, copyGraph, copyEmbedded, exportGraph } from "./graph";
 import { Icon } from "./ui";
@@ -89,7 +90,7 @@ export const Navigator = () => {
       ...organise([id], s),
       { label: "Move Up", icon: "up", run: () => nudge(s, id, -1) }, { label: "Move Down", icon: "down", run: () => nudge(s, id, 1) }, "-" as const,
       { label: "Rename…", icon: "rename", run: C.rename },
-      ...(s === "data" ? [{ label: "Duplicate with Graphs and Results", icon: "copy", run: () => C.duplicate(false) }, { label: "Duplicate Table Only", icon: "copy", run: () => C.duplicate(true) }] : [{ label: "Duplicate", icon: "copy", run: () => C.duplicate() }]),
+      ...(s === "data" ? [{ label: "Duplicate with Graphs and Results", icon: "copy", run: () => C.duplicate(false) }, { label: "Duplicate Table Only", icon: "copy", run: () => C.duplicate(true) }, { label: "Change Table Type…", icon: "sheet", run: () => convertDialog(P().tables.find(t => t.id === id)) }] : [{ label: "Duplicate", icon: "copy", run: () => C.duplicate() }]),
       { label: "Delete", icon: "del", run: C.del },
     ]);
   };

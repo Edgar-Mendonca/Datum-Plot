@@ -57,7 +57,7 @@ export const ALL_CMDS: [string, () => void, string?][] = [
   ["Format graph", () => C.format("sets")], ["Format X axis", () => C.format("x")], ["Format Y axis", () => C.format("y")], ["Graph size and font", () => C.format("graph")],
   ["Export graph as PNG", () => C.exportG("png")], ["Export graph as TIFF", () => C.exportG("tiff")], ["Export graph as SVG", () => C.exportG("svg")], ["Export graph as PDF", () => C.exportG("pdf")], ["Copy graph as picture", C.copyG], ["3D view: turn and zoom a 3D graph", () => { const g = graph(); if (g) import("./viewer").then(v => v.view3d(g)); }],
   ["Info sheet", () => open("info")], ["Show data table", () => open("data")], ["Show graph", () => open("graphs")],
-  ["Rename", C.rename], ["Duplicate", C.duplicate], ["Delete table or graph", C.del],
+  ["Rename", C.rename], ["Duplicate", C.duplicate], ["Change table type (column, XY, many variables, grouped, matrix)", () => T.convertDialog()], ["Delete table or graph", C.del],
   ["Options", () => setBackstage("options")], ["Check for updates", () => setBackstage("about")], ["Keyboard shortcuts", D.shortcuts, "F1"], ["Getting started", D.gettingStarted], ["Glossary", D.glossary],
   ["Import CSV, TXT or a workbook (.xlsx)", importFile], ["Linear regression", ra("B9")], ["IC50 / EC50 (dose-response curve)", ra("B38")], ["Curve fit (nonlinear regression)", ra("B10")], ["Descriptive statistics", ra("B1")],
   ["Normality tests", ra("B2")], ["Outliers (Grubbs)", ra("B3")], ["Arrhenius / activation energy", ra("B28")], ["Interpolate unknowns from a standard curve", ra("B13")], ["New data table (choose a kind)", newTable], ["Graph type", graphTypes], ["Analyze data", analyze], ["Roadmap: what comes when", () => setBackstage("roadmap")],

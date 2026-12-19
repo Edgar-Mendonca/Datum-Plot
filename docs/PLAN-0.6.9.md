@@ -5,7 +5,7 @@ The tester's new issues (#122–#125), and two follow-ups on released fixes (#11
 
 **Answers (the user, 2026-12-19):** "start with the updates as per the roadmap": the recommended answers are taken
 (Q1–Q11); each can still be changed before its release. The user also asked for **data from other tables on one
-graph** (D77, below). One change to Q2 while building: the decimals box is empty for automatic, so 0 can mean whole numbers.
+graph** (D77, below). One change to Q2 while building: the decimals box is empty for automatic, so 0 can mean whole numbers. One change to Q6: Change Table Type lists, for each type it offers, the graphs it brings (3D scatter, scatter matrix…), and New Graph stays as it is. Q4 as recommended, but the new table is a plain copy (not linked): it does not change when the original does.
 
 | Release | ID | Issues | What |
 |---|---|---|---|

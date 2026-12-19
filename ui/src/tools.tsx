@@ -505,3 +505,37 @@ export const digitize = async () => {
     );
   });
 };
+
+/** 0.6.11 (A33, #122): Data › Change Table Type: a new table of another type holding the same values (the original stays).
+ *  The kinds each type can become, as `crate::convert::targets` lists them. */
+const CONVERT: Record<string, [string, string][]> = {
+  xy: [["column", "Column: X and each data set as columns"], ["multi", "Many variables: X and each data set as variables (3D scatter, scatter matrix…)"]],
+  column: [["multi", "Many variables: each data set a variable (3D scatter, scatter matrix, correlation…)"], ["xy", "XY: the first column becomes X"], ["grouped", "Grouped: one row per data set, its values side by side"]],
+  multi: [["xy", "XY: the first variable becomes X"], ["column", "Column: each variable a data set"]],
+  matrix: [["multi", "Many variables: one row per cell, X, Y and Z (3D scatter, surface from points…)"]],
+  grouped: [["column", "Column: one data set per group and data set"]],
+};
+export const convertDialog = (t0?: Table) => {
+  const t = t0 ?? curTable();
+  if (!t) return toast("Open a data table first.");
+  const to = CONVERT[t.kind] ?? [];
+  if (!to.length) return toast("This kind of table has no other type that holds the same values.");
+  openDialog(() => {
+    const [kind, setKind] = createSignal(to[0][0]), [mean, setMean] = createSignal(false);
+    const reps = () => t.sets.some(s => (s.entry ?? "rep") === "rep" && (s.reps ?? 1) > 1);
+    const go = async () => {
+      const ok = await act({ ConvertTable: { table: t.id, kind: kind(), mean: mean() && kind() !== "grouped", graph: null } });
+      if (ok) { const ts = P().tables; open("data", ts[ts.length - 1].id); toast(`Made “${ts[ts.length - 1].name}”; “${t.name}” is kept as it was.`, true); }
+      return ok;
+    };
+    return (
+      <Dialog title={`Change Table Type · ${t.name}`} help="transform" okText="Make the Table" ok={go}>
+        <div class="form">
+          <label>New type</label><Pick value={kind()} set={setKind} options={to} />
+          <Show when={reps() && kind() !== "grouped"}><label>Replicates</label><Check label="One column of each data set's mean (otherwise each replicate its own column)" value={mean()} set={setMean} /></Show>
+        </div>
+        <p class="muted">A new table with the same values, and a graph of it, is added; “{t.name}”, its graphs and its results stay as they are.</p>
+      </Dialog>
+    );
+  });
+};

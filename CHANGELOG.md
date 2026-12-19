@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.11 — 2026-12-19
+
+Change a table's type: the same values as another kind of table.
+
+**New**
+- Data › Reshape ▾ › **Change Table Type** (also on a table's right-click menu) makes a new table of another type with the same values, plus a graph of it. The original table, its graphs and its results stay as they are. It converts:
+  - XY, column and many-variables tables into each other. Each replicate gets its own column, or tick the box for their mean. For example, a column table of X, Y and Z becomes a many-variables table for a 3D scatter.
+  - A matrix into rows of X, Y and Z.
+  - A grouped table into a column table (one data set per group and data set), and a column table into a grouped one.
+
 ## 0.6.10 — 2026-12-19
 
 Tick labels divided by a factor, in multiples of π or with engineering prefixes, and with fixed decimals.

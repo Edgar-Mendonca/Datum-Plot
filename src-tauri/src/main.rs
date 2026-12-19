@@ -169,6 +169,7 @@ fn apply(st: State<St>, op: Op) -> R<Value> {
         Op::AddGraph { table, settings: None } => Op::AddGraph { table, settings: Some(Box::new(a.opts.graph())) },
         Op::Import { name, entry, reps, header, rows, graph: None, dates, meta } => Op::Import { name, entry, reps, header, rows, graph: Some(Box::new(a.opts.graph())), dates, meta },
         Op::Digitize { name, calib, sets, graph: None } => Op::Digitize { name, calib, sets, graph: Some(Box::new(a.opts.graph())) },
+        Op::ConvertTable { table, kind, mean, graph: None } => { let g = graph_for(&kind, a.opts.graph()); Op::ConvertTable { table, kind, mean, graph: Some(Box::new(g)) } }
         o => o,
     };
     guard(|| a.doc.apply(op))?;

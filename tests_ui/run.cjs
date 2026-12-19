@@ -725,6 +725,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const mtTxt = (await p.textContent(".dlg")) || "", mtOps = await p.$$eval(".dlg select option", os => os.map(o => o.value));
   check("Data › Reshape ▾ › Matrix Tools grids scattered X, Y, Z on a table of points (0.4.70)", mtTxt.includes("X, Y and Z") && ["linear", "cubic", "nearest", "rbf"].every(v => mtOps.includes(v)) && !mtOps.includes("transpose"), JSON.stringify(mtOps));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  // 0.6.11 (A33, #122): Reshape ▾ › Change Table Type: an XY table becomes a many-variables table (a new one)
+  await reset();
+  await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape") + .rb.split'); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Change Table Type")'); await p.waitForTimeout(200);
+  const ctOpts = await p.$$eval(".dlg select option", os => os.map(o => o.value));
+  await p.selectOption(".dlg select", "multi"); await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const ct = (await ops()).find(o => o.ConvertTable)?.ConvertTable;
+  check("Data › Reshape ▾ › Change Table Type makes a table of another type from the open one (0.6.11, #122)", JSON.stringify(ctOpts) === '["column","multi"]' && ct?.kind === "multi" && ct?.table === P.tables[0].id && ct.graph === null, JSON.stringify([ctOpts, ct]));
+  await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   // 0.4.68 (A28): reshaping tables
   await reset();
   await p.click('.tabs button:text-is("Data")'); await p.click('.ribbon .rb:has-text("Reshape")'); await p.waitForTimeout(200);
