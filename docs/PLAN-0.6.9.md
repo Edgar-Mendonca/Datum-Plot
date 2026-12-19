@@ -95,6 +95,11 @@ onto XY graphs; column and grouped graphs later if asked.*
 the table that lends data sets lists the graph among its links (Show Family), and deleting it removes its data sets
 from the graph, which says so.*
 
+## Done
+
+0.6.9–0.6.15 released (2026-12-19); #123 grew into three releases (D76 matrix graphs, D78 3D points and lines, D79 the other
+many-variables graphs), so data from other tables (D77) is 0.6.15.
+
 ## Afterwards
 
 The guide in Japanese and Spanish (0.6.x, the site's "Next"), then #47 (needs the tester's log) and #48.

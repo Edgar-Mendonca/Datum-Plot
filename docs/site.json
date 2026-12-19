@@ -70,7 +70,8 @@
     "Distribution fitting (normal, log-normal, Weibull, gamma and more) compared by AIC, with goodness-of-fit tests; partial correlation.",
     "Multivariate statistics checked against R: MANOVA, discriminant analysis, factor analysis and stepwise regression.",
     "The window in five languages: English, 简体中文, 日本語, Français and Español; statistical terms stay in English with their meaning in a tip, and graphs stay in English unless you ask.",
-    "Machine learning: classification and regression with cross-validation, which predictors matter and predictions for new rows, and redundancy analysis."
+    "Machine learning: classification and regression with cross-validation, which predictors matter and predictions for new rows, and redundancy analysis.",
+    "Graphs that draw data sets of several tables, each with its own X values; tick labels divided by π or 1000, or with engineering prefixes; each 3D and matrix graph's own options."
   ],
   "screenshots": [
     "docs/images/graph.png",
@@ -78,17 +79,9 @@
   ],
   "roadmap": [
     {
-      "v": "0.6.15",
-      "title": "Testers' requests",
-      "when": "Next",
-      "items": [
-        "Data from other tables on one graph, each with its own X values"
-      ]
-    },
-    {
       "v": "0.6.x",
       "title": "More languages in the guide",
-      "when": "Soon",
+      "when": "Next",
       "items": [
         "The guide in Japanese and Spanish",
         "Native speakers' review of the translations"

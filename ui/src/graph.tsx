@@ -3,7 +3,7 @@
 // Format Graph on a double-click.
 import { graphRev } from "./i18n";
 import { createMemo, Show, For, createSignal, createEffect, createResource, on, onCleanup } from "solid-js";
-import { Graph, Render, Note, num, invoke, spans, dateText } from "./api";
+import { Graph, GraphSettings, Table, Render, Note, num, invoke, spans, dateText } from "./api";
 import { act, call, engine, openMenu, out, toast, open, openDialog, opts } from "./store";
 import { formatGraph, setG } from "./format";
 import { Dialog, Pick, Check, Icon } from "./ui";
@@ -41,6 +41,12 @@ const svgUrl = (r: Render) => `data:image/svg+xml;charset=utf-8,${encodeURICompo
 export const GraphImg = (p: { r: Render; scale: number }) => <img class="gimg" src={svgUrl(p.r)} width={p.r.w * p.scale} height={p.r.h * p.scale} alt="" draggable={false} />;
 
 /** Renders a graph whenever the project changes (the shell caches unchanged graphs). */
+/** 0.6.15 (D77): the name of a data set a graph borrows from another table ("Run 2 · Strain"), by its place after the table's own. */
+const borrowed = (gs: GraphSettings, tb: Table | undefined, s: number) => {
+  const e = (gs.extra ?? [])[s - (tb?.sets.length ?? 0)], o = e && out()?.project.tables.find(x => x.id === e.table);
+  const set = o?.sets.find(x => x.uid === e!.uid);
+  return o && set ? `${set.title || o.name} · ${o.name}` : "";
+};
 export const useRender = (id: () => number | undefined) => {
   const [r, setR] = createSignal<Render | null>(null), [err, setErr] = createSignal("");
   let n = 0;
@@ -48,7 +54,7 @@ export const useRender = (id: () => number | undefined) => {
   // on every change of the project: moving a panel on a layout no longer redraws every graph and thumbnail, which also
   // kept the engine busy before the page itself
   const sig = createMemo(() => { const P = out()?.project, gr = P?.graphs.find(x => x.id === id()); if (!P || !gr) return "";
-    return JSON.stringify([gr, P.tables.find(t => t.id === gr.table), gr.settings.overlays.map(o => P.analyses.find(a => a.id === o) ?? o)]); });
+    return JSON.stringify([gr, P.tables.find(t => t.id === gr.table), gr.settings.overlays.map(o => P.analyses.find(a => a.id === o) ?? o), (gr.settings.extra ?? []).map(e => P.tables.find(t => t.id === e.table) ?? e.table)]); });  // 0.6.15 (D77): and the tables it borrows from
   createEffect(on([id, sig, graphRev], ([g]) => {
     if (!g) return;
     const k = ++n;
@@ -97,7 +103,7 @@ export const GraphView = (p: { g: Graph }) => {
       setTip({ x: e.clientX, y: e.clientY, text: [name, `value ${num(+y.toPrecision(6))}`, where ? `${where[0].toUpperCase()}${where.slice(1)} in ${tb?.name ?? "the table"}` : ""].filter(Boolean) });
     } else if (near && near.d * k() < 12) {
       const [s, x, y, n, sd, sem] = near.q;
-      setTip({ x: e.clientX, y: e.clientY, text: [tb?.sets[s]?.title || `Data set ${s + 1}`, tb?.kind === "survival" ? `X ${xt(x)} · ${num(+y.toPrecision(4))}% survival` : tb?.kind === "column" || tb?.kind === "nested" ? `mean ${num(+y.toPrecision(6))}` : `X ${xt(x)} · mean ${num(+y.toPrecision(6))}`, tb?.kind === "survival" ? `${n} at risk` : n > 1 ? `n ${n} · SD ${num(+sd.toPrecision(4))} · SEM ${num(+sem.toPrecision(4))}` : `n ${n}`] });
+      setTip({ x: e.clientX, y: e.clientY, text: [tb?.sets[s]?.title || borrowed(gs, tb, s) || `Data set ${s + 1}`, tb?.kind === "survival" ? `X ${xt(x)} · ${num(+y.toPrecision(4))}% survival` : tb?.kind === "column" || tb?.kind === "nested" ? `mean ${num(+y.toPrecision(6))}` : `X ${xt(x)} · mean ${num(+y.toPrecision(6))}`, tb?.kind === "survival" ? `${n} at risk` : n > 1 ? `n ${n} · SD ${num(+sd.toPrecision(4))} · SEM ${num(+sem.toPrecision(4))}` : `n ${n}`] });
     } else if (R.is3d) setTip(null);  // 0.5.22 (#104): on 3D axes the flat X, Y under the mouse meant nothing
     else { const [x, y] = toData(px, py), z = zAt(R, x, y); if (z !== null) return setTip({ x: e.clientX, y: e.clientY, text: [`X ${num(+x.toPrecision(4))}   Y ${num(+y.toPrecision(4))}`, `Z ${num(+z.toPrecision(5))}`] }); setTip({ x: e.clientX, y: e.clientY, text: [tb?.kind === "column" || tb?.kind === "nested" ? `Y ${num(+y.toPrecision(4))}` : `X ${tb?.xFormat ? xt(x) : num(+x.toPrecision(4))}   Y ${num(+y.toPrecision(4))}`] }); }
   };

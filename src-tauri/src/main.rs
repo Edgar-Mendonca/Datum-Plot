@@ -544,8 +544,8 @@ async fn pick_picture(app: AppHandle) -> R<Option<Value>> {
 /// File › Options › Language asks for it; none = English. Every graph request carries it, so cached pictures and
 /// exports follow the choice.
 static GRAPH_TEXT: Mutex<Option<Value>> = Mutex::new(None);
-fn drawn(g: &datum_core::model::Graph) -> Value {
-    let mut v = serde_json::to_value(g.drawn()).unwrap_or_default();
+fn drawn(s: &datum_core::GraphSettings) -> Value {
+    let mut v = serde_json::to_value(s).unwrap_or_default();
     if let Some(m) = GRAPH_TEXT.lock().unwrap_or_else(PoisonError::into_inner).clone() { v["_tr"] = m; }
     v
 }
@@ -557,9 +557,10 @@ fn set_graph_text(map: Value) {
 fn graph_req(st: &St, id: u32, cmd: &str) -> R<Value> {
     let a = st.0.lock().unwrap_or_else(PoisonError::into_inner);
     let g = a.doc.p.graph(id).ok_or("That graph no longer exists.")?;
-    let t = a.doc.p.table(g.table).ok_or("The graph's data table no longer exists.")?;
+    // 0.6.15 (D77): with the data sets it borrows from other tables
+    let (t, s) = a.doc.p.drawn_with(g).ok_or("The graph's data table no longer exists.")?;
     let overlays: Vec<Value> = g.settings.overlays.iter().filter_map(|o| a.doc.p.analysis(*o)).map(|x| json!({ "id": x.id, "kind": x.kind, "sets": x.sets, "options": x.options })).collect();
-    Ok(json!({ "cmd": cmd, "table": t, "graph": drawn(g), "overlays": overlays }))
+    Ok(json!({ "cmd": cmd, "table": t, "graph": drawn(&s), "overlays": overlays }))
 }
 
 /// The engine's request for a page layout: the layout and, for each of its graphs, the graph's
@@ -571,9 +572,9 @@ fn page_req(st: &St, id: u32) -> R<Value> {
     let mut panels = serde_json::Map::new();
     for i in l.items.iter().filter(|i| i.kind == "graph") {
         let Some(g) = p.graph(i.graph) else { continue };
-        let Some(t) = p.table(g.table) else { continue };
+        let Some((t, s)) = p.drawn_with(g) else { continue };
         let overlays: Vec<Value> = g.settings.overlays.iter().filter_map(|o| p.analysis(*o)).map(|x| json!({ "id": x.id, "kind": x.kind, "sets": x.sets, "options": x.options })).collect();
-        panels.insert(g.id.to_string(), json!({ "table": t, "graph": drawn(g), "overlays": overlays }));
+        panels.insert(g.id.to_string(), json!({ "table": t, "graph": drawn(&s), "overlays": overlays }));
     }
     Ok(json!({ "cmd": "page", "layout": l, "panels": panels, "fmt": "svg" }))
 }

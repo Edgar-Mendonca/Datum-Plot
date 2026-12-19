@@ -1,9 +1,9 @@
 // Format Graph: data sets, axes and the whole graph. Every change applies at once (with undo),
 // so the graph behind the dialog shows it.
-import { tl } from "./i18n";
+import { tl, tx } from "./i18n";
 import { For, Show, createSignal, createEffect, on, JSX } from "solid-js";
-import { Graph, GraphSettings, PlotLook, Table, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
-import { act, out, openDialog, closeDialog, dialogs, toast, item } from "./store";
+import { Graph, GraphSettings, PlotLook, Extra, Table, Axis, SetStyle, LegendEntry, CustomEntry, LegendBox, Note, letter, isEmpty, invoke, dateText, LOOK_SET_KEYS, lookChanges } from "./api";
+import { act, out, openDialog, closeDialog, dialogs, toast, item, openMenu } from "./store";
 import { Dialog, Tabs, Pick, Check } from "./ui";
 import { Help } from "./help";
 import { ColourBox, setSchemeNow } from "./colour";
@@ -45,6 +45,33 @@ const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => v
   <label>3D look</label><span class="inline"><Show when={!p.wire}><Check label="Light shading" value={!p.s.flat} set={v => p.set(x => { x.flat = !v; })} /></Show>
     <Check label="Shadows on the floor and walls" value={!!p.s.shadows} set={v => p.set(x => { x.shadows = v; })} />
     <Show when={p.contour}><Check label="Contour map underneath (0.5.17)" value={!!p.s.contourBelow} set={v => p.set(x => { x.contourBelow = v; })} /></Show></span></>;
+
+/** 0.6.15 (D77): data sets of other XY tables on this graph, each with its own X values; their colour, symbol, size
+ *  and line. Add from Another Table lists the other XY tables' data sets. */
+const ExtraSets = (p: { g: Graph; s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => {
+  const list = () => p.s.extra ?? [];
+  const name = (e: Extra) => { const o = out()!.project.tables.find(x => x.id === e.table), st = o?.sets.find(x => x.uid === e.uid); return o && st ? `${st.title || o.name} · ${o.name}` : tx("(its table or data set is gone)"); };
+  const put = (i: number, v: Partial<SetStyle>) => p.set(x => { x.extra = (x.extra ?? []).map((e, j) => (j === i ? { ...e, style: { ...e.style, ...v } } : e)); });
+  const add = (ev: MouseEvent) => {
+    const items = out()!.project.tables.filter(t => t.kind === "xy" && t.id !== p.g.table).flatMap(t => t.sets.filter(st => !list().some(e => e.table === t.id && e.uid === st.uid)).map(st => ({ label: `${t.name} › ${st.title || t.name}`, icon: "graph", run: () => p.set(x => { x.extra = [...(x.extra ?? []), { table: t.id, uid: st.uid ?? 0, style: { show: true, color: "", symbol: "", size: 6, filled: true, line: null, width: 1 } }]; }) })));
+    if (!items.length) return toast("No other XY table has a data set to add.");
+    openMenu(ev, items);
+  };
+  return <div class="extrasets">
+    <h4>From other tables</h4>
+    <Show when={list().length} fallback={<p class="muted">Draw data sets of other XY tables here too, each with its own X values.</p>}>
+      <table class="tbl setfmt"><thead><tr><th>Data set</th><th>Colour</th><th>Symbol</th><th>Size</th><th title="Connect the points with a line">Line</th><th /></tr></thead><tbody>
+        <For each={list()}>{(e, i) => <tr>
+          <td>{name(e)}</td>
+          <td><ColourBox title="Its colour" value={e.style.color} set={v => put(i(), { color: v })} /></td>
+          <td><Pick value={e.style.symbol || "circle"} set={v => put(i(), { symbol: v })} options={SYMBOLS} /></td>
+          <td><input type="number" min="0" max="30" step="0.5" style={{ width: "58px" }} value={e.style.size} onChange={e2 => put(i(), { size: Math.max(0, +e2.currentTarget.value) })} /></td>
+          <td><input type="checkbox" checked={e.style.line ?? p.s.line} onChange={e2 => put(i(), { line: e2.currentTarget.checked })} /></td>
+          <td><button class="btn sm" onClick={() => p.set(x => { x.extra = (x.extra ?? []).filter((_, j) => j !== i()); })}>Remove</button></td></tr>}</For>
+      </tbody></table></Show>
+    <p class="inline"><button class="btn sm" onClick={add}>Add from Another Table…</button></p>
+  </div>;
+};
 
 const POINTS3D = ["scatter3d", "line3d", "trisurf"];
 /** 0.6.14 (D79, #123): the other graphs of many variables whose data sets list did nothing. */
@@ -443,6 +470,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <td><input type="checkbox" checked={!(s().rowHide ?? []).includes(r)} onChange={e => { const on = e.currentTarget.checked; set(x => { const h = new Set(x.rowHide ?? []); if (on) h.delete(r); else h.add(r); x.rowHide = [...h]; }); }} /></td></tr>}</For>
             </tbody></table>
           </Show>
+          <Show when={t()?.kind === "xy"}><ExtraSets g={g()} s={s()} set={set} /></Show>
           <p class="muted">Order changes this graph only; the table keeps its own. Automatic colours follow the colour scheme (Okabe-Ito by default, readable with colour-blindness); other empty settings follow the data set's position.</p>
           </Show>
         </Show>

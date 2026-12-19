@@ -1007,3 +1007,31 @@ fn matrix_values_replace_x_and_y() {
     let xy = d.p.tables[0].id;
     assert!(d.apply(Op::MatrixValues { table: xy, x: Some([0.0, 1.0]), y: None }).is_err());
 }
+
+/// 0.6.15 (D77): a graph draws data sets of other XY tables, each with its own X values, on rows of their own.
+#[test]
+fn graph_borrows_data_sets_from_other_tables() {
+    use crate::model::Extra;
+    let (mut d, _) = doc();
+    let mk = |name: &str, xs: &[f64], ys: &[Option<f64>]| {
+        let mut t = Table { name: name.into(), kind: "xy".into(), rows: xs.len(), ..Default::default() };
+        t.sets = vec![DataSet { title: format!("{name} Y"), reps: 1, ..Default::default() }];
+        t.cols = vec![xs.iter().map(|x| Some(*x)).collect(), ys.to_vec()];
+        t
+    };
+    d.apply(Op::NewTable { table: Box::new(mk("A", &[0.0, 1.0], &[Some(1.0), Some(2.0)])), graph: Some(Box::default()) }).unwrap();
+    d.apply(Op::NewTable { table: Box::new(mk("B", &[0.5, 1.5, 2.5], &[Some(5.0), None, Some(7.0)])), graph: None }).unwrap();
+    let (a, b) = (d.p.tables[d.p.tables.len() - 2].id, d.p.tables.last().unwrap().id);
+    let uid = d.p.tables.last().unwrap().sets[0].uid;
+    let mut g = d.p.graphs.iter().find(|g| g.table == a).unwrap().clone();
+    g.settings.extra = vec![Extra { table: b, uid, style: SetStyle { color: "#FF0000".into(), ..Default::default() } }, Extra { table: 999, uid: 1, style: SetStyle::default() }];
+    d.apply(Op::GraphSet { graph: g.id, settings: Box::new(g.settings.clone()) }).unwrap();
+    let g = d.p.graphs.iter().find(|x| x.id == g.id).unwrap();
+    let (t, s) = d.p.drawn_with(g).unwrap();
+    assert_eq!((t.rows, t.sets.len(), t.sets[1].title.as_str()), (4, 2, "B Y"), "the empty row of B is left out, the missing table skipped");
+    assert_eq!(t.cols[0], vec![Some(0.0), Some(1.0), Some(0.5), Some(2.5)]);
+    assert_eq!((t.get(0, 1), t.get(2, 1), t.get(2, 2), t.get(1, 2)), (Some(1.0), None, Some(5.0), None));
+    assert_eq!((s.sets.len(), s.sets[1].color.as_str(), s.extra.len()), (2, "#FF0000", 0));
+    // an embedded copy of the graph takes the borrowed table along
+    assert_eq!(d.p.graph_only(g.id).unwrap().tables.len(), 2);
+}

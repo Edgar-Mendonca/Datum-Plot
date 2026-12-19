@@ -1999,6 +1999,29 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a bubble graph's Format Graph › Plot: no data sets list, the largest bubble's size (0.6.14, #123)", noList && pl.some(x => x.size === 40), JSON.stringify([noList, pl]));
     await q.close();
   }
+  // 0.6.15 (D77): an XY graph draws a data set of another XY table (Format Graph › Data Sets › Add from Another Table)
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t0 = f.state.project.tables[0];
+      f.state.project.tables.push({ ...structuredClone(t0), id: 501, name: "Run B", rows: 2, sets: [{ title: "Strain B", entry: "rep", reps: 1, uid: 7 }], cols: [[0.5, 1.5], [3, 4]], excluded: [], rowTitles: [] });
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    await q.click('.dlg .extrasets button:has-text("Add from Another Table")'); await q.waitForTimeout(150);
+    const menu = (await q.textContent(".menu").catch(() => "")) || "";
+    await q.click('.menu button:has-text("Run B › Strain B")'); await q.waitForTimeout(150);
+    const ex = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.extra).filter(Boolean).pop());
+    check("Format Graph › Data Sets › Add from Another Table puts another XY table's data set on the graph (0.6.15)", menu.includes("Run B") && ex?.length === 1 && ex[0].table === 501 && ex[0].uid === 7, JSON.stringify([menu.slice(0, 60), ex]));
+    await q.close();
+  }
   // 0.6.5 (#115): Format Graph › Notes: each note's line has a style and a width
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

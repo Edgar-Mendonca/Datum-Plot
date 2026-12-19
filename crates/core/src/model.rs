@@ -440,6 +440,8 @@ pub struct GraphSettings {
     pub under_table: String,
     /// 0.6.12 (D76, #123): a matrix or 3D graph's own look (Format Graph › Plot), in place of the data sets' list.
     pub plot: PlotLook,
+    /// 0.6.15 (D77): data sets of other XY tables drawn on this XY graph, each with its own X values and look.
+    pub extra: Vec<Extra>,
     /// 0.5.15 (D50): kernel densities' bandwidth × Scott's (none = 1); a scatter's margins ("" histogram, "box",
     /// "kde"); how much a ridgeline's curves overlap (0–1, none = 0.6).
     pub bw: Option<f64>,
@@ -582,7 +584,7 @@ pub struct GraphSettings {
 impl Default for GraphSettings {
     fn default() -> Self {
         Self {
-            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), plot: PlotLook::default(), bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
+            error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), plot: PlotLook::default(), extra: vec![], bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
             bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), z: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
         }
@@ -727,6 +729,15 @@ impl Default for Legend {
         Self { show: true, loc: "best".into(), groups: false, single: false, title: String::new(), cols: 0, frame: false, frame_width: 0.0, frame_color: String::new(),
                round: false, fill: String::new(), fill_alpha: 0.0, x: 0.0, y: 0.0, entries: vec![], custom: vec![], more: vec![] }
     }
+}
+
+/// 0.6.15 (D77): a data set of another table on a graph: the table, the data set (by its lasting number) and its look.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Extra {
+    pub table: u32,
+    pub uid: u32,
+    pub style: SetStyle,
 }
 
 /// 0.6.12 (D76, #123): how a matrix graph (surface, wireframe, contour, heat map, 3D bars, 3D waterfall) is drawn.
@@ -933,13 +944,63 @@ impl Project {
     pub fn graph(&self, id: u32) -> Option<&Graph> {
         self.graphs.iter().find(|g| g.id == id)
     }
+    /// 0.6.15 (D77): what a graph is drawn from: its table and settings, with the data sets it borrows from other XY
+    /// tables added as data sets of their own on extra rows (their X values in the X column, empty cells elsewhere), so
+    /// each keeps its own X; their looks follow the table's own. A table or data set that is gone is left out.
+    pub fn drawn_with(&self, g: &Graph) -> Option<(Table, GraphSettings)> {
+        let mut t = self.table(g.table)?.clone();
+        let mut s = g.drawn();
+        if s.extra.is_empty() || t.kind != "xy" {
+            return Some((t, s));
+        }
+        let own = t.sets.len();
+        s.sets.resize(own, SetStyle::default());
+        for e in std::mem::take(&mut s.extra) {
+            let Some(o) = self.table(e.table).filter(|o| o.kind == "xy") else { continue };
+            let Some((k, set)) = o.sets.iter().enumerate().find(|(_, x)| x.uid == e.uid) else { continue };
+            let (c0, w) = o.spans()[k];
+            let rows: Vec<usize> = (0..o.rows).filter(|&r| (c0..c0 + w).any(|c| o.get(r, c).is_some())).collect();
+            if rows.is_empty() {
+                continue;
+            }
+            let (r0, width) = (t.rows, t.width());
+            t.rows += rows.len();
+            for c in &mut t.cols {
+                c.resize(t.rows, None);
+            }
+            t.row_titles.resize(r0, String::new());
+            t.row_titles.resize(t.rows, String::new());
+            t.cols[0].splice(r0.., rows.iter().map(|&r| o.get(r, 0)));
+            for j in 0..w {
+                let mut col = vec![None; t.rows];
+                for (i, &r) in rows.iter().enumerate() {
+                    col[r0 + i] = o.get(r, c0 + j);
+                    if o.is_excluded(r, c0 + j) {
+                        t.excluded.push([r0 + i, width + j]);
+                    }
+                }
+                t.cols.push(col);
+            }
+            let title = if set.title.is_empty() { o.name.clone() } else { set.title.clone() };
+            t.sets.push(DataSet { title, uid: 0, formula: String::new(), ..set.clone() });
+            s.sets.push(e.style);
+        }
+        Some((t, s))
+    }
     /// 0.3.18: the small project a document keeps for an embedded graph: the graph, its data table and the analyses
     /// drawn on it, with the project's info (ids unchanged).
     pub fn graph_only(&self, id: u32) -> Option<Project> {
         let g = self.graph(id)?.clone();
         let t = self.table(g.table)?.clone();
         let analyses = self.analyses.iter().filter(|a| g.settings.overlays.contains(&a.id)).cloned().collect();
-        let mut p = Project { name: g.name.clone(), info: self.info.clone(), tables: vec![t], graphs: vec![g], analyses, next_id: self.next_id, ..Default::default() };
+        // 0.6.15 (D77): and the tables it borrows data sets from
+        let mut tables = vec![t];
+        for e in &g.settings.extra {
+            if let Some(o) = self.table(e.table).filter(|o| !tables.iter().any(|x| x.id == o.id)) {
+                tables.push(o.clone());
+            }
+        }
+        let mut p = Project { name: g.name.clone(), info: self.info.clone(), tables, graphs: vec![g], analyses, next_id: self.next_id, ..Default::default() };
         p.normalize();
         Some(p)
     }

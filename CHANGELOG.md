@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.15 — 2026-12-19
+
+Data from other tables on one graph, each with its own X values.
+
+**New**
+- An XY graph can draw data sets of other XY tables, each with its own X values. No need any more to stack them in one table.
+  - Format Graph › Data Sets › **Add from Another Table…** lists the other tables' data sets.
+  - The **From other tables** list sets each one's colour, symbol, size and line, or removes it.
+- The graph follows those tables as they change, also on layouts, in exports and in embedded graphs. Hovering a point names its data set and its table.
+
 ## 0.6.14 — 2026-12-19
 
 A Plot page for the other graphs of many variables.
