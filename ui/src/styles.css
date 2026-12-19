@@ -883,3 +883,6 @@ input.mono { font-family: var(--mono) !important; }
 .cp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: flex-end; }
 .cp-foot small { flex: 1 1 100%; }
 .cp-none { grid-column: 1 / -1; font-size: 11px; color: var(--muted); }
+/* 0.6.8 (#114): while the pipette picks, nothing of the window's own follows the mouse (crosshair, tips, hover colours) */
+body.picking * { pointer-events: none !important; }
+body.picking .xh, body.picking .yh, body.picking .gtip, body.picking .lcline, body.picking .lcread { display: none !important; }

@@ -21,6 +21,7 @@ pub mod pipette {
     pub fn pick_colour(_seen: impl FnMut(u32, Vec<u32>)) -> Result<Option<u32>, String> {
         Err("The screen pipette needs Windows for now.".into())
     }
+    pub fn cancel() {}
 }
 
 /// A graph's picture: RGBA pixels, its size on paper in millimetres, and (for the clipboard) the PNG itself.

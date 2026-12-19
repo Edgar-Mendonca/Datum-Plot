@@ -21,6 +21,7 @@ use windows::Win32::Graphics::Gdi::{
     BITMAPINFOHEADER, BI_RGB, CAPTUREBLT, DIB_RGB_COLORS, SRCCOPY,
 };
 use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Input::KeyboardAndMouse::GetAsyncKeyState;
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, CopyIcon, GetCursorPos, GetMessageW, LoadCursorW, PostThreadMessageW, SetSystemCursor, SetWindowsHookExW, SystemParametersInfoW,
     UnhookWindowsHookEx, HCURSOR, HICON, IDC_CROSS, KBDLLHOOKSTRUCT, MSG, OCR_NORMAL, SPI_SETCURSORS, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, WH_KEYBOARD_LL,
@@ -180,6 +181,10 @@ pub fn pick_colour(mut seen: impl FnMut(u32, Vec<u32>)) -> Result<Option<u32>, S
         if start.elapsed() > Duration::from_secs(60) {
             let _ = STATE.compare_exchange(0, 3, Ordering::SeqCst, Ordering::SeqCst);
         }
+        // 0.6.8 (#114): Esc is also read from the keyboard itself, for when the keyboard hook is not called
+        if (unsafe { GetAsyncKeyState(VK_ESCAPE as i32) } as u16) & 0x8000 != 0 {
+            cancel();
+        }
         let mut p = POINT::default();
         if STATE.load(Ordering::SeqCst) == 0 && unsafe { GetCursorPos(&mut p) }.is_ok() && (p.x != last.x || p.y != last.y) {
             last = p;
@@ -199,6 +204,11 @@ pub fn pick_colour(mut seen: impl FnMut(u32, Vec<u32>)) -> Result<Option<u32>, S
     }
     let at = POINT { x: AT_X.load(Ordering::SeqCst), y: AT_Y.load(Ordering::SeqCst) };
     Ok(unsafe { square(at) }.map(|g| g[(SIDE / 2 * SIDE + SIDE / 2) as usize]))
+}
+
+/// Gives the pipette up (0.6.8, #114: the window saw Esc while picking).
+pub fn cancel() {
+    let _ = STATE.compare_exchange(0, 3, Ordering::SeqCst, Ordering::SeqCst);
 }
 
 /// The `SIDE` × `SIDE` pixels around `p` (rows from the top), copied from the screen in one go.

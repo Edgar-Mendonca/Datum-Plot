@@ -240,12 +240,16 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await reset();
     await p.click(".dlg .setfmt tbody tr >> nth=0 >> .swbtn >> nth=0"); await p.waitForTimeout(150);
     await p.click(".swpop .cp-pip"); await p.waitForTimeout(100);
+    const picking = await p.evaluate(() => document.body.classList.contains("picking") && getComputedStyle(document.querySelector(".gpaper")).pointerEvents === "none");
     await p.keyboard.press("Escape"); await p.waitForTimeout(100);
     const open2 = !!(await p.$(".dlg .setfmt")) && !!(await p.$(".swpop"));
+    const cancelled = (await calls("cancel_screen_pick")).length === 1;
     await p.waitForTimeout(900);
     const slow = (await ops()).filter(o => o.GraphSet).pop()?.GraphSet.settings.sets[0]?.color;
     await p.evaluate(() => { window.__TAURI__.core.invoke = window.__inv0; });
     check("…while the pipette picks, Esc closes neither Format Graph nor the picker, and the colour is taken (0.6.3, #114)", open2 && slow?.toUpperCase() === "#AA5500", JSON.stringify([open2, slow]));
+    const after = await p.evaluate(() => document.body.classList.contains("picking"));
+    check("…while it picks, the graph's crosshair and hovers are off, and Esc in the window gives the pipette up (0.6.8, #114)", picking && cancelled && !after, JSON.stringify([picking, cancelled, after]));
     await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   }
   await reset();

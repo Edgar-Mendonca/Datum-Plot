@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.8 — 2026-12-19
+
+Testers' fixes: the pipette's Esc and the graph's crosshair.
+
+**Fixed**
+- Esc now always gives the screen pipette up. It is read from the keyboard directly and from the window too, so it no longer depends on a watcher that some computers skip.
+- While the pipette picks, the graph's crosshair, tips and hover colours are switched off. Before, the crosshair sat under the mouse and tinted the colour taken from a graph's data area.
+
 ## 0.6.7 — 2026-12-19
 
 Import of HDF5 and NetCDF files: choose the variables, keep their units and attributes.

@@ -782,6 +782,12 @@ async fn pick_screen_colour(app: AppHandle) -> R<Option<String>> {
     Ok(got.map(hex))
 }
 
+/// 0.6.8 (#114): Esc pressed in the window while the pipette picks gives it up.
+#[tauri::command]
+fn cancel_screen_pick() {
+    datum_ole::pipette::cancel();
+}
+
 #[tauri::command]
 fn copy_text(app: AppHandle, text: String) -> R<()> {
     app.clipboard().write_text(text).map_err(|e| e.to_string())
@@ -1142,7 +1148,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             set_graph_text,
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, cancel_screen_pick, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
         ])

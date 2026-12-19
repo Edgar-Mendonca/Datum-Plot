@@ -71,6 +71,10 @@ export const ColourPanel = (p: { value: string; auto?: string; alpha?: number | 
   const pipette = async () => {
     if (busy()) return;
     setBusy(true); setScreenPick(true); setNote("Click anywhere on the screen to take its colour; Esc or a right-click gives up.");
+    // 0.6.8 (#114): Esc seen by the window gives the pipette up too; while picking, the window draws no crosshair,
+    // tip or hover colour of its own over what is being picked
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); invoke("cancel_screen_pick").catch(() => {}); } };
+    window.addEventListener("keydown", esc, true); document.body.classList.add("picking");
     const stop = listen("pipette", (x: { hex: string; grid: string[]; side: number }) => setPicking(x));
     try {
       const got = await invoke<string | null>("pick_screen_colour");
@@ -79,7 +83,7 @@ export const ColourPanel = (p: { value: string; auto?: string; alpha?: number | 
       const ED = (window as unknown as { EyeDropper?: new () => { open(): Promise<{ sRGBHex: string }> } }).EyeDropper;
       if (ED) { try { const r = await new ED().open(); take(r.sRGBHex); setNote(`Taken: ${r.sRGBHex}`); } catch { setNote("Nothing taken: the colour is as it was."); } }
       else setNote(String(e));
-    } finally { setBusy(false); setScreenPick(false); setPicking(null); (await stop)?.(); }
+    } finally { window.removeEventListener("keydown", esc, true); document.body.classList.remove("picking"); setBusy(false); setScreenPick(false); setPicking(null); (await stop)?.(); }
   };
   const copy = () => { const a = c().a < 1 ? hx(c().a * 255) : ""; invoke("copy_text", { text: hex() + a }).then(() => setNote(`Copied ${hex()}${a}`)).catch(() => setNote("The clipboard is not available: copy the HEX field.")); };
   const typed = (t: string) => { const v = parseHex(t); setDraft(null); if (!v) return setNote("Type a HEX colour: #RRGGBB, or #RRGGBBAA with its opacity."); setC({ ...toHsv(v[0], v[1], v[2]), a: p.setAlpha && t.replace("#", "").trim().length === 8 ? v[3] : c().a }); apply(); };

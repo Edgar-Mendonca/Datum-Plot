@@ -356,6 +356,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J21 | Testers' fixes (GitHub #115, #119, PLAN-0.6.4): line style and width for annotation lines, boxes and arrows; 3D ticks following the tick direction, starting at the axis line. | ✅ 0.6.5 |
 | J22 | Layout fonts and faster layouts (GitHub #118, #121, PLAN-0.6.4): the layout's font or each graph's own, a default for new layouts, only changed panels redrawn. | ✅ 0.6.6 |
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | ✅ 0.6.7 |
+| J23 | Testers' fixes: the pipette (GitHub #114, third round): Esc read from the keyboard and from the window, the window's crosshair, tips and hovers off while picking. | ✅ 0.6.8 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -655,5 +656,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.5** ✅ | Testers' fixes: line style and width for annotations, and 3D ticks that follow the tick direction (J21) |
 | **0.6.6** ✅ | A layout's own font, a default font for new layouts, and faster layouts (J22) |
 | **0.6.7** ✅ | Import of HDF5 and NetCDF files: choose the variables, keep their units and attributes (A32) |
+| **0.6.8** ✅ | Testers' fixes: the pipette's Esc and the graph's crosshair (J23) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |
