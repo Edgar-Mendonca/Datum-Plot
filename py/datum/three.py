@@ -205,7 +205,7 @@ def wall(u, z, floor, along, at):
     return Poly3DCollection(verts, facecolor="#8D9AAB", alpha=0.18, edgecolor="none")
 
 
-def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None):
+def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None):
     """Surfaces through scattered points (D46, D47): Delaunay triangles in the X–Y plane, one surface per Z in Zs.
     One surface is coloured by its mean Z (a mappable is returned for the colour bar); several take one colour each
     (colors). All triangles go in one collection, so matplotlib sorts them together where surfaces cross."""
@@ -219,16 +219,21 @@ def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None):
     norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.min(allz)), rng[1] if rng[1] is not None else float(np.max(allz)))
     verts, rgba = [], []
     for k, z in enumerate(Zs):
-        col = cmap(norm(z[t].mean(axis=1))) if len(Zs) == 1 else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))
+        one = len(Zs) == 1 and not (look or {}).get("color")  # 0.6.13 (D78): one colour instead of the map
+        col = cmap(norm(z[t].mean(axis=1))) if one else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))
         if not flat:
             xs, ys, zs = scaled(x, y, z)
             P = np.dstack([xs[t], ys[t], zs[t]])
             col = shade(col, np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
         verts.append(np.dstack([x[t], y[t], z[t]]))
         rgba.append(col)
-    ax.add_collection3d(Poly3DCollection(np.concatenate(verts), facecolors=np.concatenate(rgba), edgecolor="#FFFFFF33", linewidths=0.15))
+    lw, ec = edges(look or {}, 0.15, "#FFFFFF33")
+    pc = Poly3DCollection(np.concatenate(verts), facecolors=np.concatenate(rgba), edgecolor=ec, linewidths=lw)
+    if (look or {}).get("alpha") is not None:
+        pc.set_alpha(look["alpha"])
+    ax.add_collection3d(pc)
     ax.auto_scale_xyz(x, y, allz)
-    return tri, (cm.ScalarMappable(norm=norm, cmap=cmap) if len(Zs) == 1 else None)
+    return tri, (cm.ScalarMappable(norm=norm, cmap=cmap) if len(Zs) == 1 and not (look or {}).get("color") else None)
 
 def lines(ax, P, c, cmap):
     """A 3D line through the points P (n × 3) in row order (D47), each segment coloured by c; returns the mappable

@@ -1952,6 +1952,29 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a matrix graph's Format Graph › Plot: no data sets list, cell values, and Set X and Y Values (0.6.12, #123)", noList && pl.some(x => x.values === true) && JSON.stringify(mv?.x) === "[10,20]" && JSON.stringify(mv?.y) === "[0,1]", JSON.stringify([noList, pl, mv]));
     await q.close();
   }
+  // 0.6.13 (D78, #123): a 3D scatter of a many-variables table also has a Plot page: symbols, drop lines…
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "multi", rows: 3, sets: ["X", "Y", "Z"].map(n => ({ title: n, entry: "rep", reps: 1 })), cols: [[null, null, null], [1, 2, 3], [2, 3, 4], [3, 4, 5]], excluded: [] });
+      g.settings.column = "scatter3d";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    const noList = !(await q.$(".dlg .setwrap"));
+    await q.click('.dlg label:has-text("A line from each point down to the floor") input'); await q.waitForTimeout(150);
+    const pl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a 3D scatter's Format Graph › Plot: no data sets list, drop lines (0.6.13, #123)", noList && pl.some(x => x.drops === true), JSON.stringify([noList, pl]));
+    await q.close();
+  }
   // 0.6.5 (#115): Format Graph › Notes: each note's line has a style and a width
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

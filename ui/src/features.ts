@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.12";
+export const VERSION_NOW = "0.6.13";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -82,6 +82,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.11": "Change a table's type",
   "0.6.12": "Options for matrix graphs",
   "0.6.13": "Options for 3D points and lines",
+  "0.6.14": "Options for the other many-variables graphs",
   "0.6.15": "Data from other tables on one graph",
   "1.0": "Stable, signed, validated",
 };
@@ -340,6 +341,7 @@ export const FEATURES: Feature[] = [
   ["A33", "Change a table's type", "0.6.11", "Turn a table into another type that holds the same values, for example a column table into a many-variables table for a 3D scatter.", ""],
   ["D76", "Options for matrix graphs", "0.6.12", "A Plot page for contour maps, heat maps, surfaces, wireframes, 3D bars and waterfalls: one colour or the map, opacity, grid lines and edges, contour lines and values, cell values, bar width; and a matrix's X and Y values.", ""],
   ["D78", "Options for 3D points and lines", "0.6.13", "A Plot page for 3D scatter, 3D lines, surfaces from points and the other many-variables graphs: symbols, sizes, colours, transparency and lines.", ""],
+  ["D79", "Options for the other many-variables graphs", "0.6.14", "A Plot page for bubble, ternary, vector, correlation, parallel-coordinates and the other graphs of many variables.", ""],
   ["D77", "Data from other tables on one graph", "0.6.15", "Add data sets of other XY tables to a graph, each with its own X values, colour and legend entry.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],

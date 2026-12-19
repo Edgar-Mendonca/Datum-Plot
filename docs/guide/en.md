@@ -245,6 +245,8 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 
 On a matrix graph, Format Graph's first page is **Plot**: the graph's own look instead of a list of data sets. Choose **One colour** or the colour map, the **Opacity**, the grid lines, cell borders or bar edges (a colour of their own, or none, and their width), the **Grid density** of surfaces and wireframes, whether contour maps are filled, lines only or both with **Values on the lines**, each cell's value written on a heat map, and the width of 3D bars. **Set X and Y Values…** replaces the matrix's X and Y values with equal steps from a first to a last value (0.6.12).
 
+3D scatter, 3D lines and surfaces from points of a many-variables table have a **Plot** page too: one colour or the scheme (or the fourth variable's colour map), the **Opacity**, the **Symbols** and their size, the symbols' border, **Drop lines** from each point to the floor, the line width, the triangles' edges, and whether the **Measured points** show (0.6.13).
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)

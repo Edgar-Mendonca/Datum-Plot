@@ -162,15 +162,21 @@ def radar_figure(fig, ax, table, graph, colors, size):
 
 def scatter3d_figure(fig, ax, table, graph, colors, size):
     """D20: the first three variables as X, Y and Z (a fourth, if any, colours the points), seen from the graph's view."""
-    from .graph import SYMBOLS, style_of
+    from .graph import SYMBOLS
     n = 4 if len(table["sets"]) >= 4 else 3
     V, names = variables(table, n)
     ax.remove()
     ax = fig.add_subplot(projection="3d")
     ax.patch.set_alpha(0)
-    st = style_of(graph, 0, colors)
-    kw = dict(s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", depthshade=True, edgecolors="white", linewidths=0.3)
-    if n == 4:
+    st, look = point_look(graph, colors)  # 0.6.13 (D78, #123): Format Graph › Plot
+    from .three import edges
+    lw, ec = edges(look, 0.3, "white")
+    kw = dict(s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", depthshade=True, edgecolors=ec, linewidths=lw, alpha=look.get("alpha"))
+    if look.get("drops"):  # a line from each point down to the floor
+        lo = float(np.nanmin(V[:, 2]))
+        for p_ in V:
+            ax.plot([p_[0], p_[0]], [p_[1], p_[1]], [lo, p_[2]], color="#8D9AAB", linewidth=0.5, alpha=0.6)
+    if n == 4 and not look.get("color"):
         from .graph import colorbar, colormap
         sc = ax.scatter(V[:, 0], V[:, 1], V[:, 2], c=V[:, 3], cmap=colormap(graph), **kw)
         colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, shrink=0.6, pad=0.2)  # clear of the Z axis title
@@ -182,6 +188,22 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     ax.view_init(elev=float(graph.get("elev", 28) if graph.get("elev") is not None else 28), azim=float(graph.get("azim", -60) if graph.get("azim") is not None else -60))
     title(ax, graph, size)
     return fig, ax, None, []
+
+
+def point_look(graph, colors):
+    """0.6.13 (D78, #123): a 3D point or line graph's look: the first data set's style, with the Plot page's colour,
+    symbol, size and line width over it; and the Plot page itself."""
+    from .graph import style_of
+    st, look = dict(style_of(graph, 0, colors)), graph.get("plot") or {}
+    for k, v in (("color", look.get("color")), ("symbol", look.get("symbol")), ("size", look.get("size")), ("width", look.get("lineWidth"))):
+        if v not in (None, "", 0):
+            st[k] = v
+    return st, look
+
+
+def show_points(look, crowded):
+    """The measured points on a 3D line or a surface from points: as usual (not when crowded), or as the Plot page says."""
+    return look.get("points") == "show" or (look.get("points") != "hide" and not crowded)
 
 
 def cmap_of(graph):
@@ -213,8 +235,11 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
         raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.")
     ax = three.axes3d(fig, ax)
     cmap = cmap_of(graph)
+    look = graph.get("plot") or {}  # 0.6.13 (D78, #123): one colour, opacity, edges and the points from Format Graph › Plot
+    if look.get("color"):
+        colors = [look["color"]] * len(Zs)
     try:
-        tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors)
+        tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors, look)
     except (RuntimeError, ValueError):  # every point on one line: no triangles
         raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
     allz = np.concatenate(Zs)
@@ -223,8 +248,10 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
         floor = lo - 0.25 * (hi - lo or 1.0)
         ax.tricontourf(tri, Zs[0], levels=10, zdir="z", offset=floor, cmap=cmap, alpha=0.55)
         three.floor_at(ax, floor, lo, hi)
-    for k, z in enumerate(Zs):
-        ax.scatter(x, y, z, s=6, color="#1F2A36", depthshade=False)
+    if show_points(look, False):
+        ps = float(look.get("size") or 0) or 2.5
+        for k, z in enumerate(Zs):
+            ax.scatter(x, y, z, s=ps ** 2, color="#1F2A36", depthshade=False)
     leg = None
     if sm is not None:
         colorbar3d(fig, ax, sm, names[2], size, graph)
@@ -240,21 +267,26 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
 def line3d_figure(fig, ax, table, graph, colors, size):
     """D47: a 3D line (a path or trajectory) through the first three variables in row order; a fourth, if any,
     colours the line, with a colour bar."""
-    from .graph import style_of
     from . import three
     n = 4 if len(table["sets"]) >= 4 else 3
     V, names = variables(table, n)
     if len(V) < 2:
         raise ValueError("A 3D line needs at least two rows with X, Y and Z.")
     ax = three.axes3d(fig, ax)
-    st = style_of(graph, 0, colors)
-    if n == 4:
-        colorbar3d(fig, ax, three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph)), names[3], size, graph)
+    st, look = point_look(graph, colors)  # 0.6.13 (D78, #123): colour, width, opacity and points from Format Graph › Plot
+    lw = float(look.get("lineWidth") or st["width"] * 1.4)
+    if n == 4 and not look.get("color"):
+        lc = three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph))
+        lc.set_linewidth(lw)
+        if look.get("alpha") is not None:
+            lc.set_alpha(look["alpha"])
+        colorbar3d(fig, ax, lc, names[3], size, graph)
         ax.auto_scale_xyz(V[:, 0], V[:, 1], V[:, 2])
     else:
-        ax.plot(V[:, 0], V[:, 1], V[:, 2], color=st["color"], linewidth=st["width"] * 1.4)
-    if len(V) <= 60:  # the measured points, while they do not crowd the line
-        ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=(st["size"] * 0.5) ** 2, color=st["color"] if n == 3 else "#1F2A36", depthshade=False)
+        ax.plot(V[:, 0], V[:, 1], V[:, 2], color=st["color"], linewidth=lw, alpha=look.get("alpha"))
+    if show_points(look, len(V) > 60):  # the measured points, while they do not crowd the line
+        from .graph import SYMBOLS
+        ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=(st["size"] * 0.5) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=st["color"] if n == 3 or look.get("color") else "#1F2A36", depthshade=False)
     labels3d(ax, names[:3], size)
     three.view(ax, graph)
     title(ax, graph, size)

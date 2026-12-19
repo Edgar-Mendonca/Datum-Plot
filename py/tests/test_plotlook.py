@@ -63,5 +63,46 @@ class PlotLook(unittest.TestCase):
         self.assertTrue(all(ln.get_linewidth() == 2.5 for ln in ax.lines))
 
 
+RNG = np.random.default_rng(1)
+P = {"kind": "multi", "rows": 20, "excluded": [], "rowTitles": [], "sets": [{"title": n, "entry": "rep", "reps": 1} for n in "XYZC"],
+     "cols": [[None] * 20] + [list(RNG.random(20)) for _ in range(4)]}
+
+
+def draw3(kind, look, table=P):
+    fig, ax, _, _ = graph.figure(table, {"column": kind, "plot": look})
+    fig.canvas.draw()
+    return fig, ax
+
+
+class PointsLook(unittest.TestCase):
+    """0.6.13 (D78, #123): 3D scatter, 3D lines and surfaces from points take the Plot page's look."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_scatter3d(self):
+        fig, ax = draw3("scatter3d", {"symbol": "square", "size": 8, "drops": True, "alpha": 0.6, "edge": "none"})
+        sc = ax.collections[0]
+        self.assertAlmostEqual(sc.get_alpha(), 0.6)
+        self.assertEqual(len(ax.lines), 20)  # a drop line per point
+        self.assertAlmostEqual(float(sc.get_sizes()[0]), (8 * 0.9) ** 2)
+        fig, _ = draw3("scatter3d", {"color": "#FF0000"})
+        self.assertEqual(len(fig.axes), 1)  # one colour: the fourth variable no longer colours the points
+
+    def test_line3d(self):
+        _, ax = draw3("line3d", {"lineWidth": 3, "points": "hide"})
+        self.assertEqual(ax.collections[0].get_linewidths()[0], 3)
+        self.assertEqual(len(ax.collections), 1)  # no points
+        _, ax = draw3("line3d", {"color": "#00AA00", "points": "show"})
+        self.assertEqual(ax.lines[0].get_color(), "#00AA00")
+
+    def test_trisurf(self):
+        three_vars = dict(P, sets=P["sets"][:3], cols=P["cols"][:4])
+        fig, ax = draw3("trisurf", {"color": "#0000FF", "alpha": 0.5, "points": "hide"}, three_vars)
+        self.assertEqual((len(fig.axes), len(ax.collections)), (1, 1))
+        self.assertAlmostEqual(ax.collections[0].get_alpha(), 0.5)
+        fig, ax = draw3("trisurf", {}, three_vars)
+        self.assertEqual((len(fig.axes), len(ax.collections)), (2, 2))  # the colour bar, and the measured points
+
+
 if __name__ == "__main__":
     unittest.main()

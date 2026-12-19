@@ -751,6 +751,12 @@ pub struct PlotLook {
     pub bar_width: Option<f64>,
     /// Wireframes, contour lines and 3D waterfall curves: the line width in points.
     pub line_width: Option<f64>,
+    /// 0.6.13 (D78): 3D scatter, 3D lines and surfaces from points: the symbol ("" = the first data set's) and its
+    /// size; the measured points ("" as usual, "show", "hide"); lines dropped from each point to the floor.
+    pub symbol: String,
+    pub size: Option<f64>,
+    pub points: String,
+    pub drops: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

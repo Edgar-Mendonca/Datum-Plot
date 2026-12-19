@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.13 — 2026-12-19
+
+A Plot page for 3D scatter, 3D lines and surfaces from points.
+
+**New**
+- 3D scatter, 3D lines and surfaces from points (tables of many variables) also get a **Plot** page instead of a list of data sets:
+  - One colour or the scheme (or the fourth variable's colour map), and the **Opacity**.
+  - The **Symbols** and their size.
+  - The symbols' border (white, a colour of its own, or none).
+  - **Drop lines** from each point down to the floor.
+  - The line width of 3D lines, and the triangles' edges on surfaces.
+  - Whether the **Measured points** show, and their size.
+
 ## 0.6.12 — 2026-12-19
 
 A Plot page for matrix graphs, and a matrix's X and Y values.
