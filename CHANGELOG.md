@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.10 — 2026-12-19
+
+Tick labels divided by a factor, in multiples of π or with engineering prefixes, and with fixed decimals.
+
+**New**
+- Format Graph › X, Y and Z Axis › **Labels**:
+  - **divided by** a factor (π, 1000, 10⁶ or any number), with ticks on round numbers of the divided values. The axis title says by what (×10³, / π) unless you untick it.
+  - **decimals**: a fixed number of decimal places on every label (empty is automatic).
+- Two new **Numbers** formats:
+  - **Engineering**: 10 000 → 10k, 0.0025 → 2.5m.
+  - **Multiples of π**: ticks at multiples of π, labelled π/2, π, 3π/2 (for phase data in radians).
+
 ## 0.6.9 — 2026-12-19
 
 Testers' fixes: dragging in the navigator, notes' line settings, the linked cursor on broken axes.

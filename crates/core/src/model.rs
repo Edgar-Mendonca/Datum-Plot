@@ -759,11 +759,16 @@ pub struct Axis {
     pub format: String,
     /// 0.4.40: the axis runs from high to low.
     pub reverse: bool,
+    /// 0.6.10 (#124): the tick labels are divided by this ("" none, "pi" or a number such as "1000"); `factor_in_title`
+    /// adds it to the axis title (on by default); `decimals` fixes the labels' decimal places (none = automatic).
+    pub factor: String,
+    pub factor_in_title: bool,
+    pub decimals: Option<u32>,
 }
 
 impl Default for Axis {
     fn default() -> Self {
-        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, minor_count: None, minor_step: None, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new(), format: String::new(), reverse: false }
+        Self { title: String::new(), scale: "lin".into(), auto: true, min: None, max: None, step: None, minor: false, minor_count: None, minor_step: None, grid: false, break_from: None, break_to: None, break_ratio: None, break_step: None, dates: String::new(), date_step: String::new(), format: String::new(), reverse: false, factor: String::new(), factor_in_title: true, decimals: None }
     }
 }
 

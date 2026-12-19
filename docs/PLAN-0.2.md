@@ -358,9 +358,10 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | A32 | HDF5 and NetCDF import (PLAN-0.5.0): Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels. | ✅ 0.6.7 |
 | J23 | Testers' fixes: the pipette (GitHub #114, third round): Esc read from the keyboard and from the window, the window's crosshair, tips and hovers off while picking. | ✅ 0.6.8 |
 | J24 | Testers' fixes (GitHub #125, #115, #120, PLAN-0.6.9): dragging in the navigator, a note's line settings side by side, the linked cursor on broken axes. | ✅ 0.6.9 |
-| D75 | Tick label formats (GitHub #124, PLAN-0.6.9): divide by a factor, multiples of π, engineering prefixes, decimals. | 🔜 0.6.10 |
+| D75 | Tick label formats (GitHub #124, PLAN-0.6.9): divide by a factor, multiples of π, engineering prefixes, decimals. | ✅ 0.6.10 |
 | A33 | Change a table's type (GitHub #122, PLAN-0.6.9). | 🔜 0.6.11 |
 | D76 | Options for 3D and matrix graphs (GitHub #123, PLAN-0.6.9): a Plot page in place of Data Sets; a matrix's X and Y values. | 🔜 0.6.12 |
+| D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | 🔜 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
 | A26 | Decimal commas when typing or pasting (#68) | ✅ 0.4.25 |
@@ -662,5 +663,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.7** ✅ | Import of HDF5 and NetCDF files: choose the variables, keep their units and attributes (A32) |
 | **0.6.8** ✅ | Testers' fixes: the pipette's Esc and the graph's crosshair (J23) |
 | **0.6.9** ✅ | Testers' fixes: dragging in the navigator, notes' line settings, the linked cursor on broken axes (J24) |
+| **0.6.10** ✅ | Tick labels divided by a factor, in multiples of π or with engineering prefixes, and with fixed decimals (D75) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

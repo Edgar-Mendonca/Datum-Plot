@@ -145,7 +145,8 @@ export const HELP: Record<string, Topic> = {
   numfmt: { t: "Numbers on an axis", what: "How the numbers along the axis are written; the values themselves do not change.",
     how: ["Automatic: as short as reads well (very small or large numbers get a ×10ⁿ at the end of the axis).", "Plain: every number in full, never with ×10ⁿ (0.0005, 250000).",
       "Scientific: each number as a × 10ⁿ (5×10⁻⁴). Good for values spanning many powers of ten.", "Fraction as percent: values between 0 and 1 shown as percentages (0.25 → 25%).",
-      "Add %: values already in percent get a % sign (25 → 25%).", "Thousands separated: 12,500 instead of 12500.",
+      "Add %: values already in percent get a % sign (25 → 25%).", "Thousands separated: 12,500 instead of 12500.", "Engineering: a unit prefix instead of a power of ten (10 000 → 10k, 0.0025 → 2.5m; p, n, µ, m, k, M, G, T).", "Multiples of π: ticks at multiples of π and labels such as π/2, π and 3π/2 (for phase data in radians).",
+      "Labels › divided by: the labels show the values divided by π (type pi), 1000, 1e6 or any number, on round numbers of the result; the axis title says by what (×10³, / π) unless you untick it. With a factor, Major ticks every is in the divided units.", "Labels › decimals: that many decimal places on every label (empty: automatic).",
       "Reverse: the axis runs from high to low (for example depth, or a ranking)."] },
   // 0.4.39 (#72): grouped graphs by row or by data set
   arrange: { t: "Arranging a grouped graph", what: "Which factor of a grouped table forms the clusters on the X axis.",

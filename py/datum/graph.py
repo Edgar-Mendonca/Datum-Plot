@@ -13,6 +13,7 @@ import math
 import re
 
 import matplotlib
+import matplotlib.ticker  # noqa: E402  (0.6.10: tick locators of our own)
 import numpy as np
 
 matplotlib.use("Agg")
@@ -1750,7 +1751,7 @@ def axes(ax, table, graph, points, only_y=False, x=True):
             ax.set_xlabel((graph.get("x") or {}).get("title", ""), fontweight="bold" if graph.get("boldTitles", True) else "normal")
             continue
         setlabel, scale, lim, axis = (ax.set_xlabel, ax.set_xscale, ax.set_xlim, ax.xaxis) if which == "x" else (ax.set_ylabel, ax.set_yscale, ax.set_ylim, ax.yaxis)
-        setlabel(axis_title(a, title, units), fontweight="bold" if graph.get("boldTitles", True) else "normal")
+        setlabel(with_factor(axis_title(a, title, units), a), fontweight="bold" if graph.get("boldTitles", True) else "normal")
         log = a.get("scale") == "log"
         if log:
             scale("log")
@@ -1768,8 +1769,8 @@ def axes(ax, table, graph, points, only_y=False, x=True):
                 axis.set_major_locator(MultipleLocator(a["step"]))
             if a.get("minor", False):
                 axis.set_minor_locator(minor_locator(a))
-        if a.get("format") and not (which == "x" and table.get("xFormat") in ("date", "datetime")):
-            number_format(axis, a["format"], log)
+        if (a.get("format") or a.get("factor") or a.get("decimals") is not None) and not (which == "x" and table.get("xFormat") in ("date", "datetime")):
+            number_format(axis, a.get("format") or "", log, a)
         if not x and a.get("reverse"):  # the right Y axis (its own axes, no brackets on it)
             ax.invert_yaxis()
         if a.get("grid"):
@@ -1905,30 +1906,120 @@ class Minor(MultipleLocator):
         return super().__call__()
 
 
-def number_format(axis, how, log=False):
+def axis_factor(a):
+    """0.6.10 (#124): what an axis's tick labels are divided by, and its name for the title: (factor, name)."""
+    f = str(a.get("factor") or "").strip().lower()
+    if f in ("pi", "π"):
+        return math.pi, "π"
+    try:
+        v = float(f)
+    except ValueError:
+        return 1.0, ""
+    if not math.isfinite(v) or v <= 0 or v == 1:
+        return 1.0, ""
+    e = math.log10(v)
+    return v, (f"$10^{{{int(round(e))}}}$" if abs(e - round(e)) < 1e-9 else f"{v:g}")
+
+
+def with_factor(title, a):
+    """An axis title with what its labels are divided by (0.6.10, #124): "Time (s) (×10³)", "Phase (rad) / π", or "×10³"
+    alone; nothing when it is switched off, on log axes and on formats that ignore the factor."""
+    _, name = axis_factor(a)
+    if not name or not a.get("factorInTitle", True) or a.get("scale") == "log" or a.get("format") in ("pi", "frac", "pct"):
+        return title
+    if not title:
+        return f"×{name}"
+    return f"{title} / π" if name == "π" else f"{title} (×{name})"
+
+
+def pi_label(v, _=None):
+    """A multiple of π as a fraction: 0, π/4, π/2, 3π/4, π, 3π/2, 2π, −π …"""
+    from fractions import Fraction
+    q = Fraction(round(v / math.pi * 12), 12)
+    if q == 0:
+        return "0"
+    n, d, s = abs(q.numerator), q.denominator, "−" if q < 0 else ""
+    return f"{s}{'' if n == 1 else n}π" + ("" if d == 1 else f"/{d}")
+
+
+class _PiLocator(matplotlib.ticker.Locator):
+    """Ticks at multiples of π/4, π/2, π, 2π … (whichever gives at most 8 steps)."""
+    def __call__(self):
+        lo, hi = sorted(self.axis.get_view_interval())
+        return self.tick_values(lo, hi)
+
+    def tick_values(self, lo, hi):
+        u = math.pi / 4
+        while (hi - lo) / u > 8:
+            u *= 2
+        return np.arange(math.ceil(lo / u - 1e-9), math.floor(hi / u + 1e-9) + 1) * u
+
+
+class _Scaled(matplotlib.ticker.Locator):
+    """Ticks at round numbers of the divided values (0.6.10: 0, π, 2π … for a factor π; 0, 1000, 2000 … for 1000)."""
+    def __init__(self, f, step=None):
+        self.f, self.step = f, step
+
+    def __call__(self):
+        lo, hi = sorted(self.axis.get_view_interval())
+        return self.tick_values(lo, hi)
+
+    def tick_values(self, lo, hi):
+        from matplotlib.ticker import MaxNLocator
+        if self.step:
+            s = self.step
+            return np.arange(math.ceil(lo / self.f / s - 1e-9), math.floor(hi / self.f / s + 1e-9) + 1) * s * self.f
+        return MaxNLocator(nbins="auto", steps=[1, 2, 2.5, 5, 10]).tick_values(lo / self.f, hi / self.f) * self.f
+
+
+def number_format(axis, how, log=False, a=None):
     """0.4.40: an axis's numbers: "" automatic, "plain" (no ×10ⁿ, no offset), "sci" (1.5×10⁻³), "frac" (a fraction as a
-    percentage: 0.25 → 25%), "pct" (a % sign added: 25 → 25%) or "thou" (thousands separated: 12,500)."""
-    from matplotlib.ticker import FuncFormatter, PercentFormatter, ScalarFormatter
-    if how == "plain":
-        f = ScalarFormatter(useOffset=False)
-        f.set_scientific(False)
-        axis.set_major_formatter(f)
+    percentage: 0.25 → 25%), "pct" (a % sign added: 25 → 25%) or "thou" (thousands separated: 12,500); 0.6.10 (#124):
+    "pi" (multiples of π, as fractions) and "eng" (engineering prefixes: 10k, 2m), labels divided by a factor
+    (`a["factor"]`, ticks on round numbers of the divided values) and a number of decimals (`a["decimals"]`)."""
+    from matplotlib.ticker import EngFormatter, FuncFormatter, PercentFormatter, ScalarFormatter
+    a = a or {}
+    d = a.get("decimals")
+    d = int(d) if isinstance(d, (int, float)) and 0 <= d <= 12 else None
+    f = 1.0 if log or how in ("pi", "frac", "pct") else axis_factor(a)[0]
+    minus = lambda s: s.replace("-", "−")
+    if how == "pi" and not log:
+        axis.set_major_locator(_PiLocator())
+        axis.set_major_formatter(FuncFormatter(pi_label))
+        return
+    if f != 1.0:
+        axis.set_major_locator(_Scaled(f, a.get("step")))
+    if how == "plain" and d is None and f == 1.0:
+        sf = ScalarFormatter(useOffset=False)
+        sf.set_scientific(False)
+        axis.set_major_formatter(sf)
     elif how == "sci":
         def sci(v, _):
+            v = v / f
             if v == 0 or not math.isfinite(v):
                 return "0"
             e = int(math.floor(math.log10(abs(v))))
             m = v / 10 ** e
-            ms = f"{m:.3g}"
+            ms = f"{m:.{d}f}" if d is not None else f"{m:.3g}"
             # typeset (the fonts of the graph may lack superscript minus signs)
             return f"$\\mathregular{{10^{{{e}}}}}$" if ms == "1" else f"$\\mathregular{{-10^{{{e}}}}}$" if ms == "-1" else f"$\\mathregular{{{ms}\\times10^{{{e}}}}}$"
         axis.set_major_formatter(FuncFormatter(sci))
     elif how == "frac" and not log:
-        axis.set_major_formatter(PercentFormatter(xmax=1, decimals=None))
+        axis.set_major_formatter(PercentFormatter(xmax=1, decimals=d))
     elif how == "pct" and not log:
-        axis.set_major_formatter(PercentFormatter(xmax=100, decimals=None))
+        axis.set_major_formatter(PercentFormatter(xmax=100, decimals=d))
     elif how == "thou":
-        axis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.10g}".replace("-", "−") if abs(v) >= 1000 else f"{v:.10g}".replace("-", "−")))
+        def thou(v, _):
+            v = v / f
+            if d is not None:
+                return minus(f"{v:,.{d}f}")
+            return minus(f"{v:,.10g}" if abs(v) >= 1000 else f"{round(v, 10):.10g}")
+        axis.set_major_formatter(FuncFormatter(thou))
+    elif how == "eng":
+        e = EngFormatter(places=d, sep="")
+        axis.set_major_formatter(FuncFormatter(lambda v, p: minus(e(v / f, p))))
+    elif d is not None or f != 1.0:  # automatic or plain, with decimals or a factor
+        axis.set_major_formatter(FuncFormatter(lambda v, _: minus(f"{v / f:.{d}f}" if d is not None else f"{round(v / f, 10):.10g}")))
 
 
 def reverse_axes(fig, ax, graph):

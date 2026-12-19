@@ -149,6 +149,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.dlg .dtabs button:has-text("Y Axis")');
   await p.waitForTimeout(100);
   check("Format Graph › Y Axis offers an axis break", ((await p.textContent(".dlg .fmtpage")) || "").includes("Axis break"));
+  // 0.6.10 (#124): labels divided by a factor (in the title unless unticked), engineering and π formats, decimals
+  {
+    await reset();
+    await p.fill(".dlg .tickfac input[list]", "1e3"); await p.press(".dlg .tickfac input[list]", "Tab"); await p.waitForTimeout(150);
+    await p.fill('.dlg .tickfac input[type=number]', "2"); await p.press(".dlg .tickfac input[type=number]", "Tab"); await p.waitForTimeout(150);
+    const ys = (await ops()).filter(o => o.GraphSet).map(o => o.GraphSet.settings.y);
+    const opts = await p.$$eval(".dlg .fmtpage select option", os => os.map(o => o.value));
+    check("Format Graph › Y Axis › Labels: divided by a factor, decimals, and the engineering and π formats (0.6.10, #124)", ys.some(y => y.factor === "1e3") && ys.some(y => y.decimals === 2) && opts.includes("eng") && opts.includes("pi"), JSON.stringify([ys.map(y => [y.factor, y.decimals]), opts.length]));
+  }
   // 0.4.18 (#64): Enter in Format Graph confirms the value and keeps the window open.
   await reset();
   await p.fill(".dlg .fmtpage input[type=number] >> nth=0", "7"); await p.keyboard.press("Enter"); await p.waitForTimeout(250);

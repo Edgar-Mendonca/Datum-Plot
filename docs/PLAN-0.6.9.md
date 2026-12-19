@@ -3,12 +3,17 @@
 The tester's new issues (#122–#125), and two follow-ups on released fixes (#115, #120). Small consecutive releases.
 **Questions first** for #122, #123 and #124; the quick fixes (0.6.9) are built straight away.
 
+**Answers (the user, 2026-12-19):** "start with the updates as per the roadmap": the recommended answers are taken
+(Q1–Q11); each can still be changed before its release. The user also asked for **data from other tables on one
+graph** (D77, below). One change to Q2 while building: the decimals box is empty for automatic, so 0 can mean whole numbers.
+
 | Release | ID | Issues | What |
 |---|---|---|---|
 | **0.6.9** | J24 | #125, #115, #120 | Dragging in the navigator works; a note's line style and width side by side; the linked cursor on every part of a broken axis. |
 | 0.6.10 | D75 | #124 | Tick labels: divide by a factor (π, 1000…), multiples of π, engineering prefixes (10k, 2m), a number of decimals. |
 | 0.6.11 | A33 | #122 | Change a table's type (for example a column table into a many-variables table for a 3D scatter). |
-| 0.6.12 → | D76 | #123 | Options for each 3D and matrix graph in place of the Data Sets list that does nothing there; X and Y values of a matrix. |
+| 0.6.12 → 0.6.14 | D76 | #123 | Options for each 3D and matrix graph in place of the Data Sets list that does nothing there; X and Y values of a matrix. |
+| 0.6.15 | D77 | the user | Data from other tables on one graph: data sets with different X values side by side. |
 
 ## 0.6.9 (J24): built now
 
@@ -76,6 +81,19 @@ many-variables graphs in 0.6.14.*
 **Q9.** The X and Y values of a matrix: change the table (its X column and its Y titles, so analyses and exports agree)
 or only the graph? *Recommended: the table, through Data › Matrix Tools › Set X and Y values, with a button on the
 Plot page; the tester asks for the values to be replaced, not zoomed.*
+
+## 0.6.15 (D77): data from other tables on one graph (the user)
+
+Today a graph draws one table, and a table has one X column; data sets measured at different X values must share
+that column (each data set's empty cells are skipped). Proposed: **Format Graph › Data Sets › Add from Another Table…**
+picks data sets of other XY tables (or worksheets); each keeps its own X, colour, symbol and legend entry, and the
+graph updates when any of those tables changes. Analyses drawn on the graph (fits) stay those of the graph's own table.
+
+**Q10.** Which tables can lend data sets? *Recommended: XY tables and worksheets (their X columns are numbers or dates),
+onto XY graphs; column and grouped graphs later if asked.*
+**Q11.** On a layout or in an export, is anything different? *Recommended: no, the graph is drawn the same everywhere;
+the table that lends data sets lists the graph among its links (Show Family), and deleting it removes its data sets
+from the graph, which says so.*
 
 ## Afterwards
 

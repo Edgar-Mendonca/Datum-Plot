@@ -35,6 +35,9 @@ def view(ax, graph):
         step = a.get("step")
         if isinstance(step, (int, float)) and step > 0 and abs(lim[1] - lim[0]) / step <= 200:  # 0.5.21 (#110): Major ticks every
             axis.set_major_locator(MultipleLocator(step))
+        if a.get("format") or a.get("factor") or a.get("decimals") is not None:  # 0.6.10 (#124): numbers, factor, decimals
+            from .graph import number_format
+            number_format(axis, a.get("format") or "", False, a)
         if major:  # 0.4.73 (#81): your gridlines' width, colour and opacity
             axis._axinfo["grid"].update(color=major["color"], linewidth=major["linewidth"])
         if a.get("minor") or mg:

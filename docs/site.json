@@ -78,13 +78,13 @@
   ],
   "roadmap": [
     {
-      "v": "0.6.10–0.6.12",
+      "v": "0.6.11–0.6.15",
       "title": "Testers' requests",
       "when": "Next",
       "items": [
-        "Tick labels divided by a factor, in multiples of π or with engineering prefixes",
         "Change a table's type",
-        "Options for each 3D and matrix graph"
+        "Options for each 3D and matrix graph",
+        "Data from other tables on one graph, each with its own X values"
       ]
     },
     {
