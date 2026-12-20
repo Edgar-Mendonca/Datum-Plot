@@ -36,7 +36,7 @@ export interface GraphSettings { /** 0.6.12 (D76). */ plot?: PlotLook; /** 0.6.1
   /** XY: polar axes. Matrix: contour levels and the 3D view. */ polar?: boolean; levels?: number; elev?: number; azim?: number; /** 3D (D46): flat colours, shadows on the floor and walls. */ flat?: boolean; shadows?: boolean; /** Waterfall: lift between curves (0 = automatic). */ offset?: number;
 }
 /** An annotation in data coordinates: text at (x, y); an arrow from (x, y) to (x2, y2); a line; a box with those corners. */
-export interface Note { kind: string; x: number; y: number; x2: number; y2: number; text: string; color: string; size: number; bold: boolean; /** 0.6.5 (#115): line width in pt (0 = 1) and style ("" = the kind's own). */ width?: number; style?: string }
+export interface Note { /** 0.6.17 (#129): drawn under the data. */ under?: boolean; kind: string; x: number; y: number; x2: number; y2: number; text: string; color: string; size: number; bold: boolean; /** 0.6.5 (#115): line width in pt (0 = 1) and style ("" = the kind's own). */ width?: number; style?: string }
 export interface Graph { id: number; table: number; name: string; settings: GraphSettings }
 export interface Analysis { id: number; table: number; name: string; kind: string; sets: number[]; options: Record<string, any> }
 /** An analysis's results from Python (py/datum/analysis.py). */
@@ -52,7 +52,7 @@ export interface Result {
 export interface Info { title: string; experiment: string; researcher: string; organisation: string; date: string; notes: string }
 /** A page layout: items placed in millimetres from the page's top-left. */
 export interface LayoutItem { kind: string; graph: number; x: number; y: number; w: number; h: number; text: string; size: number; bold: boolean; inset?: boolean; hideX?: boolean; /** 0.4.81 (#96): an inset without its white card. */ noCard?: boolean; /** 0.5.23 (#109): a text's rotation (degrees) and font ("": the page's). */ angle?: number; font?: string }
-export interface Layout { id: number; name: string; width: number; height: number; letters: string; letterSize: number; font: string; fontSize: number; align?: boolean; items: LayoutItem[]; /** 0.6.6 (#118): the layout's font for every graph on it. */ oneFont?: boolean }
+export interface Layout { id: number; name: string; width: number; height: number; letters: string; letterSize: number; font: string; fontSize: number; align?: boolean; items: LayoutItem[]; /** 0.6.6 (#118): the layout's font for every graph on it. */ oneFont?: boolean; /** 0.6.17 (#118): its font size for every graph. */ oneSize?: boolean }
 export interface Project { format: number; name: string; info: Info; tables: Table[]; graphs: Graph[]; analyses: Analysis[]; layouts: Layout[]; nextId: number; ui: any }
 export interface Out { project: Project; path: string | null; dirty: boolean; undo: boolean; redo: boolean; /** 0.4.54: the next changes Undo and Redo take back. */ undo_steps?: string[]; redo_steps?: string[]; rev: number; /** 0.3.18: the program whose embedded graph this window edits. */ embedded?: string | null }
 /** A graph drawn by the Python engine: SVG and where things are, in points from the top-left. */
@@ -81,7 +81,7 @@ export interface Options {
   /** 0.4.48 (K1): the modules switched off (none: all on), and whether the user has chosen at the first start. */ modulesOff?: string[]; modulesAsked?: boolean;
   /** 0.4.57 (B45): curve-fit equations saved as My functions. */ fitFuncs?: { name: string; equation: string }[]; /** 0.5.18 (D70): saved colours and the last colours used, for every project. */ colours?: string[]; recentColours?: string[];
   /** 0.6.0 (J18): the window's language ("" or en: English), statistical terms and the graphs' own text in it too, and whether the first start asked. */ lang?: string; langTerms?: boolean; langGraphs?: boolean; langAsked?: boolean;
-  /** 0.6.6 (#118): the font of new layouts (letters, texts, and graphs when Same font for all graphs). */ layoutFont?: string;
+  /** 0.6.6 (#118): the font of new layouts (letters, texts, and graphs when Same font for all graphs). */ layoutFont?: string; /** 0.6.17 (#118). */ layoutFontSize?: number;
 }
 
 /** Spreadsheet-style column letters: A, B, … Z, AA. */

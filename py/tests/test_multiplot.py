@@ -129,3 +129,33 @@ class LayoutFontsAndSpeed(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NotesLayerAndLayoutSize(unittest.TestCase):
+    """0.6.17 (#129, #118): notes under or over the data in their list's order; a layout's own font size for every graph."""
+    def setUp(self):
+        warnings.simplefilter("ignore")
+
+    def test_notes_layer(self):
+        t = dict(XY, sets=XY["sets"][:1], cols=XY["cols"][:2])
+        notes = [{"kind": "text", "x": 1, "y": 20, "text": "over"}, {"kind": "box", "x": 1, "y": 20, "x2": 3, "y2": 21, "under": True}, {"kind": "text", "x": 2, "y": 20, "text": "later"}]
+        fig, ax, _, _ = graph.figure(t, {"notes": notes})
+        data = min(a.get_zorder() for a in ax.lines + ax.collections)
+        z = {getattr(a, "get_text", lambda: "box")(): a.get_zorder() for a in ax.texts + ax.patches if a.get_zorder() not in (1, 0)}
+        self.assertLess(z["box"], data)
+        self.assertGreater(z["over"], data)
+        self.assertGreater(z["later"], z["over"])
+
+    def test_layout_size(self):
+        lay = {"width": 180, "height": 120, "fontSize": 14, "items": [{"kind": "graph", "graph": 1, "x": 5, "y": 5, "w": 85, "h": 55}]}
+        t = dict(XY, sets=XY["sets"][:1], cols=XY["cols"][:2])
+        import re
+
+        def sizes(l, gfs):
+            graph._PASS1.clear()
+            svg = graph.page(l, {"1": {"table": t, "graph": {"fontSize": gfs}, "overlays": []}})["svg"]
+            return set(re.findall(r"font-size: ?([0-9.]+)px", svg))
+        self.assertIn("14", sizes(dict(lay, oneSize=True), 30))  # the layout's 14 pt for the graph, not its own 30
+        self.assertNotIn("30", sizes(dict(lay, oneSize=True), 30))
+        self.assertIn("30", sizes(lay, 30))  # without it, 14 is only the least a graph's text is
+        self.assertIn("14", sizes(lay, 8))

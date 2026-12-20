@@ -337,11 +337,13 @@ pub struct Layout {
     /// 0.6.6 (#118): the layout's font for every graph on it (else each graph keeps its own; letters and texts always
     /// use the layout's).
     pub one_font: bool,
+    /// 0.6.17 (#118): every graph on the layout in its font size (else that size is the least a graph's text is).
+    pub one_size: bool,
 }
 
 impl Default for Layout {
     fn default() -> Self {
-        Self { id: 0, name: "Layout 1".into(), width: 180.0, height: 120.0, letters: "A".into(), letter_size: 10.0, font: "Arial".into(), font_size: 8.0, align: true, items: vec![], one_font: false }
+        Self { id: 0, name: "Layout 1".into(), width: 180.0, height: 120.0, letters: "A".into(), letter_size: 10.0, font: "Arial".into(), font_size: 8.0, align: true, items: vec![], one_font: false, one_size: false }
     }
 }
 
@@ -835,11 +837,13 @@ pub struct Note {
     /// kind's own: solid, or dashed for boxes and lines at X; solid, dashed, dotted, dashdot).
     pub width: f64,
     pub style: String,
+    /// 0.6.17 (#129): drawn under the data (else over it); among notes on the same side, later ones are drawn on top.
+    pub under: bool,
 }
 
 impl Default for Note {
     fn default() -> Self {
-        Self { kind: "text".into(), x: 0.0, y: 0.0, x2: 0.0, y2: 0.0, text: String::new(), color: String::new(), size: 0.0, bold: false, width: 0.0, style: String::new() }
+        Self { kind: "text".into(), x: 0.0, y: 0.0, x2: 0.0, y2: 0.0, text: String::new(), color: String::new(), size: 0.0, bold: false, width: 0.0, style: String::new(), under: false }
     }
 }
 

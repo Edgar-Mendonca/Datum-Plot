@@ -75,6 +75,8 @@ struct Options {
     lang_asked: bool,
     /// 0.6.6 (#118): the font of new layouts ("" = Arial).
     layout_font: String,
+    /// 0.6.17 (#118): the font size a new layout starts with (0 = 8 pt; posters and slides keep their own).
+    layout_font_size: f64,
 }
 
 impl Default for Options {
@@ -83,7 +85,7 @@ impl Default for Options {
             theme: "auto".into(), autosave: 5, beta: false, open_last: false, decimals: -1, reps: 3, entry: "rep".into(), error: "sd".into(), width: 80.0, height: 60.0,
             font: "Arial".into(), font_size: 10.0, style: "prism".into(), dpi: 300, paper: "A4".into(), landscape: false, company: String::new(), logo: String::new(), styles: json!({}), snippets: json!({}), date_order: String::new(),
             new_style: String::new(), new_look: json!({}), ai_link: false, modules_off: Vec::new(), modules_asked: false,
-            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(), lang: String::new(), lang_terms: false, lang_graphs: false, lang_asked: false, layout_font: String::new(),
+            fit_funcs: json!([]), colours: Vec::new(), recent_colours: Vec::new(), lang: String::new(), lang_terms: false, lang_graphs: false, lang_asked: false, layout_font: String::new(), layout_font_size: 0.0,
         }
     }
 }

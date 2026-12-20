@@ -1235,6 +1235,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await reset();
     await p.click('.lbar button:has-text("Font ▾")'); await p.click('.menu button:has-text("Same font for all graphs")'); await p.waitForTimeout(150);
     const lo = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+    await reset();
+    await p.click('.lbar button:has-text("Font ▾")'); await p.click('.menu button:has-text("Font Size")'); await p.waitForTimeout(100);
+    await p.click('.menu button:has-text("14 pt")'); await p.waitForTimeout(150);
+    const lz = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+    await reset();
+    await p.click('.lbar button:has-text("Font ▾")'); await p.click('.menu button:has-text("Font Size")'); await p.waitForTimeout(100);
+    await p.click('.menu button:has-text("Same size for all graphs")'); await p.waitForTimeout(150);
+    const lsz = (await ops()).find(o => o.LayoutSet)?.LayoutSet.layout;
+    check("the layout's Font ▾ › Font Size sets its size, and the same size for all graphs (0.6.17, #118)", lz?.fontSize === 14 && lsz?.oneSize === true, JSON.stringify([lz?.fontSize, lsz?.oneSize]));
     check("the layout's Font ▾ sets its font and the same font for all graphs (0.6.6, #118)", fm.includes("Same font for all graphs") && lf?.font === "Georgia" && lo?.oneFont === true, JSON.stringify([lf?.font, lo?.oneFont]));
     // as the real shell does, every change comes back with a new revision (before 0.6.6 every graph was redrawn on it)
     await p.evaluate(() => { const inv = window.__TAURI__.core.invoke; window.__inv2 = inv; let rv = 1000; window.__TAURI__.core.invoke = async (c, a) => { const r = await inv(c, a); return c === "apply" && r && r.project ? { ...r, rev: ++rv } : r; }; window.__calls = window.__calls.filter(x => x[0] !== "render"); });
@@ -2087,6 +2096,11 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.fill(".dlg .notelines input", "2.5"); await q.press(".dlg .notelines input", "Tab"); await q.waitForTimeout(150);
     const ns = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.notes?.[0]).filter(Boolean));
     const row = await q.evaluate(() => { const s = document.querySelector(".dlg .notelines select").getBoundingClientRect(), i = document.querySelector(".dlg .notelines input").getBoundingClientRect(); return Math.abs(s.top + s.height / 2 - (i.top + i.height / 2)) < 4 && i.left > s.left; });
+    // 0.6.17 (#129): a note drawn under the data, and its place among the notes
+    await q.click('.dlg .setfmt input[title="Drawn under the data"]'); await q.waitForTimeout(150);
+    const under = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.notes?.[0]).filter(Boolean).some(n => n.under === true));
+    const orderBtns = await q.$$eval('.dlg .setfmt td.nowrap button', bs => bs.map(b => b.textContent + (b.disabled ? "-" : "+")));
+    check("Format Graph › Notes: Below data, and ▲ ▼ to order the notes (0.6.17, #129)", under && orderBtns.join("") === "▲-▼-", JSON.stringify([under, orderBtns]));
     check("…the style and the width sit side by side, so the row keeps its height (0.6.9, #115)", row);
     check("Format Graph › Notes gives each note's line a style and a width (0.6.5, #115)", head.includes("Line") && ns.some(n => n.style === "dotted") && ns.some(n => n.width === 2.5), JSON.stringify([head.slice(0, 80), ns.map(n => [n.style, n.width])]));
     await q.close();

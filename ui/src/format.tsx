@@ -482,7 +482,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           <p class="inline"><For each={[["text", "Text"], ["arrow", "Arrow"], ["line", "Line"], ["box", "Box"]]}>{([k, l]) => <button class="btn sm" onClick={() => import("./graph").then(m => m.annotate(k))}>＋ {l}</button>}</For>
             <button class="btn sm" title="A dashed vertical line across the graph at an X value (on a date axis: a date)" onClick={lineAt}>＋ Line at {t()?.xFormat ? "a date" : "an X value"}…</button></p>
           <Show when={s().notes?.length} fallback={<p class="muted">No notes yet. Add one with the buttons above (then click or drag on the graph), or Format › Annotate.</p>}>
-            <table class="tbl setfmt"><thead><tr><th>Kind</th><th>Text</th><th>X</th><th>Y</th><th>To X</th><th>To Y</th><th>Colour</th><th>Line</th><th>Size</th><th>Bold</th><th /></tr></thead><tbody>
+            <table class="tbl setfmt"><thead><tr><th>Kind</th><th>Text</th><th>X</th><th>Y</th><th>To X</th><th>To Y</th><th>Colour</th><th>Line</th><th>Size</th><th>Bold</th><th title="Drawn under the data (else over it)">Below data</th><th title="Later notes are drawn over earlier ones">Order</th><th /></tr></thead><tbody>
               <For each={s().notes}>{(n, i) => { const put = (patch: Partial<Note>) => set(x => { x.notes[i()] = { ...x.notes[i()], ...patch }; }); const N = (q: { k: "x" | "y" | "x2" | "y2" }) =>
                 <input type="number" style={{ width: "70px" }} value={+n[q.k].toPrecision(5)} onChange={e => { const v = num(e.currentTarget.value); if (v !== null) put(n.kind === "vline" && q.k === "x" ? { x: v, x2: v } : { [q.k]: v }); }} />;  // 0.6.4: a line at X keeps both ends
                 const vl = n.kind === "vline", D = () => <input style={{ width: "96px" }} value={dateText(n.x, "iso")} onChange={async e => { const v = await invoke<number | null>("date_number", { text: e.currentTarget.value }); if (v !== null) put({ x: v, x2: v }); }} />;
@@ -492,7 +492,11 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                   <td><Show when={n.kind !== "text"}><span class="inline notelines"><Pick value={n.style ?? ""} set={v => put({ style: v })} options={[["", n.kind === "box" || vl ? tl("Dashed (usual)") : tl("Solid (usual)")], ["solid", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} />
                     <input type="number" min="0" max="20" step="0.25" style={{ width: "52px" }} placeholder="1" title="Line width in points (empty: 1)" value={n.width || ""} onChange={e => { const v = +e.currentTarget.value; put({ width: isFinite(v) ? Math.min(20, Math.max(0, v)) : 0 }); }} /></span></Show></td>
                   <td><input type="number" min="0" max="48" style={{ width: "54px" }} value={n.size} title="0 = the graph's size" onChange={e => put({ size: +e.currentTarget.value })} /></td>
-                  <td><input type="checkbox" checked={n.bold} onChange={e => put({ bold: e.currentTarget.checked })} /></td><td><button class="btn sm" onClick={() => set(x => { x.notes.splice(i(), 1); })}>Delete</button></td></tr>; }}</For>
+                  <td><input type="checkbox" checked={n.bold} onChange={e => put({ bold: e.currentTarget.checked })} /></td>
+                  {/* 0.6.17 (#129): under or over the data, and the order among notes (later ones on top) */}
+                  <td><input type="checkbox" checked={!!n.under} title="Drawn under the data" onChange={e => put({ under: e.currentTarget.checked })} /></td>
+                  <td class="nowrap"><button class="btn sm" title="Further back (drawn earlier)" disabled={i() === 0} onClick={() => set(x => { const [m] = x.notes.splice(i(), 1); x.notes.splice(i() - 1, 0, m); })}>▲</button><button class="btn sm" title="Further forward (drawn later)" disabled={i() === (s().notes?.length ?? 1) - 1} onClick={() => set(x => { const [m] = x.notes.splice(i(), 1); x.notes.splice(i() + 1, 0, m); })}>▼</button></td>
+                  <td><button class="btn sm" onClick={() => set(x => { x.notes.splice(i(), 1); })}>Delete</button></td></tr>; }}</For>
             </tbody></table>
           </Show>
           <p class="muted">Positions are in the units of the axes, so notes stay on their data when the graph is resized or exported.</p>

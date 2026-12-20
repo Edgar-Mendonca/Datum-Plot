@@ -235,6 +235,7 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 - Hover a point to see its values: on a mean, the mean, n, SD and SEM; on a single value (when the graph shows each value), that value with its row and replicate in the table.
 - Box plots: **Format Graph › Whiskers** sets where the whiskers end: min to max (the default), Tukey (1.5 × IQR, values beyond as points) or percentiles.
 - Drag a note to move it; double-click it to edit. In **Format Graph › Notes**, the **Line** column sets the line of a line, arrow, box or line at X: its style (solid, dashed, dotted, dash-dot) and width in points (0.6.5).
+- **Below data** draws a note under the data (over the background and gridlines), and ▲ ▼ order the notes: later ones are drawn over earlier ones (0.6.17).
 - Right-click a point to exclude it.
 - **Zoom to a Box**, **Pan** and **Region Tools** are in the graph's right-click menu; [[Ctrl]] and the mouse wheel zoom the view.
 - **Region Tools**: drag over part of the curves and the region stays on the graph. Move it, or drag its edges; its panel follows as you drag, with **Statistics**, **Integrate**, **Quick Fit** (a line or any model), **Quick Peaks** and **FFT**. **Keep** turns it into a linked analysis limited to that X range.
@@ -282,7 +283,7 @@ A layout places several graphs and text on one page: a multi-panel figure for a 
 
 **Linked Cursor** (on the layout's bar): move over any XY panel, and the same X is marked on every XY panel with each data set's value there. While it is on, its button is highlighted (0.6.4).
 
-**Font ▾** (on the layout's bar): the font of the layout's text and panel letters, and **Same font for all graphs**, which draws every panel in that font without changing the graphs themselves. **Options › Font for new layouts** sets the font a new layout starts with. Moving or resizing a panel redraws only the page, so large layouts stay quick (0.6.6).
+**Font ▾** (on the layout's bar): the font of the layout's text and panel letters, and **Same font for all graphs**, which draws every panel in that font without changing the graphs themselves. **Options › Font for new layouts** sets the font a new layout starts with. Moving or resizing a panel redraws only the page, so large layouts stay quick (0.6.6). **Font ▾ › Font Size** sets the layout's font size, the least size of its graphs' text, and **Same size for all graphs** gives every graph that size; **Panel Letter Size** sets the letters'. **Options** has the font size new layouts start with (0.6.17).
 
 ![A two-panel figure (Layout tab).](img/layout.png)
 

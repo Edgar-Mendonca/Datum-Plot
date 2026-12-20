@@ -8,7 +8,7 @@ import { Dialog, Pick, Check, Icon } from "./ui";
 import { Empty, navOrder } from "./nav";
 import { Help } from "./help";
 import { FONTS } from "./format";
-import { graphRev } from "./i18n";
+import { graphRev, tl } from "./i18n";
 
 /** Journal and page sizes in millimetres (width, height). */
 export const PAGES: [string, number, number][] = [["Single column (85 mm)", 85, 100], ["1.5 columns (114 mm)", 114, 110], ["Double column (174 mm)", 174, 130], ["Nature double (183 mm)", 183, 150],
@@ -83,7 +83,7 @@ export const templateLayout = async (kind: "poster" | "slide") => {
 /** A new layout of the project's graphs (up to four, two per row), or of the given graph. */
 export const newLayout = async (graphs?: number[]) => {
   const ids = graphs ?? navOrder("graphs").slice(0, 4), wide = ids.length > 1;
-  const l: Layout = { id: 0, name: "", width: wide ? 174 : 85, height: wide ? (ids.length > 2 ? 130 : 70) : 70, letters: wide ? "A" : "none", letterSize: 10, font: opts().layoutFont || "Arial", fontSize: 8,
+  const l: Layout = { id: 0, name: "", width: wide ? 174 : 85, height: wide ? (ids.length > 2 ? 130 : 70) : 70, letters: wide ? "A" : "none", letterSize: 10, font: opts().layoutFont || "Arial", fontSize: opts().layoutFontSize || 8,
     items: ids.map(g => ({ kind: "graph", graph: g, x: 0, y: 0, w: 80, h: 60, text: "", size: 0, bold: false })) };
   if (await act({ AddLayout: { layout: l } })) {
     const ls = out()!.project.layouts;
@@ -127,7 +127,11 @@ const addInset = (l: Layout, at: LayoutItem, g: number) => set({ ...l, items: [.
 export const sizeMenu = (l: Layout): Item[] => PAGES.map(([t, w, h]) => ({ label: t, on: l.width === w && l.height === h, run: () => set({ ...l, width: w, height: h }) }));
 /** 0.6.6 (#118): the layout's font (letters, texts; graphs too when Same font for all graphs is on). */
 export const fontMenu = (l: Layout): Item[] => [...FONTS.map(f => ({ label: f, on: (l.font || "Arial") === f, run: () => set({ ...l, font: f }) })), "-" as const,
-  { label: "Same font for all graphs", on: !!l.oneFont, run: () => set({ ...l, oneFont: !l.oneFont }) }];
+  { label: "Same font for all graphs", on: !!l.oneFont, run: () => set({ ...l, oneFont: !l.oneFont }) },
+  // 0.6.17 (#118): the layout's font size (the least a graph's text is, or every graph's with Same size), and its panel letters'
+  { label: tl("Font Size"), icon: "text", sub: [...[6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(z => ({ label: `${z} pt`, on: l.fontSize === z, run: () => set({ ...l, fontSize: z }) })), "-" as const,
+    { label: "Same size for all graphs", on: !!l.oneSize, run: () => set({ ...l, oneSize: !l.oneSize }) }] },
+  { label: tl("Panel Letter Size"), icon: "text", sub: [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48].map(z => ({ label: `${z} pt`, on: l.letterSize === z, run: () => set({ ...l, letterSize: z }) })) }];
 export const letterMenu = (l: Layout): Item[] => [["A", "A, B, C"], ["a", "a, b, c"], ["(a)", "(a), (b), (c)"], ["none", "No letters"]].map(([k, t]) => ({ label: t, on: l.letters === k, run: () => set({ ...l, letters: k }) }));
 
 /** Export: format, resolution and CMYK for journals; the page at its real size. */

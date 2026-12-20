@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.17 — 2026-12-20
+
+Notes above or below the data, and a layout's font size.
+
+**New**
+- Notes can be drawn under the data: tick **Below data** in Format Graph › Notes. The ▲ ▼ buttons order the notes, and later ones are drawn over earlier ones.
+- A layout's **Font ▾** menu sets:
+  - its **Font Size** (the smallest size of its graphs' text);
+  - **Same size for all graphs**, which gives every graph that size;
+  - its **Panel Letter Size**.
+- Options › Font for new layouts also sets the font size a new layout starts with. Posters and slides keep their own sizes.
+
 ## 0.6.16 — 2026-12-20
 
 Testers' fixes: Esc, ribbon tabs and regions.
