@@ -10,7 +10,7 @@ import "@fontsource/ibm-plex-mono/latin-500.css";
 import "@fontsource/ibm-plex-mono/latin-600.css";
 import "./styles.css";
 import { invoke, listen, Out, Options } from "./api";
-import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, item, table, graph, engine, setEngine, P, open as openView, applyLang } from "./store";
+import { out, setOut, backstage, setBackstage, setOpts, opts, dialogs, call, openDialog, toast, loadOut, setThemeRaw, applyTheme, item, table, graph, engine, setEngine, P, open as openView, applyLang, menu, screenPick, closeDialog, topDialog } from "./store";
 import { C } from "./cmds";
 import { TitleBar, Ribbon, palette } from "./ribbon";
 import { DataTable } from "./datatable";
@@ -81,6 +81,8 @@ const App = () => {
   const keys = (e: KeyboardEvent) => {
     const t = e.target, ctrl = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     const typing = (t instanceof HTMLInputElement && !["checkbox", "color", "radio", "range", "button"].includes(t.type)) || t instanceof HTMLTextAreaElement || (t instanceof HTMLElement && t.isContentEditable);
+    // 0.6.16 (#126): Esc closes the top window even when the keyboard is outside it (a window handles its own Esc first)
+    if (e.key === "Escape" && dialogs().length && !menu() && !screenPick() && !document.querySelector(".swpop, .cpop") && !(t instanceof HTMLElement && t.closest(".ov, .swpop, .cpop"))) { e.preventDefault(); closeDialog(topDialog()); return; }
     // 0.3.20 (#35): docked panels (Format Graph, Colour Schemes) leave the shortcuts on; a window in the middle does not.
     if (dialogs().length && (document.querySelector(".ov:not(.dock)") || !(ctrl && ["z", "y", "s"].includes(k)))) return;
     if ((ctrl && k === "k") || (e.altKey && k === "q")) { e.preventDefault(); palette(); }

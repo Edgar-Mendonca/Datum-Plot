@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.16 — 2026-12-20
+
+Testers' fixes: Esc, ribbon tabs and regions.
+
+**Fixed**
+- Esc closes a window even after you have clicked outside it. With several windows open, Esc closes the top one first, one at a time, and a click anywhere on a window brings it to the top.
+- Esc stops Zoom to a Box, Pan and Region Tools wherever the keyboard is, also when they were chosen from the right-click menu.
+- A graph's extra ribbon tabs (such as Format and 3D under Graph Tools) sit side by side instead of one above the other, so they take no room from the graph.
+- Dragging a region's edge or the region itself moves its rectangle as you drag, and the region is worked out once when you let go. Over the edges the pointer becomes a resize arrow.
+
 ## 0.6.15 — 2026-12-19
 
 Data from other tables on one graph, each with its own X values.

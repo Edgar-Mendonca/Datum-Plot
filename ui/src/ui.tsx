@@ -1,6 +1,6 @@
 // Small building blocks: icons, menus, dialogs, tabs and form rows.
 import { For, Show, JSX, createSignal, onMount, onCleanup, createContext, useContext } from "solid-js";
-import { menu, setMenu, Item, closeDialog, msg, setMsg, screenPick } from "./store";
+import { menu, setMenu, Item, closeDialog, msg, setMsg, screenPick, stack, raiseDialog } from "./store";
 import { Help } from "./help";
 import { LANGS, tx } from "./i18n";
 
@@ -71,7 +71,7 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
   };
   onMount(() => ((el.querySelector("input:not([type=checkbox]),textarea") ?? el.querySelector(".btn.pri") ?? el.querySelector("footer .btn")) as HTMLElement | null)?.focus());
   return (
-    <div class="ov" classList={{ dock: p.side }} onKeyDown={key}>
+    <div class="ov" classList={{ dock: p.side }} style={{ "z-index": 20 + (me ? Math.min(9, Math.max(0, stack().indexOf(me))) : 0) }} onKeyDown={key} onMouseDown={() => me && raiseDialog(me)}>
       <div class="dlg" classList={{ wide: p.wide }} ref={el}>
         <header onMouseDown={drag}>{tx(p.title)}{p.help && <Help k={p.help} />}<button class="x" onClick={close}>×</button></header>
         <div class="bd">{p.children}</div>

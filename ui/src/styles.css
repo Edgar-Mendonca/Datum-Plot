@@ -315,8 +315,9 @@ input, select, textarea { background: var(--bg2); color: var(--text); }
 .splitbig .bot:hover, .splitbig .top:hover { background: var(--pale); }
 .splitbig .bot .car { display: block; font-size: 9px; line-height: 1; }
 .tabs { align-items: flex-end; }
-.ctxgrp { display: flex; flex-direction: column; align-items: stretch; border-top: 3px solid var(--accent2); background: var(--pale); margin-left: 4px; }
-.ctxgrp small { font: 500 8.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); padding: 1px 10px 0; text-align: center; white-space: nowrap; }
+/* 0.6.16 (#127): the group's title above, its tabs side by side under it (before, each tab took a row of its own) */
+.ctxgrp { display: flex; flex-wrap: wrap; align-items: stretch; border-top: 3px solid var(--accent2); background: var(--pale); margin-left: 4px; }
+.ctxgrp small { flex: 1 0 100%; font: 500 8.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--blue); padding: 1px 10px 0; text-align: center; white-space: nowrap; }
 .ctxgrp button { padding: 2px 14px 6px !important; }
 /* Options page */
 .options { max-width: 880px; }
@@ -653,6 +654,7 @@ input.mono { font-family: var(--mono) !important; }
 .gdrag line, .gdrag rect { stroke: var(--blue); stroke-width: 1.5; stroke-dasharray: 4 3; fill: none; }
 .gpaper.pan { cursor: grab; }
 .gpaper.onlegend { cursor: move; }  /* 0.4.83: a legend can be dragged */
+.gpaper.onedge { cursor: ew-resize; }  /* 0.6.16 (#128): a region's edge can be dragged */
 .gdrag rect.nsel { stroke: var(--blue); stroke-dasharray: none; fill: rgba(14, 140, 127, 0.12); }
 
 /* 0.2.11: page layouts */

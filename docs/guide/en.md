@@ -238,6 +238,7 @@ Your own colours go in the last row (#hex, separated by commas). In **Format Gra
 - Right-click a point to exclude it.
 - **Zoom to a Box**, **Pan** and **Region Tools** are in the graph's right-click menu; [[Ctrl]] and the mouse wheel zoom the view.
 - **Region Tools**: drag over part of the curves and the region stays on the graph. Move it, or drag its edges; its panel follows as you drag, with **Statistics**, **Integrate**, **Quick Fit** (a line or any model), **Quick Peaks** and **FFT**. **Keep** turns it into a linked analysis limited to that X range.
+- [[Esc]] stops **Zoom to a Box**, **Pan** and **Region Tools** wherever the keyboard is, and otherwise closes the window on top (one at a time; click a window to bring it to the top). While a region's edge is dragged its rectangle follows, and the pointer becomes a resize arrow over the edges (0.6.16).
 
 ### Graphs for every kind of data
 

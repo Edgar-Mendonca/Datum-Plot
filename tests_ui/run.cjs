@@ -398,14 +398,27 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await reset();
   const bandPl = await p.evaluate(() => { const r = document.querySelector(".gpaper").getBoundingClientRect(); return [r.left, r.top]; });  // the panel may move the graph
   const edx = bandPl[0] + (bandX1 - plot[0]), edy = bandPl[1] + (render.plot[1] + 40) * k;
-  await p.mouse.move(edx, edy); await p.mouse.down(); await p.mouse.move(edx + 60, edy, { steps: 5 }); await p.mouse.up(); await p.waitForTimeout(250);
-  const bandRz = await calls("region");
+  const bw0 = await p.$eval(".gband rect", r => +r.getAttribute("width"));
+  await p.mouse.move(edx, edy); await p.waitForTimeout(80);
+  const edgeCur = await p.$eval(".gpaper", e => e.classList.contains("onedge"));
+  await p.mouse.down(); await p.mouse.move(edx + 30, edy, { steps: 3 }); await p.waitForTimeout(80);
+  const bwMid = await p.$eval(".gband rect", r => +r.getAttribute("width")), midCalls = (await calls("region")).length;
+  await p.mouse.move(edx + 60, edy, { steps: 3 }); await p.mouse.up(); await p.waitForTimeout(250);
+  const bandRz = await calls("region"), bw1 = await p.$eval(".gband rect", r => +r.getAttribute("width"));
   check("…dragging its edge resizes it, worked out while it moves", bandRz.length >= 1 && bandRz[bandRz.length - 1].x1 > bandRg[0].x1 && Math.abs(bandRz[bandRz.length - 1].x0 - bandRg[0].x0) < 1e-9, JSON.stringify([bandRg[0], bandRz[bandRz.length - 1]]));
+  check("…its rectangle follows the edge while dragged, the engine is asked once on release, and the edge shows a resize arrow (0.6.16, #128)", bwMid > bw0 && bw1 > bwMid && midCalls === 0 && bandRz.length === 1 && edgeCur, JSON.stringify([bw0, bwMid, bw1, midCalls, bandRz.length, edgeCur]));
   await p.click('.gptabs button:has-text("Keep")'); await p.waitForTimeout(250);
   check("…and Keep opens the matching analysis limited to its X range", ((await p.textContent(".dlg")) || "").includes("Area under the curve") && (await p.$$eval(".dlg input[type=number]", is => is.map(i => i.value))).some(v => v !== "" && Math.abs(+v - bandRz[bandRz.length - 1].x1) < 1e-6 * Math.max(1, Math.abs(+v))));
   await p.keyboard.press("Escape"); await p.waitForTimeout(100);
   await p.click('.gptabs button:text-is("Close")'); await p.waitForTimeout(100);
   check("…Close takes it off", !(await p.$(".gband")) && !(await p.$(".gpanel")));
+  // 0.6.16 (#128): Esc stops Region Tools (and Zoom to a Box) chosen from the right-click menu, keyboard or not on the graph
+  await p.mouse.click(hx + 40, hy - 40, { button: "right" }); await p.waitForTimeout(100);
+  await p.click('.menu button:has-text("Region Tools")'); await p.waitForTimeout(100);
+  const armed = await p.$eval(".gpaper", e => e.classList.contains("annot"));
+  await p.evaluate(() => (document.activeElement)?.blur?.()); await p.keyboard.press("Escape"); await p.waitForTimeout(100);
+  const stopped = await p.$eval(".gpaper", e => !e.classList.contains("annot"));
+  check("Esc stops Region Tools chosen from the right-click menu (0.6.16, #128)", armed && stopped, JSON.stringify([armed, stopped]));
   await reset();
   await p.mouse.click(hx, hy, { button: "right" });
   await p.waitForTimeout(100);
@@ -1784,6 +1797,8 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     await q.click('.ribbon .rb:has-text("Top")'); await q.waitForTimeout(150);
     await q.click('.ribbon .rb:has-text("Shadows")'); await q.waitForTimeout(150);
     const sets = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
+    const tabsRow = await q.$$eval(".ctxgrp button", bs => bs.length >= 2 && bs.every(b => Math.abs(b.getBoundingClientRect().top - bs[0].getBoundingClientRect().top) < 2));
+    check("Graph Tools' tabs (Format, 3D) sit side by side under their title (0.6.16, #127)", tabsRow);
     check("Graph Tools › 3D sets a ready view and the shadows", sets.some(s => s.elev === 90 && s.azim === -90) && sets.some(s => s.shadows), JSON.stringify(sets.map(s => [s.elev, s.azim, s.shadows])));
     check("…its 3D Type lists the matrix's 3D graphs", await q.evaluate(() => !!document.querySelector('.ribbon .rb[title*="waterfall"]')));
     // 0.4.60 (tester): more colour maps, Reverse, and the colour bar's place
@@ -2020,6 +2035,36 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.click('.menu button:has-text("Run B › Strain B")'); await q.waitForTimeout(150);
     const ex = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.extra).filter(Boolean).pop());
     check("Format Graph › Data Sets › Add from Another Table puts another XY table's data set on the graph (0.6.15)", menu.includes("Run B") && ex?.length === 1 && ex[0].table === 501 && ex[0].uid === 7, JSON.stringify([menu.slice(0, 60), ex]));
+    await q.close();
+  }
+  // 0.6.16 (#126): Esc closes the top window even when the keyboard is outside it; a click on a window brings it to the top
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(150);  // the keyboard leaves the window
+    await q.keyboard.press("Escape"); await q.waitForTimeout(150);
+    const closed1 = !(await q.$(".dlg"));
+    // two windows: Esc closes the top one first, then the next
+    await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    const lg = await q.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent.trim()).find(t => /^Legend/.test(t)) || "Legend");
+    await q.click(`.dlg .dtabs button:has-text("${lg}")`); await q.waitForTimeout(100);
+    await q.click('.dlg button:has-text("Add Entry")'); await q.waitForTimeout(200);
+    const two = (await q.$$(".dlg")).length;
+    await q.mouse.click(400, 860); await q.evaluate(() => (document.activeElement)?.blur?.());  // outside both windows
+    await q.keyboard.press("Escape"); await q.waitForTimeout(150);
+    const left = await q.$$eval(".dlg header", hs => hs.map(h => h.textContent));
+    await q.keyboard.press("Escape"); await q.waitForTimeout(150);
+    const none = !(await q.$(".dlg"));
+    check("Esc closes a window when the keyboard is outside it, the top one first, one at a time (0.6.16, #126)", closed1 && two === 2 && left.length === 1 && left[0].includes("Format Graph") && none, JSON.stringify([closed1, two, left, none]));
     await q.close();
   }
   // 0.6.5 (#115): Format Graph › Notes: each note's line has a style and a width

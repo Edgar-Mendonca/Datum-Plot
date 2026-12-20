@@ -87,6 +87,9 @@ export const GraphView = (p: { g: Graph }) => {
     if (!r()) return;
     const [px, py] = at(e), R = r()!;
     setOverLegend(!!legendAt(px, py));
+    // 0.6.16 (#128): a resize arrow over the region's edges
+    const bh = !tool() && bandHere();
+    setOverEdge(!!bh && py >= R.plot[1] && py <= R.plot[3] && [bh.x0, bh.x1].some(v => Math.abs(toPt(v, R.ylim[0])[0] - px) < 5 / k()));
     const tb = out()!.project.tables.find(x => x.id === p.g.table), gs = p.g.settings;
     // No crosshair where the picture has no flat X–Y plane to read (polar, 3D).
     const xt = (v: number) => tb?.xFormat ? dateText(v, tb.xDisplay, tb.xFormat === "datetime", opts().dateOrder === "mdy") : num(v);  // 0.3.11: dates show as dates
@@ -195,14 +198,20 @@ export const GraphView = (p: { g: Graph }) => {
       { label: "Go to Data Table", icon: "sheet", run: () => open("data", p.g.table) },
     ]);
   };
+  // 0.6.16 (#128): Esc stops Region Tools, Zoom to a Box or Pan wherever the keyboard is (chosen from the right-click
+  // menu, the graph did not have it), before it closes a window
+  const escTool = (e: KeyboardEvent) => { if (e.key === "Escape" && (tool() || drag())) { e.stopPropagation(); setTool(null); setDrag(null); } };
+  document.addEventListener("keydown", escTool, true);
+  onCleanup(() => document.removeEventListener("keydown", escTool, true));
   const keys = (e: KeyboardEvent) => {
-    if (e.key === "Escape") { if (!tool() && bandHere()) setBand(null); setTool(null); setDrag(null); setSel(null); }
+    if (e.key === "Escape") { if (bandHere() || sel() !== null) e.stopPropagation(); if (!tool() && bandHere()) setBand(null); setTool(null); setDrag(null); setSel(null); }  // 0.6.16: what it clears, not a window too
     if ((e.key === "Delete" || e.key === "Backspace") && sel() !== null) { e.preventDefault(); delNote(sel()!); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") { e.preventDefault(); copyGraph(p.g.id); }
   };
   /** 0.4.83 (#96): the legend under the mouse (its box), and one being dragged ([which, dx, dy]). */
   const legendAt = (px: number, py: number) => (tool() ? undefined : (r()?.legends ?? []).find(q => inside(px, py, q.box)));
   const [legShift, setLegShift] = createSignal<[number, number, number] | null>(null), [overLegend, setOverLegend] = createSignal(false);
+  const [overEdge, setOverEdge] = createSignal(false);
   /** Mouse down: annotate (click or drag), zoom to a box, pan, or select and drag a note. */
   const down = (e: MouseEvent) => {
     if (e.button !== 0 || !r()) return;
@@ -219,12 +228,12 @@ export const GraphView = (p: { g: Graph }) => {
         const [ax] = toPt(b.x0, r()!.ylim[0]), [bx] = toPt(b.x1, r()!.ylim[0]), [, y0, , y1] = r()!.plot, near = 5 / k();
         const what = py < y0 || py > y1 ? null : Math.abs(px - ax) < near ? "l" : Math.abs(px - bx) < near ? "r" : px > ax && px < bx && handleAt(px, py) === null && noteAt(px, py) === null ? "m" : null;
         if (what) {
-          const go = (qx: number) => {
+          const go = (qx: number, last: boolean) => {
             const d = qx - px, X = (v: number) => toData(v, y1)[0];
             const [l, rr] = what === "l" ? [X(ax + d), b.x1] : what === "r" ? [b.x0, X(bx + d)] : [X(ax + d), X(bx + d)];
-            setBand({ ...b, x0: Math.min(l, rr), x1: Math.max(l, rr) });
+            (last ? setBand : moveBand)({ ...b, x0: Math.min(l, rr), x1: Math.max(l, rr) });  // 0.6.16 (#128): worked out once, on release
           };
-          return follow(([qx]) => go(qx), ([qx]) => go(qx));
+          return follow(([qx]) => go(qx, false), ([qx]) => go(qx, true));
         }
       }
       const hi = handleAt(px, py);
@@ -278,17 +287,19 @@ export const GraphView = (p: { g: Graph }) => {
       <div class="thead"><Icon n="graph" /><b class="tname" title="Double-click to rename" onDblClick={() => import("./cmds").then(m => m.C.rename())}>{p.g.name}</b><Help k="graphview" /><span class="muted">of {out()?.project.tables.find(t => t.id === p.g.table)?.name}</span></div>
       <div class="gpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); setZoomG(z => Math.min(6, Math.max(0.75, z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)))); } }}>
         <Show when={r()} fallback={<div class="gwait">{err() || (engine()?.error ?? engine()?.status ?? "Drawing the graph…")}</div>}>{R => (
-          <div class="gpaper" classList={{ annot: !!tool() && tool() !== "pan", pan: tool() === "pan", onlegend: overLegend() }} style={{ width: `${R().w * k()}px`, height: `${R().h * k()}px` }} onMouseDown={down} onMouseMove={move} onMouseLeave={() => { setTip(null); setCross(null); }} onDblClick={dbl} onContextMenu={menu}>
+          <div class="gpaper" classList={{ annot: !!tool() && tool() !== "pan", pan: tool() === "pan", onlegend: overLegend(), onedge: overEdge() }} style={{ width: `${R().w * k()}px`, height: `${R().h * k()}px` }} onMouseDown={down} onMouseMove={move} onMouseLeave={() => { setTip(null); setCross(null); }} onDblClick={dbl} onContextMenu={menu}>
             <GraphImg r={R()} scale={k()} />
             <Show when={drag()}>{d => { const [a, b2, c, e] = d().map(v => v * k()); return <svg class="gdrag" width={R().w * k()} height={R().h * k()}>{tool() === "box" || tool() === "zoom" || tool() === "region"
               ? <rect x={Math.min(a, c)} y={Math.min(b2, e)} width={Math.abs(c - a)} height={Math.abs(e - b2)} /> : <line x1={a} y1={b2} x2={c} y2={e} />}</svg>; }}</Show>
             <Show when={sel() !== null && notes()[sel()!]}>{n => { const [x, y] = toPt(n().x, n().y), [dx, dy] = shift() ?? [0, 0]; return <svg class="gdrag" width={R().w * k()} height={R().h * k()}>
               <rect class="nsel" x={(x + dx) * k() - 7} y={(y + dy) * k() - 7} width="14" height="14" /></svg>; }}</Show>
-            <Show when={bandHere()}>{b => { const [x0, y0, , y1] = R().plot, [ax] = toPt(b().x0, R().ylim[0]), [bx] = toPt(b().x1, R().ylim[0]), K = k(), l = Math.max(Math.min(ax, bx), x0);
-              const line = (xs: number[], ys: number[]) => xs.map((x, i) => toPt(x, ys[i])).filter(([a, c]) => isFinite(a) && isFinite(c)).map(([a, c]) => `${a * K},${c * K}`).join(" ");
-              return <svg class="gband" width={R().w * K} height={R().h * K}><rect x={l * K} y={y0 * K} width={Math.max(Math.min(Math.max(ax, bx), R().plot[2]) - l, 0) * K} height={(y1 - y0) * K} />
+            <Show when={bandHere()}>{b => {
+              // 0.6.16 (#128): worked out as the region changes (before, once: resizing left the rectangle where it was)
+              const K = () => k(), ax = () => toPt(b().x0, R().ylim[0])[0], bx = () => toPt(b().x1, R().ylim[0])[0], l = () => Math.max(Math.min(ax(), bx()), R().plot[0]);
+              const line = (xs: number[], ys: number[]) => xs.map((x, i) => toPt(x, ys[i])).filter(([a, c]) => isFinite(a) && isFinite(c)).map(([a, c]) => `${a * K()},${c * K()}`).join(" ");
+              return <svg class="gband" width={R().w * K()} height={R().h * K()}><rect x={l() * K()} y={R().plot[1] * K()} width={Math.max(Math.min(Math.max(ax(), bx()), R().plot[2]) - l(), 0) * K()} height={(R().plot[3] - R().plot[1]) * K()} />
                 <For each={bandOut()?.curves ?? []}>{c => <polyline points={line(c[1], c[2])} style={{ stroke: R().colors?.[c[0]] ?? "#0E8C7F" }} />}</For>
-                <For each={bandOut()?.marks ?? []}>{m => { const [a, c] = toPt(m[1], m[2]); return <text x={a * K} y={c * K - 6}>{m[3]}</text>; }}</For></svg>; }}</Show>
+                <For each={bandOut()?.marks ?? []}>{m => { const [a, c] = toPt(m[1], m[2]); return <text x={a * K()} y={c * K() - 6}>{m[3]}</text>; }}</For></svg>; }}</Show>
             <Show when={held()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect class="nsel" x={d()[0] * k() - 5} y={d()[1] * k() - 5} width="10" height="10" /></svg>}</Show>
             <Show when={legShift()}>{d => { const L = (R().legends ?? []).find(q => q.group === d()[0]); return <Show when={L}>{l => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(l().box[0] + d()[1]) * k()} y={(l().box[1] + d()[2]) * k()} width={(l().box[2] - l().box[0]) * k()} height={(l().box[3] - l().box[1]) * k()} /></svg>}</Show>; }}</Show>
             <Show when={tool() === "pan" && shift()}>{d => <svg class="gdrag" width={R().w * k()} height={R().h * k()}><rect x={(R().plot[0] + d()[0]) * k()} y={(R().plot[1] + d()[1]) * k()} width={(R().plot[2] - R().plot[0]) * k()} height={(R().plot[3] - R().plot[1]) * k()} /></svg>}</Show>
@@ -323,6 +334,8 @@ const work = async (b: Band) => {
   if (next) { const n = next; next = null; work(n); }
 };
 const setBand = (b: Band | null) => { setBandSig(b); if (b) work(b); else setBandOut(null); };
+/** The region while its edge or body is dragged: drawn where it is, worked out when let go. */
+const moveBand = (b: Band) => setBandSig(b);
 const MODES: [string, string][] = [["stats", "Statistics"], ["integrate", "Integrate"], ["fit", "Quick Fit"], ["peaks", "Quick Peaks"], ["fft", "FFT"]];
 /** Keep: the analysis each tab becomes, limited to the band's X range. */
 const keepBand = (b: Band) => {

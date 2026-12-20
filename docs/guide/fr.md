@@ -238,6 +238,7 @@ Vos propres couleurs se saisissent dans la dernière ligne (#hex, séparées par
 - Faites un clic droit sur un point pour l’exclure.
 - **Zoom to a Box** (Zoomer sur un cadre), **Pan** (Déplacer la vue) et **Region Tools** (Outils de zone) se trouvent dans le menu contextuel du graphique ; [[Ctrl]] et la molette de la souris zooment la vue.
 - **Region Tools** (Outils de zone) : faites glisser sur une partie des courbes et la zone reste sur le graphique. Déplacez-la ou tirez ses bords ; son panneau suit pendant le glissement, avec **Statistics** (statistiques), **Integrate** (intégrer), **Quick Fit** (ajustement rapide : une droite ou n’importe quel modèle), **Quick Peaks** (pics rapides) et **FFT**. **Keep** (garder) en fait une analyse liée, limitée à cet intervalle de X.
+- [[Esc]] (Échap) arrête **Zoom to a Box**, **Pan** et **Region Tools** où que soit le clavier, et sinon ferme la fenêtre du dessus (une à la fois ; cliquez sur une fenêtre pour la mettre au-dessus). Quand on fait glisser le bord d’une zone, son rectangle suit, et le pointeur devient une flèche de redimensionnement sur les bords (0.6.16).
 
 ### Des graphiques pour chaque type de données
 

@@ -117,6 +117,11 @@ export const openMenu = (e: MouseEvent | { x: number; y: number }, items: Item[]
   setMenu({ x: r ? r.left : (e as MouseEvent).clientX ?? (e as any).x, y: r ? r.bottom + 2 : (e as MouseEvent).clientY ?? (e as any).y, items });
 };
 export const [dialogs, setDialogs] = createSignal<(() => JSX.Element)[]>([]);
-export const openDialog = (d: () => JSX.Element) => setDialogs(v => [...v, d]);
+/** 0.6.16 (#126): the windows from the bottom to the top: a click anywhere on a window brings it to the top, and Esc
+ *  (wherever the keyboard is) closes the top one, one at a time. */
+export const [stack, setStack] = createSignal<(() => JSX.Element)[]>([]);
+export const topDialog = () => stack().filter(x => dialogs().includes(x)).pop() ?? dialogs()[dialogs().length - 1];
+export const raiseDialog = (d: () => JSX.Element) => setStack(v => (v[v.length - 1] === d ? v : [...v.filter(x => x !== d), d]));
+export const openDialog = (d: () => JSX.Element) => { setDialogs(v => [...v, d]); setStack(v => [...v, d]); };
 /** Close one window (the one whose × was clicked), or the top one. 0.3.12: × used to close the youngest window. */
-export const closeDialog = (d?: () => JSX.Element) => setDialogs(v => (d ? v.filter(x => x !== d) : v.slice(0, -1)));
+export const closeDialog = (d?: () => JSX.Element) => { const c = d ?? topDialog(); setDialogs(v => v.filter(x => x !== c)); setStack(v => v.filter(x => x !== c)); };
