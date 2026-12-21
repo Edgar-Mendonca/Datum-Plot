@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.6.20 — 2026-12-21
+
+Formulas kept by Change Table Type, and a complete AI Link.
+
+**Fixed**
+- Change Table Type keeps column formulas. The data set letters in them move to the new places: X becomes A when an XY table becomes a column table, and back. A formula is kept when every data set it uses stays a single column. The new table's notes name any formula left out.
+- AI Link:
+  - **set_graph** and **add_graph** accept every graph type the window offers, including raincloud, ridgeline, densities, estimation plots, Venn and Taylor diagrams, the graphs of many variables and 3D ribbons and walls.
+  - **get_graph**'s help explains every setting: colour bars, lines and ticks, frame sides, the legend's fields, the Plot page, tick label factors and decimals, notes' line style and layer, and more. The palette list includes every colour map.
+  - **set_graph** and **add_graph** answer with the settings that changed, and list under `dropped` any value the graph keeps differently (cleared, clipped or replaced), instead of the whole settings tree.
+  - **new_table** with `col: -1` (row titles first) on a column, grouped, contingency or parts table now puts the values into the data sets, not the hidden X column. Its description has a grouped example.
+  - **list_operations** names GraphSet and AddGraph.
+
 ## 0.6.19 — 2026-12-21
 
 Testers' fixes: every graph inside its picture, and the Taylor diagram.

@@ -29,7 +29,7 @@ what it shows, files, and from 0.4.45 the Python engine's results and pictures).
 | Analyze | Analyze…, Test Chooser, every analysis button (41 kinds, `crates/core/src/analyses.json`) | ✅ `list_analysis_kinds`, `add_analysis`, `set_analysis`, `list_analyses`, `get_results`, `list_fit_models` |
 | Analyze | Show an analysis on a graph or not | ✅ `add_analysis` `graph`/`on_graphs`, `apply_operation` `Overlay` |
 | Results | Make a data table from the results | ✅ `results_to_table` |
-| Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | ✅ `get_graph` (help: every setting and its values, `crates/core/src/graph_settings.json`), `set_graph` |
+| Graph, Format | Graph type, Format Graph (data sets, axes, text, legend, size), error bars, log axes | ✅ `get_graph` (help: every setting and its values, `crates/core/src/graph_settings.json`; a test fails on a setting without help), `set_graph` (0.6.20: answers with what changed and what was `dropped`; every graph type the window offers) |
 | Graph › Add | Fit a Curve, Significance, Annotation | ✅ `add_analysis` (with `graph`), `set_graph` `notes` |
 | Graph › 3D View | Turn and zoom a 3D graph, Use This View, Copy View (0.4.51) | ✅ `set_graph` `elev`/`azim` (the angle), `see_graph`; turning with the mouse: — (the user's hands) |
 | Graph › Style | Styles, Copy Look, Colour Schemes | ✅ `set_graph` (font, size, style, palette), `apply_operation` `CopyLook` |

@@ -3,7 +3,16 @@
 //! column, many variables) become each other; a matrix becomes rows of X, Y, Z; a grouped table becomes a column
 //! table (one data set per group and data set) and back.
 
+use crate::doc::set_letter;
 use crate::model::{DataSet, Entry, Table};
+
+/// Where a column of the new table came from: the old table's X column, or one data set's single column (one replicate,
+/// or the mean of its replicates). Columns split from several replicates have none.
+#[derive(Clone, Copy, PartialEq)]
+enum Src {
+    X,
+    Set(usize),
+}
 
 /// The kinds a table of `kind` can become.
 pub fn targets(kind: &str) -> &'static [&'static str] {
@@ -20,11 +29,16 @@ pub fn targets(kind: &str) -> &'static [&'static str] {
 /// A table's values as named columns (X first where the table uses it): each replicate its own column ("Control 1",
 /// "Control 2" …), or with `mean` one column of their mean; mean/SD/N data sets give their three columns.
 fn columns(t: &Table, mean: bool) -> Vec<(String, Vec<Option<f64>>)> {
+    sourced(t, mean).into_iter().map(|(n, v, _)| (n, v)).collect()
+}
+
+/// The same, with where each column came from (0.6.20, #130).
+fn sourced(t: &Table, mean: bool) -> Vec<(String, Vec<Option<f64>>, Option<Src>)> {
     let mut out = Vec::new();
     if t.kind == "xy" {
-        out.push((t.x_title.clone(), (0..t.rows).map(|r| t.get(r, 0)).collect()));
+        out.push((t.x_title.clone(), (0..t.rows).map(|r| t.get(r, 0)).collect(), Some(Src::X)));
     }
-    for (s, (c0, w)) in t.sets.iter().zip(t.spans()) {
+    for (k, (s, (c0, w))) in t.sets.iter().zip(t.spans()).enumerate() {
         let named = |j: usize| match s.entry {
             Entry::Replicates if w == 1 => s.title.clone(),
             Entry::Replicates => format!("{} {}", s.title, j + 1),
@@ -36,12 +50,69 @@ fn columns(t: &Table, mean: bool) -> Vec<(String, Vec<Option<f64>>)> {
                 let v: Vec<f64> = (c0..c0 + w).filter_map(|c| t.get(r, c)).collect();
                 (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
             });
-            out.push((s.title.clone(), m.collect()));
+            out.push((s.title.clone(), m.collect(), Some(Src::Set(k))));
         } else {
-            out.extend((0..w).map(|j| (named(j), (0..t.rows).map(|r| t.get(r, c0 + j)).collect())));
+            let one = (w == 1).then_some(Src::Set(k));
+            out.extend((0..w).map(|j| (named(j), (0..t.rows).map(|r| t.get(r, c0 + j)).collect(), one)));
         }
     }
     out
+}
+
+/// A formula with its references moved (A, B… the data sets, X the X column), or None when it names one that has no
+/// single column of its own any more. Text in quotes (col("title")) is left as it is.
+fn moved(f: &str, map: &std::collections::HashMap<String, String>) -> Option<String> {
+    let (mut out, cs): (String, Vec<char>) = (String::new(), f.chars().collect());
+    let mut i = 0;
+    while i < cs.len() {
+        let c = cs[i];
+        if c == '"' || c == '\'' {
+            let j = cs[i + 1..].iter().position(|&d| d == c).map_or(cs.len(), |p| i + 1 + p + 1);
+            out.extend(&cs[i..j.min(cs.len())]);
+            i = j;
+        } else if c.is_ascii_alphabetic() || c == '_' {
+            let j = cs[i..].iter().position(|d| !(d.is_ascii_alphanumeric() || *d == '_')).map_or(cs.len(), |p| i + p);
+            let w: String = cs[i..j].iter().collect();
+            if w.chars().all(|d| d.is_ascii_uppercase()) && w.len() <= 2 {
+                out.push_str(map.get(&w)?);
+            } else {
+                out.push_str(&w);
+            }
+            i = j;
+        } else {
+            out.push(c);
+            i += 1;
+        }
+    }
+    Some(out)
+}
+
+/// 0.6.20 (#130): the old table's column formulas on the new table, their references moved to the new places; those that
+/// cannot be kept are named in the notes.
+fn keep_formulas(t: &Table, n: &mut Table, src: &[Option<Src>], xy: bool) -> Vec<String> {
+    let off = usize::from(xy);
+    let mut map = std::collections::HashMap::new();
+    for (i, s) in src.iter().enumerate() {
+        let new = if xy && i == 0 { "X".to_string() } else { set_letter(i - off) };
+        match s {
+            Some(Src::X) => { map.insert("X".to_string(), new); }
+            Some(Src::Set(k)) => { map.insert(set_letter(*k), new); }
+            None => {}
+        }
+    }
+    let mut kept = vec![false; t.sets.len()];
+    for (j, set) in n.sets.iter_mut().enumerate() {
+        if let Some(Some(Src::Set(k))) = src.get(j + off) {
+            let f = t.sets[*k].formula.trim();
+            if !f.is_empty() {
+                if let Some(g) = moved(f, &map) {
+                    set.formula = g;
+                    kept[*k] = true;
+                }
+            }
+        }
+    }
+    t.sets.iter().enumerate().filter(|(k, s)| !s.formula.trim().is_empty() && !kept[*k]).map(|(_, s)| s.title.clone()).collect()
 }
 
 /// A new table of `kind` from named columns: one data set (a single column) each; an XY table takes the first as X.
@@ -61,6 +132,7 @@ pub fn convert(t: &Table, kind: &str, mean: bool) -> Result<Table, String> {
     if !targets(&t.kind).contains(&kind) {
         return Err(format!("A {} table cannot become a {} table.", name(&t.kind), name(kind)));
     }
+    let mut lost: Vec<String> = vec![];
     let mut n = match (t.kind.as_str(), kind) {
         ("matrix", _) => {
             // one row per cell: X down the rows, Y from the data sets' titles, Z the value
@@ -110,8 +182,17 @@ pub fn convert(t: &Table, kind: &str, mean: bool) -> Result<Table, String> {
             }
             g
         }
-        _ => from_columns(kind, columns(t, mean)),
+        _ => {
+            let cols = sourced(t, mean);
+            let src: Vec<Option<Src>> = cols.iter().map(|c| c.2).collect();
+            let mut n = from_columns(kind, cols.into_iter().map(|(a, b, _)| (a, b)).collect());
+            lost = keep_formulas(t, &mut n, &src, kind == "xy");
+            n
+        }
     };
+    if !matches!((t.kind.as_str(), kind), ("xy" | "column" | "multi", "xy" | "column" | "multi")) {
+        lost = t.sets.iter().filter(|s| !s.formula.trim().is_empty()).map(|s| s.title.clone()).collect();
+    }
     n.name = format!("{} as {}", t.name, name(kind));
     if n.kind != "xy" && n.kind != "grouped" {
         n.y_title = t.y_title.clone();
@@ -121,6 +202,9 @@ pub fn convert(t: &Table, kind: &str, mean: bool) -> Result<Table, String> {
         n.x_units = t.x_units.clone();
     }
     n.notes = format!("Made from “{}” ({} table) by Change Table Type.", t.name, name(&t.kind));
+    if !lost.is_empty() {
+        n.notes += &format!(" The column formulas of {} were left out: they use data sets that are not single columns in this table.", lost.iter().map(|s| format!("“{s}”")).collect::<Vec<_>>().join(", "));
+    }
     n.normalize();
     Ok(n)
 }

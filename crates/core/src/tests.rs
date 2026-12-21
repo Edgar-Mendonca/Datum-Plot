@@ -1035,3 +1035,35 @@ fn graph_borrows_data_sets_from_other_tables() {
     // an embedded copy of the graph takes the borrowed table along
     assert_eq!(d.p.graph_only(g.id).unwrap().tables.len(), 2);
 }
+
+/// 0.6.20 (#130): Change Table Type keeps column formulas, their letters moved to the new places; the others are named.
+#[test]
+fn convert_keeps_formulas() {
+    use crate::convert::convert;
+    let col = |v: &[f64]| v.iter().map(|x| Some(*x)).collect::<Vec<_>>();
+    let mut xy = Table { name: "Run".into(), kind: "xy".into(), rows: 2, x_title: "Time".into(), ..Default::default() };
+    xy.sets = vec![
+        DataSet { title: "A".into(), reps: 1, ..Default::default() },
+        DataSet { title: "B".into(), reps: 1, formula: "2 * A + X".into(), ..Default::default() },
+        DataSet { title: "C".into(), reps: 1, formula: "col(\"A\") + B".into(), ..Default::default() },
+    ];
+    xy.cols = vec![col(&[1.0, 2.0]), col(&[3.0, 4.0]), col(&[7.0, 10.0]), col(&[10.0, 14.0])];
+    xy.normalize();
+    // XY → column: X becomes A, so A → B, B → C
+    let c = convert(&xy, "column", false).unwrap();
+    assert_eq!((c.sets[2].formula.as_str(), c.sets[3].formula.as_str()), ("2 * B + A", "col(\"A\") + C"));
+    // and back: A becomes X
+    let back = convert(&c, "xy", false).unwrap();
+    assert_eq!((back.sets[1].formula.as_str(), back.sets[2].formula.as_str()), ("2 * A + X", "col(\"A\") + B"));
+    // a formula naming a data set of several replicates (split into columns) is left out and named in the notes
+    let mut rep = Table { name: "Reps".into(), kind: "column".into(), rows: 2, ..Default::default() };
+    rep.sets = vec![DataSet { title: "P".into(), reps: 2, ..Default::default() }, DataSet { title: "Q".into(), reps: 1, formula: "A / 2".into(), ..Default::default() }];
+    rep.cols = vec![vec![None; 2], col(&[1.0, 2.0]), col(&[3.0, 4.0]), col(&[1.0, 1.5])];
+    rep.normalize();
+    let m = convert(&rep, "multi", false).unwrap();
+    assert_eq!(m.sets[2].formula, "");
+    assert!(m.notes.contains("“Q”"));
+    // with the mean of the replicates, A is one column again: the formula stays
+    let m2 = convert(&rep, "multi", true).unwrap();
+    assert_eq!((m2.sets[1].formula.as_str(), m2.notes.contains("left out")), ("A / 2", false));
+}

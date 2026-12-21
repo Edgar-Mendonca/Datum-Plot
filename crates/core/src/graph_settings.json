@@ -1,6 +1,6 @@
 {
   "help": {
-    "column": "The graph's type for its table kind. column tables: scatter, bars, box, violin, mean, paired. grouped and contingency: bars, box, violin, stacked, percent, scatter, lines, heatmap, radar, bars3d. parts: pie, donut, percent. xy and sheet: scatter, waterfall. multi: scatter, ternary, bubble, scatter3d, trisurf (a surface through scattered points: X, Y and one surface per further variable), line3d (a 3D path in row order; a fourth variable colours it), vector. matrix: contour, heatmap, surface, wireframe, bars3d, waterfall3d (one curve per Y value, set back in depth).",
+    "column": "The graph's type for its table kind (get_graph with help true lists every table kind's types).",
     "error": "Error bars (or the centre and spread of column graphs)",
     "errorDir": "Error bars' direction",
     "errorBand": "XY graphs: the error as a shaded band instead of bars",
@@ -41,35 +41,269 @@
     "flat": "3D surfaces: flat colours instead of light shading",
     "shadows": "3D surfaces: filled contours on the floor and the profiles on the back walls",
     "offset": "Waterfall graphs: the lift between curves in Y units (0 = automatic)",
-    "legend": "{show, loc, groups (column graphs: a legend of the groups), single (also with one data set)}",
+    "legend": "{show, loc, groups (column graphs: a legend of the groups), single (also with one data set), title, cols (1–6 columns), frame, frameWidth, frameColor, round (rounded corners), fill (background #hex), fillAlpha (0–1), x and y (the custom place in % of the plot from its top left, with loc custom), entries ([{key, text, show, group}]: each entry's own text, hidden or not, and which legend shows it), custom (your own entries: [{id, kind, text, color, …}]), more (further legends: [{title, loc, x, y, cols, frame, …}])}",
     "legend.loc": "Where the legend goes",
-    "x": "The X axis: {title (empty = the table's title and units), scale, auto (false: use min and max), min, max, step (major ticks), minor, grid, reverse, format, breakFrom, breakTo, breakRatio, breakStep, dates, dateStep}",
+    "x": "The X axis: {title (empty = the table's title and units), scale, auto (false: use min and max; one of them alone is a one-sided limit), min, max, step (major ticks), minor, minorCount (minor ticks between major ones), minorStep (a minor tick every so many units), grid, reverse, format, factor, factorInTitle, decimals, breakFrom, breakTo, breakRatio, breakStep, dates, dateStep}",
     "y": "The Y axis, as x (breakFrom and breakTo cut values out of the axis)",
     "y2": "The right Y axis, for data sets with right true; as x",
     "x.format": "Axis numbers: \"\" automatic, plain, sci, frac (0.25 → 25%), pct (25 → 25%), thou (12,500)",
-    "sets": "The data sets' look, by data set number: [{show, color (#hex, empty = the scheme), symbol, size, filled, line, width (line, points), right (second Y axis), fill, edge, markerEdge, alpha (fill strength 0–1), markerFilled, errColor, pattern, patternColor}]; give only the data sets and fields to change, e.g. [{}, {\"color\": \"#d55e00\"}]",
+    "sets": "The data sets' look, by data set number: [{show, color (#hex, empty = the scheme), symbol, size, filled, line, width (line, points), right (second Y axis), axis (0 none, 3 or 4: a third or fourth Y axis), face (symbol fill), fill, edge, markerEdge, alpha (fill strength 0–1), markerFilled, edgeAlpha, markerAlpha, markerEdgeAlpha, errColor, pattern, patternColor, patternAlpha, patternWidth}]; give only the data sets and fields to change",
     "sets.symbol": "Symbol",
     "sets.pattern": "Fill pattern of bars, boxes and violins",
-    "notes": "Annotations, the whole list: [{kind, x, y, x2, y2, text, color, size, bold}] in data coordinates; (x2, y2) is where an arrow points or a line or box ends",
+    "notes": "Annotations, the whole list: [{kind, x, y, x2, y2, text, color, size, bold, width (line width, 0 = 1), style (solid, dashed, dotted, dashdot; \"\" the kind's own), under (drawn under the data)}] in data coordinates; (x2, y2) is where an arrow points or a line or box ends; a vline is a line across the graph at X",
     "notes.kind": "Annotation kind",
-    "bracketOpts": "This graph's own significance brackets per analysis id: {\"5\": {\"brackets\": \"sig | all | none\", \"ptext\": \"stars | stars4 | p\"}}"
+    "bracketOpts": "This graph's own significance brackets per analysis id: {\"5\": {\"brackets\": \"sig | all | none\", \"ptext\": \"stars | stars4 | p\"}}",
+    "z": "3D graphs' Z axis, as x (title, auto, min, max, step, minor, format, factor, decimals)",
+    "axis.factor": "Axis numbers divided by a factor: \"\" none, \"pi\", or a number such as \"1000\" or \"1e6\"; ticks land on round numbers of the divided values",
+    "axis.factorInTitle": "Show the factor in the axis title (×10³, / π); true by default",
+    "axis.decimals": "Decimal places of every axis number (null = automatic; 0 = whole numbers)",
+    "axis.minorCount": "Minor ticks between two major ticks (1–20; null = automatic)",
+    "axis.minorStep": "A minor tick every so many axis units (null = automatic)",
+    "setLook": "Every data set's look at once (Format Graph's Data Sets header row): {alpha, edgeAlpha, markerAlpha, markerEdgeAlpha, markerFilled, errColor}",
+    "sides": "Each side of the frame: {bottom, left, right, top}, each {line (\"\" as the style, on, off), ticks (on, off), dir (in, out, inout)}",
+    "plot": "Matrix, 3D and many-variables graphs' own look (Format Graph › Plot): {color (one colour instead of the map), alpha, edge (\"\", none or #hex), edgeWidth, stride (every nth grid line), contour (\"\", filled, lines), labels (values on contour lines), values (heat map cell values), barWidth (3D bars, 0.1–1), lineWidth, symbol, size, points (\"\", show, hide), drops (lines to the floor), ticks (Taylor: correlation ticks, comma-separated), stats (Taylor legend: \"\", on, off)}",
+    "underTable": "Column graphs: rows of a small table under the graph, comma-separated: n, mean, sd, sem, median, ci",
+    "bw": "Kernel densities' bandwidth × Scott's rule (0.1–10; null = 1)",
+    "margin": "Scatter with margins: \"\" histograms, box, kde",
+    "overlap": "Ridgeline: how much the curves overlap (0–1; null = 0.6)",
+    "contourBelow": "3D surfaces: their contour map on the floor",
+    "extra": "XY graphs: data sets of other XY tables drawn here, each with its own X: [{table, uid (the data set's lasting number), style (as a data set's look)}]",
+    "cmapReverse": "Colour maps run the other way",
+    "cbarLoc": "Colour bar place: \"\" automatic, right, left, top, bottom, or inside-… corners",
+    "cbarOrient": "Colour bar direction: \"\" automatic, vertical, horizontal",
+    "cbarLength": "Colour bar length as a share of the plot (0 = automatic)",
+    "cbarWidth": "Colour bar thickness (0 = automatic)",
+    "cbarTitle": "Colour bar title (\"\" = the Z or colour variable's name)",
+    "cbarPad": "Gap between the plot and the colour bar (0 = automatic)",
+    "cbarTickLength": "Colour bar tick length in points (0 = automatic)",
+    "cbarTickWidth": "Colour bar tick width in points (0 = automatic)",
+    "cbarTickDir": "Colour bar ticks: \"\", in, out, inout",
+    "cbarLineWidth": "Colour bar outline width (0 = automatic)",
+    "cbarMin": "The colour range's lower end (null = the data's)",
+    "cbarMax": "The colour range's upper end (null = the data's)",
+    "cbarOver": "Above the range: \"\" the top colour, hide, colour",
+    "cbarUnder": "Below the range: \"\" the bottom colour, hide, colour",
+    "cbarOverColor": "The colour above the range (#hex) with cbarOver colour",
+    "cbarUnderColor": "The colour below the range (#hex) with cbarUnder colour",
+    "cbarEnds": "Colour bar ends: \"\" flat, tri (triangles)",
+    "axisWidth": "Axis lines' width in points (0 = automatic)",
+    "tickLength": "Major ticks' length in points (0 = automatic)",
+    "tickWidth": "Major ticks' width in points (0 = automatic)",
+    "minorLength": "Minor ticks' length in points (0 = automatic)",
+    "minorWidth": "Minor ticks' width in points (0 = automatic)",
+    "gridWidth": "Gridlines' width in points (0 = automatic)",
+    "gridColor": "Gridlines' colour (#hex; \"\" = light grey)",
+    "gridAlpha": "Gridlines' opacity 0–1 (0 = automatic)",
+    "minorGridWidth": "Minor gridlines' width (above 0 adds them)",
+    "mine": "Settings you changed (kept over a style); set by the window",
+    "styleWins": "A style file's look wins over your settings",
+    "mplstyle": "A style file's text (.mplstyle) drawn under the graph's settings",
+    "mplstyleName": "That style file's name",
+    "rasterize": "Exports: dense layers as pictures inside the vector file"
   },
   "enums": {
-    "column": ["scatter", "bars", "box", "violin", "mean", "paired", "stacked", "percent", "lines", "heatmap", "radar", "pie", "donut", "waterfall", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector", "contour", "surface", "wireframe", "bars3d", "waterfall3d"],
-    "error": ["sd", "sem", "ci", "range", "median_iqr", "median_range", "median_ci", "none"],
-    "errorDir": ["both", "up", "down"],
-    "points": ["mean", "each"],
-    "style": ["prism", "frame"],
-    "xAngle": ["", "0", "30", "45", "90"],
-    "barLabels": ["", "mean", "n", "meann"],
-    "whiskers": ["", "tukey", "p10", "p5", "p1"],
-    "arrange": ["", "sets"],
-    "legend.loc": ["best", "upper left", "upper right", "lower left", "lower right", "outside"],
-    "x.scale": ["lin", "log"], "y.scale": ["lin", "log"], "y2.scale": ["lin", "log"],
-    "x.format": ["", "plain", "sci", "frac", "pct", "thou"], "y.format": ["", "plain", "sci", "frac", "pct", "thou"], "y2.format": ["", "plain", "sci", "frac", "pct", "thou"],
-    "sets.symbol": ["", "circle", "square", "triangle", "down", "diamond", "pentagon", "hexagon", "star", "none"],
-    "sets.pattern": ["", "diag", "rdiag", "horiz", "vert", "cross", "xcross", "dots", "circles", "stars"],
-    "notes.kind": ["text", "arrow", "line", "box"]
+    "error": [
+      "sd",
+      "sem",
+      "ci",
+      "range",
+      "median_iqr",
+      "median_range",
+      "median_ci",
+      "none"
+    ],
+    "errorDir": [
+      "both",
+      "up",
+      "down"
+    ],
+    "points": [
+      "mean",
+      "each"
+    ],
+    "style": [
+      "prism",
+      "frame"
+    ],
+    "xAngle": [
+      "",
+      "0",
+      "30",
+      "45",
+      "90"
+    ],
+    "barLabels": [
+      "",
+      "mean",
+      "n",
+      "meann"
+    ],
+    "whiskers": [
+      "",
+      "tukey",
+      "p10",
+      "p5",
+      "p1"
+    ],
+    "arrange": [
+      "",
+      "sets"
+    ],
+    "legend.loc": [
+      "best",
+      "upper left",
+      "upper right",
+      "lower left",
+      "lower right",
+      "outside",
+      "custom"
+    ],
+    "x.scale": [
+      "lin",
+      "log"
+    ],
+    "y.scale": [
+      "lin",
+      "log"
+    ],
+    "y2.scale": [
+      "lin",
+      "log"
+    ],
+    "x.format": [
+      "",
+      "plain",
+      "sci",
+      "frac",
+      "pct",
+      "thou",
+      "eng",
+      "pi"
+    ],
+    "y.format": [
+      "",
+      "plain",
+      "sci",
+      "frac",
+      "pct",
+      "thou",
+      "eng",
+      "pi"
+    ],
+    "y2.format": [
+      "",
+      "plain",
+      "sci",
+      "frac",
+      "pct",
+      "thou",
+      "eng",
+      "pi"
+    ],
+    "sets.symbol": [
+      "",
+      "circle",
+      "square",
+      "triangle",
+      "down",
+      "diamond",
+      "pentagon",
+      "hexagon",
+      "star",
+      "none"
+    ],
+    "sets.pattern": [
+      "",
+      "diag",
+      "rdiag",
+      "horiz",
+      "vert",
+      "cross",
+      "xcross",
+      "dots",
+      "circles",
+      "stars"
+    ],
+    "notes.kind": [
+      "text",
+      "arrow",
+      "line",
+      "box",
+      "vline"
+    ],
+    "z.format": [
+      "",
+      "plain",
+      "sci",
+      "frac",
+      "pct",
+      "thou",
+      "eng",
+      "pi"
+    ],
+    "z.scale": [
+      "lin",
+      "log"
+    ],
+    "margin": [
+      "",
+      "box",
+      "kde"
+    ],
+    "plot.contour": [
+      "",
+      "filled",
+      "lines"
+    ],
+    "plot.points": [
+      "",
+      "show",
+      "hide"
+    ],
+    "plot.stats": [
+      "",
+      "on",
+      "off"
+    ],
+    "cbarOver": [
+      "",
+      "hide",
+      "colour"
+    ],
+    "cbarUnder": [
+      "",
+      "hide",
+      "colour"
+    ],
+    "cbarEnds": [
+      "",
+      "tri"
+    ],
+    "cbarTickDir": [
+      "",
+      "in",
+      "out",
+      "inout"
+    ]
   },
-  "palettes": ["okabe", "bright", "muted", "tableau", "dark", "pastel", "viridis", "cividis", "magma", "grey"]
+  "palettes": [
+    "okabe",
+    "bright",
+    "muted",
+    "tableau",
+    "dark",
+    "pastel",
+    "viridis",
+    "cividis",
+    "magma",
+    "grey",
+    "plasma",
+    "inferno",
+    "turbo",
+    "coolwarm",
+    "rdbu",
+    "spectral",
+    "ylgnbu",
+    "terrain"
+  ]
 }

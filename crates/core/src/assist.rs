@@ -67,7 +67,7 @@ pub fn tools() -> Value {
         { "name": "project_summary", "description": "The open project: its name and file, whether it has unsaved changes, and every table (id, name, kind, rows, data sets), graph (id, name, its table), analysis (id, name, kind, its table) and layout (id, name). Read this first: ids identify items in every other tool.", "inputSchema": none() },
         { "name": "get_table", "description": "A data table's values: its columns (grid column number, data set, replicate), row titles and cells, paged by rows. Grid column 0 is X (or the row's label column in column tables); data sets follow, one grid column per replicate (Mean, SD, N for summary entry). Empty cells are null; excluded cells are listed.", "inputSchema": obj(json!({ "table": id("table"), "offset": { "type": "integer", "description": "First row (0-based)" }, "limit": { "type": "integer", "description": "At most 1000 rows (default 200)" } }), &["table"]) },
         { "name": "list_operations", "description": "Every named operation the engine has, with an example, for apply_operation.", "inputSchema": none() },
-        { "name": "new_table", "description": format!("Add a data table, with a graph of it (unless graph is false). kind: {}. groups sets how many data sets or groups; reps the replicates per data set (xy and grouped). data (optional) fills it like paste_rows from row 0, at grid column 0 (X) for xy, survival, matrix and sheet tables and at grid column 1 (the first data set) for the others, or at col (-1 = the row titles first): a first row of words becomes the column titles. Returns the new table's and graph's ids.", about.join(", ")),
+        { "name": "new_table", "description": format!("Add a data table, with a graph of it (unless graph is false). kind: {}. groups sets how many data sets or groups; reps the replicates per data set (xy and grouped). data (optional) fills it like paste_rows from row 0, at grid column 0 (X) for xy, survival, matrix and sheet tables and at grid column 1 (the first data set) for the others, or at col (-1 = the row titles first): a first row of words becomes the column titles. Example, a grouped table with row titles: {{\"kind\": \"grouped\", \"reps\": 2, \"col\": -1, \"data\": [[\"\", \"Control\", \"\", \"Treated\", \"\"], [\"Day 1\", 1.2, 1.4, 2.0, 2.1], [\"Day 3\", 1.8, 1.7, 3.2, 3.0]]}}. Returns the new table's and graph's ids.", about.join(", ")),
             "inputSchema": obj(json!({ "kind": { "type": "string", "enum": kinds }, "name": { "type": "string" }, "groups": { "type": "integer" }, "reps": { "type": "integer" }, "data": rows(), "col": { "type": "integer" }, "graph": { "type": "boolean" } }), &["kind"]) },
         { "name": "set_cells", "description": "Type values into a table's cells: [{\"row\":0,\"col\":1,\"value\":\"2.5\"}]. col is the grid column from get_table (0 = X, -1 = the row title). Values as people type them (1.5, -2, 1e-3, 12%; dates in a date X column, YYYY-MM-DD); an empty value clears the cell. The table grows to fit. Cells that cannot take their text are skipped and counted.", "inputSchema": obj(json!({ "table": id("table"), "cells": { "type": "array", "items": { "type": "object", "properties": { "row": { "type": "integer" }, "col": { "type": "integer" }, "value": { "type": "string" } }, "required": ["row", "col", "value"] } } }), &["table", "cells"]) },
         { "name": "paste_rows", "description": "Paste rows of values into a table at a cell (default row 0, grid column 0), as from a spreadsheet: a first row of words at row 0 becomes the column titles, and the table grows (rows, and data sets like the last one) to fit.", "inputSchema": obj(json!({ "table": id("table"), "row": { "type": "integer" }, "col": { "type": "integer" }, "rows": rows() }), &["table", "rows"]) },
@@ -201,6 +201,8 @@ fn operations() -> Value {
         ["Info", { "info": { "title": "", "experiment": "", "researcher": "", "organisation": "", "date": "", "notes": "" } }, "the project's Info page"],
         ["ProjectName", { "name": "Assay 3" }, "the project's name"],
         ["Batch", [{ "Rename": { "id": 2, "name": "A" } }, { "Rename": { "id": 3, "name": "B" } }], "several operations as one step"],
+        ["GraphSet", { "graph": 2, "settings": {} }, "a graph's whole settings (set_graph changes them by name, checked, and is easier)"],
+        ["AddGraph", { "table": 1, "settings": null }, "a new graph of a table (add_graph does this by name, checked)"],
     ])
 }
 
@@ -284,8 +286,13 @@ fn new_table(doc: &mut Doc, new: &New, a: &Value) -> Result<Value, String> {
     if !a["data"].is_null() {
         let mut tmp = Project::new("");
         let id = tmp.add_table(t, None);
-        let col = n(a, "col").unwrap_or(if matches!(kind.as_str(), "xy" | "survival" | "matrix" | "sheet") { 0 } else { 1 }).max(-1);
-        exec(&mut tmp, Op::Paste { table: id, row: 0, col, rows: text_rows(&a["data"])? })?;
+        let uses_x = matches!(kind.as_str(), "xy" | "survival" | "matrix" | "sheet");
+        let col = n(a, "col").unwrap_or(if uses_x { 0 } else { 1 }).max(-1);
+        let mut rows = text_rows(&a["data"])?;
+        if col == -1 && !uses_x {  // 0.6.20 (#143): the row titles, then the data sets; the X column these tables hide stays empty
+            for r in &mut rows { if !r.is_empty() { r.insert(1, String::new()) } }
+        }
+        exec(&mut tmp, Op::Paste { table: id, row: 0, col, rows })?;
         t = tmp.tables.remove(0);
     }
     let graph = (a["graph"].as_bool() != Some(false)).then(|| Box::new(graph_for(&kind, new.graph.clone())));
@@ -412,6 +419,7 @@ fn settings_help() -> Value {
         let vals = d["enums"][k].as_array().map(|l| format!(" One of: {}.", l.iter().map(|x| format!("{x}")).collect::<Vec<_>>().join(", "))).unwrap_or_default();
         out.insert(k.clone(), json!(format!("{}{vals}", v.as_str().unwrap_or(""))));
     }
+    out.insert("column".into(), json!(column_help()));
     out.insert("palette names".into(), d["palettes"].clone());
     Value::Object(out)
 }
@@ -450,17 +458,24 @@ fn merge(cur: &mut Value, given: &Value, path: &str) -> Result<(), String> {
     Ok(())
 }
 
-/// The graph types of each table kind (`column`).
+/// The graph types of each table kind (`column`): those the ribbon and Format Graph offer (0.6.20, #143: a test keeps
+/// them the same as the window's lists).
 fn types_for(kind: &str) -> &'static [&'static str] {
     match kind {
-        "column" => &["scatter", "bars", "box", "violin", "mean", "paired"],
+        "column" => &["scatter", "bars", "box", "violin", "mean", "paired", "estimation", "raincloud", "ridgeline", "kde", "venn", "taylor"],
         "grouped" | "contingency" => &["bars", "box", "violin", "stacked", "percent", "scatter", "lines", "heatmap", "radar", "bars3d"],
         "parts" => &["pie", "donut", "percent"],
-        "xy" | "sheet" => &["scatter", "waterfall"],
-        "multi" => &["scatter", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector"],
+        "xy" | "sheet" => &["scatter", "waterfall", "ribbon3d", "wall3d"],
+        "multi" => &["scatter", "param3d", "taylor", "clustermap", "corrplot", "parallel", "windrose", "matrix", "marginal", "density2d", "ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector"],
         "matrix" => &["contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d"],
         _ => &[],
     }
+}
+
+/// The `column` help: each table kind's graph types, from `types_for`.
+fn column_help() -> String {
+    let kinds = [("column", "column tables"), ("grouped", "grouped and contingency"), ("parts", "parts of a whole"), ("xy", "xy and sheet"), ("multi", "many variables (multi)"), ("matrix", "matrix")];
+    format!("The graph's type for its table kind. {}.", kinds.iter().map(|(k, n)| format!("{n}: {}", types_for(k).join(", "))).collect::<Vec<_>>().join(". "))
 }
 
 /// Settings by name on top of `base`, checked: names, allowed values, the graph type for the table, types.
@@ -506,6 +521,27 @@ fn graph_json(p: &Project, g: &Graph, help: bool) -> Value {
     v
 }
 
+/// 0.6.20 (#143): what a set_graph or add_graph call asked for, as stored: `changed` (each given setting by its path)
+/// and `dropped` (those the graph keeps differently: cleared, clipped or replaced), so nothing is lost without a word.
+fn outcome(given: &Value, now: &Value) -> (Value, Vec<Value>) {
+    fn same(a: &Value, b: &Value) -> bool {
+        match (a.as_f64(), b.as_f64()) { (Some(x), Some(y)) => (x - y).abs() <= 1e-9 * x.abs().max(1.0), _ => a == b }
+    }
+    fn walk(g: &Value, n: &Value, path: String, ch: &mut serde_json::Map<String, Value>, dr: &mut Vec<Value>) {
+        match g {
+            Value::Object(o) if path != "bracketOpts" => for (k, v) in o { let k = camel(k); walk(v, &n[k.as_str()], if path.is_empty() { k } else { format!("{path}.{k}") }, ch, dr) },
+            Value::Array(l) if path == "sets" => for (i, v) in l.iter().enumerate() { if !v.is_null() { walk(v, &n[i], format!("sets.{i}"), ch, dr) } },
+            _ => {
+                ch.insert(path.clone(), n.clone());
+                if !same(g, n) { dr.push(json!({ "setting": path, "value": g, "now": n, "reason": if n.is_null() || n == "" { "not a value this setting takes" } else { "kept within the setting's range or values" } })) }
+            }
+        }
+    }
+    let (mut ch, mut dr) = (serde_json::Map::new(), vec![]);
+    walk(given, now, String::new(), &mut ch, &mut dr);
+    (Value::Object(ch), dr)
+}
+
 fn graph_of(doc: &Doc, a: &Value) -> Result<u32, String> {
     let g = id_of(a, "graph")?;
     doc.p.graph(g).map(|_| g).ok_or_else(|| format!("No graph with id {g}; see project_summary."))
@@ -522,7 +558,9 @@ fn add_graph(doc: &mut Doc, new: &New, a: &Value) -> Result<Value, String> {
     let mut ops = vec![add];
     if let Some(n) = s(a, "name").filter(|n| !n.is_empty()) { ops.push(Op::Rename { id, name: n }) }
     doc.apply(Op::Batch(ops))?;
-    Ok(json!({ "graph": graph_json(&doc.p, doc.p.graph(id).ok_or("The graph was not added.")?, false), "next": "see_graph to look at it" }))
+    let g = doc.p.graph(id).ok_or("The graph was not added.")?;
+    let (changed, dropped) = outcome(&a["settings"], &serde_json::to_value(&g.settings).unwrap_or_default());
+    Ok(json!({ "graph": id, "name": g.name, "table": g.table, "type": g.settings.column, "changed": changed, "dropped": dropped, "next": "see_graph to look at it; get_graph for every setting" }))
 }
 
 fn set_graph(doc: &mut Doc, a: &Value) -> Result<Value, String> {
@@ -533,7 +571,9 @@ fn set_graph(doc: &mut Doc, a: &Value) -> Result<Value, String> {
     let mut ops = vec![Op::GraphSet { graph: id, settings: Box::new(settings) }];
     if let Some(n) = s(a, "name") { if n.is_empty() { return Err("A graph's name cannot be empty.".into()) } ops.push(Op::Rename { id, name: n }) }
     doc.apply(Op::Batch(ops))?;
-    Ok(json!({ "graph": graph_json(&doc.p, doc.p.graph(id).ok_or("No such graph.")?, false), "next": "see_graph to check it" }))
+    let g = doc.p.graph(id).ok_or("No such graph.")?;
+    let (changed, dropped) = outcome(&a["settings"], &serde_json::to_value(&g.settings).unwrap_or_default());
+    Ok(json!({ "graph": id, "name": g.name, "changed": changed, "dropped": dropped, "next": "see_graph to check it; get_graph for every setting" }))
 }
 
 /// 0.4.47: Layout › Arrange: the graphs in a grid of `cols` columns, text along the bottom (as the window does).
@@ -777,6 +817,11 @@ mod tests {
     fn a_table_is_made_filled_and_read() {
         let mut doc = Doc::new(Project::new("P"));
         let r = run(&mut doc, "new_table", json!({ "kind": "column", "name": "Doses", "data": [["Control", "Treated"], ["1.5", "2.5"], ["1.7", "2.9"]] })).unwrap();
+        // 0.6.20 (#143): row titles first on a grouped table: the values go to the data sets, not the hidden X column
+        let gr = run(&mut doc, "new_table", json!({ "kind": "grouped", "reps": 2, "col": -1, "graph": false, "data": [["", "Control", "", "Treated", ""], ["Day 1", "1.2", "1.4", "2.0", "2.1"]] })).unwrap();
+        let gt = doc.p.table(gr["table"].as_u64().unwrap() as u32).unwrap();
+        assert_eq!((gt.row_titles[0].as_str(), gt.get(0, 0), gt.get(0, 1), gt.get(0, 4), gt.sets[1].title.as_str(), gt.x_title.as_str() == "Control"), ("Day 1", None, Some(1.2), Some(2.1), "Treated", false));
+        doc.undo();
         let id = r["table"].as_u64().unwrap() as u32;
         assert!(r["graph"].as_u64().is_some());
         assert_eq!(doc.p.tables[0].sets[0].title, "Control");
@@ -872,7 +917,11 @@ mod tests {
         let c = run(&mut doc, "set_graph", json!({ "graph": g, "name": "Figure 1", "settings": { "column": "bars", "error": "sem", "font_size": 8, "y": { "title": "Weight (g)", "min": 0, "auto": false }, "sets": [null, { "color": "#d55e00" }] } })).unwrap();
         let s = &doc.p.graph(g as u32).unwrap().settings;
         assert_eq!((s.column.as_str(), s.error.as_str(), s.font_size, s.y.title.as_str(), s.y.min, s.sets[1].color.as_str()), ("bars", "sem", 8.0, "Weight (g)", Some(0.0), "#d55e00"));
-        assert_eq!(c["graph"]["name"], "Figure 1");
+        assert_eq!((c["name"].as_str(), c["changed"]["y.title"].as_str(), c["changed"]["sets.1.color"].as_str(), c["dropped"].as_array().map(Vec::len)), (Some("Figure 1"), Some("Weight (g)"), Some("#d55e00"), Some(0)));
+        // 0.6.20 (#143): values the graph keeps differently are reported, not dropped without a word
+        let d = run(&mut doc, "set_graph", json!({ "graph": g, "settings": { "overlap": 50, "underTable": "n,zzz" } })).unwrap();
+        assert!(d["dropped"].as_array().is_some_and(|l| l.iter().any(|x| x["setting"] == "overlap" && x["now"] == 1.0)), "{d}");
+        doc.undo();
         doc.undo();
         assert_eq!(doc.p.graph(g as u32).unwrap().settings.column, "scatter", "settings and name are one Undo step");
         // Checked: names, values, the graph type for the table, the colours, the sizes, what analyses own.
@@ -884,11 +933,45 @@ mod tests {
         run(&mut doc, "set_graph", json!({ "graph": g, "settings": { "palette": "#1b9e77, #d95f02" } })).unwrap();
         // A second graph of the table, named, with its own settings.
         let n = run(&mut doc, "add_graph", json!({ "table": t, "name": "Box plot", "settings": { "column": "box" } })).unwrap();
-        let id = n["graph"]["id"].as_u64().unwrap() as u32;
+        let id = n["graph"].as_u64().unwrap() as u32;
         assert_eq!((doc.p.graph(id).unwrap().name.as_str(), doc.p.graph(id).unwrap().settings.column.as_str()), ("Box plot", "box"));
         doc.undo();
         assert!(doc.p.graph(id).is_none(), "a new graph and its name are one Undo step");
         assert!(changes("set_graph") && !changes("get_graph") && WRITES.contains(&"export_graph"));
+        // 0.6.20 (#143): every graph type the window offers is accepted
+        for ty in ["raincloud", "estimation", "taylor", "venn"] {
+            run(&mut doc, "set_graph", json!({ "graph": g, "settings": { "column": ty } })).unwrap();
+        }
+    }
+
+    /// 0.6.20 (#143): the AI Link's graph types are the window's (the ribbon's lists and Format Graph's), and every
+    /// setting a graph has is explained by get_graph's help (by its own name, or in its group's text).
+    #[test]
+    fn graph_types_and_help_are_complete() {
+        let src = [include_str!("../../../ui/src/ribbon.tsx"), include_str!("../../../ui/src/format.tsx")].concat();
+        for (name, kind) in [("COLUMNS", "column"), ("GROUPED", "grouped"), ("PARTS", "parts"), ("XYTYPES", "xy"), ("MULTITYPES", "multi"), ("MATRIX", "matrix")] {
+            let at = src.find(&format!("const {name}: [string, string][] = [")).unwrap_or_else(|| panic!("{name} in the window"));
+            let list = &src[at..at + src[at..].find("]];").unwrap()];
+            for id in list.split("[\"").skip(1).filter_map(|x| x.split('"').next()) {
+                assert!(types_for(kind).contains(&id), "{kind}: {id} is offered by the window but not by the AI Link");
+            }
+        }
+        let help = settings_help();
+        let has = |k: &str, group: &str, field: &str| help.get(k).is_some() || help.get(format!("{group}.{field}")).is_some() || help[group].as_str().is_some_and(|t| t.contains(field));
+        let g = serde_json::to_value(GraphSettings::default()).unwrap();
+        for (k, v) in g.as_object().unwrap() {
+            if HIDDEN.contains(&k.as_str()) { continue }
+            assert!(help.get(k).is_some(), "no help for {k}");
+            let group = if ["x", "y", "y2", "z"].contains(&k.as_str()) { "x" } else { k.as_str() };
+            for f in v.as_object().into_iter().flatten().map(|(f, _)| f) {
+                assert!(has(&format!("axis.{f}"), group, f) || has("", group, f), "no help for {k}.{f}");
+            }
+        }
+        for (list, v) in [("sets", serde_json::to_value(SetStyle::default()).unwrap()), ("notes", serde_json::to_value(crate::model::Note::default()).unwrap())] {
+            for f in v.as_object().unwrap().keys() {
+                assert!(help[list].as_str().unwrap().contains(f.as_str()), "no help for {list}.{f}");
+            }
+        }
     }
 
     #[test]
