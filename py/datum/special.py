@@ -13,8 +13,9 @@ import numpy as np
 from . import stats
 
 
-def variables(table, n):
-    """The first n variables of a many-variables table as columns of floats (rows with all n values only), with their names."""
+def variables(table, n, kept=None):
+    """The first n variables of a many-variables table as columns of floats (rows with all n values only), with their
+    names; `kept`, a list, receives the numbers of the rows used."""
     ex = {tuple(e) for e in table.get("excluded", [])}
     spans = stats.set_columns(table)[:n]
     if len(spans) < n:
@@ -24,8 +25,27 @@ def variables(table, n):
         v = [stats.value(table, r, c0, ex) for c0, _ in spans]
         if all(x is not None and math.isfinite(x) for x in v):
             rows.append(v)
+            if kept is not None:
+                kept.append(r)
     names = [s.get("title") or f"Variable {chr(65 + k)}" for k, s in enumerate(table["sets"][:n])]
     return np.array(rows, float).reshape(-1, n), names
+
+
+def coloured_by(table, graph):
+    """0.6.21 (#137): how the points take their colour: "var" (the variable after X, Y and Z or size; there is one and
+    no role says otherwise), "rows" (the row titles as groups) or "none"."""
+    by = graph.get("_colourBy")
+    return by if by in ("rows", "none") else "var" if len(table["sets"]) >= 4 else "none"
+
+
+def groups(table, rows, graph):
+    """0.6.21 (#137): the row titles of the rows used, as groups in order of appearance, each with its colour."""
+    from .graph import palette
+    rt = table.get("rowTitles") or []
+    lab = [(rt[r] if r < len(rt) else "") or "—" for r in rows]
+    names = list(dict.fromkeys(lab))
+    cols = palette(graph, len(names))
+    return np.array(lab, object), [(g, cols[i % len(cols)]) for i, g in enumerate(names)]
 
 
 def title(ax, graph, size):
@@ -65,8 +85,9 @@ def ternary_figure(fig, ax, table, graph, colors, size):
 
 def bubble_figure(fig, ax, table, graph, colors, size):
     from .graph import axis_title
-    n = 4 if len(table["sets"]) >= 4 else 3
-    V, names = variables(table, n)
+    by, rows = coloured_by(table, graph), []
+    n = 4 if by == "var" else 3
+    V, names = variables(table, n, rows)
     x, y, z = V[:, 0], V[:, 1], np.abs(V[:, 2])
     zmax = z.max() if len(z) and z.max() > 0 else 1.0
     look = graph.get("plot") or {}  # 0.6.14 (D79, #123): the largest bubble's size, one colour, opacity and edges
@@ -77,7 +98,12 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     kw = dict(s=area, alpha=0.7 if look.get("alpha") is None else look["alpha"], edgecolors=ec, linewidths=lw, zorder=3)
     if look.get("color"):
         colors = [look["color"]]
-    if n == 4 and not look.get("color"):
+    keys = None
+    if by == "rows":  # 0.6.21 (#137): each group of rows in its colour, with a key
+        lab, gs = groups(table, rows, graph)
+        hs = [ax.scatter(x[lab == g], y[lab == g], color=c, label=g, **dict(kw, s=area[lab == g])) for g, c in gs]
+        keys = (hs, [g for g, _ in gs])
+    elif n == 4 and not look.get("color"):
         from .graph import colorbar, colormap
         sc = ax.scatter(x, y, c=V[:, 3], cmap=colormap(graph), **kw)
         colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, location="top", pad=0.02, fraction=0.05, aspect=30)  # above, so the size key has the right side
@@ -97,6 +123,9 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     handles = [ax.scatter([], [], s=big * v / zmax + 4, color="#B8C0CA", edgecolors="white") for v in ref]
     leg = ax.legend(handles, [f"{v:.3g}" for v in ref], title=names[2], title_fontsize=size * 0.8, fontsize=size * 0.75, frameon=False, loc="upper left",
                     bbox_to_anchor=(1.02, 1), labelspacing=1.4, borderaxespad=0) if (graph.get("legend") or {}).get("show", True) else None
+    if keys and leg is not None:  # the groups below the size key
+        ax.add_artist(leg)
+        leg = ax.legend(*keys, fontsize=size * 0.75, frameon=False, loc="lower left", bbox_to_anchor=(1.02, 0), borderaxespad=0, markerscale=0.5)
     title(ax, graph, size)
     return fig, ax, leg, [[k, float(a), float(b), 0, 0, 0, 0] for k, (a, b) in enumerate(zip(x, y))]
 
@@ -183,8 +212,9 @@ def radar_figure(fig, ax, table, graph, colors, size):
 def scatter3d_figure(fig, ax, table, graph, colors, size):
     """D20: the first three variables as X, Y and Z (a fourth, if any, colours the points), seen from the graph's view."""
     from .graph import SYMBOLS
-    n = 4 if len(table["sets"]) >= 4 else 3
-    V, names = variables(table, n)
+    by, rows = coloured_by(table, graph), []
+    n = 4 if by == "var" else 3
+    V, names = variables(table, n, rows)
     ax.remove()
     ax = fig.add_subplot(projection="3d")
     ax.patch.set_alpha(0)
@@ -196,7 +226,14 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
         lo = float(np.nanmin(V[:, 2]))
         for p_ in V:
             ax.plot([p_[0], p_[0]], [p_[1], p_[1]], [lo, p_[2]], color="#8D9AAB", linewidth=0.5, alpha=0.6)
-    if n == 4 and not look.get("color"):
+    leg = None
+    if by == "rows":  # 0.6.21 (#137): each group of rows in its colour, with a legend
+        lab, gs = groups(table, rows, graph)
+        for g, c in gs:
+            ax.scatter(*V[lab == g, :3].T, color=c, label=g, **kw)
+        if (graph.get("legend") or {}).get("show", True):
+            leg = ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
+    elif n == 4 and not look.get("color"):
         from .graph import colorbar, colormap
         sc = ax.scatter(V[:, 0], V[:, 1], V[:, 2], c=V[:, 3], cmap=colormap(graph), **kw)
         colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, shrink=0.6, pad=0.2)  # clear of the Z axis title
@@ -207,7 +244,7 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     ax.tick_params(labelsize=size * 0.7, pad=0)
     ax.view_init(elev=float(graph.get("elev", 28) if graph.get("elev") is not None else 28), azim=float(graph.get("azim", -60) if graph.get("azim") is not None else -60))
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 def point_look(graph, colors):
@@ -256,8 +293,9 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
     ax = three.axes3d(fig, ax)
     cmap = cmap_of(graph)
     look = graph.get("plot") or {}  # 0.6.13 (D78, #123): one colour, opacity, edges and the points from Format Graph › Plot
-    if look.get("color"):
-        colors = [look["color"]] * len(Zs)
+    from .graph import style_of
+    zc = colors[-2:] + colors[:-2]  # the first Z takes the first colour
+    colors = [look["color"]] * len(Zs) if look.get("color") else [style_of(graph, 2 + k, zc)["color"] for k in range(len(Zs))]  # 0.6.21 (#136): or its own
     try:
         tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors, look)
     except (RuntimeError, ValueError):  # every point on one line: no triangles
@@ -288,7 +326,7 @@ def line3d_figure(fig, ax, table, graph, colors, size):
     """D47: a 3D line (a path or trajectory) through the first three variables in row order; a fourth, if any,
     colours the line, with a colour bar."""
     from . import three
-    n = 4 if len(table["sets"]) >= 4 else 3
+    n = 4 if coloured_by(table, graph) == "var" else 3
     V, names = variables(table, n)
     if len(V) < 2:
         raise ValueError("A 3D line needs at least two rows with X, Y and Z.")

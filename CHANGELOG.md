@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.21 — 2026-12-21
+
+Choose which variable takes each role on graphs of many variables, and show, hide, order and colour their series
+
+**New**
+- Graphs of many variables: **Format Graph › Plot › Variables** says which variable takes each role. This covers X, Y and Z, the bubble size and the colour, a ternary graph's corners, a vector field's components, and a wind rose's direction and speed. You no longer need to reorder the table's columns.
+- A 3D scatter or bubble graph can take its colour from the row titles: each group gets its own colour and a legend entry. Or choose no colour variable at all. The interactive 3D viewer follows these choices.
+- The Plot page lists the variables, to show, hide and order them. Each surface of a 3D surface from points, and each variable of a scatter matrix, can have its own colour.
+- A matrix's 3D waterfall lists its curves, to show, hide and colour each one.
+- On a scatter of a table of many variables, **Format Graph › Data Sets › Order** chooses the variable on X.
+
+**Changed**
+- A 3D scatter's symbol choice now reads "Circle (usual)" instead of "As the first data set".
+
 ## 0.6.20 — 2026-12-21
 
 Formulas kept by Change Table Type, and a complete AI Link.

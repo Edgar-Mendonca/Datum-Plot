@@ -73,6 +73,11 @@ const ExtraSets = (p: { g: Graph; s: GraphSettings; set: (f: (s: GraphSettings) 
   </div>;
 };
 
+/** 0.6.21 (#137): the roles of a graph of many variables, in graph.py's ROLES order; a "Colour" role may also take the
+ *  row titles (bubble, 3D scatter) or nothing. */
+const ROLE_SLOTS: Record<string, string[]> = { bubble: ["X", "Y", "Size", "Colour"], scatter3d: ["X", "Y", "Z", "Colour"], line3d: ["X", "Y", "Z", "Colour"], trisurf: ["X", "Y"],
+  ternary: ["Top corner", "Bottom left", "Bottom right"], vector: ["X", "Y", "U", "V"], windrose: ["Direction", "Speed"], marginal: ["X", "Y"], density2d: ["X", "Y"], param3d: ["U", "V", "X", "Y", "Z"] };
+const roleName = (r: string) => ({ Size: tl("Size"), Colour: tl("Colour"), "Top corner": tl("Top corner"), "Bottom left": tl("Bottom left"), "Bottom right": tl("Bottom right"), Direction: tl("Direction"), Speed: tl("Speed") } as Record<string, string>)[r] ?? r;
 const POINTS3D = ["scatter3d", "line3d", "trisurf"];
 /** 0.6.14 (D79, #123): the other graphs of many variables whose data sets list did nothing. */
 const OTHERS = ["ternary", "bubble", "vector", "parallel", "matrix", "marginal"];
@@ -85,7 +90,7 @@ const PointsLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) 
     <label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", k() === "trisurf" ? tl("The colour map (one Z), the scheme (several)") : k() === "vector" ? tl("The colour map (by length)") : k() === "parallel" ? tl("By group (the row titles)") : ["ternary", "matrix", "marginal"].includes(k()) ? tl("The scheme") : tl("The scheme, or the fourth variable's colour map")], ["one", "One colour"]]} />
       <Show when={L().color}><ColourBox title="The graph's colour" value={L().color!} noAuto set={v => put({ color: v })} /></Show></span>
     <label>Opacity</label><span class="inline"><input type="number" min="0" max="1" step="0.05" style={{ width: "70px" }} placeholder={k() === "bubble" ? "0.7" : k() === "parallel" ? "0.6" : k() === "matrix" ? "0.7" : k() === "marginal" ? "0.75" : "1"} value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /><span class="muted">0 clear, 1 solid</span></span>
-    <Show when={!["trisurf", "bubble", "vector", "parallel"].includes(k())}><label>Symbols</label><span class="inline"><Pick value={L().symbol ?? ""} set={v => put({ symbol: v })} options={[["", "As the first data set"], ["circle", "Circle"], ["square", "Square"], ["triangle", "Triangle"], ["down", "Triangle down"], ["diamond", "Diamond"], ["hexagon", "Hexagon"], ["star", "Star"]]} />
+    <Show when={!["trisurf", "bubble", "vector", "parallel"].includes(k())}><label>Symbols</label><span class="inline"><Pick value={L().symbol ?? ""} set={v => put({ symbol: v })} options={[["", "Circle (usual)"], ["circle", "Circle"], ["square", "Square"], ["triangle", "Triangle"], ["down", "Triangle down"], ["diamond", "Diamond"], ["hexagon", "Hexagon"], ["star", "Star"]]} />
       <span class="muted">size</span><input type="number" min="1" max="30" step="0.5" style={{ width: "60px" }} placeholder="auto" value={L().size ?? ""} onChange={e => put({ size: n(e.currentTarget.value, 1, 30) })} /></span></Show>
     <Show when={k() === "bubble"}><label>Largest bubble</label><span class="inline"><input type="number" min="4" max="100" step="1" style={{ width: "60px" }} placeholder="25" value={L().size ?? ""} onChange={e => put({ size: n(e.currentTarget.value, 4, 100) })} /><span class="muted">pt across</span></span></Show>
     <Show when={["ternary", "bubble"].includes(k())}><label>Symbol border</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", "As usual"], ["colour", "A colour of its own"], ["none", "None"]]} />
@@ -317,7 +322,14 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   /** 0.3.15 (#20, #23): lines belong to XY-like graphs; the others take fill and border colours and their own order. */
   const lined = () => ["xy", "survival", "sheet", "multi"].includes(t()?.kind ?? "xy");
-  const ordered = () => ["column", "grouped", "parts", "nested"].includes(t()?.kind ?? "");
+  const ordered = () => ["column", "grouped", "parts", "nested", "multi"].includes(t()?.kind ?? "");  // 0.6.21 (#136): many variables too (the first one on X)
+  /** 0.6.21 (#137): which variable takes each role ("0" the next one in the graph's order). */
+  const putRole = (i: number, v: string) => set(x => { const r = [...(x.roles ?? [])]; while (r.length <= i) r.push(0); r[i] = +v; x.roles = r; });
+  const varName = (k: number) => t()?.sets[k]?.title || `${tx("Variable")} ${letter(k)}`;
+  /** 0.6.21 (#136): the Plot page's series: a 3D waterfall's curves, or the variables (order, show, colour where it is drawn). */
+  const series = () => (t()?.kind === "matrix" && s().column === "waterfall3d") || (t()?.kind === "multi" && plotPage());
+  const seriesColour = () => s().column === "waterfall3d" || s().column === "trisurf" || s().column === "matrix";
+  const seriesRows = () => (t()?.kind === "matrix" ? (t()?.sets ?? []).map((_, k) => k) : rows());
   /** 0.3.21 (#38): graphs with bars, boxes or violins, their scheme colour per data set, and the fill's usual strength. */
   const bars = () => ["column", "grouped"].includes(t()?.kind ?? "");  // 0.6.18 (#134): a nested graph draws dots and means, not bars
   /** 0.4.24 (#66): box plots and violins draw no error bars (the box, whiskers or shape show the spread). */
@@ -373,6 +385,10 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={s().column === "waterfall"}><span class="muted">lift</span><input type="number" min="0" step="any" style={{ width: "80px" }} title="Distance between the curves in Y units; 0 = automatic" value={s().offset ?? 0} onChange={e => set(x => { x.offset = Math.max(0, +e.currentTarget.value || 0); })} /></Show></span></Show>
             <Show when={t()?.kind === "multi"}><label>Graph</label><span class="inline"><Pick value={["ternary", "bubble", "scatter3d", "trisurf", "line3d", "vector", "matrix", "marginal", "density2d", "clustermap", "corrplot", "parallel", "windrose", "param3d", "taylor"].includes(s().column) ? s().column : "scatter"} set={v => set(x => { x.column = v; })} options={[["scatter", "Scatter (first variable on X)"], ["param3d", "Parametric surface (U, V, X, Y, Z)"], ["taylor", "Taylor diagram (first variable the reference)"], ["clustermap", "Clustered heat map with dendrograms"], ["corrplot", "Correlation plot"], ["parallel", "Parallel coordinates"], ["windrose", "Wind rose (direction, speed)"], ["matrix", "Scatter matrix (every pair)"], ["marginal", "Scatter with marginal distributions"], ["density2d", "2D density (first two variables)"], ["ternary", "Ternary (first three variables)"], ["bubble", "Bubble (X, Y, size, colour)"], ["scatter3d", "3D scatter (X, Y, Z, colour)"], ["trisurf", "3D surface from points (X, Y, Z…)"], ["line3d", "3D line (X, Y, Z, colour)"], ["vector", "Vector field (X, Y, U, V)"]]} />
               <Show when={["scatter3d", "trisurf", "line3d"].includes(s().column)}><span class="muted">tilt</span><input type="number" min="-90" max="90" style={{ width: "60px" }} value={s().elev ?? 28} onChange={e => set(x => { x.elev = +e.currentTarget.value; })} /><span class="muted">turn</span><input type="number" min="-180" max="180" style={{ width: "60px" }} value={s().azim ?? -60} onChange={e => set(x => { x.azim = +e.currentTarget.value; })} /></Show></span></Show>
+            <Show when={t()?.kind === "multi" && ROLE_SLOTS[s().column]}><label>Variables</label><span class="inline roles"><For each={ROLE_SLOTS[s().column]}>{(r, i) => <>
+              <span class="muted">{roleName(r)}</span><Pick value={String(s().roles?.[i()] ?? 0)} set={v => putRole(i(), v)} options={[["0", tl("Next in order")],
+                ...(r === "Colour" && ["bubble", "scatter3d"].includes(s().column) ? [["-1", tl("Row titles (groups)")] as [string, string]] : []), ...(r === "Colour" ? [["-2", tl("None")] as [string, string]] : []),
+                ...(t()?.sets ?? []).map((d, k) => [String(d.uid ?? 0), varName(k)] as [string, string])]} /></>}</For></span></Show>
             <Show when={t()?.kind === "multi" && s().column === "trisurf"}><Look3D s={s()} set={set} /></Show>
             <Show when={t()?.kind === "multi" && [...POINTS3D, ...OTHERS].includes(s().column)}><PointsLook s={s()} set={set} /></Show>
             {/* 0.6.19 (#132): a Taylor diagram's correlation ticks and its legend's statistics */}
@@ -421,6 +437,14 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
           {/* 0.3.21 (#38): bars, boxes and violins first, then the symbols; every colour opens a pop-up with the scheme's
               colours, your own colour and Automatic; fills show and set their strength. */}
           {/* 0.6.12 (D76, #123): a matrix graph has no data sets to format: its Plot page has the graph's own look */}
+          <Show when={series()}><div class="serieslist"><h4>{t()?.kind === "matrix" ? tl("Curves") : tl("Variables")}</h4>
+            <table class="tbl setfmt"><thead><tr><th>{t()?.kind === "matrix" ? tl("Curve") : tl("Variable")}</th><Show when={t()?.kind === "multi"}><th title="The order the graph takes them in (with no role chosen, the first ones take the roles)">Order</th></Show><th>Show</th><Show when={seriesColour()}><th>Colour</th></Show></tr></thead><tbody>
+              <For each={seriesRows()}>{k => <tr>
+                <td>{t()?.kind === "matrix" ? `Y = ${t()?.sets[k]?.title || k + 1}` : varName(k)}</td>
+                <Show when={t()?.kind === "multi"}><td class="nowrap"><button class="btn sm" title="Earlier" disabled={rows().indexOf(k) === 0} onClick={() => move(k, -1)}>▲</button><button class="btn sm" title="Later" disabled={rows().indexOf(k) === rows().length - 1} onClick={() => move(k, 1)}>▼</button></td></Show>
+                <td><input type="checkbox" checked={st(k).show} onChange={e => setStyle(k, { show: e.currentTarget.checked })} /></td>
+                <Show when={seriesColour()}><td><Swatch title="Its colour (automatic: as the graph's colours)" value={st(k).color} auto={base(k)} scheme={scheme()} set={c => setStyle(k, { color: c })} /></td></Show></tr>}</For>
+            </tbody></table></div></Show>
           <Show when={!plotPage()}>
           <p class="inline"><button class="btn sm" title="Every colour back to the colour scheme" onClick={() => set(x => { x.sets = x.sets.map(v => ({ ...v, color: "", face: "", fill: "", edge: "", markerEdge: "", errColor: "", patternColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null })); x.setLook = { ...(x.setLook ?? {}), errColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null }; })}>Reset all colours</button>
             <span class="muted">A colour marked A is automatic: it follows the colour scheme.</span></p>

@@ -2029,6 +2029,31 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a Taylor diagram's correlation ticks and legend statistics (0.6.19, #132)", pl.some(x => x.ticks === "0.5, 0.9") && pl.some(x => x.stats === "on"), JSON.stringify(pl));
     await q.close();
   }
+  // 0.6.21 (#136, #137): a 3D scatter's variables: which one takes each role, and the list to hide and order them
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "multi", rows: 3, sets: ["P", "Q", "R", "S"].map((n, i) => ({ title: n, entry: "rep", reps: 1, uid: 10 + i })), cols: [[null, null, null], [1, 2, 3], [2, 3, 4], [3, 4, 5], [4, 5, 6]], excluded: [] });
+      g.settings.column = "scatter3d";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    const slots = await q.$$eval(".dlg .roles select", s => s.length);
+    await q.selectOption(".dlg .roles select >> nth=0", "13"); await q.waitForTimeout(150);
+    await q.selectOption(".dlg .roles select >> nth=3", "-1"); await q.waitForTimeout(150);
+    await q.click(".dlg .serieslist tbody tr:nth-child(2) input[type=checkbox]"); await q.waitForTimeout(150);
+    const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
+    check("a 3D scatter's variables: roles and the series list (0.6.21, #136, #137)", slots === 4 && ss.some(x => x.roles?.[0] === 13) && ss.some(x => x.roles?.[3] === -1) && ss.some(x => x.sets?.[1]?.show === false), JSON.stringify([slots, ss.map(x => [x.roles, x.sets?.map(y => y.show)])]));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

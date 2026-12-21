@@ -135,10 +135,12 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
             a = ax if (i, j) == (n - 1, 0) else fig.add_subplot(gs[i, j])
             axes[i, j] = a
             a.tick_params(labelsize=size * 0.7)
-            if i == j:
+            if i == j:  # 0.6.21 (#136): a variable given its own colour shows it here
+                s = (graph.get("sets") or [{}] * n)[i] if i < len(graph.get("sets") or []) else {}
+                c = s.get("color") if s.get("color") and s.get("_own", True) and not look.get("color") else colors[0]
                 xs, d = kde(V[:, i], graph) if np.ptp(V[:, i]) > 0 else (V[:2, i], np.zeros(2))
-                a.fill_between(xs, 0, d, color=colors[0], alpha=0.35, lw=0)
-                a.plot(xs, d, color=colors[0], lw=1)
+                a.fill_between(xs, 0, d, color=c, alpha=0.35, lw=0)
+                a.plot(xs, d, color=c, lw=1)
                 a.set_yticks([])
             elif i > j:
                 a.plot(V[:, j], V[:, i], SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 2.2), color=colors[0], alpha=0.7 if look.get("alpha") is None else look["alpha"], mec="none")

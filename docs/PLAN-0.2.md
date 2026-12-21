@@ -368,6 +368,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J26 | Testers' fixes (GitHub #131, #134, #144, PLAN-0.6.18): settings that failed or were ignored; the legend's size. | ✅ 0.6.18 |
 | J27 | Testers' fixes (GitHub #133, #132, PLAN-0.6.18): every graph inside its picture; the Taylor diagram. | ✅ 0.6.19 |
 | J28 | Testers' fixes (GitHub #130, #143, PLAN-0.6.18): formulas kept by Change Table Type; the AI Link complete. | ✅ 0.6.20 |
+| J29 | Testers' asks (GitHub #136, #137, PLAN-0.6.18): variable roles on graphs of many variables; series lists under the Plot page. | ✅ 0.6.21 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -681,5 +682,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.18** ✅ | Testers' fixes: settings that were ignored, and the legend's size (J26) |
 | **0.6.19** ✅ | Testers' fixes: every graph inside its picture, and the Taylor diagram (J27) |
 | **0.6.20** ✅ | Formulas kept by Change Table Type, and a complete AI Link (J28) |
+| **0.6.21** ✅ | Choose which variable takes each role on graphs of many variables, and show, hide, order and colour their series (J29) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

@@ -1485,7 +1485,69 @@ def turn_back(fig, ax, points):
         d[1], d[2] = d[2], d[1]
 
 
+# 0.6.21 (#137): the roles of a graph of many variables, in order: Variables at the top of Format Graph › Plot picks
+# which variable takes each (`roles`: a data set's lasting number, 0 the next one in the graph's order); a colour role
+# may also take the row titles (groups) or nothing.
+ROLES = {"bubble": ["x", "y", "size", "colour"], "scatter3d": ["x", "y", "z", "colour"], "line3d": ["x", "y", "z", "colour"],
+         "trisurf": ["x", "y"], "ternary": ["top", "left", "right"], "vector": ["x", "y", "u", "v"], "windrose": ["direction", "speed"],
+         "marginal": ["x", "y"], "density2d": ["x", "y"], "param3d": ["u", "v", "x", "y", "z"]}
+ROWS, NONE = -1, -2  # a colour role given to the row titles, or to nothing
+OWN_DRAWN = ("ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d", "clustermap", "corrplot", "parallel", "windrose", "matrix",
+             "marginal", "density2d", "venn", "taylor", "param3d")  # graphs of many variables drawn their own way (not X against Y)
+
+
+def role_view(table, graph):
+    """0.6.21 (#136, #137): a table of many variables as this graph uses it: the variables its roles name, in role
+    order, then the others in the graph's order (`order`), hidden ones (a data set's `show` false) left out. Each data
+    set keeps its colour and symbol. Returns (table, graph, sets: new → old data set, cols: new → old grid column);
+    the maps are None when nothing moves."""
+    sets, st = table.get("sets") or [], graph.get("sets") or []
+    roles = [r if isinstance(r, int) else 0 for r in (graph.get("roles") or [])][:len(ROLES.get(graph.get("column"), []))]
+    hidden = {k for k in range(len(sets)) if k < len(st) and isinstance(st[k], dict) and st[k].get("show") is False}
+    uid = {s.get("uid"): k for k, s in enumerate(sets) if s.get("uid")}
+    named = {uid[r] for r in roles if r in uid}
+    rest = iter([k for k in ordered(graph, list(range(len(sets)))) if k not in named and k not in hidden])
+    keep, colour = [], None
+    for r in roles:
+        if r in (ROWS, NONE):
+            colour = "rows" if r == ROWS else "none"
+        else:
+            k = uid[r] if r in uid else next(rest, None)
+            if k is not None and k not in keep:
+                keep.append(k)
+    keep += list(rest)
+    if keep == list(range(len(sets))) and colour is None:
+        return table, graph, None, None
+    spans = stats.set_columns(table)
+    cols, colmap = [table["cols"][0]], [0]
+    for k in keep:
+        c0, w = spans[k]
+        cols += table["cols"][c0:c0 + w]
+        colmap += list(range(c0, c0 + w))
+    back = {old: new for new, old in enumerate(colmap)}
+    t2 = dict(table, sets=[sets[k] for k in keep], cols=cols, excluded=[[r, back[c]] for r, c in table.get("excluded", []) if c in back])
+    cl, sg = palette(graph, len(sets)), styled(graph)
+    cl = cl[-1:] + cl[:-1]  # on X and Y (`xy_view`) the first Y variable takes the first colour
+    xy = graph.get("column") not in OWN_DRAWN
+
+    def look(k):  # on X and Y each data set keeps its colour and symbol wherever it now stands; elsewhere only one you chose
+        s, o = st[k] if k < len(st) and isinstance(st[k], dict) else {}, style_of(sg, k, cl)
+        return dict(s, show=True, _own=bool(s.get("color")), **({"color": o["color"], "fill": o["fill"], "edge": o["edge"], "symbol": o["symbol"]} if xy else {}))
+    g2 = dict(graph, sets=[look(k) for k in keep], order=[], roles=[], _colourBy=colour)
+    return t2, g2, keep, colmap
+
+
 def build(table, graph, overlays=(), fig=None):
+    if table.get("kind") == "multi":  # 0.6.21 (#136, #137): the variables as this graph uses them
+        table, graph, setmap, colmap = role_view(table, graph)
+        out = _build(table, graph, overlays, fig)
+        if setmap:
+            out[0]._view = (setmap, colmap)
+        return out
+    return _build(table, graph, overlays, fig)
+
+
+def _build(table, graph, overlays=(), fig=None):
     size = float(graph.get("fontSize") or 10)
     frame = graph.get("style") == "frame"
     if fig is None:
@@ -2448,8 +2510,9 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
     return fig, ax, leg, []
 
 
-def matrix_grid(table):
-    """A matrix table as (x, y, Z): X down the rows (the X column), Y across (the data sets' titles, or 1, 2, 3…), Z[y, x]."""
+def matrix_grid(table, order=False):
+    """A matrix table as (x, y, Z): X down the rows (the X column), Y across (the data sets' titles, or 1, 2, 3…), Z[y, x];
+    with `order`, also each row of Z's data set."""
     rows = [r for r in range(table["rows"]) if stats.value(table, r, 0) is not None]
     x = np.array([stats.value(table, r, 0) for r in rows], float)
     def num(s, k):
@@ -2462,7 +2525,7 @@ def matrix_grid(table):
     ex = {tuple(e) for e in table.get("excluded", [])}
     Z = np.array([[np.nan if (v := stats.value(table, r, cols[k][0], ex)) is None else v for r in rows] for k in range(len(table["sets"]))], float).reshape(len(y), len(x))
     ix, iy = np.argsort(x), np.argsort(y)
-    return x[ix], y[iy], Z[np.ix_(iy, ix)]
+    return (x[ix], y[iy], Z[np.ix_(iy, ix)]) + ((iy,) if order else ())
 
 
 def matrix_figure(fig, ax, table, graph, overlays, size):
@@ -2505,7 +2568,13 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
     elif kind == "waterfall3d":  # D49: one curve per Y value (a spectrum per time), set back in depth
         from . import three
         ax = three.axes3d(fig, ax)
-        m = three.waterfall(ax, x, y, Z, cmap, look)
+        iy = matrix_grid(table, True)[3]  # 0.6.21 (#136): each curve's data set: hidden ones left out, a colour of its own kept
+        st, cl = graph.get("sets") or [], palette(graph, len(table["sets"]))
+        own = [None if one or not (k < len(st) and (st[k] or {}).get("color")) else st[k]["color"] for k in iy]
+        shown = np.array([style_of(graph, k, cl)["show"] for k in iy], bool)
+        if not shown.any():
+            raise ValueError("Every curve is hidden: show one on Format Graph › Plot.")
+        m = three.waterfall(ax, x, y[shown], Z[shown], cmap, look, [c for c, s in zip(own, shown) if s])
         bar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
         ax.set_zlabel((graph.get("z") or {}).get("title") or ztitle, fontweight=bold, labelpad=2)  # 0.6.18 (#134): its own Z title
@@ -2979,6 +3048,13 @@ def render(table, graph, overlays=()):
     cols = palette(graph, n)  # each data set's colour as drawn, for Format Graph
     # 0.4.19 (#65): each drawn value with its cell, for hovering one point (at most 20 000, enough for any graph read by eye)
     dts = [d for d in getattr(fig, "datum_dots", []) if math.isfinite(d[1]) and math.isfinite(d[2])][:20000]
+    view = getattr(fig, "_view", None)
+    if view:  # 0.6.21: back to the table's own data sets and columns, for hovering
+        sm, cm = view
+        def back(m, i):
+            return m[i] if isinstance(i, int) and 0 <= i < len(m) else i
+        dts = [[back(sm, d[0]), *d[1:4], *(back(cm, c) for c in d[4:5])] for d in dts]
+        points = [[back(sm, p[0]), *p[1:]] if p else p for p in points]
     return {"svg": buf.getvalue(), "points": [p if all(math.isfinite(v) for v in p[1:3]) else None for p in points], "colors": [style_of(styled(graph), k, cols)["color"] for k in range(n)], "dots": dts,
             "handles": getattr(fig, "datum_handles", []), "entries": getattr(fig, "_legend_entries", []), "entryLabels": getattr(fig, "_legend_labels", []), "is3d": is3d, **zg, **g}
 

@@ -253,6 +253,8 @@ On a matrix graph, Format Graph's first page is **Plot**: the graph's own look i
 
 Ternary, bubble, vector, parallel-coordinates, scatter-matrix and scatter-with-margins graphs have a **Plot** page as well: one colour, the **Opacity**, the symbols and their size, the **Largest bubble** (in points across), the symbols' border, the **Arrow width** and the line width, wherever the graph uses them (0.6.14).
 
+On the **Plot** page of a graph of many variables, **Variables** says which variable takes each role: X, Y, Z or the bubble size, the colour, a ternary graph's corners, a vector's components, a wind rose's direction and speed (**Next in order** takes the next one). A 3D scatter or bubble graph can take its **Colour** from the **Row titles (groups)**, each group in its colour with a legend, or **None**. The list under it shows, hides and orders the variables (with no role chosen, the first ones take the roles), and gives each surface of a 3D surface from points, or each variable of a scatter matrix, a colour of its own; a matrix's **3D waterfall** lists its **Curves** to show, hide and colour. On the **Data Sets** page of a scatter of many variables, **Order** chooses the variable on X (the first one) (0.6.21).
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)

@@ -253,6 +253,8 @@ Les nuages 3D, les lignes 3D et les surfaces à partir de points d’un tableau 
 
 Les graphiques ternaires, à bulles, vectoriels, en coordonnées parallèles, les matrices de nuages et les nuages avec marges ont aussi une page **Plot** : une seule couleur, l’**Opacity** (opacité), les symboles et leur taille, la **Largest bubble** (plus grosse bulle, en points de diamètre), la bordure des symboles, l’**Arrow width** (largeur des flèches) et l’épaisseur des lignes, là où le graphique les utilise (0.6.14).
 
+Sur la page **Plot** d’un graphique à plusieurs variables, **Variables** indique quelle variable prend chaque rôle : X, Y, Z ou la taille des bulles, la couleur, les sommets d’un graphique ternaire, les composantes d’un champ de vecteurs, la direction et la vitesse d’une rose des vents (**Next in order**, la suivante dans l’ordre, prend la suivante). Un nuage 3D ou un graphique à bulles peut prendre sa **Colour** (couleur) des **Row titles (groups)** (titres de ligne, comme groupes), chaque groupe dans sa couleur avec une légende, ou **None** (aucune). La liste en dessous affiche, masque et ordonne les variables (sans rôle choisi, les premières prennent les rôles) et donne une couleur propre à chaque surface d’une surface 3D à partir de points ou à chaque variable d’une matrice de nuages ; une **3D waterfall** (cascade 3D) de matrice liste ses **Curves** (courbes) à afficher, masquer et colorer. Sur la page **Data Sets** d’un nuage à plusieurs variables, **Order** (ordre) choisit la variable en X (la première) (0.6.21).
+
 ![Un tableau matrice représenté en carte de contours avec un ajustement de surface.](img/contour.png)
 
 ![Une étude de survie : courbes de Kaplan-Meier avec les sujets censurés marqués.](img/survival.png)

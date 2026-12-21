@@ -100,10 +100,13 @@ def mesh(table, graph, overlays=()):
             out["axes"] = {"x": axis(0, 0, xt, [f"{v:g}" for v in x]), "y": axis(0, 0, yt, [f"{v:g}" for v in y]), "z": axis(min(0.0, lo), max(0.0, hi), ztitle)}
         elif kind == "waterfall3d":  # D49: a coloured line per Y value
             ynorm = mc.Normalize(float(y.min()), float(y.max()) if y.max() > y.min() else float(y.min()) + 1)
-            for k in range(len(y)):
+            from .graph import matrix_grid, palette, style_of
+            st, cl = graph.get("sets") or [], palette(graph, len(table["sets"]))
+            for k, j in enumerate(matrix_grid(table, True)[3]):  # 0.6.21 (#136): hidden curves left out, own colours kept
                 ok = np.isfinite(Z[k])
-                if ok.sum() >= 2:
-                    out["parts"].append({"kind": "line", "pos": np.c_[x[ok], np.full(ok.sum(), y[k]), Z[k][ok]].ravel().tolist(), "col": list(cmap(ynorm(y[k]))[:3]) * int(ok.sum())})
+                if ok.sum() >= 2 and style_of(graph, j, cl)["show"]:
+                    c = mc.to_rgba(st[j]["color"]) if j < len(st) and (st[j] or {}).get("color") and not (graph.get("plot") or {}).get("color") else cmap(ynorm(y[k]))
+                    out["parts"].append({"kind": "line", "pos": np.c_[x[ok], np.full(ok.sum(), y[k]), Z[k][ok]].ravel().tolist(), "col": list(c[:3]) * int(ok.sum())})
             out["axes"] = {"x": axis(x.min(), x.max(), xt), "y": axis(y.min(), y.max(), yt), "z": axis(lo, hi, ztitle)}
             out["colorbar"] = colorbar(cmap, y.min(), y.max(), yt)
             return out
@@ -139,10 +142,12 @@ def mesh(table, graph, overlays=()):
         out["axes"] = {"x": axis(0, 0, "", [lab for _, lab in rows]), "y": axis(0, 0, "", names), "z": axis(min(0.0, np.nanmin(H)), max(0.0, np.nanmax(H)), table.get("yTitle") or "Mean")}
         out["legend"] = [[n, cols[k % len(cols)]] for k, n in enumerate(names)]
         return out
-    # many variables
-    from .graph import palette
-    n = len(table["sets"])
-    V, names = special.variables(table, max(3, n) if kind == "trisurf" else 4 if n >= 4 else 3)
+    # many variables, as the graph's roles and hidden variables say (0.6.21, #137)
+    from .graph import palette, role_view
+    table, graph = role_view(table, graph)[:2]
+    n, rows = len(table["sets"]), []
+    by = special.coloured_by(table, graph)
+    V, names = special.variables(table, max(3, n) if kind == "trisurf" else 4 if by == "var" else 3, rows)
     if len(V) < 2:
         raise ValueError("Enter X, Y and Z in the data table.")
     cols = palette(graph, max(n, 1))
@@ -155,6 +160,8 @@ def mesh(table, graph, overlays=()):
             raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
         allz = np.concatenate(Zs)
         norm = mc.Normalize(float(allz.min()), float(allz.max()))
+        from .graph import style_of
+        cols = [style_of(graph, 2 + k, cols[-2:] + cols[:-2])["color"] for k in range(len(Zs))]  # 0.6.21 (#136): each Z its own colour
         for k, z in enumerate(Zs):
             rgba = cmap(norm(z)) if len(Zs) == 1 else np.tile(mc.to_rgba(cols[k % len(cols)]), (len(z), 1))
             out["parts"].append({"kind": "tris", "pos": np.c_[x, y, z].ravel().tolist(), "col": np.asarray(rgba)[:, :3].ravel().tolist(), "idx": t.ravel().tolist()})
@@ -166,7 +173,11 @@ def mesh(table, graph, overlays=()):
             out["legend"] = [[names[2 + k], cols[k % len(cols)]] for k in range(len(Zs))]
         return out
     P = V[:, :3]
-    if V.shape[1] == 4:
+    if by == "rows":
+        lab, gs = special.groups(table, rows, graph)
+        rgba = np.array([mc.to_rgba(dict(gs)[g]) for g in lab]).reshape(-1, 4)
+        out["legend"] = [[g, c] for g, c in gs]
+    elif V.shape[1] == 4:
         c = V[:, 3]
         rgba = cmap(mc.Normalize(float(c.min()), float(c.max()))(c))
         out["colorbar"] = colorbar(cmap, c.min(), c.max(), names[3])
