@@ -161,6 +161,8 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
     cb.ax.tick_params(which="major", length=tl, width=tw, direction=graph.get("cbarTickDir") or "out", **({"labelsize": tick} if tick else {}))
     cb.ax.tick_params(which="minor", length=tl / 2, width=tw * 0.6, direction=graph.get("cbarTickDir") or "out")
     cb.outline.set_linewidth(float(graph.get("cbarLineWidth") or 0) or 1.0)
+    if graph.get("cbarFormat") or graph.get("cbarDecimals") is not None:  # 0.6.22 (#135): the bar's numbers, as on an axis
+        number_format(cb.ax.yaxis if cb.orientation == "vertical" else cb.ax.xaxis, graph.get("cbarFormat") or "", a={"decimals": graph.get("cbarDecimals")})
     return cb
 
 

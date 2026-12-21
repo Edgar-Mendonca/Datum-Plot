@@ -125,6 +125,10 @@ def taylor_figure(fig, ax, table, graph, colors, size):
     sref = float(np.std([v for v in ref if v is not None]))
     if not st_ or sref <= 0:
         raise ValueError("A Taylor diagram needs at least three rows where the reference and a model both have values.")
+    unit = bool(look.get("normalize"))  # 0.6.22 (#135): standard deviations and RMSD as shares of the reference's
+    if unit:
+        st_ = [(k, sm / sref, r, e / sref) for k, sm, r, e in st_]
+        sref = 1.0
     neg = any(s[2] < 0 for s in st_)
     small = float(graph.get("width") or 80) < 100
     fig.delaxes(ax)
@@ -142,7 +146,7 @@ def taylor_figure(fig, ax, table, graph, colors, size):
     ax.set_thetagrids(np.degrees(np.arccos(rs)), [f"{v:g}" for v in rs], fontsize=size * 0.7)
     th = np.linspace(0, math.pi if neg else math.pi / 2, 200)
     ax.plot(th, np.full_like(th, sref), color="#333333", lw=0.8, ls="--")
-    for e in np.linspace(0, smax, 6)[1:]:  # centred RMS arcs around the reference
+    for e in np.linspace(0, smax, 6)[1:] if look.get("arcs") != "off" else []:  # centred RMS arcs around the reference
         t = np.linspace(0, math.pi, 300)
         x, y = sref + e * np.cos(t), e * np.sin(t)
         rr, tt = np.hypot(x, y), np.arctan2(y, x)
@@ -155,7 +159,7 @@ def taylor_figure(fig, ax, table, graph, colors, size):
         name = table["sets"][k].get("title") or f"Model {k}"
         ax.plot([math.acos(max(-1.0, min(1.0, r)))], [sm], SYMBOLS.get(st["symbol"], "o") or "o", ms=st["size"], color=st["color"],
                 markerfacecolor=(st.get("face") or st["color"]) if st["filled"] else "none", label=f"{name} (r = {r:.2f}, RMSD = {e:.3g})" if stats else name)
-    ax.set_xlabel(xa.get("title") or "Standard deviation", fontsize=size * 0.85, labelpad=size * 0.3)
+    ax.set_xlabel(xa.get("title") or ("Normalised standard deviation" if unit else "Standard deviation"), fontsize=size * 0.85, labelpad=size * 0.3)
     # the arc's title just outside its tick labels, at its middle
     mid = math.radians(90 if neg else 45)
     name_r = (graph.get("y") or {}).get("title") or "Correlation"

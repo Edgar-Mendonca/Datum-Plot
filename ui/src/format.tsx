@@ -107,6 +107,51 @@ const PointsLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) 
   </>;
 };
 
+/** 0.6.22 (#135): the colour-map graphs of many variables (2D density, clustered heat map, correlation plot, wind rose). */
+const MAPS = ["density2d", "clustermap", "corrplot", "windrose"];
+const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => {
+  const k = () => p.s.column, L = () => p.s.plot ?? {};
+  const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
+  const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
+  return <div class="form maplook">
+    <Show when={k() === "density2d"}>
+      <label>Contours</label><span class="inline"><Pick value={L().contour ?? ""} set={v => put({ contour: v })} options={[["", "Filled, with lines"], ["filled", "Filled only"], ["lines", "Lines only"]]} />
+        <Check label="Fill the lowest level too" value={!!L().fillLow} set={v => put({ fillLow: v })} /></span>
+      <label>Points</label><span class="inline"><Pick value={L().points === "hide" ? "hide" : ""} set={v => put({ points: v })} options={[["", "Shown"], ["hide", "Hidden"]]} />
+        <Show when={L().points !== "hide"}><ColourBox title="Their colour" value={L().color || "#222222"} noAuto set={v => put({ color: v })} />
+          <span class="muted">size</span><input type="number" min="0.5" max="20" step="0.5" style={{ width: "60px" }} placeholder="2" value={L().size ?? ""} onChange={e => put({ size: n(e.currentTarget.value, 0.5, 20) })} />
+          <span class="muted">opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.5" value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /></Show></span>
+    </Show>
+    <Show when={k() === "clustermap"}>
+      <label>Scale</label><Pick value={L().scale ?? ""} set={v => put({ scale: v })} options={[["", "Each variable (z-scores)"], ["rows", "Each row (z-scores)"], ["none", "None (the values)"]]} />
+      <label>Cluster</label><span class="inline"><Pick value={L().cluster ?? ""} set={v => put({ cluster: v })} options={[["", "Rows and variables"], ["rows", "Rows only"], ["cols", "Variables only"], ["none", "Neither (table order)"]]} />
+        <Pick value={L().linkage ?? ""} set={v => put({ linkage: v })} options={[["", "Ward linkage"], ["average", "Average linkage"], ["complete", "Complete linkage"], ["single", "Single linkage"]]} />
+        <Show when={L().linkage}><Pick value={L().distance ?? ""} set={v => put({ distance: v })} options={[["", "Euclidean distance"], ["correlation", "Correlation distance"], ["cityblock", "City-block distance"]]} /></Show></span>
+      <label>Dendrograms</label><span class="inline"><input type="number" min="0" max="45" step="1" style={{ width: "60px" }} placeholder="17" title="Their share of the picture, in %; 0 hides them" value={L().dendro === null || L().dendro === undefined ? "" : Math.round(L().dendro! * 100)} onChange={e => { const v = n(e.currentTarget.value, 0, 45); put({ dendro: v === null ? null : v / 100 }); }} /><span class="muted">% of the picture (0 hides them)</span></span>
+      <label>Labels</label><span class="inline"><Pick value={L().rowLabels ?? ""} set={v => put({ rowLabels: v })} options={[["", "Row titles up to 30 rows"], ["show", "Row titles always"], ["hide", "No row titles"]]} />
+        <Check label="Each cell's value (up to 40 × 40)" value={!!L().values} set={v => put({ values: v })} /></span>
+    </Show>
+    <Show when={k() === "corrplot"}>
+      <label>Correlation</label><span class="inline"><Pick value={L().method || "pearson"} set={v => put({ method: v })} options={[["pearson", "Pearson r"], ["spearman", "Spearman ρ"]]} />
+        <span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="2" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} /></span>
+      <label>Shape</label><Pick value={L().shape ?? ""} set={v => put({ shape: v })} options={[["", "Circles"], ["square", "Squares"], ["ellipse", "Ellipses (leaning with r)"], ["colour", "Colour only (whole cells)"]]} />
+      <label>Triangles</label><span class="inline"><span class="muted">above</span><Pick value={L().upper || "shape"} set={v => put({ upper: v })} options={[["shape", "Shapes"], ["number", "Numbers"], ["none", "Empty"]]} />
+        <span class="muted">below</span><Pick value={L().lower || "number"} set={v => put({ lower: v })} options={[["shape", "Shapes"], ["number", "Numbers"], ["none", "Empty"]]} /></span>
+      <label>Not significant</label><span class="inline"><Pick value={L().signif ? String(L().signif) : ""} set={v => put({ signif: v ? +v : null })} options={[["", "Not marked"], ["0.05", "Marked when p > 0.05"], ["0.01", "Marked when p > 0.01"], ["0.001", "Marked when p > 0.001"]]} /><span class="muted">shapes crossed out, numbers in grey</span></span>
+    </Show>
+    <Show when={k() === "windrose"}>
+      <label>Colour map</label><span class="inline"><Pick value={ORDERED.includes(p.s.palette) ? p.s.palette : "viridis"} set={v => p.set(x => { x.palette = v; })} options={COLOUR_MAPS} />
+        <Check label="Reverse" value={!!p.s.cmapReverse} set={v => p.set(x => { x.cmapReverse = v; })} /></span>
+      <label>Sectors</label><Pick value={String(L().sectors ?? 16)} set={v => put({ sectors: +v })} options={[["8", "8"], ["16", "16"], ["32", "32"]]} />
+      <label>Speed classes</label><span class="inline"><input style={{ width: "140px" }} placeholder="equal steps" title="The classes' edges, separated by commas (2, 4, 8: below 2, 2–4, 4–8, 8 and more); empty: equal steps" value={L().bins ?? ""} onChange={e => put({ bins: e.currentTarget.value.trim() })} />
+        <Show when={!L().bins}><span class="muted">steps</span><input type="number" min="1" max="12" step="1" style={{ width: "55px" }} placeholder="5" value={L().classes ?? ""} onChange={e => { const v = n(e.currentTarget.value, 1, 12); put({ classes: v === null ? null : Math.round(v) }); }} /></Show></span>
+      <label>Radial scale</label><span class="inline"><Pick value={L().radial ?? ""} set={v => put({ radial: v })} options={[["", "Percent of the time"], ["count", "Count"]]} />
+        <span class="muted">up to</span><input type="number" min="0" step="any" style={{ width: "70px" }} placeholder="auto" value={L().rmax ?? ""} onChange={e => put({ rmax: n(e.currentTarget.value, 0, 1e12) || null })} /></span>
+      <label>Calm</label><span class="inline"><span class="muted">below</span><input type="number" min="0" step="any" style={{ width: "70px" }} placeholder="none" title="Speeds below this count as calm: left out of the sectors and written in a circle at the middle" value={L().calm ?? ""} onChange={e => put({ calm: n(e.currentTarget.value, 0, 1e12) || null })} /><span class="muted">(in a circle at the middle)</span></span>
+    </Show>
+  </div>;
+};
+
 /** 0.6.12 (D76, #123): a matrix graph's own look (Format Graph › Plot), each option where the graph uses it. */
 const MatrixLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; t: Table }) => {
   const k = () => ["heatmap", "surface", "wireframe", "bars3d", "waterfall3d"].includes(p.s.column) ? p.s.column : "contour";
@@ -144,7 +189,7 @@ const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =
     <Show when={p.s.cbarOver === "colour"}><ColourBox title="Above the range" value={p.s.cbarOverColor || "#FFFFFF"} noAuto set={v => p.set(x => { x.cbarOverColor = v; })} /></Show>
     <span class="muted">below</span><Pick value={p.s.cbarUnder ?? ""} set={v => p.set(x => { x.cbarUnder = v; })} options={[["", "The bottom colour"], ["hide", "Left out"], ["colour", "A colour of its own"]]} />
     <Show when={p.s.cbarUnder === "colour"}><ColourBox title="Below the range" value={p.s.cbarUnderColor || "#000000"} noAuto set={v => p.set(x => { x.cbarUnderColor = v; })} /></Show></span>
-  <label>Colour map</label><span class="inline"><Pick value={ORDERED.includes(p.s.palette) ? p.s.palette : "viridis"} set={v => p.set(x => { x.palette = v; })} options={COLOUR_MAPS} />
+  <label>Colour map</label><span class="inline"><Pick value={ORDERED.includes(p.s.palette) ? p.s.palette : ["clustermap", "corrplot"].includes(p.s.column) ? "rdbu" : "viridis"} set={v => p.set(x => { x.palette = v; })} options={COLOUR_MAPS} />
     <Check label="Reverse" value={!!p.s.cmapReverse} set={v => p.set(x => { x.cmapReverse = v; })} /></span>
   <label>Colour bar</label><span class="inline cbar"><Pick value={p.s.cbarLoc ?? ""} set={v => p.set(x => { x.cbarLoc = v; })} options={[["", "Automatic place"], ["right", "Right"], ["left", "Left"], ["top", "Top"], ["bottom", "Bottom"], ["inside-ur", "Inside, upper right"], ["inside-ul", "Inside, upper left"], ["inside-lr", "Inside, lower right"], ["inside-ll", "Inside, lower left"], ["none", "None"]]} />
     {/* 0.4.77 (#80): which way it runs, where the place leaves that open */}
@@ -157,7 +202,10 @@ const ColourBar = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =
     <label>Colour bar ticks</label><span class="inline cbarticks"><span class="muted">length</span><input type="number" min="0" max="20" step="0.5" style={{ width: "55px" }} placeholder="4" value={p.s.cbarTickLength || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarTickLength = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} />
       <span class="muted">width</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1" value={p.s.cbarTickWidth || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarTickWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span>
       <Pick value={p.s.cbarTickDir ?? ""} set={v => p.set(x => { x.cbarTickDir = v; })} options={[["", "Out"], ["in", "In"], ["inout", "Across"]]} />
-      <span class="muted">outline</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1" value={p.s.cbarLineWidth || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarLineWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span></span></Show></>;
+      <span class="muted">outline</span><input type="number" min="0" max="20" step="0.25" style={{ width: "55px" }} placeholder="1" value={p.s.cbarLineWidth || ""} onChange={e => { const v = +e.currentTarget.value; p.set(x => { x.cbarLineWidth = isFinite(v) ? Math.min(20, Math.max(0, v)) : 0; }); }} /><span class="muted">pt</span></span>
+    {/* 0.6.22 (#135): the bar's numbers, as an axis's */}
+    <label>Colour bar numbers</label><span class="inline cbarnum"><Pick value={p.s.cbarFormat ?? ""} set={v => p.set(x => { x.cbarFormat = v; })} options={[["", "Automatic"], ["plain", "Plain (0.001, 25000)"], ["sci", "Scientific (1×10⁻³)"], ["frac", "Fraction as percent (0.25 → 25%)"], ["pct", "Add % (25 → 25%)"], ["thou", "Thousands separated (12,500)"], ["eng", "Engineering (10k, 2.5m)"]]} />
+      <span class="muted">decimals</span><input type="number" min="0" max="12" step="1" style={{ width: "55px" }} placeholder="auto" value={p.s.cbarDecimals ?? ""} onChange={e => { const v = e.currentTarget.value.trim(); p.set(x => { x.cbarDecimals = v === "" ? null : Math.min(12, Math.max(0, Math.round(+v))); }); }} /></span></Show></>;
 
 /** 0.3.21 (#38): a colour square that opens a pop-up; 0.5.18 (D70, #114): the app's colour picker, with the scheme's
  *  colours first, the strength of fills as its opacity, and Automatic (back to the scheme). */
@@ -228,7 +276,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const g = () => (last = out()!.project.graphs.find(x => x.id === gid()) ?? last)!, s = () => g().settings;
   const t = () => out()!.project.tables.find(x => x.id === g().table);
   /** 0.6.12–0.6.13 (D76, D78, #123): graphs whose data sets list did nothing get a Plot page of their own instead. */
-  const plotPage = () => t()?.kind === "matrix" || (t()?.kind === "multi" && [...POINTS3D, ...OTHERS].includes(s().column));
+  const plotPage = () => t()?.kind === "matrix" || (t()?.kind === "multi" && [...POINTS3D, ...OTHERS, ...MAPS].includes(s().column));
   const set = (f: (s: GraphSettings) => void) => setG(g(), x => { f(x); return x; });
   /** 0.4.81 (#96): the legend's entries: yours in your order (those still drawn), then new ones as drawn. */
   const legendRows = (): LegendEntry[] => {
@@ -391,16 +439,20 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 ...(t()?.sets ?? []).map((d, k) => [String(d.uid ?? 0), varName(k)] as [string, string])]} /></>}</For></span></Show>
             <Show when={t()?.kind === "multi" && s().column === "trisurf"}><Look3D s={s()} set={set} /></Show>
             <Show when={t()?.kind === "multi" && [...POINTS3D, ...OTHERS].includes(s().column)}><PointsLook s={s()} set={set} /></Show>
+            <Show when={t()?.kind === "multi" && MAPS.includes(s().column)}><MapLook s={s()} set={set} /></Show>
             {/* 0.6.19 (#132): a Taylor diagram's correlation ticks and its legend's statistics */}
             <Show when={s().column === "taylor"}><label>Correlation ticks</label><span class="inline taylorticks"><input style={{ width: "180px" }} placeholder="by the graph's size" title="Correlations to mark on the arc, separated by commas (empty: fewer on a small graph)" value={s().plot?.ticks ?? ""} onChange={e => set(x => { x.plot = { ...(x.plot ?? {}), ticks: e.currentTarget.value.trim() }; })} />
-              <Pick value={s().plot?.stats ?? ""} set={v => set(x => { x.plot = { ...(x.plot ?? {}), stats: v }; })} options={[["", "r and RMSD in the legend when there is room"], ["on", "r and RMSD in the legend"], ["off", "Names only in the legend"]]} /></span></Show>
+              <Pick value={s().plot?.stats ?? ""} set={v => set(x => { x.plot = { ...(x.plot ?? {}), stats: v }; })} options={[["", "r and RMSD in the legend when there is room"], ["on", "r and RMSD in the legend"], ["off", "Names only in the legend"]]} /></span>
+              {/* 0.6.22 (#135): normalised standard deviations, the RMS arcs */}
+              <label>Standard deviations</label><span class="inline taylorsd"><Check label="As shares of the reference's (normalised)" value={!!s().plot?.normalize} set={v => set(x => { x.plot = { ...(x.plot ?? {}), normalize: v }; })} />
+                <Check label="RMS difference arcs" value={s().plot?.arcs !== "off"} set={v => set(x => { x.plot = { ...(x.plot ?? {}), arcs: v ? "" : "off" }; })} /><span class="muted">the largest: X Axis › maximum</span></span></Show>
             {/* 0.5.15 (D50): densities' bandwidth, the margins, the ridgeline's overlap */}
             <Show when={(t()?.kind === "column" && ["raincloud", "ridgeline", "kde"].includes(s().column)) || (t()?.kind === "multi" && ["matrix", "marginal", "density2d"].includes(s().column))}><label>Density</label><span class="inline densopts">
               <span class="muted">bandwidth ×</span><input type="number" min="0.1" max="10" step="0.1" style={{ width: "70px" }} value={s().bw ?? 1} onChange={e => set(x => { x.bw = Math.min(10, Math.max(0.1, +e.currentTarget.value || 1)); })} />
               <Show when={s().column === "marginal"}><Pick value={s().margin ?? ""} set={v => set(x => { x.margin = v; })} options={[["", "Histograms on the edges"], ["box", "Box plots on the edges"], ["kde", "Densities on the edges"]]} /></Show>
               <Show when={s().column === "ridgeline"}><span class="muted">overlap</span><input type="number" min="0" max="1" step="0.1" style={{ width: "60px" }} value={s().overlap ?? 0.6} onChange={e => set(x => { x.overlap = Math.min(1, Math.max(0, +e.currentTarget.value)); })} /></Show>
               <span class="muted">(Scott's rule × this; larger is smoother)</span></span></Show>
-            <Show when={(t()?.kind === "multi" && ["bubble", "scatter3d", "trisurf", "line3d", "vector"].includes(s().column)) || (["grouped", "contingency"].includes(t()?.kind ?? "") && s().column === "heatmap")}><ColourBar s={s()} set={set} /></Show>
+            <Show when={(t()?.kind === "multi" && ["bubble", "scatter3d", "trisurf", "line3d", "vector", "density2d", "clustermap", "corrplot"].includes(s().column)) || (["grouped", "contingency"].includes(t()?.kind ?? "") && s().column === "heatmap")}><ColourBar s={s()} set={set} /></Show>
             <Show when={["xy", "sheet"].includes(t()?.kind ?? "")}><label>Axes</label><Check label="Polar: X is the angle in degrees, Y the radius" value={!!s().polar} set={v => set(x => { x.polar = v; })} /></Show>
             <Show when={!["xy", "multi", "survival", "nested", "sheet", "matrix"].includes(t()?.kind ?? "")}><label>Graph</label><span class="inline"><Pick value={s().column || (t()?.kind === "column" ? "scatter" : t()?.kind === "parts" ? "pie" : "bars")} set={v => set(x => { x.column = v; })} options={t()?.kind === "parts" ? [["pie", "Pie"], ["donut", "Donut"], ["percent", "Bars stacked to 100%"]] : t()?.kind !== "column"
                 ? [["bars", "Grouped bars"], ["box", "Grouped box and whiskers"], ["violin", "Grouped violins"], ["stacked", "Stacked bars"], ["percent", "Stacked to 100%"], ["scatter", "Grouped dots"], ["lines", "Lines (interaction plot)"], ["heatmap", "Heat map"], ["radar", "Radar"], ["bars3d", "3D bars"]] : [["scatter", "Scatter dot plot"], ["bars", "Bars"], ["box", "Box and whiskers"], ["violin", "Violin"], ["mean", "Mean ± error only"], ["paired", "Before–after"], ["estimation", "Estimation plot (two groups)"], ["raincloud", "Raincloud (half violin, box, points)"], ["ridgeline", "Ridgeline (stacked densities)"], ["kde", "Kernel densities, overlaid"], ["venn", "Venn diagram (two or three sets of items)"], ["taylor", "Taylor diagram (first data set the reference)"]]} />

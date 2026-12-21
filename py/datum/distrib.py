@@ -209,10 +209,20 @@ def density2d_figure(fig, ax, table, graph, colors, size):
     px, py = 0.15 * np.ptp(x), 0.15 * np.ptp(y)
     gx, gy = np.meshgrid(np.linspace(x.min() - px, x.max() + px, 120), np.linspace(y.min() - py, y.max() + py, 120))
     z = k(np.vstack([gx.ravel(), gy.ravel()])).reshape(gx.shape)
-    cs = ax.contourf(gx, gy, z, levels=np.linspace(0.03 * z.max(), z.max(), int(graph.get("levels") or 10) + 1), cmap=colormap(graph), zorder=1)  # the empty background stays unfilled
-    ax.contour(gx, gy, z, levels=cs.levels, colors="white", linewidths=0.3, alpha=0.6, zorder=2)
-    if graph.get("points", "each") != "none":
-        ax.plot(x, y, "o", ms=2, color="#222222", alpha=0.5, mec="none", zorder=3)
+    look = graph.get("plot") or {}  # 0.6.22 (#135): filled, lines or both; the lowest level; the points' look
+    lv = np.linspace(0.0 if look.get("fillLow") else 0.03 * z.max(), z.max(), int(graph.get("levels") or 10) + 1)  # usually the empty background stays clear
+    how, cmap = look.get("contour") or "", colormap(graph)
+    if how == "lines":
+        cs = ax.contour(gx, gy, z, levels=lv[1:], cmap=cmap, linewidths=float(look.get("lineWidth") or 1.0), zorder=2)
+    else:
+        cs = ax.contourf(gx, gy, z, levels=lv, cmap=cmap, zorder=1)
+        if how != "filled":
+            ax.contour(gx, gy, z, levels=cs.levels, colors=look.get("edge") if look.get("edge") not in (None, "", "none") else "white",
+                       linewidths=float(look.get("lineWidth") or 0.3), alpha=0.6, zorder=2)
+    if graph.get("points", "each") != "none" and look.get("points") != "hide":
+        from .graph import SYMBOLS
+        ax.plot(x, y, SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 2), color=look.get("color") or "#222222",
+                alpha=0.5 if look.get("alpha") is None else look["alpha"], mec="none", zorder=3)
     colorbar(fig, cs, ax, graph, "Density", {"fontsize": size * 0.85}, size * 0.75)
     labels(ax, graph, size, names[0], names[1])
     title(ax, graph, size)

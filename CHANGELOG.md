@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.6.22 — 2026-12-21
+
+Plot pages for the 2D density, clustered heat map, correlation plot and wind rose; colour bar number formats; normalised Taylor diagrams
+
+**New**
+- **Format Graph › Plot** for four more graphs of many variables:
+  - **2D density**: filled contours, lines or both; the lowest level filled or clear; the points shown or hidden, with their colour, size and opacity.
+  - **Clustered heat map**:
+    - scale by variable, by row or not at all;
+    - cluster rows, variables, both or neither, with Ward, average, complete or single linkage and the distance;
+    - the dendrograms' size, or none;
+    - row titles; each cell's value.
+    - Its colour map is now yours to choose (red–blue as before unless you pick another).
+  - **Correlation plot**:
+    - Pearson or Spearman, and the decimals;
+    - circles, squares, ellipses that lean with r, or whole coloured cells;
+    - what each triangle shows;
+    - pairs that are not significant crossed out or greyed.
+    - Its colour map is now yours to choose.
+  - **Wind rose**:
+    - its colour map;
+    - 8, 16 or 32 sectors;
+    - speed classes typed as edges (2, 4, 8) or as equal steps;
+    - the radial scale in percent or counts, up to a maximum you set;
+    - calm winds below a speed, written in a circle at the middle.
+- Every colour bar can format its numbers like an axis (plain, scientific, percent, thousands, engineering) and set their decimals.
+- **Taylor diagram**: standard deviations as shares of the reference's (normalised), and the RMS difference arcs can be switched off.
+
 ## 0.6.21 — 2026-12-21
 
 Choose which variable takes each role on graphs of many variables, and show, hide, order and colour their series

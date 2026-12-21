@@ -518,6 +518,9 @@ pub struct GraphSettings {
     pub cbar_over_color: String,
     pub cbar_under_color: String,
     pub cbar_ends: String,
+    /// 0.6.22 (#135): the colour bar's numbers, as an axis's (`format` values) and their decimals.
+    pub cbar_format: String,
+    pub cbar_decimals: Option<f64>,
     /// 0.4.73 (#81): gridlines' width (pt, 0 = 0.6), colour ("" = light grey, or a style file's) and opacity (0 = solid);
     /// minor gridlines when `minor_grid_width` is above 0, on every axis whose gridlines are on.
     pub grid_width: f64,
@@ -591,7 +594,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), plot: PlotLook::default(), extra: vec![], bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], roles: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), cbar_format: String::new(), cbar_decimals: None, grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], roles: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), z: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
         }
     }
@@ -778,6 +781,37 @@ pub struct PlotLook {
     /// statistics ("" = when the picture is wide enough, "on", "off").
     pub ticks: String,
     pub stats: String,
+    /// 0.6.22 (#135): a clustered heat map: `scale` "" each variable, "rows" or "none"; `cluster` "" both, "rows",
+    /// "cols" or "none"; `linkage` "" Ward, average, complete, single; `distance` "" Euclidean, correlation,
+    /// cityblock; `dendro` the dendrograms' share (none = 1/6); `row_labels` "" up to 30, "show", "hide".
+    pub scale: String,
+    pub cluster: String,
+    pub linkage: String,
+    pub distance: String,
+    pub dendro: Option<f64>,
+    pub row_labels: String,
+    /// A correlation plot: `method` pearson or spearman; `shape` "" circle, square, ellipse, colour; what the
+    /// `upper` and `lower` triangles show ("" usual, shape, number, none); `signif` the level that marks pairs;
+    /// `decimals` of r (none = 2).
+    pub method: String,
+    pub shape: String,
+    pub upper: String,
+    pub lower: String,
+    pub signif: Option<f64>,
+    pub decimals: Option<f64>,
+    /// A wind rose: `sectors` (none = 16), `bins` typed speed edges or `classes` equal steps, `radial` "" percent or
+    /// count up to `rmax`, `calm` the speed below which the wind is calm.
+    pub sectors: Option<u32>,
+    pub bins: String,
+    pub classes: Option<u32>,
+    pub radial: String,
+    pub rmax: Option<f64>,
+    pub calm: Option<f64>,
+    /// A Taylor diagram: standard deviations as shares of the reference's; the RMS arcs ("" on, "off").
+    pub normalize: bool,
+    pub arcs: String,
+    /// A 2D density: the lowest level filled (usually left clear).
+    pub fill_low: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
