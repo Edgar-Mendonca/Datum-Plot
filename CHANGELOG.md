@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.18 — 2026-12-21
+
+Testers' fixes: settings that were ignored, and the legend's size.
+
+**Fixed**
+- Stacked to 100 % no longer fails when a row is hidden, and each bar reaches 100 % of the data sets shown.
+- Hidden rows and the row order now apply to radar graphs, grouped 3D bars, pies and donuts. A part keeps its colour when another is hidden.
+- Grouped 3D bars use the data sets' colours, hide hidden data sets, and take the X, Y and Z axis titles.
+- Stacked bars take each data set's fill, strength, border and pattern. **Values on bars** writes each segment's value, or its percentage, inside it.
+- Bars stacked to 100 % of parts of a whole can lie sideways, and take gridlines and an X title.
+- An axis with only a minimum or only a maximum typed now uses it. This also works on bubble graphs, which ignored axis ranges.
+- Polar graphs:
+  - take the angle's range (a sector) and step;
+  - take the radius's range and step;
+  - show both axis titles.
+- Radar graphs take the Y axis's tick step. 3D waterfalls and wireframes take their own Z title.
+- Matrix, 3D and polar axes no longer offer a log scale they cannot draw. Nested graphs' Data Sets list shows the symbols they draw, not bar settings.
+
+**New**
+- Format Graph › Legend has the legend's **Text size**. On a layout, every text size a graph has set (title, axis titles, numbers, legend) keeps its proportion to the graph's font size.
+
 ## 0.6.17 — 2026-12-20
 
 Notes above or below the data, and a layout's font size.

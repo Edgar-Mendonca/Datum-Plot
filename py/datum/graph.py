@@ -1757,8 +1757,11 @@ def axes(ax, table, graph, points, only_y=False, x=True):
         log = a.get("scale") == "log"
         if log:
             scale("log")
-        if not a.get("auto", True) and a.get("min") is not None and a.get("max") is not None and a["max"] > a["min"] and (not log or a["min"] > 0):
-            lim(a["min"], a["max"])
+        rg = own_range(a, log)
+        if rg and rg[0] is None and not log and which == "y" and points and min(p[2] for p in points) >= 0:
+            rg = (0.0, rg[1])  # a lone maximum on a positive Y axis: from zero
+        if rg:
+            lim(*rg)
         elif not log and which == "y" and points and min(p[2] for p in points) >= 0:
             lim(bottom=0)  # a positive Y axis starts at zero
         if which == "x" and table.get("xFormat") in ("date", "datetime") and not log:
@@ -2250,7 +2253,9 @@ def parts_figure(fig, ax, table, graph, size):
     from .groups import cells
     rows, cv = cells(table)
     kind = graph.get("column") if graph.get("column") in ("pie", "donut", "percent") else "pie"
-    cols = palette(graph, len(rows))
+    every = palette(graph, len(rows))
+    rows = shown_rows(rows, graph)  # 0.6.18 (#134): hidden parts left out, the graph's order; each part keeps its colour
+    cols = [every[r % len(every)] for r, _ in rows] or every
     shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k)["show"]])
     labels = [lab for _, lab in rows]
     vals = {k: [sum(cv.get((k, r), [0])) for r, _ in rows] for k in shown}
@@ -2266,14 +2271,22 @@ def parts_figure(fig, ax, table, graph, size):
         handles = []
         for i, lab in enumerate(labels):
             h = [100 * max(vals[k][i], 0) / sum(v for v in vals[k] if v > 0) for k in shown]
-            handles.append(ax.bar(range(len(shown)), h, bottom=bottom, width=0.62, color=cols[i % len(cols)], edgecolor="white", linewidth=0.6, label=lab))
+            # 0.6.18 (#134): sideways when Horizontal is ticked
+            side = bool(graph.get("horizontal"))
+            handles.append((ax.barh if side else ax.bar)(range(len(shown)), h, **({"left": bottom, "height": 0.62} if side else {"bottom": bottom, "width": 0.62}), color=cols[i % len(cols)], edgecolor="white", linewidth=0.6, label=lab))
             for j, v in enumerate(h):
                 if v >= 6:
-                    ax.text(j, bottom[j] + v / 2, f"{v:.0f}%", ha="center", va="center", fontsize=size * 0.8, color="white")
+                    ax.text(*((bottom[j] + v / 2, j) if side else (j, bottom[j] + v / 2)), f"{v:.0f}%", ha="center", va="center", fontsize=size * 0.8, color="white")
             bottom += h
-        ax.set_xticks(range(len(shown)), [title(k) for k in shown]); ax.tick_params(axis="x", length=0)
-        ax.set_ylim(0, 100); ax.set_xlim(-0.6, len(shown) - 0.4)
-        ax.set_ylabel((graph.get("y") or {}).get("title") or "% of total", fontweight="bold" if graph.get("boldTitles", True) else "normal")
+        side, bold = bool(graph.get("horizontal")), "bold" if graph.get("boldTitles", True) else "normal"
+        (ax.set_yticks if side else ax.set_xticks)(range(len(shown)), [title(k) for k in shown]); ax.tick_params(axis="y" if side else "x", length=0)
+        (ax.set_xlim if side else ax.set_ylim)(0, 100); (ax.set_ylim if side else ax.set_xlim)(-0.6, len(shown) - 0.4)
+        (ax.set_xlabel if side else ax.set_ylabel)((graph.get("y") or {}).get("title") or "% of total", fontweight=bold)
+        if (graph.get("x") or {}).get("title"):
+            (ax.set_ylabel if side else ax.set_xlabel)(graph["x"]["title"], fontweight=bold)
+        if (graph.get("y") or {}).get("grid"):  # gridlines along the percentages
+            ax.grid(True, axis="x" if side else "y", **grid_kw(graph))
+            ax.set_axisbelow(True)
         handles = [h[0] for h in handles]
     else:
         for i, k in enumerate(shown):
@@ -2342,9 +2355,31 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
         line = st["line"] if st["line"] is not None else graph.get("line", False)
         ax.plot(th, r, linestyle="-" if line else "none", linewidth=st["width"], marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.8,
                 color=st["color"], markerfacecolor=(st["face"] or st["color"]) if st["filled"] else "none", label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
-    ya = graph.get("y") or {}
-    if not ya.get("auto", True) and ya.get("min") is not None and ya.get("max") is not None and ya["max"] > ya["min"]:
-        ax.set_ylim(ya["min"], ya["max"])
+    ya, xa = graph.get("y") or {}, graph.get("x") or {}
+    if own_range(ya):
+        ax.set_ylim(*own_range(ya))
+    # 0.6.18 (#134): the angle's range (a sector) and step in degrees, the radius's step, and both axis titles
+    rx = own_range(xa)
+    if rx:
+        lo, hi = rx[0] if rx[0] is not None else 0.0, rx[1] if rx[1] is not None else 360.0
+        if 0 < hi - lo <= 360:
+            ax.set_thetamin(lo)
+            ax.set_thetamax(hi)
+    for a, axis, deg in ((xa, ax.xaxis, True), (ya, ax.yaxis, False)):
+        st_ = a.get("step")
+        if isinstance(st_, (int, float)) and st_ > 0:
+            from matplotlib.ticker import MultipleLocator
+            if deg and 360 / st_ <= 72:
+                axis.set_major_locator(MultipleLocator(np.radians(st_)))
+            elif not deg:
+                lo, hi = ax.get_ylim()
+                if (hi - lo) / st_ <= 100:
+                    axis.set_major_locator(MultipleLocator(st_))
+    bold = "bold" if graph.get("boldTitles", True) else "normal"
+    if xa.get("title"):
+        ax.set_xlabel(xa["title"], fontweight=bold, labelpad=size * 0.6)
+    if ya.get("title"):
+        ax.text(np.radians(ax.get_rlabel_position()), ax.get_ylim()[1] * 1.12, ya["title"], ha="center", va="bottom", fontsize=size, fontweight=bold)
     ax.grid(True, **(grid_kw(graph) or {"color": "#D9DDE1", "linewidth": 0.6}))
     ax.tick_params(labelsize=size * 0.85)
     if graph.get("title") and graph.get("showTitle", True):
@@ -2414,7 +2449,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         m = three.waterfall(ax, x, y, Z, cmap, look)
         bar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
-        ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
+        ax.set_zlabel((graph.get("z") or {}).get("title") or ztitle, fontweight=bold, labelpad=2)  # 0.6.18 (#134): its own Z title
     elif kind in ("surface", "wireframe"):
         from . import three
         ax = three.axes3d(fig, ax)
@@ -2434,7 +2469,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
             ax.plot_wireframe(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), color="#D55E00", linewidth=0.6, alpha=0.8)
         three.view(ax, graph)
         if kind == "wireframe":  # the surface's colour bar carries the Z title
-            ax.set_zlabel(ztitle, fontweight=bold, labelpad=2)
+            ax.set_zlabel((graph.get("z") or {}).get("title") or ztitle, fontweight=bold, labelpad=2)
     else:
         from .three import edges
         if kind == "heatmap":  # 0.6.12 (D76): cell borders, opacity and each cell's value
@@ -2473,8 +2508,8 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         ax.tick_params(labelsize=size * 0.8, pad=0)
         ax.set_box_aspect(None, zoom=0.76)
     for a, lim in ((xa, ax.set_xlim), (ya, ax.set_ylim)) if kind != "bars3d" else ():
-        if not a.get("auto", True) and a.get("min") is not None and a.get("max") is not None and a["max"] > a["min"]:
-            lim(a["min"], a["max"])
+        if own_range(a):
+            lim(*own_range(a))
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     return fig, ax, None, []
@@ -2583,6 +2618,25 @@ def estimation_figure(fig, ax, table, graph, colors, size):
 
 
 
+def own_range(a, log=False):
+    """0.6.18 (#134): an axis's own range: (min, max) with None for a side left automatic, or None when it has none (Automatic
+    ticked, nothing typed, or a range that is empty or below zero on a log axis). A lone minimum or maximum counts."""
+    if a.get("auto", True):
+        return None
+    ok = lambda v: v if isinstance(v, (int, float)) and math.isfinite(v) and (not log or v > 0) else None
+    lo, hi = ok(a.get("min")), ok(a.get("max"))
+    if (lo is None and hi is None) or (lo is not None and hi is not None and hi <= lo):
+        return None
+    return lo, hi
+
+
+def shown_rows(rows, graph):
+    """0.4.16 (#60), 0.6.18 (#134): the rows a graph shows, in its own order: [(row, title)] without the hidden ones
+    (`rowHide`), sorted by `rowOrder` (rows it does not name keep their place after those it does)."""
+    hide, order = set(graph.get("rowHide") or []), list(graph.get("rowOrder") or [])
+    return sorted([x for x in rows if x[0] not in hide], key=lambda x: (order.index(x[0]) if x[0] in order else len(order) + x[0]))
+
+
 def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     """A grouped table: one group of bars (or dots, stacked bars, lines) per row, one colour per data
     set; or a heat map of the means (rows × data sets)."""
@@ -2593,17 +2647,14 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         kind = "bars"
     each = graph.get("points", "mean") == "each"
     rows, cv = cells(table)
-    # 0.4.16 (#60): this graph's own order of the rows, and rows it hides
-    hide, order = set(graph.get("rowHide") or []), list(graph.get("rowOrder") or [])
-    rows = [x for x in rows if x[0] not in hide]
-    rows.sort(key=lambda x: (order.index(x[0]) if x[0] in order else len(order) + x[0]))
-    if kind == "percent":  # stacked to 100 % of each row
-        tot = {r: sum(sum(cv.get((k, r), [])) for k in range(len(table["sets"]))) for r, _ in rows}
-        cv = {(k, r): [100 * sum(v) / tot[r]] for (k, r), v in cv.items() if tot[r]}
+    rows = shown_rows(rows, graph)  # 0.4.16 (#60): this graph's own order of the rows, and rows it hides
+    shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])
+    if kind == "percent":  # stacked to 100 % of each row: of the data sets shown (0.6.18, #131), rows hidden left out
+        tot = {r: sum(sum(cv.get((k, r), [])) for k in shown) for r, _ in rows}
+        cv = {(k, r): [100 * sum(v) / tot[r]] for (k, r), v in cv.items() if tot.get(r)}
         kind, err, pct = "stacked", "none", True
     else:
         pct = False
-    shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])
     names = [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in shown]
     labels = [lab for _, lab in rows]
     points, pos, tops, leg = [], {}, {}, None
@@ -2678,8 +2729,16 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
                 hatched(bar, st)
             if yerr:
                 ax.errorbar(xs, ms_, yerr=yerr, fmt="none", ecolor=st["err"] or "#222222", elinewidth=1.0, capsize=graph.get("cap", 3), zorder=2)
-        elif kind == "stacked":
-            ax.bar(xs, [m - b for m, b in zip(ms_, bs)], bottom=bs, width=w, color=col, edgecolor="white", linewidth=0.6, label=lab, zorder=1)
+        elif kind == "stacked":  # 0.6.18 (#134): each data set's fill, strength, border and pattern, as grouped bars
+            for bar in ax.bar(xs, [m - b for m, b in zip(ms_, bs)], bottom=bs, width=w, color=rgba(st["fill"], 1.0 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none",
+                              edgecolor=rgba(st["edge"], st["ealpha"]) if st["edge"] != st["fill"] else "white", linewidth=0.6, label=lab, zorder=1):
+                hatched(bar, st)
+            if graph.get("barLabels") in ("mean", "both", "n"):  # 0.6.18 (#134): each segment's value (or %) inside it, where it fits
+                span = max([sum(float(np.mean(cv[(q, r)])) for q in shown if cv.get((q, r))) for r, _ in rows] + [1e-12])  # the tallest stack
+                for x_, m_, b_ in zip(xs, ms_, bs):
+                    h_ = m_ - b_
+                    if h_ >= 0.06 * (100.0 if pct else span):
+                        ax.text(x_, b_ + h_ / 2, f"{h_:.0f}%" if pct else f"{h_:.3g}", ha="center", va="center", fontsize=size * 0.75, color="white", zorder=4)
         else:
             ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(st["face"] or col, st["malpha"]) if st["mfilled"] else "none",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
@@ -2909,6 +2968,12 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             g["fontSize"] = max(float(g.get("fontSize") or 10), float(layout.get("fontSize") or 0))  # posters and slides: text that reads from afar
         if it.get("inset"):  # smaller text in an inset
             g["fontSize"] = max(5.0, float(g.get("fontSize") or 10) * 0.75)
+        # 0.6.18 (#144): the graph's own text sizes (title, axis titles, numbers, legend) keep their proportion to its font size
+        ratio = float(g["fontSize"]) / (float(p["graph"].get("fontSize") or 10) or 10)
+        if abs(ratio - 1) > 1e-9:
+            for key in ("titleSize", "axisTitleSize", "tickSize", "legendSize"):
+                if float(g.get(key) or 0) > 0:
+                    g[key] = float(g[key]) * ratio
         # 0.6.6 (#121): the first pass depends only on the graph, its data and the panel's size (not on where the panel is),
         # so it is kept: moving a panel or editing another one no longer draws every graph twice again
         key = json.dumps([p["table"], g, p.get("overlays", []), {k: v for k, v in it.items() if k not in ("x", "y")}], sort_keys=True, default=str)

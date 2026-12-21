@@ -281,7 +281,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
     const breaks = () => p.k !== "y2" && p.k !== "z" && a().scale === "lin" && !s().polar && (["xy", "sheet"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && !["ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d"].includes(s().column)) || (p.k === "y" && ["column", "grouped", "contingency", "nested"].includes(t()?.kind ?? "") && !["heatmap", "percent"].includes(s().column)));
     return <div class="form">
       <label>Title</label><input value={a().title} placeholder={`From the table: ${auto()}`} onChange={e => put({ title: e.currentTarget.value })} />
-      <label>Scale</label><Pick value={a().scale} set={v => put({ scale: v as Axis["scale"] })} options={[["lin", "Linear"], ["log", "Logarithmic (log10)"]]} />
+      {/* 0.6.18 (#134): matrix graphs, Z axes and polar graphs draw on linear axes only: no log choice that would do nothing */}
+      <Show when={t()?.kind !== "matrix" && p.k !== "z" && !s().polar && !IN3D.includes(s().column)} fallback={<><label>Scale</label><span class="muted">Linear (this graph has no log scale)</span></>}>
+        <label>Scale</label><Pick value={a().scale} set={v => put({ scale: v as Axis["scale"] })} options={[["lin", "Linear"], ["log", "Logarithmic (log10)"]]} /></Show>
       {/* 0.4.13 (#55): the angle of the X axis labels (group names), automatic or chosen for every graph alike */}
       <Show when={p.k === "x"}><label>Label angle</label><Pick value={s().xAngle ?? ""} set={v => set(x => { x.xAngle = v; })} options={[["", "Automatic (tilted only if the labels would overlap)"], ["0", "Horizontal"], ["30", "30°"], ["45", "45°"], ["90", "90° (vertical)"]]} /></Show>
       <label>Range</label><span class="inline"><Check label="Automatic" value={a().auto} set={v => put({ auto: v })} />
@@ -317,7 +319,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const lined = () => ["xy", "survival", "sheet", "multi"].includes(t()?.kind ?? "xy");
   const ordered = () => ["column", "grouped", "parts", "nested"].includes(t()?.kind ?? "");
   /** 0.3.21 (#38): graphs with bars, boxes or violins, their scheme colour per data set, and the fill's usual strength. */
-  const bars = () => ["column", "grouped", "nested"].includes(t()?.kind ?? "");
+  const bars = () => ["column", "grouped"].includes(t()?.kind ?? "");  // 0.6.18 (#134): a nested graph draws dots and means, not bars
   /** 0.4.24 (#66): box plots and violins draw no error bars (the box, whiskers or shape show the spread). */
   const boxy = () => ["column", "grouped", "contingency"].includes(t()?.kind ?? "") && ["box", "violin"].includes(s().column || "");
   const base = (k: number) => { const c = scheme(); return c.length ? c[k % c.length] : OKABE_ITO[k % 8]; };
@@ -508,6 +510,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Pick value={s().legend.loc} set={v => set(x => { x.legend.loc = v; })} options={[["best", "Best place"], ["upper left", "Top left"], ["upper right", "Top right"], ["lower left", "Bottom left"], ["lower right", "Bottom right"], ["outside", "Outside, right"], ["custom", "Custom place"]]} />
               {/* 0.4.37 (#74): a legend for a single data set too, when asked (off by default, so graphs stay as they were) */}
               <Show when={t()?.kind !== "column"}><Check label="Show with one data set" value={!!s().legend.single} set={v => set(x => { x.legend.single = v; if (v) x.legend.show = true; })} /></Show></span>
+            {/* 0.6.18 (#144): the legend's text size here too (the same setting as Graph › Text sizes); on a layout it keeps its proportion */}
+            <label>Text size</label><span class="inline legsize"><input type="number" min="0" max="96" step="0.5" style={{ width: "64px" }} placeholder={String(s().fontSize)} title="The legend's text in points; empty follows the graph's font size" value={s().legendSize || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legendSize = e.currentTarget.value.trim() === "" || !isFinite(v) ? 0 : Math.min(96, Math.max(0, v)); }); }} />
+              <span class="muted">pt (empty: the graph's {s().fontSize} pt; on a layout it grows or shrinks with the graph's text)</span></span>
             <Show when={s().legend.loc === "custom"}><label>Custom place</label><span class="inline legxy"><span class="muted">from the left</span><input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.x ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.x = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% · from the top</span>
               <input type="number" min="-50" max="150" step="1" style={{ width: "60px" }} value={s().legend.y ?? 0} onChange={e => { const v = +e.currentTarget.value; set(x => { x.legend.y = isFinite(v) ? Math.min(150, Math.max(-50, v)) : 0; }); }} /><span class="muted">% of the plot (its top-left corner)</span></span></Show>
             <label>Title</label><input class="legtitle" title={STYLE_HINT} value={s().legend.title ?? ""} placeholder="No title" onChange={e => set(x => { x.legend.title = e.currentTarget.value; })} />

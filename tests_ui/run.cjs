@@ -166,6 +166,10 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   {
     const page = await p.$$eval(".dlg .dtabs button", bs => bs.map(b => b.textContent.trim()).find(t => /^Legend/.test(t)) || "");  // 0.4.81: the legend has its own page
     if (page) { await p.click(`.dlg .dtabs button:has-text("${page}")`); await p.waitForTimeout(100); }
+    // 0.6.18 (#144): the legend's text size on the Legend page
+    await reset();
+    await p.fill(".dlg .legsize input", "7"); await p.press(".dlg .legsize input", "Tab"); await p.waitForTimeout(150);
+    check("Format Graph › Legend has the legend's text size (0.6.18, #144)", (await ops()).some(o => o.GraphSet?.settings?.legendSize === 7), JSON.stringify((await ops()).map(o => o.GraphSet?.settings?.legendSize)));
     const box = '.dlg .fmtpage label:has-text("Show with one data set") input';
     const found = !!(await p.$(box));
     check("Format Graph offers a legend with one data set, off by default", found && !(await p.$eval(box, b => b.checked)), page);
@@ -1966,6 +1970,10 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
     await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
     const noList = !(await q.$(".dlg .setwrap"));
+    await q.click('.dlg .dtabs button:has-text("Y Axis")'); await q.waitForTimeout(100);
+    const noLog = ((await q.textContent(".dlg .fmtpage")) || "").includes("this graph has no log scale");
+    check("a matrix graph's axes offer no log scale that would do nothing (0.6.18, #134)", noLog);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(100);
     await q.click('.dlg label:has-text("Write each cell\'s value in it") input'); await q.waitForTimeout(150);
     const ops = () => q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op));
     const pl = (await ops()).map(o => o.GraphSet?.settings?.plot).filter(Boolean);

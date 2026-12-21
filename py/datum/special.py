@@ -88,6 +88,10 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     ax.set_ylabel(axis_title(ya, names[1], ""), fontsize=size, fontweight="bold" if graph.get("boldTitles", True) else "normal")
     ax.tick_params(labelsize=size * 0.85)
     ax.margins(0.12)
+    from .graph import own_range
+    for a_, lim in ((xa, ax.set_xlim), (ya, ax.set_ylim)):  # 0.6.18 (#134): the axes' own ranges (also one side alone)
+        if own_range(a_):
+            lim(*own_range(a_))
     # A key of three bubble sizes.
     ref = [v for v in (zmax, zmax / 2, zmax / 4)]
     handles = [ax.scatter([], [], s=big * v / zmax + 4, color="#B8C0CA", edgecolors="white") for v in ref]
@@ -131,6 +135,8 @@ def radar_figure(fig, ax, table, graph, colors, size):
     titles = table.get("rowTitles") or []
     spans = stats.set_columns(table)
     rows = [r for r in range(table["rows"]) if any(stats.value(table, r, c, ex) is not None for c0, w in spans for c in range(c0, c0 + w))]
+    from .graph import shown_rows
+    rows = [r for r, _ in shown_rows([(r, "") for r in rows], graph)]  # 0.6.18 (#134): hidden rows left out, the graph's order
     if len(rows) < 3:
         raise ValueError("A radar graph needs at least three rows (its spokes).")
     labels = [(titles[r] if r < len(titles) else "") or f"Row {r + 1}" for r in rows]
@@ -157,10 +163,17 @@ def radar_figure(fig, ax, table, graph, colors, size):
     ax.set_rlabel_position(180 / len(rows))  # the scale between the first two spokes, clear of their labels
     ax.grid(True, color="#D9DDE1", linewidth=0.6)
     ya = graph.get("y") or {}
-    if not ya.get("auto", True) and ya.get("min") is not None and ya.get("max") is not None and ya["max"] > ya["min"]:
-        ax.set_ylim(ya["min"], ya["max"])
+    from .graph import own_range
+    if own_range(ya):
+        ax.set_ylim(bottom=min(0.0, ax.get_ylim()[0]))
+        ax.set_ylim(*own_range(ya))
     else:
         ax.set_ylim(bottom=min(0.0, ax.get_ylim()[0]))
+    if isinstance(ya.get("step"), (int, float)) and ya["step"] > 0:  # 0.6.18 (#134): the rings every Major ticks every
+        lo, hi = ax.get_ylim()
+        if (hi - lo) / ya["step"] <= 100:
+            from matplotlib.ticker import MultipleLocator
+            ax.yaxis.set_major_locator(MultipleLocator(ya["step"]))
     title(ax, graph, size)
     lg = graph.get("legend") or {}
     leg = ax.legend(loc="upper left", bbox_to_anchor=(1.1, 1.05), frameon=False, borderaxespad=0, fontsize=size * 0.85) if lg.get("show", True) and len(ax.get_lines()) > 1 else None
@@ -305,14 +318,21 @@ def bars3d_figure(fig, ax, table, graph, colors, size):
     replicates, each data set in its colour."""
     from .groups import cells
     from . import three
+    from .graph import shown_rows, style_of, ordered
     rows, cv = cells(table)
-    sets = range(len(table["sets"]))
-    if not rows:
+    rows = shown_rows(rows, graph)  # 0.6.18 (#134): hidden rows and data sets left out, the graph's orders, each data set's colour
+    sets = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k, colors)["show"]])
+    if not rows or not sets:
         raise ValueError("Enter values in the data table.")
     H = np.array([[np.mean(cv[(k, r)]) if cv.get((k, r)) else np.nan for k in sets] for r, _ in rows], float)
     ax = three.axes3d(fig, ax)
-    three.bars(ax, H, [[colors[k % len(colors)] for k in sets] for _ in rows], [lab for _, lab in rows], [s.get("title") or f"Data set {chr(65 + k)}" for k, s in enumerate(table["sets"])], size)
-    ax.set_zlabel(table.get("yTitle") or "Mean", fontsize=size * 0.9, labelpad=2)
+    three.bars(ax, H, [[style_of(graph, k, colors)["color"] for k in sets] for _ in rows], [lab for _, lab in rows], [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sets], size, graph.get("plot"))
+    xa, ya = graph.get("x") or {}, graph.get("y") or {}
+    if xa.get("title"):
+        ax.set_xlabel(xa["title"], fontsize=size * 0.9, labelpad=2)
+    if ya.get("title"):
+        ax.set_ylabel(ya["title"], fontsize=size * 0.9, labelpad=2)
+    ax.set_zlabel((graph.get("z") or {}).get("title") or table.get("yTitle") or "Mean", fontsize=size * 0.9, labelpad=2)
     ax.tick_params(axis="z", labelsize=size * 0.7, pad=0)
     three.view(ax, graph)
     title(ax, graph, size)

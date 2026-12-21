@@ -27,8 +27,9 @@ def view(ax, graph):
     mg = grid_kw(graph, True) if float(graph.get("minorGridWidth") or 0) else None
     tl = float(graph.get("tickLength") or 0) or 4.0
     frac = min(1.0, (float(graph.get("minorLength") or 0) or tl / 2) / tl)  # 0.5.21 (#111): a minor tick's length, as a share of a major one's
-    if not za.get("auto", True) and za.get("min") is not None and za.get("max") is not None and za["max"] > za["min"]:
-        ax.set_zlim(za["min"], za["max"])
+    from .graph import own_range
+    if own_range(za):  # 0.6.18 (#134): a lone minimum or maximum too
+        ax.set_zlim(*own_range(za))
     if (graph.get("z") or {}).get("title"):
         ax.set_zlabel(graph["z"]["title"], fontweight="bold" if graph.get("boldTitles", True) else "normal", labelpad=2)
     for axis, a, lim in ((ax.xaxis, xa, ax.get_xlim()), (ax.yaxis, ya, ax.get_ylim()), (ax.zaxis, za, ax.get_zlim())):
