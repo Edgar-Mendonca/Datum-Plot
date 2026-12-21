@@ -2007,6 +2007,28 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a 3D scatter's Format Graph › Plot: no data sets list, drop lines (0.6.13, #123)", noList && pl.some(x => x.drops === true), JSON.stringify([noList, pl]));
     await q.close();
   }
+  // 0.6.19 (#132): a Taylor diagram's correlation ticks and legend statistics
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.graphs[0].settings.column = "taylor";
+      Object.assign(f.state.project.tables[0], { kind: "column" });
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    await q.fill(".dlg .taylorticks input", "0.5, 0.9"); await q.press(".dlg .taylorticks input", "Tab"); await q.waitForTimeout(150);
+    await q.selectOption(".dlg .taylorticks select", "on"); await q.waitForTimeout(150);
+    const pl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a Taylor diagram's correlation ticks and legend statistics (0.6.19, #132)", pl.some(x => x.ticks === "0.5, 0.9") && pl.some(x => x.stats === "on"), JSON.stringify(pl));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

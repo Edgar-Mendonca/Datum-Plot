@@ -937,7 +937,66 @@ def figure(table, graph, overlays=(), fig=None):
         ax.set_xlim(*lims[0]); ax.set_ylim(*lims[1])  # notes never move the axes
         style_texts(fig)
     translate_texts(fig, graph, table)
+    from matplotlib.figure import SubFigure
+    if not isinstance(fig, SubFigure):  # a whole picture (a page's panels take their places from it)
+        fit_inside(fig)
     return fig, ax, leg, points
+
+
+def legend_covers_data(ax, leg, r):
+    """A legend put in the "best" place that still sits on data points or lines (0.6.19, #133)."""
+    b = leg.get_window_extent(r)
+    pts = [ln.get_transform().transform(ln.get_xydata()) for ln in ax.lines if ln.get_visible() and len(ln.get_xydata())]
+    pts += [c.get_offset_transform().transform(c.get_offsets()) for c in ax.collections if c.get_visible() and len(c.get_offsets())]
+    for P in pts:
+        P = np.asarray(P, float)
+        if P.ndim == 2 and np.any((P[:, 0] >= b.x0) & (P[:, 0] <= b.x1) & (P[:, 1] >= b.y0) & (P[:, 1] <= b.y1)):
+            return True
+    return False
+
+
+def fit_inside(fig, pad=1.5):
+    """0.6.19 (#133): everything drawn stays inside the picture. Constrained layout fits flat axes, but not legends
+    placed outside the plot, polar or 3D axes; so after it, the axes shrink until every text box fits. A legend in the
+    "best" place that would still cover data goes outside, and a legend wider than the picture gets a smaller font."""
+    from matplotlib.transforms import Bbox
+    try:
+        fig.draw_without_rendering()
+        r = fig.canvas.get_renderer()
+        W, H = fig.bbox.width, fig.bbox.height
+        for ax in fig.axes:
+            leg = ax.get_legend()
+            if leg is not None and leg.get_visible() and getattr(leg, "_loc", None) == 0 and legend_covers_data(ax, leg, r):
+                leg.set_loc("upper left")
+                leg.set_bbox_to_anchor((1.02, 1.0), transform=ax.transAxes)
+        for _ in range(4):
+            fig.draw_without_rendering()
+            for ax in fig.axes:  # a legend wider than the picture, or crossing its edge and wider than its plot: a smaller font
+                leg = ax.get_legend()
+                too_wide = lambda b: b.width > W - 2 * pad or ((b.x0 < pad or b.x1 > W - pad) and b.width > ax.get_window_extent(r).width)
+                f0 = leg.get_texts()[0].get_fontsize() if leg is not None and leg.get_texts() else 0
+                while leg is not None and leg.get_visible() and too_wide(leg.get_window_extent(r)) and leg.get_texts() and leg.get_texts()[0].get_fontsize() > max(4, 0.6 * f0):
+                    f = leg.get_texts()[0].get_fontsize() * 0.85
+                    for tx in leg.get_texts():
+                        tx.set_fontsize(f)
+                    if leg.get_title().get_text():
+                        leg.get_title().set_fontsize(f)
+                    fig.draw_without_rendering()
+            bb = fig.get_tightbbox(r).transformed(fig.dpi_scale_trans)
+            over = [max(0.0, pad - bb.x0), max(0.0, pad - bb.y0), max(0.0, bb.x1 - (W - pad)), max(0.0, bb.y1 - (H - pad))]
+            if max(over) < 0.5:
+                return
+            boxes = [a.get_position() for a in fig.axes]
+            u = Bbox.union(boxes)
+            nu = Bbox.from_extents(u.x0 + over[0] / W, u.y0 + over[1] / H, u.x1 - over[2] / W, u.y1 - over[3] / H)
+            if nu.width < 0.25 * u.width or nu.height < 0.25 * u.height:
+                return
+            fig.set_layout_engine("none")
+            sx, sy = nu.width / u.width, nu.height / u.height
+            for a, p in zip(fig.axes, boxes):
+                a.set_position([nu.x0 + (p.x0 - u.x0) * sx, nu.y0 + (p.y0 - u.y0) * sy, p.width * sx, p.height * sy])
+    except Exception:  # a picture that cannot be measured is drawn as it was
+        logging.getLogger(__name__).debug("fit_inside", exc_info=True)
 
 
 def translate_texts(fig, graph, table):

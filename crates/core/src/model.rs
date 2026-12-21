@@ -770,6 +770,10 @@ pub struct PlotLook {
     pub size: Option<f64>,
     pub points: String,
     pub drops: bool,
+    /// 0.6.19 (#132): a Taylor diagram's correlation ticks, comma-separated ("" = by the picture's size), and its legend's
+    /// statistics ("" = when the picture is wide enough, "on", "off").
+    pub ticks: String,
+    pub stats: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

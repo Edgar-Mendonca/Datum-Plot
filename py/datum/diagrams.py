@@ -104,14 +104,20 @@ def taylor_stats(ref, m):
 
 def taylor_figure(fig, ax, table, graph, colors, size):
     """The reference on the X axis at its SD; each model at radius = its SD and angle = arccos(r); arcs of equal
-    centred RMS difference around the reference (E² = σr² + σm² − 2σrσm·r)."""
-    from .graph import style_of
+    centred RMS difference around the reference (E² = σr² + σm² − 2σrσm·r). 0.6.19 (#132): correlation ticks thinned
+    on small pictures (or as typed, `plot.ticks`), standard-deviation ticks by the X axis's step and maximum, the
+    "Correlation" label clear of its ticks, the legend in the graph's place with or without the statistics, hidden
+    data sets left out and each in its own symbol; the same for column tables and tables of many variables."""
+    from .graph import LEGEND, SYMBOLS, own_range, style_of
     from .groups import column
     if len(table["sets"]) < 2:
         raise ValueError("A Taylor diagram needs the reference (the first data set) and at least one model.")
+    look = graph.get("plot") or {}
     ref = column(table, 0)
     st_ = []
     for k in range(1, len(table["sets"])):
+        if not style_of(graph, k, colors)["show"]:
+            continue
         m = column(table, k)
         pr = [(a, b) for a, b in zip(ref, m) if a is not None and b is not None]
         if len(pr) > 2:
@@ -120,12 +126,19 @@ def taylor_figure(fig, ax, table, graph, colors, size):
     if not st_ or sref <= 0:
         raise ValueError("A Taylor diagram needs at least three rows where the reference and a model both have values.")
     neg = any(s[2] < 0 for s in st_)
+    small = float(graph.get("width") or 80) < 100
     fig.delaxes(ax)
     ax = fig.add_subplot(projection="polar")
     ax.set_thetamin(0); ax.set_thetamax(180 if neg else 90)
-    smax = 1.25 * max(sref, *(s[1] for s in st_))
+    xa = graph.get("x") or {}
+    rg = own_range(xa)
+    smax = rg[1] if rg and rg[1] else 1.25 * max(sref, *(s[1] for s in st_))
     ax.set_rlim(0, smax)
-    rs = np.array([0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99] + ([-0.5, -0.9] if neg else []))
+    from matplotlib.ticker import MaxNLocator, MultipleLocator
+    step = xa.get("step")
+    ax.yaxis.set_major_locator(MultipleLocator(step) if isinstance(step, (int, float)) and step > 0 and smax / step <= 40 else MaxNLocator(4 if small else 6))
+    typed = [float(v) for v in str(look.get("ticks") or "").replace(";", ",").split(",") if v.strip() and _num(v) is not None and -1 <= float(v) <= 1]
+    rs = np.array(typed or (([0.2, 0.4, 0.6, 0.8, 0.9, 0.95, 0.99] if small else [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99]) + ([-0.5, -0.9] if neg else [])))
     ax.set_thetagrids(np.degrees(np.arccos(rs)), [f"{v:g}" for v in rs], fontsize=size * 0.7)
     th = np.linspace(0, math.pi if neg else math.pi / 2, 200)
     ax.plot(th, np.full_like(th, sref), color="#333333", lw=0.8, ls="--")
@@ -135,16 +148,36 @@ def taylor_figure(fig, ax, table, graph, colors, size):
         rr, tt = np.hypot(x, y), np.arctan2(y, x)
         ok = (rr <= smax) & (tt <= (math.pi if neg else math.pi / 2))
         ax.plot(tt[ok], rr[ok], color="#5B9BD5", lw=0.6, alpha=0.7)
+    stats = look.get("stats") == "on" or (look.get("stats") != "off" and not small)
     ax.plot([0], [sref], "*", ms=size * 1.4, color="#222222", label=f"{table['sets'][0].get('title') or 'Reference'} (reference)")
     for k, sm, r, e in st_:
         st = style_of(graph, k, colors)
-        ax.plot([math.acos(max(-1.0, min(1.0, r)))], [sm], "o", ms=st["size"], color=st["color"], label=f"{table['sets'][k].get('title') or f'Model {k}'} (r = {r:.2f}, RMSD = {e:.3g})")
-    ax.set_xlabel("Standard deviation", fontsize=size * 0.85)
-    ax.text(math.radians(45 if not neg else 90), smax * 1.24, "Correlation", ha="center", va="center", rotation=-45 if not neg else 0, fontsize=size * 0.85)
+        name = table["sets"][k].get("title") or f"Model {k}"
+        ax.plot([math.acos(max(-1.0, min(1.0, r)))], [sm], SYMBOLS.get(st["symbol"], "o") or "o", ms=st["size"], color=st["color"],
+                markerfacecolor=(st.get("face") or st["color"]) if st["filled"] else "none", label=f"{name} (r = {r:.2f}, RMSD = {e:.3g})" if stats else name)
+    ax.set_xlabel(xa.get("title") or "Standard deviation", fontsize=size * 0.85, labelpad=size * 0.3)
+    # the arc's title just outside its tick labels, at its middle
+    mid = math.radians(90 if neg else 45)
+    name_r = (graph.get("y") or {}).get("title") or "Correlation"
+    if neg:
+        ax.annotate(name_r, xy=(mid, smax), xytext=(0, size * 2.0), textcoords="offset points", ha="center", va="bottom", fontsize=size * 0.85)
+    else:
+        ax.annotate(name_r, xy=(mid, smax), xytext=(size * 1.7, size * 1.7), textcoords="offset points", rotation=-45, ha="center", va="center", fontsize=size * 0.85, rotation_mode="anchor")
     ax.tick_params(axis="y", labelsize=size * 0.7)
-    leg = ax.legend(fontsize=size * 0.7, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1)) if (graph.get("legend") or {}).get("show", True) else None
+    lg = graph.get("legend") or {}
+    leg = None
+    if lg.get("show", True):
+        loc = lg.get("loc") or "outside"
+        leg = ax.legend(fontsize=size * 0.7, frameon=False, **({"loc": LEGEND[loc]} if loc in LEGEND else {"loc": "upper left", "bbox_to_anchor": (1.02, 1)}))
     title(ax, graph, size)
     return fig, ax, leg, []
+
+
+def _num(v):
+    try:
+        return float(v)
+    except ValueError:
+        return None
 
 
 # ---------- 3D ribbons and walls ----------

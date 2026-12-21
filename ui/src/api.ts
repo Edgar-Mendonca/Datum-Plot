@@ -26,7 +26,7 @@ export interface Legend { show: boolean; loc: string; groups?: boolean; single?:
 /** 0.4.82 (#96): a legend entry you build (its place in the order: key "custom:<id>"). */
 export interface CustomEntry { id: string; kind: "line" | "symbol" | "linesymbol" | "box" | "text"; text: string; color: string; line: string; width: number; symbol: string; size: number; filled: boolean; edge: string; pattern: string; /** 0.6.3 (#108): a filled symbol's own inside colour ("" = the colour). */ face?: string }
 /** 0.6.12 (D76, #123): a matrix graph's own look (Format Graph › Plot). */
-export interface PlotLook { color?: string; alpha?: number | null; edge?: string; edgeWidth?: number | null; stride?: number | null; contour?: string; labels?: boolean; values?: boolean; barWidth?: number | null; lineWidth?: number | null; /** 0.6.13 (D78). */ symbol?: string; size?: number | null; points?: string; drops?: boolean }
+export interface PlotLook { color?: string; alpha?: number | null; edge?: string; edgeWidth?: number | null; stride?: number | null; contour?: string; labels?: boolean; values?: boolean; barWidth?: number | null; lineWidth?: number | null; /** 0.6.13 (D78). */ symbol?: string; size?: number | null; points?: string; drops?: boolean; /** 0.6.19 (#132): Taylor. */ ticks?: string; stats?: string }
 /** 0.6.15 (D77): a data set of another XY table on a graph (by its lasting number), with its look. */
 export interface Extra { table: number; uid: number; style: SetStyle }
 export interface GraphSettings { /** 0.6.12 (D76). */ plot?: PlotLook; /** 0.6.15 (D77). */ extra?: Extra[];

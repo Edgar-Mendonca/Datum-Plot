@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.19 — 2026-12-21
+
+Testers' fixes: every graph inside its picture, and the Taylor diagram.
+
+**Fixed**
+- Every graph keeps its text, titles and legend inside its picture. When something would cross the edge (a legend outside the plot, the labels of a polar or 3D graph), the plot shrinks to make room. A legend wider than its plot gets a smaller font.
+- A legend in the **Best place** that would still cover data now goes outside the plot.
+- The Taylor diagram:
+  - fits its picture at any size, with fewer correlation ticks on a small graph and the "Correlation" title clear of them;
+  - leaves hidden data sets out and draws each in its own symbol;
+  - puts its legend where the Legend page says;
+  - takes the X axis's maximum and tick step for its standard deviations.
+  - Format Graph › Data Sets sets its **Correlation ticks**, and whether the legend shows r and RMSD (only when there is room, unless you choose).
+
 ## 0.6.18 — 2026-12-21
 
 Testers' fixes: settings that were ignored, and the legend's size.
