@@ -46,7 +46,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        # 0.6.22: macOS on Intel runners; the Apple-silicon pool (macos-latest) stopped taking jobs for lack of capacity
+        # (21–22 Dec 2026: queued, then cancelled unrun, four times)
+        os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
