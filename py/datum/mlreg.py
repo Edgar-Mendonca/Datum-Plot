@@ -9,6 +9,7 @@ generically.
 Shared contract for Predict New Rows: `options` are the model analysis's own options (plus `_sets` and `_kind`),
 `sets` its chosen data sets ([] = all); the model is refitted on every complete row of `table` with the same options and seed,
 and the new table's columns are found by the predictors' names."""
+import functools
 import math
 import sys
 import warnings
@@ -24,6 +25,18 @@ METHOD = {"rf": "Random forest", "mlp": "Neural network"}
 
 
 # ---------- regression (B60) ----------
+def one_thread(f):
+    """0.6.22: fitting with the linear algebra on one thread, so the same seed gives the same numbers on every machine:
+    a neural network's training followed how the BLAS split its sums between threads (R² 0.9755, then 0.9761, on the
+    same data and seed on an Intel Mac)."""
+    @functools.wraps(f)
+    def run(*a, **k):
+        from threadpoolctl import threadpool_limits
+        with threadpool_limits(limits=1):
+            return f(*a, **k)
+    return run
+
+
 def seed_of(o):
     v = o.get("seed", 1)
     try:
@@ -131,6 +144,7 @@ def row_names(table, rows):
     return [(rt[r].strip() if r < len(rt) and rt[r] and str(rt[r]).strip() else str(r + 1)) for r in rows]
 
 
+@one_thread
 def mlreg(table, ks, o):
     method = o.get("method", "rf")
     if method not in METHOD:
@@ -214,6 +228,7 @@ def columns_by_name(new, names):
     return [have[key(nm)] for nm in names]
 
 
+@one_thread
 def predict(table, o, new, sets=None):
     """Refit on every complete row of `table` (its data sets `sets`, None or [] = all) and predict the rows of `new`
     (the shared contract, as 0.6.1's mlclass.predict)."""
@@ -240,6 +255,7 @@ def predict(table, o, new, sets=None):
     return ["Row", *names, f"Predicted {yn}", "Within the training range"], rows
 
 
+@one_thread
 def predict_rows(table, ks, o):
     """Predict New Rows: the model analysis (kind and options copied into these options, its table as `other`) applied
     to this table's rows."""

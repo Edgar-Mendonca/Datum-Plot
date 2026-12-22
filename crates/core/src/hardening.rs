@@ -212,8 +212,19 @@ fn speed_gate_on_a_large_document() {
         })
         .min()
         .unwrap();
-    let limit = if cfg!(debug_assertions) { 3000 } else { 250 }; // room for slower CI machines
-    assert!(each.as_millis() < limit, "one edit of a million-row table took {each:?} (limit {limit} ms)");
+    // 0.6.22: …against this machine's own speed too: an edit is a copy for undo and a comparison, about 2.2 plain copies
+    // of the project (24 ms here); a busy Intel macOS runner took 307 ms for an edit that takes 45 ms here. So the limit
+    // is the larger of a fixed one and six copies, which still fails when an edit stops being a few copies' work.
+    let copy = (0..5)
+        .map(|_| {
+            let s = std::time::Instant::now();
+            std::hint::black_box(d.p.clone());
+            s.elapsed()
+        })
+        .min()
+        .unwrap();
+    let limit = (if cfg!(debug_assertions) { 3000 } else { 250 }).max(6 * copy.as_millis());
+    assert!(each.as_millis() < limit, "one edit of a million-row table took {each:?} (limit {limit} ms; a copy of the project takes {copy:?})");
     // Saving and opening: the fastest of three, for the same reason (one try took 6.2 s on a busy Intel macOS runner, 0.3 s here).
     let took = (0..3)
         .map(|_| {
