@@ -214,7 +214,14 @@ fn speed_gate_on_a_large_document() {
         .unwrap();
     let limit = if cfg!(debug_assertions) { 3000 } else { 250 }; // room for slower CI machines
     assert!(each.as_millis() < limit, "one edit of a million-row table took {each:?} (limit {limit} ms)");
-    let s = std::time::Instant::now();
-    let json = d.json();
-    assert!(Project::from_json(&json).is_ok() && s.elapsed().as_secs() < if cfg!(debug_assertions) { 30 } else { 5 }, "saving and opening it took {:?}", s.elapsed());
+    // Saving and opening: the fastest of three, for the same reason (one try took 6.2 s on a busy Intel macOS runner, 0.3 s here).
+    let took = (0..3)
+        .map(|_| {
+            let s = std::time::Instant::now();
+            assert!(Project::from_json(&d.json()).is_ok());
+            s.elapsed()
+        })
+        .min()
+        .unwrap();
+    assert!(took.as_secs() < if cfg!(debug_assertions) { 30 } else { 5 }, "saving and opening it took {took:?}");
 }
