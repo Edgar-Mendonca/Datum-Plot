@@ -50,6 +50,9 @@ jobs:
         # (21–22 Dec 2026: queued, then cancelled unrun, four times)
         os: [windows-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
+    # as py/datum/__init__.py sets it for the engine: the test files load numpy before the engine (same seed, same numbers)
+    env:
+      VECLIB_MAXIMUM_THREADS: "1"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
