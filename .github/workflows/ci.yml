@@ -111,4 +111,5 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
-      - run: python -m pip install pip-audit && pip-audit -r py/requirements.txt
+      # the bundled Python packages, with the Python entries of the same dated list
+      - run: python -m pip install pip-audit && pip-audit -r py/requirements.txt $(node scripts/audit.cjs --pip)

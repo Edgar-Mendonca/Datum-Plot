@@ -1,11 +1,18 @@
 {
-  "about": "Security advisories accepted for a short time, with the reason and a review date; scripts/audit.cjs fails again after that date. Keep this list empty whenever possible.",
+  "about": "Security advisories accepted for a short time, with the reason and a review date; scripts/audit.cjs fails again after that date. npm advisories by GHSA id; Python ones (\"pip\": true) by the id pip-audit prints, passed to it by `node scripts/audit.cjs --pip`. Keep this list empty whenever possible.",
   "advisories": [
     {
       "id": "GHSA-fc5q-39xc-vjpf",
       "package": "picomatch (through vite, the build tool)",
       "reason": "published 2026-11-17, still no fixed version on 2026-12-17 (picomatch 4.0.7 is the latest); only in the build tool (vite > tinyglobby > fdir > picomatch), which runs on our own files; nothing of it ships in the app (npm audit --omit=dev finds 0)",
       "until": "2027-01-17"
+    },
+    {
+      "id": "CVE-2026-137940",
+      "pip": true,
+      "package": "pillow 13.0.0 (through matplotlib, python-pptx)",
+      "reason": "GHSA-rr9w-vmjp-9cg9, published 2026-12-21: ImageMath's integer divide on a crafted mode-I TIFF; no fixed version on 2026-12-22 (13.0.0 is the latest). Datum Plot never calls ImageMath and opens no TIFF with Pillow: its one Image.open reads the PNG it just drew (CMYK export)",
+      "until": "2027-01-22"
     }
   ]
 }
