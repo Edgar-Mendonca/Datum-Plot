@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.6.23 — 2026-12-23
+
+Options for Venn diagrams, estimation plots, 3D ribbons and walls and parametric surfaces; the new Plot pages laid out properly
+
+**New**
+- **Venn diagram** (Format Graph › Data Sets):
+  - circles to scale or equal;
+  - their opacity and borders;
+  - what each region shows: the count, the percentage of all items, both, or nothing;
+  - the names outside, inside, in a legend or hidden.
+- **Estimation plot**:
+  - the effect as the mean difference (Welch), the median difference (bootstrap), Cohen's d or Hedges' g;
+  - a 90, 95 or 99 % confidence interval;
+  - the gap before the effect;
+  - the right axis's range and title.
+- **3D ribbons and walls**:
+  - the ribbon width, opacity and edges;
+  - one fill colour while the lines keep their own;
+  - the data sets in a legend instead of along the depth axis;
+  - the Z Axis page's range now applies.
+- **Parametric surface**: a Plot page with one colour or the colour map, opacity, grid lines and their density, and its true shape or stretched to the box.
+
+**Fixed**
+- On the Plot pages added in 0.6.22 (2D density, clustered heat map, correlation plot, wind rose), the options pushed the rest of the page out of line. Every option now sits beside its label.
+- The Variables row no longer stretches each choice across the window.
+- The machine-learning regression now gives the same numbers for the same seed on any computer: it trains on one thread.
+
 ## 0.6.22 — 2026-12-21
 
 Plot pages for the 2D density, clustered heat map, correlation plot and wind rose; colour bar number formats; normalised Taylor diagrams

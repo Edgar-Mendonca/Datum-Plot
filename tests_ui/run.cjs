@@ -2071,10 +2071,34 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
     await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
     await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
-    await q.selectOption('.dlg .maplook label:text-is("Shape") + select', "ellipse"); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("Shape") + select', "ellipse"); await q.waitForTimeout(150);
     await q.selectOption(".dlg .cbarnum select", "sci"); await q.waitForTimeout(150);
     const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
     check("a correlation plot's Plot page and the colour bar's numbers (0.6.22, #135)", ss.some(x => x.plot?.shape === "ellipse") && ss.some(x => x.cbarFormat === "sci"), JSON.stringify(ss.map(x => [x.plot?.shape, x.cbarFormat])));
+    await q.close();
+  }
+  // 0.6.23 (#135): a Venn diagram's options on its Data Sets page, in the page's grid (not one cell of it)
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.graphs[0].settings.column = "venn";
+      Object.assign(f.state.project.tables[0], { kind: "column" });
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("In each region") + select', "both"); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("Names") + select', "legend"); await q.waitForTimeout(150);
+    // the label and its control share a row: the grid is intact
+    const aligned = await q.evaluate(() => { const l = [...document.querySelectorAll(".dlg label")].find(x => x.textContent === "In each region"); const c = l.nextElementSibling; return Math.abs(l.getBoundingClientRect().top - c.getBoundingClientRect().top) < 12 && c.getBoundingClientRect().left > l.getBoundingClientRect().right; });
+    const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a Venn diagram's options, each beside its label (0.6.23, #135)", aligned && ss.some(x => x.regions === "both") && ss.some(x => x.names === "legend"), JSON.stringify([aligned, ss]));
     await q.close();
   }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size

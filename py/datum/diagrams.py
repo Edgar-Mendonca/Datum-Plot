@@ -48,48 +48,70 @@ def venn_sets(table, graph, colors):
 
 def venn_figure(fig, ax, table, graph, colors, size):
     """Circles whose areas are the sets' sizes; each pair's overlap area its shared items (exact for two sets, the
-    best fit to the pairs for three); each region labelled with its count."""
-    from matplotlib.patches import Circle
+    best fit to the pairs for three); each region labelled with its count. 0.6.23 (#135), from Format Graph › Plot
+    (`plot`): `proportional` "off" draws equal circles in the usual places; `alpha` the fill; `edge` ("" each set's
+    colour, "none" or a colour) and `edgeWidth` the border; `regions` "" counts, "percent" (of all items), "both" or
+    "none"; `names` "" outside, "inside", "legend" or "none"."""
+    from matplotlib.patches import Circle, Patch
     from .graph import style_of
+    look = graph.get("plot") or {}
     ks, items, names = venn_sets(table, graph, colors)
     n = len(items)
-    r = [math.sqrt(max(len(s), 1) / math.pi) for s in items]
-    if n == 2:
-        d = gap_for(r[0], r[1], len(items[0] & items[1]))
-        cen = [(0.0, 0.0), (d, 0.0)]
+    if look.get("proportional") == "off":  # the classic picture: equal circles, the overlaps not to scale
+        r = [1.0] * n
+        cen = [(0.0, 0.0), (1.1, 0.0)] if n == 2 else [(0.0, 0.0), (1.1, 0.0), (0.55, -0.95)]
     else:
-        d01, d02, d12 = (gap_for(r[i], r[j], len(items[i] & items[j])) for i, j in ((0, 1), (0, 2), (1, 2)))
-        # the third centre from its two distances (clamped so the triangle exists)
-        d02 = min(max(d02, abs(d01 - d12) + 1e-9), d01 + d12 - 1e-9) if d01 > 0 else d02
-        cx = (d02 ** 2 - d12 ** 2 + d01 ** 2) / (2 * d01) if d01 > 0 else 0.0
-        cy = -math.sqrt(max(d02 ** 2 - cx ** 2, 0.0))
-        cen = [(0.0, 0.0), (d01, 0.0), (cx, cy)]
+        r = [math.sqrt(max(len(s), 1) / math.pi) for s in items]
+        if n == 2:
+            d = gap_for(r[0], r[1], len(items[0] & items[1]))
+            cen = [(0.0, 0.0), (d, 0.0)]
+        else:
+            d01, d02, d12 = (gap_for(r[i], r[j], len(items[i] & items[j])) for i, j in ((0, 1), (0, 2), (1, 2)))
+            # the third centre from its two distances (clamped so the triangle exists)
+            d02 = min(max(d02, abs(d01 - d12) + 1e-9), d01 + d12 - 1e-9) if d01 > 0 else d02
+            cx = (d02 ** 2 - d12 ** 2 + d01 ** 2) / (2 * d01) if d01 > 0 else 0.0
+            cy = -math.sqrt(max(d02 ** 2 - cx ** 2, 0.0))
+            cen = [(0.0, 0.0), (d01, 0.0), (cx, cy)]
+    edge, ew = look.get("edge") or "", float(look["edgeWidth"]) if isinstance(look.get("edgeWidth"), (int, float)) else 1.4
+    fa = 0.35 if look.get("alpha") is None else float(look["alpha"])
     for i, k in enumerate(ks):
-        st = style_of(graph, k, colors)
-        ax.add_patch(Circle(cen[i], r[i], facecolor=st["color"], alpha=0.35, edgecolor=st["color"], lw=1.4))
+        c = style_of(graph, k, colors)["color"]
+        from matplotlib.colors import to_rgba
+        ax.add_patch(Circle(cen[i], r[i], facecolor=to_rgba(c, fa), edgecolor="none" if edge == "none" else (edge or c), lw=0 if edge == "none" else ew))
     # each region's count, written where its sampled points gather
     lo = np.min([[c[0] - q, c[1] - q] for c, q in zip(cen, r)], axis=0)
     hi = np.max([[c[0] + q, c[1] + q] for c, q in zip(cen, r)], axis=0)
     gx, gy = np.meshgrid(np.linspace(lo[0], hi[0], 300), np.linspace(lo[1], hi[1], 300))
     inside = [((gx - c[0]) ** 2 + (gy - c[1]) ** 2) <= q * q for c, q in zip(cen, r)]
-    for mask in range(1, 2 ** n):
+    total = len(set().union(*items)) or 1
+    how = look.get("regions") or ""
+    for mask in range(1, 2 ** n) if how != "none" else []:
         mem = [bool(mask >> i & 1) for i in range(n)]
         count = len(set.intersection(*[items[i] for i in range(n) if mem[i]]) - set().union(*[items[i] for i in range(n) if not mem[i]]))
+        pct = f"{100 * count / total:.0f}%"
+        text = pct if how == "percent" else f"{count}\n{pct}" if how == "both" else str(count)
         region = np.logical_and.reduce([inside[i] if mem[i] else ~inside[i] for i in range(n)])
         if region.any():
-            ax.text(float(gx[region].mean()), float(gy[region].mean()), str(count), ha="center", va="center", fontsize=size * 0.95, fontweight="bold" if sum(mem) == n else "normal")
+            ax.text(float(gx[region].mean()), float(gy[region].mean()), text, ha="center", va="center", fontsize=size * 0.95, fontweight="bold" if sum(mem) == n else "normal")
         elif count:
-            ax.text(*cen[mem.index(True)], str(count), ha="center", va="center", fontsize=size * 0.95)
-    for i in range(n):
+            ax.text(*cen[mem.index(True)], text, ha="center", va="center", fontsize=size * 0.95)
+    place, leg = look.get("names") or "", None
+    label = [f"{names[i]} ({len(items[i])})" for i in range(n)]
+    for i in range(n) if place in ("", "inside") else []:
         dx, dy = cen[i][0] - float(np.mean([c[0] for c in cen])), cen[i][1] - float(np.mean([c[1] for c in cen]))
         norm = math.hypot(dx, dy) or 1.0
-        ax.text(cen[i][0] + dx / norm * r[i] * 1.15, cen[i][1] + dy / norm * r[i] * 1.15, f"{names[i]} ({len(items[i])})", ha="center", va="center", fontsize=size * 0.85,
+        f = 1.15 if place == "" else 0.72  # outside the circle, or inside it near its far edge
+        ax.text(cen[i][0] + dx / norm * r[i] * f, cen[i][1] + dy / norm * r[i] * f, label[i], ha="center", va="center", fontsize=size * 0.85,
                 color=style_of(graph, ks[i], colors)["color"], fontweight="bold")
+    if place == "legend" and (graph.get("legend") or {}).get("show", True):
+        leg = ax.legend(handles=[Patch(facecolor=style_of(graph, k, colors)["color"], alpha=max(fa, 0.35), label=label[i]) for i, k in enumerate(ks)],
+                        loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.8)
     ax.set_aspect("equal")
-    ax.set_xlim(lo[0] - 0.9 * max(r), hi[0] + 0.9 * max(r)); ax.set_ylim(lo[1] - 0.45 * max(r), hi[1] + 0.45 * max(r))  # room for the names
+    room = 0.9 if place == "" else 0.15
+    ax.set_xlim(lo[0] - room * max(r), hi[0] + room * max(r)); ax.set_ylim(lo[1] - (0.45 if place == "" else 0.1) * max(r), hi[1] + (0.45 if place == "" else 0.1) * max(r))  # room for the names
     ax.axis("off")
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 # ---------- Taylor ----------
@@ -190,31 +212,47 @@ def ribbons_figure(fig, ax, table, graph, colors, size, walls=False):
     floor)."""
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     from . import stats, three
-    from .graph import axis_title, centre_of, style_of
+    from .graph import axis_title, centre_of, own_range, style_of
     ax = three.axes3d(fig, ax)
     summary = stats.summarize(table)
     shown = [k for k, pts in enumerate(summary) if pts and style_of(graph, k, colors)["show"]]
     if not shown:
         raise ValueError("Enter X and Y values in the data table.")
     ys = [np.array([centre_of(p, graph.get("error", "sd")) for p in summary[k]], float) for k in shown]
-    floor = min(0.0, float(min(np.nanmin(y) for y in ys)))
+    look = graph.get("plot") or {}  # 0.6.23 (#135): width, opacity, edges, one fill colour, Z range, a legend
+    rz = own_range(graph.get("z") or {}) or own_range(graph.get("y") or {}) or (None, None)
+    floor = rz[0] if rz[0] is not None else min(0.0, float(min(np.nanmin(y) for y in ys)))
+    half = (min(1.0, max(0.05, float(look["barWidth"]))) if isinstance(look.get("barWidth"), (int, float)) else 0.6) / 2
+    alpha = float(look["alpha"]) if isinstance(look.get("alpha"), (int, float)) else (0.55 if walls else 0.85)
+    from matplotlib.patches import Patch
+    handles = []
     for depth, (k, y) in enumerate(zip(shown, ys)):
         x = np.array([p["x"] for p in summary[k]], float)
         o = np.argsort(x)
         x, y = x[o], y[o]
         c = style_of(graph, k, colors)["color"]
+        fill = look.get("fill") or c  # the faces in one colour of their own, the lines in each data set's
+        lw, ec = three.edges(look, 0.8 if walls else 0.2, c)
         if walls:
             verts = [list(zip(x, np.full_like(x, depth), y)) + [(x[-1], depth, floor), (x[0], depth, floor)]]
-            ax.add_collection3d(Poly3DCollection(verts, facecolor=c, alpha=0.55, edgecolor=c, linewidth=0.8))
+            ax.add_collection3d(Poly3DCollection(verts, facecolor=fill, alpha=alpha, edgecolor=ec, linewidth=lw))
             ax.plot(x, np.full_like(x, depth), y, color=c, lw=1.2)
         else:
-            X = np.vstack([x, x]); Y = np.vstack([np.full_like(x, depth - 0.3), np.full_like(x, depth + 0.3)]); Z = np.vstack([y, y])
-            ax.plot_surface(X, Y, Z, color=c, alpha=0.85, linewidth=0.2, edgecolor=c, shade=True)
+            X = np.vstack([x, x]); Y = np.vstack([np.full_like(x, depth - half), np.full_like(x, depth + half)]); Z = np.vstack([y, y])
+            ax.plot_surface(X, Y, Z, color=fill, alpha=alpha, linewidth=lw, edgecolor=ec, shade=True)
+        handles.append(Patch(facecolor=fill, edgecolor=c, label=table["sets"][k].get("title") or f"Data set {chr(65 + k)}"))
     allx = np.concatenate([[p["x"] for p in summary[k]] for k in shown])
     ax.set_xlim(float(np.min(allx)), float(np.max(allx)))
     ax.set_ylim(-0.6, len(shown) - 0.4)
-    ax.set_zlim(floor, float(max(np.nanmax(y) for y in ys)) * 1.05 if max(np.nanmax(y) for y in ys) > 0 else 1)
-    ax.set_yticks(range(len(shown)), [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in shown], fontsize=size * 0.7)
+    top = float(max(np.nanmax(y) for y in ys))
+    ax.set_zlim(floor, rz[1] if rz[1] is not None else (top * 1.05 if top > 0 else 1))
+    leg = None
+    if look.get("names") == "legend":  # the data sets in a legend, the depth axis left bare
+        ax.set_yticks([])
+        if (graph.get("legend") or {}).get("show", True):
+            leg = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.8)
+    else:
+        ax.set_yticks(range(len(shown)), [h.get_label() for h in handles], fontsize=size * 0.7)
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(axis_title(graph.get("x") or {}, table.get("xTitle") or "X", table.get("xUnits") or ""), fontweight=bold, fontsize=size * 0.85)
     ax.set_zlabel(axis_title(graph.get("y") or {}, table.get("yTitle") or "Y", table.get("yUnits") or ""), fontweight=bold, fontsize=size * 0.85)
@@ -222,7 +260,7 @@ def ribbons_figure(fig, ax, table, graph, colors, size, walls=False):
     ax.set_box_aspect(None, zoom=0.8)
     three.view(ax, graph)
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 # ---------- parametric surfaces ----------
@@ -237,11 +275,17 @@ def param3d_figure(fig, ax, table, graph, colors, size):
         raise ValueError("A parametric surface needs U, V, X, Y and Z in grid order (as Analyze › Parametric Surface makes).")
     ax = three.axes3d(fig, ax)
     Xg, Yg, Zg = (V[:, i].reshape(nu, nv) for i in (2, 3, 4))
-    m = three.surface(ax, Xg, Yg, Zg, colormap(graph), bool(graph.get("flat")))
-    colorbar(fig, m, ax, graph, names[4], {}, shrink=0.6, pad=0.12)
+    look = graph.get("plot") or {}  # 0.6.23 (#135): one colour or the map, opacity, grid lines and their density, shape
+    cmap = colormap(graph)
+    if look.get("color"):
+        from matplotlib.colors import ListedColormap
+        cmap = ListedColormap([look["color"]])
+    m = three.surface(ax, Xg, Yg, Zg, cmap, bool(graph.get("flat")), look)
+    if not look.get("color"):
+        colorbar(fig, m, ax, graph, names[4], {}, shrink=0.6, pad=0.12)
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(names[2], fontweight=bold, fontsize=size * 0.85); ax.set_ylabel(names[3], fontweight=bold, fontsize=size * 0.85); ax.set_zlabel(names[4], fontweight=bold, fontsize=size * 0.85)
-    ax.set_box_aspect((np.ptp(Xg) or 1, np.ptp(Yg) or 1, np.ptp(Zg) or 1), zoom=0.78) if graph.get("equal", True) else ax.set_box_aspect(None, zoom=0.78)
+    ax.set_box_aspect((np.ptp(Xg) or 1, np.ptp(Yg) or 1, np.ptp(Zg) or 1), zoom=0.78) if look.get("aspect") != "box" else ax.set_box_aspect(None, zoom=0.78)
     ax.tick_params(labelsize=size * 0.75, pad=0)
     three.view(ax, graph)
     title(ax, graph, size)

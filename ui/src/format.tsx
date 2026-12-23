@@ -113,7 +113,7 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
   const k = () => p.s.column, L = () => p.s.plot ?? {};
   const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
   const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
-  return <div class="form maplook">
+  return <>
     <Show when={k() === "density2d"}>
       <label>Contours</label><span class="inline"><Pick value={L().contour ?? ""} set={v => put({ contour: v })} options={[["", "Filled, with lines"], ["filled", "Filled only"], ["lines", "Lines only"]]} />
         <Check label="Fill the lowest level too" value={!!L().fillLow} set={v => put({ fillLow: v })} /></span>
@@ -149,7 +149,49 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
         <span class="muted">up to</span><input type="number" min="0" step="any" style={{ width: "70px" }} placeholder="auto" value={L().rmax ?? ""} onChange={e => put({ rmax: n(e.currentTarget.value, 0, 1e12) || null })} /></span>
       <label>Calm</label><span class="inline"><span class="muted">below</span><input type="number" min="0" step="any" style={{ width: "70px" }} placeholder="none" title="Speeds below this count as calm: left out of the sectors and written in a circle at the middle" value={L().calm ?? ""} onChange={e => put({ calm: n(e.currentTarget.value, 0, 1e12) || null })} /><span class="muted">(in a circle at the middle)</span></span>
     </Show>
-  </div>;
+  </>;
+};
+
+/** 0.6.23 (#135): the Venn diagram, estimation plot, 3D ribbons and walls (on their Data Sets page) and the parametric
+ *  surface (its Plot page). */
+const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => {
+  const k = () => p.s.column, L = () => p.s.plot ?? {};
+  const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
+  const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
+  const Edges = (q: { what: string; usual: string }) => <><label>{q.what}</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", q.usual], ["colour", "A colour of its own"], ["none", "None"]]} />
+    <Show when={L().edge && L().edge !== "none"}><ColourBox title="Their colour" value={L().edge!} noAuto set={v => put({ edge: v })} /></Show>
+    <Show when={L().edge !== "none"}><span class="muted">width</span><input type="number" min="0" max="5" step="0.1" style={{ width: "60px" }} placeholder="auto" value={L().edgeWidth ?? ""} onChange={e => put({ edgeWidth: n(e.currentTarget.value, 0, 5) })} /></Show></span></>;
+  const Opacity = (q: { usual: string }) => <><label>Opacity</label><span class="inline"><input type="number" min="0" max="1" step="0.05" style={{ width: "70px" }} placeholder={q.usual} value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /><span class="muted">0 clear, 1 solid</span></span></>;
+  return <>
+    <Show when={k() === "venn"}>
+      <label>Circles</label><Pick value={L().proportional ?? ""} set={v => put({ proportional: v })} options={[["", "Areas to scale (the overlaps too)"], ["off", "Equal circles (the usual picture)"]]} />
+      <Opacity usual="0.35" /><Edges what="Borders" usual="Each set's colour" />
+      <label>In each region</label><Pick value={L().regions ?? ""} set={v => put({ regions: v })} options={[["", "The count"], ["percent", "The percentage of all items"], ["both", "The count and the percentage"], ["none", "Nothing"]]} />
+      <label>Names</label><Pick value={L().names ?? ""} set={v => put({ names: v })} options={[["", "Outside the circles"], ["inside", "Inside the circles"], ["legend", "In a legend"], ["none", "None"]]} />
+    </Show>
+    <Show when={k() === "estimation"}>
+      <label>Effect</label><span class="inline"><Pick value={L().effect ?? ""} set={v => put({ effect: v })} options={[["", "Mean difference (Welch)"], ["median", "Median difference (bootstrap)"], ["cohen", "Cohen's d"], ["hedges", "Hedges' g"]]} />
+        <Pick value={String(L().level ?? 0.95)} set={v => put({ level: +v })} options={[["0.9", "90% CI"], ["0.95", "95% CI"], ["0.99", "99% CI"]]} /></span>
+      <label>Gap before it</label><span class="inline"><input type="number" min="0.6" max="4" step="0.1" style={{ width: "60px" }} placeholder="1.6" value={L().gap ?? ""} onChange={e => put({ gap: n(e.currentTarget.value, 0.6, 4) })} /><span class="muted">group widths</span></span>
+      <label>Right axis</label><span class="inline"><span class="muted">from</span><input type="number" step="any" style={{ width: "70px" }} placeholder="auto" value={p.s.y2?.auto === false ? (p.s.y2?.min ?? "") : ""} onChange={e => p.set(x => { const m = p.s.y2?.auto === false ? p.s.y2.max : null; x.y2 = { ...x.y2, min: num(e.currentTarget.value), max: m }; x.y2.auto = x.y2.min === null && x.y2.max === null; })} />
+        <span class="muted">to</span><input type="number" step="any" style={{ width: "70px" }} placeholder="auto" value={p.s.y2?.auto === false ? (p.s.y2?.max ?? "") : ""} onChange={e => p.set(x => { const m = p.s.y2?.auto === false ? p.s.y2.min : null; x.y2 = { ...x.y2, max: num(e.currentTarget.value), min: m }; x.y2.auto = x.y2.min === null && x.y2.max === null; })} />
+        <input style={{ width: "160px" }} placeholder="Its title (automatic)" value={p.s.y2?.title ?? ""} onChange={e => p.set(x => { x.y2 = { ...x.y2, title: e.currentTarget.value }; })} /></span>
+    </Show>
+    <Show when={k() === "ribbon3d" || k() === "wall3d"}>
+      <Show when={k() === "ribbon3d"}><label>Ribbon width</label><span class="inline"><input type="number" min="0.05" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.6" value={L().barWidth ?? ""} onChange={e => put({ barWidth: n(e.currentTarget.value, 0.05, 1) })} /><span class="muted">of the space for each data set</span></span></Show>
+      <Opacity usual={k() === "wall3d" ? "0.55" : "0.85"} /><Edges what="Edges" usual="Each data set's colour" />
+      <label>Fill</label><span class="inline"><Pick value={L().fill ? "one" : ""} set={v => put({ fill: v === "one" ? (L().fill || "#D9DDE1") : "" })} options={[["", "Each data set's colour"], ["one", "One colour (the lines keep theirs)"]]} />
+        <Show when={L().fill}><ColourBox title="The fill" value={L().fill!} noAuto set={v => put({ fill: v })} /></Show></span>
+      <label>Names</label><Pick value={L().names === "legend" ? "legend" : ""} set={v => put({ names: v })} options={[["", "Along the depth axis"], ["legend", "In a legend"]]} />
+    </Show>
+    <Show when={k() === "param3d"}>
+      <label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", "The colour map (by Z)"], ["one", "One colour"]]} />
+        <Show when={L().color}><ColourBox title="The surface's colour" value={L().color!} noAuto set={v => put({ color: v })} /></Show></span>
+      <Opacity usual="1" /><Edges what="Grid lines" usual="As usual" />
+      <label>Grid density</label><span class="inline"><span class="muted">every</span><input type="number" min="1" max="50" step="1" style={{ width: "60px" }} placeholder="auto" value={L().stride ?? ""} onChange={e => { const v = n(e.currentTarget.value, 1, 50); put({ stride: v === null ? null : Math.round(v) }); }} /><span class="muted">grid lines</span></span>
+      <label>Shape</label><Pick value={L().aspect ?? ""} set={v => put({ aspect: v })} options={[["", "Its true shape"], ["box", "Stretched to fill the box"]]} />
+    </Show>
+  </>;
 };
 
 /** 0.6.12 (D76, #123): a matrix graph's own look (Format Graph › Plot), each option where the graph uses it. */
@@ -276,7 +318,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   const g = () => (last = out()!.project.graphs.find(x => x.id === gid()) ?? last)!, s = () => g().settings;
   const t = () => out()!.project.tables.find(x => x.id === g().table);
   /** 0.6.12–0.6.13 (D76, D78, #123): graphs whose data sets list did nothing get a Plot page of their own instead. */
-  const plotPage = () => t()?.kind === "matrix" || (t()?.kind === "multi" && [...POINTS3D, ...OTHERS, ...MAPS].includes(s().column));
+  const plotPage = () => t()?.kind === "matrix" || (t()?.kind === "multi" && [...POINTS3D, ...OTHERS, ...MAPS, "param3d"].includes(s().column));
   const set = (f: (s: GraphSettings) => void) => setG(g(), x => { f(x); return x; });
   /** 0.4.81 (#96): the legend's entries: yours in your order (those still drawn), then new ones as drawn. */
   const legendRows = (): LegendEntry[] => {
@@ -440,6 +482,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <Show when={t()?.kind === "multi" && s().column === "trisurf"}><Look3D s={s()} set={set} /></Show>
             <Show when={t()?.kind === "multi" && [...POINTS3D, ...OTHERS].includes(s().column)}><PointsLook s={s()} set={set} /></Show>
             <Show when={t()?.kind === "multi" && MAPS.includes(s().column)}><MapLook s={s()} set={set} /></Show>
+            <Show when={t()?.kind === "multi" && s().column === "param3d"}><Look3D s={s()} set={set} /><ColourBar s={s()} set={set} /></Show>
             {/* 0.6.19 (#132): a Taylor diagram's correlation ticks and its legend's statistics */}
             <Show when={s().column === "taylor"}><label>Correlation ticks</label><span class="inline taylorticks"><input style={{ width: "180px" }} placeholder="by the graph's size" title="Correlations to mark on the arc, separated by commas (empty: fewer on a small graph)" value={s().plot?.ticks ?? ""} onChange={e => set(x => { x.plot = { ...(x.plot ?? {}), ticks: e.currentTarget.value.trim() }; })} />
               <Pick value={s().plot?.stats ?? ""} set={v => set(x => { x.plot = { ...(x.plot ?? {}), stats: v }; })} options={[["", "r and RMSD in the legend when there is room"], ["on", "r and RMSD in the legend"], ["off", "Names only in the legend"]]} /></span>
@@ -474,6 +517,8 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={(s().column || "") === "box"}><label>Whiskers</label><Pick value={s().whiskers ?? ""} set={v => set(x => { x.whiskers = v; })} options={WHISKERS} /></Show>
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
+            {/* 0.6.23 (#135) */}
+            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column)}><MoreLook s={s()} set={set} /></Show>
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>

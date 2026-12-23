@@ -774,6 +774,8 @@ input.mono { font-family: var(--mono) !important; }
 .cmpdiag .cmpa { fill: var(--blue); }
 .form > .fsub { grid-column: 1 / -1; font-weight: 600; color: var(--text2); border-bottom: 1px solid var(--line2); margin-top: 6px; padding-bottom: 2px; }
 .form .cmpinline select { width: auto; max-width: 220px; }
+/* 0.6.23: the Variables row picks one variable per role, each as wide as its names */
+.form .roles select { width: auto; max-width: 180px; }
 /* 0.4.21 (J10): tabs inside an analysis window */
 .form > .ftabs { grid-column: 1 / -1; display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-top: 4px; }
 .ftabs button { padding: 6px 14px; border-bottom: 2px solid transparent; font: 500 10px var(--mono); letter-spacing: .08em; text-transform: uppercase; }

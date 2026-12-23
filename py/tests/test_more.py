@@ -1,91 +1,111 @@
-"""More statistics (B34), each against an independent result: kappa by its formula, McNemar's exact test by
-the binomial, three-way ANOVA by the balanced closed-form sums of squares, ANCOVA by nested models, the
-bootstrap repeatable with a fixed seed, and the smoothing spline by SciPy. Run: python -m unittest discover -s py/tests"""
+"""0.6.23 (#135): the options of the Venn diagram, estimation plot, 3D ribbons and walls and parametric surface
+(made-up data; the effects checked against their formulas)."""
+import math
 import os
 import sys
 import unittest
 import warnings
 
 import numpy as np
-from scipy import stats
 
-sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from datum import analysis as A  # noqa: E402
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+from datum import graph  # noqa: E402
 
-
-def counts(M, names, sets=None):
-    k = len(M[0])
-    return {"kind": "contingency", "rows": len(M), "rowTitles": names, "excluded": [], "sets": [{"title": n, "entry": "rep", "reps": 1} for n in (sets or names)],
-            "cols": [[None] * len(M)] + [[float(M[r][c]) for r in range(len(M))] for c in range(k)]}
+RNG = np.random.default_rng(7)
 
 
-class MoreStatistics(unittest.TestCase):
+def col(*groups):
+    n = max(len(g) for g in groups)
+    return {"kind": "column", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": t, "entry": "rep", "reps": 1} for t in "ABC"[:len(groups)]],
+            "cols": [[None] * n] + [list(g) + [None] * (n - len(g)) for g in groups]}
+
+
+def fig(t, g):
+    f, ax, leg, pts = graph.figure(t, dict(g, width=90, height=70))
+    f.canvas.draw()
+    return f, ax, leg, pts
+
+
+class Venn(unittest.TestCase):
     def setUp(self):
         warnings.simplefilter("ignore")
+        self.t = col(range(1, 11), range(6, 21))  # 10 and 15 items, 5 shared, 20 in all
 
-    def test_kappa_by_its_formula_and_mcnemar_by_the_binomial(self):
-        M = np.array([[20, 5], [10, 15]], float)
-        r = A.run("agreement", counts(M, ["Yes", "No"]), [], {})
-        n = M.sum()
-        po, pe = np.trace(M) / n, (M.sum(0) * M.sum(1)).sum() / n ** 2
-        self.assertIn(f"kappa = {round((po - pe) / (1 - pe), 3):g}", r["answer"])
-        exact = 2 * stats.binom.cdf(5, 15, 0.5)
-        rows = r["tabs"][0]["tables"][1]["rows"][0]
-        self.assertTrue(rows[0].startswith("McNemar's test (exact"))
-        self.assertAlmostEqual(float(rows[2]), exact, places=3)
-        big = A.run("agreement", counts([[10, 2, 1], [3, 12, 2], [1, 2, 9]], ["Low", "Mid", "High"]), [], {"weights": "quadratic"})
-        self.assertIn("Bowker", big["tabs"][0]["tables"][1]["rows"][0][0])
-        with self.assertRaises(ValueError):
-            A.run("agreement", counts([[1, 2, 3], [4, 5, 6]], ["a", "b"], ["a", "b", "c"]), [], {})
+    def test_regions_and_names(self):
+        _, ax, leg, _ = fig(self.t, {"column": "venn", "plot": {"regions": "percent", "names": "legend"}})
+        self.assertEqual(sorted(t.get_text() for t in ax.texts), ["25%", "25%", "50%"])
+        self.assertEqual([t.get_text() for t in leg.get_texts()], ["A (10)", "B (15)"])
+        _, ax, _, _ = fig(self.t, {"column": "venn", "plot": {"regions": "none", "names": "none"}})
+        self.assertFalse(ax.texts)
 
-    def test_three_way_anova_matches_the_balanced_sums_of_squares(self):
-        rng = np.random.default_rng(3)
-        n, rows, sets = 3, 2, [("Young / Drug"), ("Young / Placebo"), ("Old / Drug"), ("Old / Placebo")]
-        cols = [[None] * rows]
-        for k in range(4):
-            for j in range(n):
-                cols.append([10 + r + (k % 2) * 2 + (k // 2) + rng.normal(0, 1) for r in range(rows)])
-        t = {"kind": "grouped", "rows": rows, "rowTitles": ["Male", "Female"], "excluded": [], "sets": [{"title": s, "entry": "rep", "reps": n} for s in sets], "cols": cols}
-        r = A.run("threeway", t, [], {"rowname": "Sex", "bname": "Age", "cname": "Treatment"})
-        y = np.array([[[cols[1 + k * n + j][rr] for j in range(n)] for k in range(4)] for rr in range(rows)])  # rows × sets × reps
-        ssA = 4 * n * ((y.mean((1, 2)) - y.mean()) ** 2).sum()
-        tab = {row[0]: row for row in r["tabs"][0]["tables"][0]["rows"]}
-        self.assertAlmostEqual(float(tab["Sex"][1]), ssA, delta=1e-3 * max(ssA, 1))
-        self.assertIn("Sex × Age × Treatment", tab)
-        with self.assertRaises(ValueError):
-            A.run("threeway", dict(t, sets=[{"title": "no slash", "entry": "rep", "reps": n}] * 4), [], {})
+    def test_equal_circles_and_borders(self):
+        _, ax, _, _ = fig(self.t, {"column": "venn", "plot": {"proportional": "off", "edge": "#000000", "edgeWidth": 2.5, "alpha": 0.6}})
+        self.assertEqual({round(p.radius, 6) for p in ax.patches}, {1.0})
+        self.assertEqual({tuple(p.get_edgecolor()) for p in ax.patches}, {(0.0, 0.0, 0.0, 1.0)})
+        self.assertEqual({p.get_linewidth() for p in ax.patches}, {2.5})
+        self.assertAlmostEqual(ax.patches[0].get_facecolor()[3], 0.6)
 
-    def test_ancova_against_nested_models(self):
-        import pandas as pd
-        import statsmodels.formula.api as smf
-        rng = np.random.default_rng(1)
-        x = np.linspace(0, 10, 12)
-        ys = [2 + 0.5 * x + rng.normal(0, 0.4, 12), 4 + 0.5 * x + rng.normal(0, 0.4, 12)]
-        t = {"kind": "xy", "rows": 12, "xTitle": "Age", "excluded": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in "AB"], "cols": [list(x), list(ys[0]), list(ys[1])]}
-        r = A.run("ancova", t, [], {})
-        df = pd.DataFrame({"G": ["A"] * 12 + ["B"] * 12, "x": np.r_[x, x], "y": np.r_[ys[0], ys[1]]})
-        small, big = smf.ols("y ~ x", df).fit(), smf.ols("y ~ C(G) + x", df).fit()
-        F = ((small.ssr - big.ssr) / 1) / (big.ssr / big.df_resid)
-        self.assertIn(f"F = {float(f'{F:.4g}'):g}", r["answer"])
-        self.assertEqual(len(r["curves"]), 2)
 
-    def test_bootstrap_is_repeatable_and_brackets_the_estimate(self):
-        rng = np.random.default_rng(2)
-        t = {"kind": "column", "rows": 20, "excluded": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in "AB"], "cols": [[None] * 20, list(rng.normal(10, 2, 20)), list(rng.normal(13, 2, 20))]}
-        a, b = A.run("bootstrap", t, [], {"stat": "mean", "n": 2000}), A.run("bootstrap", t, [], {"stat": "mean", "n": 2000})
-        self.assertEqual(a["answer"], b["answer"])
-        lo, hi = (float(v) for v in a["tabs"][0]["tables"][0]["rows"][0][3].split(" to "))
-        self.assertTrue(lo < np.mean(t["cols"][1]) < hi)
-        self.assertIn("excludes 0", a["answer"])
+class Estimation(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore")
+        self.a, self.b = RNG.normal(10, 2, 14), RNG.normal(13, 2, 11)
+        self.t = col(self.a, self.b)
 
-    def test_smoothing_spline_matches_scipy(self):
-        from scipy.interpolate import make_smoothing_spline
-        x = np.linspace(0, 6, 30)
-        y = np.sin(x) + np.random.default_rng(4).normal(0, 0.1, 30)
-        t = {"kind": "xy", "rows": 30, "xTitle": "X", "excluded": [], "sets": [{"title": "S", "entry": "rep", "reps": 1}], "cols": [list(x), list(y)]}
-        r = A.run("smooth", t, [], {"method": "spline"})
-        self.assertTrue(np.allclose(r["table"]["cols"][1], make_smoothing_spline(x, y)(x)))
-        self.assertEqual(len(r["curves"][0]["x"]), 200)
+    def test_effects(self):
+        a, b = self.a, self.b
+        sp = math.sqrt(((len(a) - 1) * a.var(ddof=1) + (len(b) - 1) * b.var(ddof=1)) / (len(a) + len(b) - 2))
+        d = (b.mean() - a.mean()) / sp
+        e = graph.estimation_effect(a, b, "cohen", 0.95)
+        self.assertAlmostEqual(e[0], d, 12)
+        se = math.sqrt((len(a) + len(b)) / (len(a) * len(b)) + d * d / (2 * (len(a) + len(b))))
+        self.assertAlmostEqual(e[2] - e[0], 1.959963984540054 * se, 9)
+        g = graph.estimation_effect(a, b, "hedges", 0.95)
+        self.assertAlmostEqual(g[0], d * (1 - 3 / (4 * (len(a) + len(b)) - 9)), 12)
+        m = graph.estimation_effect(a, b, "median", 0.9)
+        self.assertAlmostEqual(m[0], np.median(b) - np.median(a), 12)
+        self.assertLess(m[1], m[0]); self.assertGreater(m[2], m[0])
+        self.assertEqual(m, graph.estimation_effect(a, b, "median", 0.9))  # the bootstrap repeats
+        w95, w99 = graph.estimation_effect(a, b, "", 0.95), graph.estimation_effect(a, b, "", 0.99)
+        self.assertGreater(w99[2] - w99[1], w95[2] - w95[1])
+
+    def test_gap_axis_and_title(self):
+        f, ax, _, pts = fig(self.t, {"column": "estimation", "plot": {"gap": 1.0, "effect": "hedges"}, "y2": {"auto": False, "min": -1, "max": 4, "title": "Effect size"}})
+        ax2 = [a for a in f.axes if a is not ax][0]
+        self.assertEqual(ax2.get_ylim(), (-1.0, 4.0))
+        self.assertEqual(ax2.get_ylabel(), "Effect size")
+        self.assertEqual(pts[-1][1], 2.0)  # the effect one group width past the second group
+
+
+class Ribbons(unittest.TestCase):
+    def setUp(self):
+        warnings.simplefilter("ignore")
+        n = 8
+        self.t = {"kind": "xy", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": t, "entry": "rep", "reps": 1} for t in "PQ"],
+                  "cols": [list(range(n)), list(RNG.random(n) * 5), list(RNG.random(n) * 5 + 2)]}
+
+    def test_width_legend_and_z_range(self):
+        _, ax, leg, _ = fig(self.t, {"column": "ribbon3d", "plot": {"barWidth": 0.2, "names": "legend"}, "z": {"auto": False, "min": -2, "max": 10}})
+        self.assertEqual([t.get_text() for t in leg.get_texts()], ["P", "Q"])
+        self.assertEqual(ax.get_zlim(), (-2.0, 10.0))
+        self.assertFalse(len(ax.get_yticks()))
+
+    def test_walls_fill(self):
+        _, ax, _, _ = fig(self.t, {"column": "wall3d", "plot": {"fill": "#FF0000", "alpha": 0.3}})
+        faces = [c for c in ax.collections if type(c).__name__ == "Poly3DCollection"]
+        self.assertTrue(all(abs(c.get_facecolor()[0][0] - 1) < 1e-6 and abs(c.get_facecolor()[0][3] - 0.3) < 1e-6 for c in faces))
+
+
+class Parametric(unittest.TestCase):
+    def test_one_colour_and_box(self):
+        warnings.simplefilter("ignore")
+        u, v = np.meshgrid(np.linspace(0, 1, 6), np.linspace(0, 2, 7), indexing="ij")
+        cols = [u.ravel(), v.ravel(), u.ravel() * 10, v.ravel(), (u * v).ravel()]
+        t = {"kind": "multi", "rows": u.size, "excluded": [], "rowTitles": [], "sets": [{"title": n, "entry": "rep", "reps": 1} for n in "UVXYZ"],
+             "cols": [[None] * u.size] + [list(c) for c in cols]}
+        f, ax, _, _ = fig(t, {"column": "param3d", "plot": {"color": "#00AA00", "aspect": "box"}})
+        self.assertFalse([a for a in f.axes if a.get_label() == "<colorbar>"])
+        self.assertTrue(np.allclose(ax.get_box_aspect() / ax.get_box_aspect()[0], [1, 1, 3 / 4]))  # the default box, not 10 : 2 : 2
 
 
 if __name__ == "__main__":

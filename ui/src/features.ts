@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.22";
+export const VERSION_NOW = "0.6.23";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -91,6 +91,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.20": "Formulas kept by Change Table Type, a complete AI Link",
   "0.6.21": "Variable roles and series lists for graphs of many variables",
   "0.6.22": "Plot pages for density, clustered heat map, correlation plot and wind rose",
+  "0.6.23": "Options for Venn diagrams, estimation plots, 3D ribbons and walls, parametric surfaces",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -357,6 +358,7 @@ export const FEATURES: Feature[] = [
   ["J28", "Formulas kept by Change Table Type, a complete AI Link", "0.6.20", "Change Table Type keeps column formulas, their data set letters moved to the new places; the AI Link accepts every graph type, explains every setting, and says what it changed and what it could not keep.", ""],
   ["J29", "Variable roles and series lists for graphs of many variables", "0.6.21", "Format Graph › Plot › Variables picks the variable for each role (X, Y, Z, size, colour, corners, components); colour by row-title groups; the variables shown, hidden, ordered and coloured; a 3D waterfall's curves too.", ""],
   ["J30", "Plot pages for density, clustered heat map, correlation plot and wind rose", "0.6.22", "Contours and points of a 2D density; scaling, clustering, linkage, dendrograms and values of a clustered heat map; method, shape, triangles and significance of a correlation plot; sectors, speed classes, radial scale and calm of a wind rose; colour bar number formats; normalised Taylor diagrams.", ""],
+  ["J31", "Options for Venn diagrams, estimation plots, 3D ribbons and walls, parametric surfaces", "0.6.23", "Venn circles, borders, region labels and names; estimation effects (mean or median difference, Cohen's d, Hedges' g), CI level, gap and right axis; ribbon width, opacity, edges, fill and legend; a parametric surface's colour, grid and shape.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],

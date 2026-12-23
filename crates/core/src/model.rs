@@ -812,6 +812,19 @@ pub struct PlotLook {
     pub arcs: String,
     /// A 2D density: the lowest level filled (usually left clear).
     pub fill_low: bool,
+    /// 0.6.23 (#135): a Venn diagram's `regions` ("" counts, percent, both, none), `names` ("" outside, inside, legend,
+    /// none; 3D ribbons and walls: "" on the depth axis, legend) and `proportional` ("" areas to scale, "off" equal
+    /// circles); an estimation plot's `effect` ("" mean difference, median, cohen, hedges), CI `level` (none = 0.95) and
+    /// `gap` before the effect (none = 1.6 group widths); 3D ribbons' and walls' one `fill` colour; a parametric
+    /// surface's `aspect` ("" its true shape, "box" stretched to the box).
+    pub regions: String,
+    pub names: String,
+    pub proportional: String,
+    pub effect: String,
+    pub level: Option<f64>,
+    pub gap: Option<f64>,
+    pub fill: String,
+    pub aspect: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

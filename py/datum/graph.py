@@ -2707,6 +2707,9 @@ def estimation_figure(fig, ax, table, graph, colors, size):
         ax.text(0.5, 0.5, "An estimation plot compares two groups: enter values in two data sets", transform=ax.transAxes, ha="center", va="center", color="#8D9AAB", wrap=True)
         return fig, ax, None, []
     points, names = [], []
+    look = graph.get("plot") or {}  # 0.6.23 (#135): the effect, its CI level, the gap before it, the right axis
+    gap = float(look["gap"]) if isinstance(look.get("gap"), (int, float)) and 0.6 <= look["gap"] <= 4 else 1.6
+    xe = 1 + gap  # where the effect stands
     span = max(float(np.ptp(np.concatenate([v for _, v in data]))), 1e-12) * 1.15
     plot_h, plot_w = max(20, graph.get("height") or 60) * 2.835 * 0.7, max(20, graph.get("width") or 80) * 2.835 * 0.65  # points
     for i, (k, v) in enumerate(data):
@@ -2716,34 +2719,73 @@ def estimation_figure(fig, ax, table, graph, colors, size):
         mark_dots(ax, k, xs, v, [list(c) for _, c in cells[k]])
         ax.plot(xs, v, linestyle="none", marker=SYMBOLS.get(st["symbol"], "o") or "o", markersize=st["size"], color=st["color"], markerfacecolor=rgba(st["face"] or st["color"], st["malpha"]) if st["mfilled"] else "none", zorder=3)
         m = float(v.mean())
-        ax.hlines(m, i - 0.32, 2.65, color=st["color"], linewidth=0.8, linestyle=":", zorder=1)
+        eff = look.get("effect") or ""  # the line marks what the effect compares, and reaches it when they share units
+        ax.hlines(float(np.median(v)) if eff == "median" else m, i - 0.32, i + 0.32 if eff in ("cohen", "hedges") else xe + 0.05, color=st["color"], linewidth=0.8, linestyle=":", zorder=1)
         points.append([k, float(i), m, len(v), float(v.std(ddof=1)) if len(v) > 1 else 0.0, 0.0])
         names.append(table["sets"][k].get("title") or f"Data set {chr(65 + k)}")
     (ka, a), (kb, b) = data
-    d = float(b.mean() - a.mean())
-    if len(a) > 1 and len(b) > 1:
-        va, vb = a.var(ddof=1) / len(a), b.var(ddof=1) / len(b)
-        se = math.sqrt(va + vb)
-        df = (va + vb) ** 2 / (va ** 2 / (len(a) - 1) + vb ** 2 / (len(b) - 1)) if va + vb > 0 else 1.0
-        h = float(sst.t.ppf(0.975, df)) * se
-    else:
-        h = float("nan")
+    level = float(look["level"]) if isinstance(look.get("level"), (int, float)) and 0.5 <= look["level"] < 1 else 0.95
+    d, lo_, hi_, what, zero = estimation_effect(a, b, look.get("effect") or "", level)
     ax.set_xticks([0, 1], names)
-    ax.set_xlim(-0.6, 3.1)
+    ax.set_xlim(-0.6, xe + 0.5)
     ax.tick_params(axis="x", length=0)
     axes(ax, table, graph, [[0, 0, float(min(a.min(), b.min()))]], only_y=True)
     lo, hi = ax.get_ylim()
     ax2 = ax.twinx()
-    ax2.set_ylim(lo - float(a.mean()), hi - float(a.mean()))  # the difference axis: zero at the first group's mean
+    if zero is not None:  # a difference in the data's units: zero at the first group's mean (or median)
+        ax2.set_ylim(lo - zero, hi - zero)
+    else:  # a standardised effect has its own scale: zero and the whole interval in view
+        top, bot = max(0.0, hi_ if math.isfinite(hi_) else d), min(0.0, lo_ if math.isfinite(lo_) else d)
+        pad = 0.15 * ((top - bot) or 1.0)
+        ax2.set_ylim(bot - pad, top + pad)
+    y2 = graph.get("y2") or {}
+    rg = own_range(y2)
+    if rg:
+        ax2.set_ylim(rg[0] if rg[0] is not None else ax2.get_ylim()[0], rg[1] if rg[1] is not None else ax2.get_ylim()[1])
     for side in ("top", "left"):
         ax2.spines[side].set_visible(False)
-    ax2.errorbar([2.6], [d], yerr=[[h], [h]] if math.isfinite(h) else None, fmt="o", color="#222222", markersize=size * 0.55, capsize=graph.get("cap", 3), elinewidth=1.2, zorder=4)
+    err = [[d - lo_], [hi_ - d]] if math.isfinite(lo_) and math.isfinite(hi_) else None
+    ax2.errorbar([xe], [d], yerr=err, fmt="o", color="#222222", markersize=size * 0.55, capsize=graph.get("cap", 3), elinewidth=1.2, zorder=4)
     ax2.axhline(0, color="#8D9AAB", linewidth=0.6, zorder=0)
-    ax2.set_ylabel(f"Difference ({names[1]} − {names[0]})"[:60] + "\n(mean, 95% CI, Welch)", fontsize=size * 0.9)
+    pc = f"{100 * level:g}%"
+    ax2.set_ylabel(y2.get("title") or (f"{what[0]} ({names[1]} − {names[0]})"[:60] + f"\n({what[1]}, {pc} CI)"), fontsize=size * 0.9)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
-    points.append([-1, 2.6, d + float(a.mean()), 0, 0.0, 0.0])
+    points.append([-1, xe, d + zero if zero is not None else float("nan"), 0, 0.0, 0.0])
     return fig, ax, None, points
+
+
+def estimation_effect(a, b, how, level):
+    """0.6.23 (#135): an estimation plot's effect of B against A with its CI at `level`: (effect, low, high, (name,
+    method), the right axis's zero in data units or None for a standardised effect). "" the mean difference (Welch's
+    t); "median" the median difference (percentile bootstrap, 4000 resamples, seed 1); "cohen" Cohen's d and "hedges"
+    Hedges' g (pooled SD; the normal approximation of Hedges & Olkin 1985 for the CI)."""
+    from scipy import stats as sst
+    na, nb, q = len(a), len(b), 0.5 + level / 2
+    nan = float("nan")
+    if how == "median":
+        d = float(np.median(b) - np.median(a))
+        rng = np.random.default_rng(1)
+        boot = np.median(b[rng.integers(0, nb, (4000, nb))], 1) - np.median(a[rng.integers(0, na, (4000, na))], 1)
+        lo, hi = (float(x) for x in np.quantile(boot, [1 - q, q]))
+        return d, lo, hi, ("Median difference", "bootstrap"), float(np.median(a))
+    if how in ("cohen", "hedges"):
+        if na < 2 or nb < 2:
+            return nan, nan, nan, ("Cohen's d" if how == "cohen" else "Hedges' g", "pooled SD"), None
+        sp = math.sqrt(((na - 1) * a.var(ddof=1) + (nb - 1) * b.var(ddof=1)) / (na + nb - 2))
+        d = float((b.mean() - a.mean()) / sp) if sp > 0 else nan
+        se = math.sqrt((na + nb) / (na * nb) + d * d / (2 * (na + nb))) if math.isfinite(d) else nan
+        j = 1 - 3 / (4 * (na + nb) - 9) if how == "hedges" else 1.0
+        z = float(sst.norm.ppf(q))
+        return d * j, (d - z * se) * j, (d + z * se) * j, ("Cohen's d" if how == "cohen" else "Hedges' g", "pooled SD"), None
+    d = float(b.mean() - a.mean())
+    if na > 1 and nb > 1:
+        va, vb = a.var(ddof=1) / na, b.var(ddof=1) / nb
+        df = (va + vb) ** 2 / (va ** 2 / (na - 1) + vb ** 2 / (nb - 1)) if va + vb > 0 else 1.0
+        h = float(sst.t.ppf(q, df)) * math.sqrt(va + vb)
+    else:
+        h = nan
+    return d, d - h, d + h, ("Difference", "mean, Welch"), float(a.mean())
 
 
 
