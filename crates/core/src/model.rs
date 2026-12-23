@@ -863,6 +863,15 @@ pub struct PlotLook {
     pub hole: Option<f64>,
     pub center_text: String,
     pub other: Option<f64>,
+    /// 0.6.27 (#141): XY graphs: `fill_under` each curve (to zero; a waterfall's to its baseline), a symbol `every`
+    /// nth point, the error bars' line width (`err_width`); the line's `shape` ("" straight, steps, smooth). Waterfalls
+    /// also use `label_place` ("" at the line's end, legend, none) and `color_by` ("map"); polar graphs `start`,
+    /// `clockwise`, `angle_units` ("" degrees, "radians") and the radius labels' `label_angle` (degrees).
+    pub fill_under: bool,
+    pub every: Option<u32>,
+    pub err_width: Option<f64>,
+    pub angle_units: String,
+    pub label_angle: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -1009,6 +1018,9 @@ pub struct SetStyle {
     pub pattern_alpha: Option<f64>,
     #[serde(rename = "patternWidth")]
     pub pattern_width: Option<f64>,
+    /// 0.6.27 (#141): the line's style: "" solid, "dashed", "dotted" or "dashdot".
+    #[serde(default)]
+    pub dash: String,
 }
 
 /// 0.4.17 (#59): the fill patterns offered (the engine draws each as a hatch).
@@ -1016,7 +1028,7 @@ pub const PATTERNS: [&str; 9] = ["diag", "rdiag", "horiz", "vert", "cross", "xcr
 
 impl Default for SetStyle {
     fn default() -> Self {
-        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, face: String::new(), fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None }
+        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, face: String::new(), fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None, dash: String::new() }
     }
 }
 

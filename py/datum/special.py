@@ -141,21 +141,38 @@ def waterfall_figure(fig, ax, table, graph, colors, size, summary):
         return fig, ax, None, []
     span = max(float(np.nanmax(c[3]) - np.nanmin(c[3])) for c in curves) or 1.0
     step = float(graph.get("offset") or 0) or 0.6 * span  # 0 = automatic
+    look = graph.get("plot") or {}  # 0.6.27 (#141): fill under each curve, where the names go, colours from a colour map
+    lo = min(float(np.nanmin(c[3])) for c in curves)
+    if look.get("colorBy") == "map":
+        from .graph import colormap
+        cm_ = colormap(graph)
+        tone = [cm_(i / max(len(curves) - 1, 1)) for i in range(len(curves))]
+    else:
+        tone = [c[4]["color"] for c in curves]
+    handles = []
     for i, (k, name, x, y, st) in enumerate(curves):
         lift = i * step
-        ax.plot(x, y + lift, color=st["color"], linewidth=st["width"] * 1.2, marker=SYMBOLS.get(st["symbol"], "") if graph.get("points") == "each" else None,
-                markersize=st["size"] * 0.6, zorder=3 + i)
+        o = np.argsort(x)
+        h, = ax.plot(x, y + lift, color=tone[i], linewidth=st["width"] * 1.2, linestyle=st["dash"], marker=SYMBOLS.get(st["symbol"], "") if graph.get("points") == "each" else None,
+                     markersize=st["size"] * 0.6, zorder=3 + 2 * i, label=name)
+        handles.append(h)
+        if look.get("fillUnder"):  # filled down to the curve's own baseline, so it hides what is behind it
+            ax.fill_between(x[o], lo + lift, y[o] + lift, color=tone[i], alpha=0.25, linewidth=0, zorder=2 + 2 * i)
         j = int(np.nanargmax(x))
-        ax.annotate(name, (x[j], y[j] + lift), xytext=(4, 0), textcoords="offset points", fontsize=size * 0.75, color=st["color"], va="center")
+        if not look.get("labelPlace"):
+            ax.annotate(name, (x[j], y[j] + lift), xytext=(4, 0), textcoords="offset points", fontsize=size * 0.75, color=tone[i], va="center")
     xa, ya = graph.get("x") or {}, graph.get("y") or {}
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(axis_title(xa, table.get("xTitle", ""), table.get("xUnits", "")), fontsize=size, fontweight=bold)
     ax.set_ylabel(axis_title(ya, table.get("yTitle", ""), table.get("yUnits", "")) + " (offset)", fontsize=size, fontweight=bold)
     ax.set_yticks([])
     ax.tick_params(labelsize=size * 0.85)
-    ax.margins(x=0.12)
+    ax.margins(x=0.12 if not look.get("labelPlace") else 0.03)
+    leg = None
+    if look.get("labelPlace") == "legend" and (graph.get("legend") or {}).get("show", True):
+        leg = ax.legend(handles=handles[::-1], loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0, fontsize=size * 0.8)  # the top curve first
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 def radar_figure(fig, ax, table, graph, colors, size):

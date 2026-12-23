@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.6.27 — 2026-12-23
+
+XY graphs: line styles per data set, straight, stepped or smooth lines, fills, symbols every nth point, waterfall and polar options
+
+**New** (XY graphs, on Format Graph › Data Sets)
+- **Line style per data set**: solid, dashed, dotted or dash-dot. It also applies on polar graphs and waterfalls.
+- **Lines**:
+  - straight, steps, or smooth (a curve that never goes past a point);
+  - fill under each curve;
+  - a symbol every so many points;
+  - the error bars' line width.
+- **Waterfall**: curves filled underneath; colours from the colour map; the names at each line's end, in a legend, or hidden.
+- **Polar**:
+  - where 0° stands, and clockwise or anticlockwise;
+  - angle labels in degrees or radians;
+  - the angle the radius labels stand along.
+
 ## 0.6.26 — 2026-12-23
 
 Pies and donuts: a slices list with colours and pull-out, labels inside or outside, start, direction, borders, the donut's hole, and small slices as Other

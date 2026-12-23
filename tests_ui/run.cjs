@@ -2167,6 +2167,28 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a pie's slices pulled out and its labels (0.6.26, #140)", ss.some(x => (x.pull ?? []).length === 1) && ss.some(x => x.label === "namepct"), JSON.stringify(ss));
     await q.close();
   }
+  // 0.6.27 (#141): an XY graph's line shape and a data set's line style
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.graphs[0].settings.column = "scatter";
+      Object.assign(f.state.project.tables[0], { kind: "xy" });
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("Lines") + span select', "smooth"); await q.waitForTimeout(150);
+    await q.selectOption('.dlg .setfmt tbody tr:nth-child(1) td:nth-last-child(3) select', "dashed"); await q.waitForTimeout(150);
+    const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
+    check("an XY graph's line shape and a data set's line style (0.6.27, #141)", ss.some(x => x.plot?.shape === "smooth") && ss.some(x => x.sets?.[0]?.dash === "dashed"), JSON.stringify(ss.map(x => [x.plot?.shape, x.sets?.map(y => y.dash)])));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

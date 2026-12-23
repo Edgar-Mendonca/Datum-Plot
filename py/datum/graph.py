@@ -166,6 +166,22 @@ def colorbar(fig, m, ax, graph, label, label_kw=None, tick=None, **kw):
     return cb
 
 
+DASH = {"": "-", "dashed": "--", "dotted": ":", "dashdot": "-."}  # 0.6.27 (#141): a data set's line style
+
+
+def smooth_line(xs, ys, n=300):
+    """0.6.27 (#141): a smooth line through the points that never overshoots them (a monotone cubic, PCHIP); the
+    points themselves when they cannot carry one (fewer than three, or X not increasing)."""
+    from scipy.interpolate import PchipInterpolator
+    x, y = np.asarray(xs, float), np.asarray(ys, float)
+    ok = np.isfinite(x) & np.isfinite(y)
+    x, y = x[ok], y[ok]
+    if len(x) < 3 or np.any(np.diff(x) <= 0):
+        return x, y
+    u = np.linspace(x[0], x[-1], n)
+    return u, PchipInterpolator(x, y)(u)
+
+
 def style_of(graph, k, colors=OKABE_ITO):
     """A data set's look: saved settings over the defaults for its position."""
     s = (graph.get("sets") or [])[k] if k < len(graph.get("sets") or []) else {}
@@ -173,7 +189,7 @@ def style_of(graph, k, colors=OKABE_ITO):
     look, own = graph.get("setLook") or {}, mine(graph)
     s = {**s, **{k_: v for k_, v in look.items() if k_ in ("errColor", "alpha", "edgeAlpha", "markerAlpha", "markerEdgeAlpha", "markerFilled")
                  and v not in (None, "") and s.get(k_) in (None, "")}}
-    return {"show": s.get("show", True), "color": s.get("color") or colors[k % len(colors)], "symbol": s.get("symbol") or SYMBOL_ORDER[k % 8],
+    return {"show": s.get("show", True), "color": s.get("color") or colors[k % len(colors)], "symbol": s.get("symbol") or SYMBOL_ORDER[k % 8], "dash": DASH.get(s.get("dash") or "", "-"),
             # 0.4.61: a style file's line width and symbol size win over each data set's
             # 0.4.78 (#91): …unless you set them on this data set yourself
             "size": (None if f"sets.{k}.size" in own else graph.get("_ms")) or s.get("size") or 6, "filled": s.get("filled", True), "line": s.get("line"),
@@ -1643,6 +1659,9 @@ def _build(table, graph, overlays=(), fig=None):
     bf, bt = ya.get("breakFrom"), ya.get("breakTo")
     broken = bf is not None and bt is not None and bt > bf and ya.get("scale") != "log" and not extra  # 0.5.20 (#100): a right Y axis keeps the break
 
+    look = graph.get("plot") or {}  # 0.6.27 (#141): line shape, fill under the curves, symbols every nth point, error bar width
+    shape = look.get("shape") if look.get("shape") in ("steps", "smooth") else ""
+
     def plot_sets(ax, which=None):
         """Draws the data sets (all, or only those on the left or right Y axis) into `ax`."""
         points = []
@@ -1672,7 +1691,7 @@ def _build(table, graph, overlays=(), fig=None):
                 mark_dots(ax, k, ex, ey, [[p.get("row"), None] for p in pts for _ in p["values"]])
                 ax.plot(ex, ey, linestyle="none", marker=mk or "o", markersize=st["size"], markerfacecolor=face, markeredgecolor=st["medge"] or col, color=col, label=label, zorder=3)
                 if line:
-                    ax.plot(xs, ys, color=col, linewidth=st["width"], zorder=2)
+                    ax.plot(*(smooth_line(xs, ys) if shape == "smooth" else (xs, ys)), color=col, linewidth=st["width"], linestyle=st["dash"], drawstyle="steps-mid" if shape == "steps" else "default", zorder=2)
             else:
                 yerr = None
                 if err != "none":
@@ -1681,8 +1700,18 @@ def _build(table, graph, overlays=(), fig=None):
                 if yerr is not None and graph.get("errorBand"):  # 0.4.42 (D41): the error as a shaded band
                     ax.fill_between(xs, np.asarray(ys) - np.asarray(yerr[0]), np.asarray(ys) + np.asarray(yerr[1]), color=st["err"] or col, alpha=0.2, linewidth=0, zorder=1)
                     yerr = None
-                ax.errorbar(xs, ys, yerr=yerr, linestyle="-" if line else "none", linewidth=st["width"], marker=mk or None, markersize=st["size"],
-                            markerfacecolor=face, markeredgecolor=st["medge"] or col, color=col, ecolor=st["err"] or col, elinewidth=1.0, capsize=graph.get("cap", 3), capthick=1.0, label=label, zorder=3)
+                # 0.6.27 (#141): the line's style and shape (straight, steps, smooth), a symbol every nth point, the error bars' width
+                own_line = line and shape == "smooth"
+                if own_line:
+                    ax.plot(*smooth_line(xs, ys), color=col, linewidth=st["width"], linestyle=st["dash"], zorder=2.9)
+                ew = float(look["errWidth"]) if isinstance(look.get("errWidth"), (int, float)) and look["errWidth"] > 0 else 1.0
+                c = ax.errorbar(xs, ys, yerr=yerr, linestyle=st["dash"] if line and not own_line else "none", drawstyle="steps-mid" if shape == "steps" else "default", linewidth=st["width"], marker=mk or None, markersize=st["size"],
+                                markerfacecolor=face, markeredgecolor=st["medge"] or col, color=col, ecolor=st["err"] or col, elinewidth=ew, capsize=graph.get("cap", 3), capthick=ew, label=label, zorder=3)
+                if isinstance(look.get("every"), (int, float)) and look["every"] > 1:
+                    c[0].set_markevery(int(look["every"]))
+            if look.get("fillUnder") and not big:  # the area between each curve and zero
+                fx, fy = smooth_line(xs, ys) if shape == "smooth" and line else (np.asarray(xs, float), np.asarray(ys, float))
+                ax.fill_between(fx, 0, fy, step="mid" if shape == "steps" else None, color=col, alpha=0.15, linewidth=0, zorder=1)
             points += [[k, p["x"], centre_of(p, err), p["n"], p["sd"], p["sem"]] for p in (pts[::len(pts) // 2000 + 1] if big else pts)]  # hover: a sample of a big set
         return points
 
@@ -2555,7 +2584,7 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
             continue
         th, r = np.radians([p["x"] for p in pts]), [p["mean"] for p in pts]
         line = st["line"] if st["line"] is not None else graph.get("line", False)
-        ax.plot(th, r, linestyle="-" if line else "none", linewidth=st["width"], marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.8,
+        ax.plot(th, r, linestyle=st["dash"] if line else "none", linewidth=st["width"], marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.8,
                 color=st["color"], markerfacecolor=(st["face"] or st["color"]) if st["filled"] else "none", label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
     ya, xa = graph.get("y") or {}, graph.get("x") or {}
     if own_range(ya):
@@ -2577,6 +2606,15 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
                 lo, hi = ax.get_ylim()
                 if (hi - lo) / st_ <= 100:
                     axis.set_major_locator(MultipleLocator(st_))
+    look = graph.get("plot") or {}  # 0.6.27 (#141): where 0° is and which way angles run, radians, the radius labels' angle
+    if isinstance(look.get("start"), (int, float)) or look.get("clockwise"):
+        ax.set_theta_zero_location("N", offset=-float(look.get("start") or 0))  # 0° at `start` degrees clockwise from the top
+        ax.set_theta_direction(-1 if look.get("clockwise") else 1)
+    if look.get("angleUnits") == "radians":
+        from matplotlib.ticker import FuncFormatter
+        ax.xaxis.set_major_formatter(FuncFormatter(pi_label))
+    if isinstance(look.get("labelAngle"), (int, float)):
+        ax.set_rlabel_position(float(look["labelAngle"]))
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     if xa.get("title"):
         ax.set_xlabel(xa["title"], fontweight=bold, labelpad=size * 0.6)

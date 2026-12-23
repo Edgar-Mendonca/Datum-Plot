@@ -265,6 +265,8 @@ Grouped graphs (0.6.25): **Lines** draw the error **As a shaded band** when aske
 
 Parts of a whole (0.6.26): the **Data Sets** page of a pie, donut or bars stacked to 100 % lists the **Slices** (the table's rows): each can be shown, hidden and ordered, take a colour of its own and, on a pie or donut, be **Pulled out**. **Labels** show the percent, the name, the value or a mix, inside the slices or **Outside, with lines**, with their decimals, the smallest slice labelled and their colour. **Slices** sets where the first one starts and whether they run **Anticlockwise**; **Small slices** below a percentage in every whole become one slice, Other; **Slice borders** take a colour and width. A donut's **Hole** sets its size and can hold text ({total} for the whole's total).
 
+XY graphs (0.6.27): each data set's **Line style** (solid, dashed, dotted, dash-dot) is in the **Data Sets** table. The page also sets the **Lines** (straight, steps, or smooth: a curve that never goes past a point), **Fill under each curve**, **Symbols** every so many points and the error bars' width. A **waterfall**'s curves can be **Filled underneath** and take their colours **From the colour map**, with their **Names** at each line's end, in a legend or hidden. A **polar** graph sets where 0° stands and whether **Angles** run **Clockwise**, labels them in degrees or radians, and sets the angle of the **Radius labels**.
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)

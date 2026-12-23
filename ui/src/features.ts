@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.26";
+export const VERSION_NOW = "0.6.27";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -95,6 +95,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.24": "Column graphs: point spread, violins, notches, joining lines, densities",
   "0.6.25": "Grouped graphs: bands, heat map titles and cells, stacks, radar, 3D bars",
   "0.6.26": "Pies and donuts: a slices list, labels, shape and small slices",
+  "0.6.27": "XY graphs: line styles and shapes, fills, waterfall and polar options",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -365,6 +366,7 @@ export const FEATURES: Feature[] = [
   ["J32", "Column graphs: point spread, violins, notches, joining lines, densities", "0.6.24", "No symbol hides a data set's points; bee swarm, jitter or a line and its width; a violin's inner mark; box notches and the mean; before–after lines by direction; kernel densities as counts or scaled, filled or not, with or without a rug; axis ranges and gridlines on distribution graphs.", ""],
   ["J33", "Grouped graphs: bands, heat map titles and cells, stacks, radar, 3D bars", "0.6.25", "Shaded error bands on grouped lines and axis titles on heat maps (both ignored before); the gap inside groups; stack totals and order; heat map swap, square cells, values and borders; radar start, direction, grid, labels and fill; 3D bars coloured by height.", ""],
   ["J34", "Pies and donuts: a slices list, labels, shape and small slices", "0.6.26", "Each part's colour, show, order and pull-out; labels as percent, name, value or a mix, inside or outside with lines, decimals and the smallest labelled; start angle, direction, borders, donut hole and its text; small parts grouped as Other.", ""],
+  ["J35", "XY graphs: line styles and shapes, fills, waterfall and polar options", "0.6.27", "Each data set's line style; straight, stepped or smooth lines; fill under the curves; a symbol every nth point; error bar width; waterfall fills, colour map and names; polar start, direction, radians and radius labels.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
