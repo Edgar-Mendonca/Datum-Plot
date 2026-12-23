@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.24 — 2026-12-23
+
+Column graphs: No symbol honoured, axis ranges on distribution graphs, point spread, violin marks, notches, joining lines and density options
+
+**Fixed**
+- **No symbol** on a data set now hides its points on every column graph. It used to fall back to circles, on violins too.
+- Rainclouds now follow the Y axis's range and gridlines, ridgelines the X axis's range, and kernel densities both, plus their line width.
+
+**New** (column graphs, on Format Graph › Data Sets)
+- **Point spread**: a bee swarm, a repeatable jitter or a straight line, and how wide.
+- **Violins**: inside, a quartile bar and the median, quartile lines, the median line, or nothing.
+- **Box plots**: notches (the median's 95 % confidence interval) and the mean as a symbol.
+- **Before–after**: joining lines in grey, coloured by direction (up or down) or in one colour, with their width and opacity.
+- **Kernel densities**: curves as densities, counts per unit of X or scaled to a top of 1; filled or not; with or without the rug.
+
 ## 0.6.23 — 2026-12-23
 
 Options for Venn diagrams, estimation plots, 3D ribbons and walls and parametric surfaces; the new Plot pages laid out properly

@@ -29,7 +29,8 @@ export interface CustomEntry { id: string; kind: "line" | "symbol" | "linesymbol
 export interface PlotLook { color?: string; alpha?: number | null; edge?: string; edgeWidth?: number | null; stride?: number | null; contour?: string; labels?: boolean; values?: boolean; barWidth?: number | null; lineWidth?: number | null; /** 0.6.13 (D78). */ symbol?: string; size?: number | null; points?: string; drops?: boolean; /** 0.6.19 (#132): Taylor. */ ticks?: string; stats?: string;
   /** 0.6.22 (#135): clustered heat map, correlation plot, wind rose, Taylor, 2D density. */ scale?: string; cluster?: string; linkage?: string; distance?: string; dendro?: number | null; rowLabels?: string;
   method?: string; shape?: string; upper?: string; lower?: string; signif?: number | null; decimals?: number | null; sectors?: number | null; bins?: string; classes?: number | null; radial?: string; rmax?: number | null; calm?: number | null; normalize?: boolean; arcs?: string; fillLow?: boolean;
-  /** 0.6.23 (#135): Venn, estimation plot, 3D ribbons and walls, parametric surface. */ regions?: string; names?: string; proportional?: string; effect?: string; level?: number | null; gap?: number | null; fill?: string; aspect?: string }
+  /** 0.6.23 (#135): Venn, estimation plot, 3D ribbons and walls, parametric surface. */ regions?: string; names?: string; proportional?: string; effect?: string; level?: number | null; gap?: number | null; fill?: string; aspect?: string;
+  /** 0.6.24 (#138): column graphs. */ spread?: string; spreadWidth?: number | null; inner?: string; notch?: boolean; meanMark?: boolean; lines?: string }
 /** 0.6.15 (D77): a data set of another XY table on a graph (by its lasting number), with its look. */
 export interface Extra { table: number; uid: number; style: SetStyle }
 export interface GraphSettings { /** 0.6.12 (D76). */ plot?: PlotLook; /** 0.6.15 (D77). */ extra?: Extra[];

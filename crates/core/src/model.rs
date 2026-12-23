@@ -825,6 +825,16 @@ pub struct PlotLook {
     pub gap: Option<f64>,
     pub fill: String,
     pub aspect: String,
+    /// 0.6.24 (#138): column graphs: the points' `spread` ("" bee swarm, "jitter", "line") and half-width
+    /// (`spread_width`, in group widths); a violin's `inner` mark ("" box, "quartiles", "median", "none"); box `notch`es
+    /// and the mean as a symbol (`mean_mark`); before–after `lines` ("" grey, "direction" or a colour). Kernel densities
+    /// also use `scale` ("" density, "count", "max"), `fill` ("none": lines only), `points` ("hide": no rug), `line_width`.
+    pub spread: String,
+    pub spread_width: Option<f64>,
+    pub inner: String,
+    pub notch: bool,
+    pub mean_mark: bool,
+    pub lines: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

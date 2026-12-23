@@ -62,7 +62,7 @@
     "axis.minorStep": "A minor tick every so many axis units (null = automatic)",
     "setLook": "Every data set's look at once (Format Graph's Data Sets header row): {alpha, edgeAlpha, markerAlpha, markerEdgeAlpha, markerFilled, errColor}",
     "sides": "Each side of the frame: {bottom, left, right, top}, each {line (\"\" as the style, on, off), ticks (on, off), dir (in, out, inout)}",
-    "plot": "Matrix, 3D and many-variables graphs' own look (Format Graph › Plot): {color (one colour instead of the map), alpha, edge (\"\", none or #hex), edgeWidth, stride (every nth grid line), contour (\"\", filled, lines), labels (values on contour lines), values (heat map cell values), barWidth (3D bars, 0.1–1), lineWidth, symbol, size, points (\"\", show, hide), drops (lines to the floor), ticks (Taylor: correlation ticks, comma-separated), stats (Taylor legend: \"\", on, off), normalize (Taylor: SDs as shares of the reference's), arcs (Taylor RMS arcs: \"\", off), scale (clustered heat map: \"\" each variable, rows, none), cluster (\"\" both, rows, cols, none), linkage (\"\" ward, average, complete, single), distance (\"\" euclidean, correlation, cityblock), dendro (dendrograms' share, 0–0.45), rowLabels (\"\", show, hide), method (correlation plot: pearson, spearman), shape (\"\" circle, square, ellipse, colour), upper and lower (\"\", shape, number, none), signif (level marking pairs with a larger p), decimals, sectors (wind rose: 4, 8, 12, 16, 32, 36), bins (speed edges, comma-separated), classes (equal speed steps), radial (\"\" percent, count), rmax, calm (speed below which it is calm), fillLow (2D density: the lowest level filled), regions (Venn: \"\" counts, percent, both, none), names (Venn: \"\" outside, inside, legend, none; 3D ribbons and walls: \"\" depth axis, legend), proportional (Venn: \"\" to scale, off), effect (estimation plot: \"\" mean difference, median, cohen, hedges), level (CI level, 0.5–0.99), gap (before the effect, 0.6–4 group widths), fill (3D ribbons and walls: one fill colour), aspect (parametric surface: \"\" true shape, box)}",
+    "plot": "Matrix, 3D and many-variables graphs' own look (Format Graph › Plot): {color (one colour instead of the map), alpha, edge (\"\", none or #hex), edgeWidth, stride (every nth grid line), contour (\"\", filled, lines), labels (values on contour lines), values (heat map cell values), barWidth (3D bars, 0.1–1), lineWidth, symbol, size, points (\"\", show, hide), drops (lines to the floor), ticks (Taylor: correlation ticks, comma-separated), stats (Taylor legend: \"\", on, off), normalize (Taylor: SDs as shares of the reference's), arcs (Taylor RMS arcs: \"\", off), scale (clustered heat map: \"\" each variable, rows, none), cluster (\"\" both, rows, cols, none), linkage (\"\" ward, average, complete, single), distance (\"\" euclidean, correlation, cityblock), dendro (dendrograms' share, 0–0.45), rowLabels (\"\", show, hide), method (correlation plot: pearson, spearman), shape (\"\" circle, square, ellipse, colour), upper and lower (\"\", shape, number, none), signif (level marking pairs with a larger p), decimals, sectors (wind rose: 4, 8, 12, 16, 32, 36), bins (speed edges, comma-separated), classes (equal speed steps), radial (\"\" percent, count), rmax, calm (speed below which it is calm), fillLow (2D density: the lowest level filled), regions (Venn: \"\" counts, percent, both, none), names (Venn: \"\" outside, inside, legend, none; 3D ribbons and walls: \"\" depth axis, legend), proportional (Venn: \"\" to scale, off), effect (estimation plot: \"\" mean difference, median, cohen, hedges), level (CI level, 0.5–0.99), gap (before the effect, 0.6–4 group widths), fill (3D ribbons and walls: one fill colour), aspect (parametric surface: \"\" true shape, box), spread (column graphs' points: \"\" swarm, jitter, line), spreadWidth (their half-width, 0.02–0.45 group widths), inner (violins: \"\" box, quartiles, median, none), notch (box plots), meanMark (box plots: the mean as a symbol), lines (before–after: \"\" grey, direction or #hex); kernel densities also take scale (\"\" density, count, max), fill (none), points (hide: no rug) and lineWidth}",
     "underTable": "Column graphs: rows of a small table under the graph, comma-separated: n, mean, sd, sem, median, ci",
     "bw": "Kernel densities' bandwidth × Scott's rule (0.1–10; null = 1)",
     "margin": "Scatter with margins: \"\" histograms, box, kde",
@@ -268,7 +268,7 @@
       "on",
       "off"
     ],
-    "plot.scale": ["", "rows", "none"],
+    "plot.scale": ["", "rows", "none", "count", "max"],
     "plot.cluster": ["", "rows", "cols", "none"],
     "plot.linkage": ["", "average", "complete", "single"],
     "plot.distance": ["", "correlation", "cityblock"],
@@ -284,6 +284,8 @@
     "plot.proportional": ["", "off"],
     "plot.effect": ["", "median", "cohen", "hedges"],
     "plot.aspect": ["", "box"],
+    "plot.spread": ["", "jitter", "line"],
+    "plot.inner": ["", "quartiles", "median", "none"],
     "cbarFormat": ["", "plain", "sci", "frac", "pct", "thou", "eng"],
     "cbarOver": [
       "",

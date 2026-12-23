@@ -2276,12 +2276,17 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
     if isinstance(ax, Turn):  # 0.4.41: sideways, the values run across
         plot_h, plot_w = plot_w, plot_h
     points, pos, tops = [], {}, {}
+    look = graph.get("plot") or {}  # 0.6.24 (#138): point spread, violins' inner mark, notches, the mean, joining lines
     if kind == "paired":
         cols = [column(table, k) for k, *_ in data]
+        how = look.get("lines") or ""  # "" grey, "direction" (up, down, flat in their colours) or a colour
+        lw = float(look["lineWidth"]) if isinstance(look.get("lineWidth"), (int, float)) and look["lineWidth"] > 0 else 0.8
         for r in range(table["rows"]):
             pts = [(i, c[r]) for i, c in enumerate(cols) if c[r] is not None]
             if len(pts) > 1:
-                ax.plot(*zip(*pts), color="#9AA5B1", linewidth=0.8, zorder=1)
+                rise = pts[-1][1] - pts[0][1]
+                c = ("#009E73" if rise > 0 else "#D55E00" if rise < 0 else "#9AA5B1") if how == "direction" else how or "#9AA5B1"
+                ax.plot(*zip(*pts), color=c, linewidth=lw, alpha=look.get("alpha"), zorder=1)
     for i, (k, v, n, m, sd) in enumerate(data):
         st = style_of(graph, k, colors)
         col, mk = st["color"], SYMBOLS.get(st["symbol"], "o") or "o"
@@ -2299,23 +2304,41 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             ax.bar(i, m, width=bar_w, color="none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2, zorder=1.1)
             bar_label(ax, i, top, m, n, graph, size)
         elif kind == "box" and v is not None and len(v) > 1:
-            b = draw_box(ax, v, i, 0.5, graph, not each, zorder=1,
+            b = draw_box(ax, v, i, 0.5, graph, not each, zorder=1, shownotches=bool(look.get("notch")),
                            boxprops={"facecolor": rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"]), "edgecolor": rgba(st["edge"], st["ealpha"])},
                            medianprops={"color": rgba(st["edge"], st["ealpha"]), "linewidth": 1.6}, whiskerprops={"color": rgba(st["edge"], st["ealpha"])}, capprops={"color": rgba(st["edge"], st["ealpha"])}, flierprops={"markeredgecolor": col})
             for box in b["boxes"]:
                 hatched(box, st)
+            if look.get("meanMark"):  # the mean as a symbol inside the box
+                ax.plot(i, float(np.mean(v)), "D", color="white", markeredgecolor=rgba(st["edge"], st["ealpha"]), markersize=5, zorder=5)
         elif kind == "violin" and v is not None and len(v) > 2 and np.ptp(v) > 0:
             vp = ax.violinplot(v, [i], widths=0.75, showextrema=False)
             for body in vp["bodies"]:
                 body.set_facecolor(rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"])); body.set_edgecolor(rgba(st["edge"], st["ealpha"])); hatched(body, st)
             q1, med, q3 = np.percentile(v, [25, 50, 75])
-            ax.vlines(i, q1, q3, color=rgba(st["edge"], st["ealpha"]), linewidth=3, zorder=2)
-            ax.plot(i, med, "o", color="white", markeredgecolor=rgba(st["edge"], st["ealpha"]), markersize=4, zorder=3)
-        dots = v is not None and (kind in ("scatter", "paired") or (each and kind in ("bars", "box", "violin")))
+            inner, ec = look.get("inner") or "", rgba(st["edge"], st["ealpha"])
+            if inner == "":  # a thick quartile bar with the median as a white dot
+                ax.vlines(i, q1, q3, color=ec, linewidth=3, zorder=2)
+                ax.plot(i, med, "o", color="white", markeredgecolor=ec, markersize=4, zorder=3)
+            elif inner in ("quartiles", "median"):  # lines across the violin, as wide as it is there
+                body = vp["bodies"][0].get_paths()[0].vertices
+                for q, ls in ([(q1, "--"), (med, "-"), (q3, "--")] if inner == "quartiles" else [(med, "-")]):
+                    near = body[np.abs(body[:, 1] - q) <= (np.ptp(body[:, 1]) / 100 or 1e-12)]
+                    half = float(np.max(np.abs(near[:, 0] - i))) if len(near) else 0.2
+                    ax.plot([i - half, i + half], [q, q], color=ec, linewidth=1.2 if ls == "-" else 0.9, linestyle=ls, zorder=3)
+        # 0.6.24 (#138): "No symbol" means no points (it used to fall back to circles)
+        dots = v is not None and st["symbol"] != "none" and (kind in ("scatter", "paired") or (each and kind in ("bars", "box", "violin")))
         if dots:
             ms = st["size"] * (1.0 if kind == "scatter" else 0.75 if kind in ("bars", "paired") else 0.55)
-            lim = 0.38 if kind == "scatter" else 0.22
-            xs = i + (swarm(v, ms / plot_h * (yr or 1.0), ms / plot_w * max(len(data), 1), lim) if kind != "paired" else np.zeros(len(v)))
+            sw = look.get("spreadWidth")  # the points' half-width, in group widths, and how they spread
+            lim = min(0.45, max(0.02, float(sw))) if isinstance(sw, (int, float)) else 0.38 if kind == "scatter" else 0.22
+            lay = look.get("spread") or ""
+            if kind == "paired" or lay == "line":
+                xs = i + np.zeros(len(v))
+            elif lay == "jitter":  # random but repeatable: the same graph draws the same points
+                xs = i + (np.random.default_rng(1000 + k).random(len(v)) * 2 - 1) * lim
+            else:
+                xs = i + swarm(v, ms / plot_h * (yr or 1.0), ms / plot_w * max(len(data), 1), lim)
             from .analysis import values
             mark_dots(ax, k, xs, v, [cell for _, cell in values(table, k)])
             ax.plot(xs, v, linestyle="none", marker=mk, markersize=ms, markerfacecolor=rgba(st["face"] or col, 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "none",

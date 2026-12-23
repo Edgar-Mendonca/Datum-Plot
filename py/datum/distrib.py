@@ -43,6 +43,26 @@ def labels(ax, graph, size, xt, yt):
     ax.tick_params(labelsize=size * 0.85)
 
 
+def own_axes(ax, graph, which="xy"):
+    """0.6.24 (#138): the X and Y axes' own range and gridlines, which these graphs used to ignore."""
+    from .graph import grid_kw, own_range
+    for a in which:
+        s = graph.get(a) or {}
+        rg = own_range(s)
+        if rg:
+            lo, hi = (ax.get_xlim if a == "x" else ax.get_ylim)()
+            (ax.set_xlim if a == "x" else ax.set_ylim)(rg[0] if rg[0] is not None else lo, rg[1] if rg[1] is not None else hi)
+        if s.get("grid"):
+            ax.grid(True, axis=a, **grid_kw(graph))
+            ax.set_axisbelow(True)
+
+
+def x_range(graph):
+    """The X axis's own range as (lo, hi), either None: a density is worked out across it."""
+    from .graph import own_range
+    return own_range(graph.get("x") or {}) or (None, None)
+
+
 def raincloud_figure(fig, ax, table, graph, colors, size):
     """Each group: half a violin above its line, a narrow box on the line, and the points jittered below it."""
     from matplotlib.patches import Rectangle
@@ -63,12 +83,15 @@ def raincloud_figure(fig, ax, table, graph, colors, size):
         ax.plot([i, i], [lo, q1], color="#222222", lw=0.8, zorder=3)
         ax.plot([i, i], [q3, hi], color="#222222", lw=0.8, zorder=3)
         jx = i - 0.12 - 0.16 * rng.random(len(v))
-        ax.plot(jx, v, "o", ms=st["size"] * 0.6, color=st["color"], alpha=0.75, mec="none", zorder=2)
+        if st["symbol"] != "none":  # 0.6.24 (#138): each data set's symbol, or none
+            from .graph import SYMBOLS
+            ax.plot(jx, v, SYMBOLS.get(st["symbol"], "o") or "o", ms=st["size"] * 0.6, color=st["color"], alpha=0.75, mec="none", zorder=2)
         points.append([k, float(i), float(np.mean(v)), len(v), float(np.std(v, ddof=1)), 0])
     ax.set_xticks(range(len(sets)), [s[2] for s in sets])
     ax.set_xlim(-0.5, len(sets) - 0.45)
     ax.tick_params(axis="x", length=0)
     labels(ax, graph, size, "", table.get("yTitle") or "")
+    own_axes(ax, graph, "y")
     title(ax, graph, size)
     return fig, ax, None, points
 
@@ -80,6 +103,8 @@ def ridgeline_figure(fig, ax, table, graph, colors, size):
     allv = np.concatenate([s[1] for s in sets])
     sd = float(np.std(allv, ddof=1)) or 1.0
     lo, hi = allv.min() - 0.5 * sd, allv.max() + 0.5 * sd
+    rlo, rhi = x_range(graph)  # 0.6.24 (#138): the X axis's own range
+    lo, hi = rlo if rlo is not None else lo, rhi if rhi is not None else hi
     dens = [kde(v, graph, lo=lo, hi=hi) for _, v, _, _ in sets]
     top = max(d.max() for _, d in dens)
     step = 1 - float(graph.get("overlap") if graph.get("overlap") is not None else 0.6) * 0.9
@@ -97,23 +122,37 @@ def ridgeline_figure(fig, ax, table, graph, colors, size):
     for s in ("left",):
         ax.spines[s].set_visible(False)
     labels(ax, graph, size, table.get("yTitle") or "", "")
+    own_axes(ax, graph, "x")
     title(ax, graph, size)
     return fig, ax, None, []
 
 
 def kde_figure(fig, ax, table, graph, colors, size):
-    """The data sets' kernel densities overlaid (area 1 each), with a rug of the values."""
+    """The data sets' kernel densities overlaid (area 1 each), with a rug of the values. 0.6.24 (#138), from Format
+    Graph › Data Sets (`plot`): `lineWidth`; `fill` "none" for lines only; `points` "hide" for no rug; `scale` ""
+    density, "count" (density × n: the count per unit of X) or "max" (each curve's top at 1); the axes' own ranges
+    and gridlines."""
     from .graph import rgba
+    look = graph.get("plot") or {}
     sets = column_sets(table, graph, colors)
+    lo, hi = x_range(graph)
+    how = look.get("scale") or ""
+    lw = float(look["lineWidth"]) if isinstance(look.get("lineWidth"), (int, float)) and look["lineWidth"] > 0 else 1.4
     handles = []
     for i, (k, v, name, st) in enumerate(sets):
-        xs, d = kde(v, graph)
-        ax.fill_between(xs, 0, d, color=rgba(st["fill"], 0.2), linewidth=0)
-        h, = ax.plot(xs, d, color=st["color"], lw=1.4, label=name)
+        xs, d = kde(v, graph, lo=lo, hi=hi)
+        d = d * len(v) if how == "count" else d / d.max() if how == "max" and d.max() > 0 else d
+        if look.get("fill") != "none":
+            ax.fill_between(xs, 0, d, color=rgba(st["fill"], 0.2 if st["alpha"] is None else st["alpha"]), linewidth=0)
+        h, = ax.plot(xs, d, color=st["color"], lw=lw, label=name)
         handles.append(h)
-        ax.plot(v, np.full(len(v), -0.02 * (i + 1)), "|", color=st["color"], ms=5, transform=ax.get_xaxis_transform())
+        if look.get("points") != "hide":
+            ax.plot(v, np.full(len(v), -0.02 * (i + 1)), "|", color=st["color"], ms=5, transform=ax.get_xaxis_transform())
     ax.set_ylim(bottom=0)
-    labels(ax, graph, size, table.get("yTitle") or "", "Density")
+    if lo is not None or hi is not None:
+        ax.set_xlim(lo if lo is not None else ax.get_xlim()[0], hi if hi is not None else ax.get_xlim()[1])
+    labels(ax, graph, size, table.get("yTitle") or "", {"count": "Count per unit", "max": "Density (scaled to 1)"}.get(how, "Density"))
+    own_axes(ax, graph)
     leg = ax.legend(fontsize=size * 0.8, frameon=False) if len(sets) > 1 and (graph.get("legend") or {}).get("show", True) else None
     title(ax, graph, size)
     return fig, ax, leg, []

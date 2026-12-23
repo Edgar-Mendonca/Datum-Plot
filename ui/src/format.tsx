@@ -154,8 +154,8 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
 
 /** 0.6.23 (#135): the Venn diagram, estimation plot, 3D ribbons and walls (on their Data Sets page) and the parametric
  *  surface (its Plot page). */
-const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => {
-  const k = () => p.s.column, L = () => p.s.plot ?? {};
+const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean }) => {
+  const k = () => p.s.column || (p.column ? "scatter" : ""), L = () => p.s.plot ?? {};
   const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
   const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
   const Edges = (q: { what: string; usual: string }) => <><label>{q.what}</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", q.usual], ["colour", "A colour of its own"], ["none", "None"]]} />
@@ -183,6 +183,28 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
       <label>Fill</label><span class="inline"><Pick value={L().fill ? "one" : ""} set={v => put({ fill: v === "one" ? (L().fill || "#D9DDE1") : "" })} options={[["", "Each data set's colour"], ["one", "One colour (the lines keep theirs)"]]} />
         <Show when={L().fill}><ColourBox title="The fill" value={L().fill!} noAuto set={v => put({ fill: v })} /></Show></span>
       <label>Names</label><Pick value={L().names === "legend" ? "legend" : ""} set={v => put({ names: v })} options={[["", "Along the depth axis"], ["legend", "In a legend"]]} />
+    </Show>
+    {/* 0.6.24 (#138): column tables' points, violins, boxes, before–after lines and kernel densities */}
+    <Show when={p.column && (["scatter", "paired"].includes(k()) || (p.s.points === "each" && ["bars", "box", "violin"].includes(k())))}>
+      <label>Point spread</label><span class="inline"><Pick value={L().spread ?? ""} set={v => put({ spread: v })} options={[["", "Bee swarm (side by side)"], ["jitter", "Jitter (random, repeatable)"], ["line", "In a line"]]} />
+        <Show when={L().spread !== "line" && k() !== "paired"}><span class="muted">width ±</span><input type="number" min="0.02" max="0.45" step="0.01" style={{ width: "60px" }} placeholder="auto" value={L().spreadWidth ?? ""} onChange={e => put({ spreadWidth: n(e.currentTarget.value, 0.02, 0.45) })} /><span class="muted">of a group</span></Show></span>
+    </Show>
+    <Show when={p.column && k() === "violin"}>
+      <label>Inside</label><Pick value={L().inner ?? ""} set={v => put({ inner: v })} options={[["", "A quartile bar and the median"], ["quartiles", "Quartile lines"], ["median", "The median line"], ["none", "Nothing"]]} />
+    </Show>
+    <Show when={p.column && k() === "box"}>
+      <label>Boxes</label><span class="inline"><Check label="Notches (95% CI of the median)" value={!!L().notch} set={v => put({ notch: v })} /><Check label="The mean as a symbol" value={!!L().meanMark} set={v => put({ meanMark: v })} /></span>
+    </Show>
+    <Show when={p.column && k() === "paired"}>
+      <label>Joining lines</label><span class="inline"><Pick value={!L().lines ? "" : L().lines === "direction" ? "direction" : "one"} set={v => put({ lines: v === "one" ? (L().lines && L().lines !== "direction" ? L().lines : "#222222") : v })} options={[["", "Grey"], ["direction", "By direction (up, down)"], ["one", "A colour of its own"]]} />
+        <Show when={L().lines && L().lines !== "direction"}><ColourBox title="Their colour" value={L().lines!} noAuto set={v => put({ lines: v })} /></Show>
+        <span class="muted">width</span><input type="number" min="0.1" max="6" step="0.1" style={{ width: "60px" }} placeholder="0.8" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 6) })} />
+        <span class="muted">opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="1" value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /></span>
+    </Show>
+    <Show when={p.column && k() === "kde"}>
+      <label>Curves</label><span class="inline"><Pick value={L().scale ?? ""} set={v => put({ scale: v })} options={[["", "Density (area 1)"], ["count", "Count per unit of X"], ["max", "Scaled to a top of 1"]]} />
+        <span class="muted">width</span><input type="number" min="0.1" max="8" step="0.1" style={{ width: "60px" }} placeholder="1.4" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 8) })} />
+        <Check label="Filled" value={L().fill !== "none"} set={v => put({ fill: v ? "" : "none" })} /><Check label="Rug of the values" value={L().points !== "hide"} set={v => put({ points: v ? "" : "hide" })} /></span>
     </Show>
     <Show when={k() === "param3d"}>
       <label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", "The colour map (by Z)"], ["one", "One colour"]]} />
@@ -518,7 +540,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
             {/* 0.6.23 (#135) */}
-            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column)}><MoreLook s={s()} set={set} /></Show>
+            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || t()?.kind === "column"}><MoreLook s={s()} set={set} column={t()?.kind === "column"} /></Show>
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>
