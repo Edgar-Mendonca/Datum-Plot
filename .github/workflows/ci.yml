@@ -41,14 +41,15 @@ jobs:
           cargo run -q -p datum-core --example dump > tests_ui/fixture.json
           NODE_PATH=$(npm root -g) PYTHON=python node tests_ui/run.cjs
 
-  # The engine and the Python engine on the systems people run it on (the shell is checked above and built on Windows by the release).
+  # The engine and the Python engine on the system people run it on (the shell is checked above and built on Windows by the release).
   platforms:
     strategy:
       fail-fast: false
       matrix:
-        # 0.6.22: macOS on Intel runners; the Apple-silicon pool (macos-latest) stopped taking jobs for lack of capacity
-        # (21–22 Dec 2026: queued, then cancelled unrun, four times)
-        os: [windows-latest, macos-15-intel]
+        # 0.6.22 (the user's decision, 2026-12-23): Windows only, the system Datum Plot ships for; the Linux `check` job runs
+        # every test too. macOS was dropped: its Apple-silicon runners stopped taking jobs, and on Intel runners a neural
+        # network's same-seed numbers drifted between runs (see MEMORY).
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
