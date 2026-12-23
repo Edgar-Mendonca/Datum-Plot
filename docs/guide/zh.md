@@ -263,6 +263,8 @@ Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（�
 
 分组图（0.6.25）：**Lines**（折线图）可按要求将误差显示为 **As a shaded band**（阴影带），**热图**会显示 X 轴和 Y 轴的标题。在 **Data Sets** 页面中，分组条形图可设组内的 **Gap between bars**（条形间距）；**Stacks**（堆叠）可显示 **Each stack's total above it**（每个堆叠上方的总计），并可让 **The last data set at the bottom**（最后一个数据集在底部）；热图的 **Cells**（单元格）可交换行列（**Rows across, data sets down**）并设为 **Square**（方形），其 **Values**（数值）可按单元格用黑或白、单一颜色或隐藏，并可设小数位数，还可加 **Cell borders**（单元格边框）；**雷达图**可设第一根辐条的位置和方向（**Clockwise**，顺时针）、圆形或多边形的 **Grid**（网格）、**Values along a spoke**（沿辐条的数值）及其 **Fill**（填充）；**3D 条形图**的 **Bar colours**（条形颜色）可取自各数据集或按高度着色，并带色条。
 
+整体的部分（0.6.26）：饼图、环形图或 100% 堆叠条形图的 **Data Sets** 页面会列出 **Slices**（扇区，即表格的各行）：每个扇区可显示、隐藏和排序，可设自己的颜色，在饼图或环形图上还可 **Pulled out**（分离）。**Labels**（标签）可显示百分比、名称、数值或组合，放在扇区内或 **Outside, with lines**（外侧带引线），并可设小数位数、最小标注扇区及颜色。**Slices** 可设第一个扇区的起点以及是否 **Anticlockwise**（逆时针）；在每个整体中都低于某百分比的 **Small slices**（小扇区）合并为一个扇区“其他”；**Slice borders**（扇区边框）可设颜色和宽度。环形图的 **Hole**（中心孔）可设大小并可放入文字（{total} 表示该整体的总计）。
+
 ![以等高线图显示的矩阵表，带曲面拟合。](img/contour.png)
 
 ![一项生存研究：标出删失对象的 Kaplan-Meier 曲线。](img/survival.png)

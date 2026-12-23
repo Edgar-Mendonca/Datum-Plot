@@ -154,8 +154,8 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
 
 /** 0.6.23 (#135): the Venn diagram, estimation plot, 3D ribbons and walls (on their Data Sets page) and the parametric
  *  surface (its Plot page). */
-const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean }) => {
-  const k = () => p.s.column || (p.column ? "scatter" : p.grouped ? "bars" : ""), L = () => p.s.plot ?? {};
+const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean; parts?: boolean }) => {
+  const k = () => p.s.column || (p.column ? "scatter" : p.grouped ? "bars" : p.parts ? "pie" : ""), L = () => p.s.plot ?? {};
   const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
   const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
   const Edges = (q: { what: string; usual: string }) => <><label>{q.what}</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", q.usual], ["colour", "A colour of its own"], ["none", "None"]]} />
@@ -232,6 +232,25 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
     </Show>
     <Show when={p.grouped && k() === "bars3d"}>
       <label>Bar colours</label><Pick value={L().colorBy ?? ""} set={v => put({ colorBy: v })} options={[["", "Each data set's colour"], ["height", "By height (the colour map)"]]} />
+    </Show>
+    {/* 0.6.26 (#140): pies and donuts */}
+    <Show when={p.parts && (k() === "pie" || k() === "donut")}>
+      <label>Labels</label><span class="inline"><Pick value={L().label ?? ""} set={v => put({ label: v })} options={[["", "Percent"], ["name", "Name"], ["value", "Value"], ["namepct", "Name and percent"], ["valuepct", "Value and percent"], ["none", "None"]]} />
+        <Show when={L().label !== "none"}><Pick value={L().labelPlace ?? ""} set={v => put({ labelPlace: v })} options={[["", "Inside the slices"], ["outside", "Outside, with lines"]]} /></Show></span>
+      <Show when={L().label !== "none"}>
+        <label>Label details</label><span class="inline"><span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="0" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} />
+          <span class="muted">smallest labelled</span><input type="number" min="0" max="50" step="0.5" style={{ width: "60px" }} placeholder="4" value={L().minPct ?? ""} onChange={e => put({ minPct: n(e.currentTarget.value, 0, 50) })} /><span class="muted">%</span>
+          <Pick value={L().textColor ? "one" : ""} set={v => put({ textColor: v === "one" ? (L().textColor || "#222222") : "" })} options={[["", L().labelPlace === "outside" ? "Dark text" : "White text"], ["one", "A colour of its own"]]} />
+          <Show when={L().textColor}><ColourBox title="Their colour" value={L().textColor!} noAuto set={v => put({ textColor: v })} /></Show></span>
+      </Show>
+      <label>Slices</label><span class="inline"><span class="muted">first at</span><input type="number" min="-360" max="360" step="15" style={{ width: "65px" }} placeholder="0" title="Degrees clockwise from the top" value={L().start ?? ""} onChange={e => put({ start: n(e.currentTarget.value, -360, 360) })} /><span class="muted">° from the top</span>
+        <Check label="Anticlockwise" value={!!L().anticlockwise} set={v => put({ anticlockwise: v })} /></span>
+      <label>Small slices</label><span class="inline"><span class="muted">below</span><input type="number" min="0" max="50" step="0.5" style={{ width: "60px" }} placeholder="none" title="Parts below this percentage in every whole are shown as one slice, Other" value={L().other ?? ""} onChange={e => put({ other: n(e.currentTarget.value, 0, 50) || null })} /><span class="muted">% as one slice, Other</span></span>
+      <Edges what="Slice borders" usual="White" />
+      <Show when={k() === "donut"}>
+        <label>Hole</label><span class="inline"><input type="number" min="0.1" max="0.9" step="0.05" style={{ width: "60px" }} placeholder="0.58" value={L().hole ?? ""} onChange={e => put({ hole: n(e.currentTarget.value, 0.1, 0.9) })} /><span class="muted">of the radius</span>
+          <input style={{ width: "160px" }} placeholder="Text in the hole" title="{total} is the whole's total" value={L().centerText ?? ""} onChange={e => put({ centerText: e.currentTarget.value })} /></span>
+      </Show>
     </Show>
     <Show when={k() === "param3d"}>
       <label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", "The colour map (by Z)"], ["one", "One colour"]]} />
@@ -567,7 +586,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
             {/* 0.6.23 (#135) */}
-            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency"].includes(t()?.kind ?? "")}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} /></Show>
+            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency", "parts"].includes(t()?.kind ?? "")}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} parts={t()?.kind === "parts"} /></Show>
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>
@@ -637,12 +656,17 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             </tr>; }}</For>
           </tbody></table></div>
           {/* 0.4.16 (#60): grouped tables: the rows (the groups along X) shown, hidden and ordered on this graph */}
-          <Show when={(t()?.kind === "grouped" || t()?.kind === "contingency") && rowList().length > 1}>
-            <h4>Rows</h4>
-            <table class="tbl setfmt rowsfmt"><thead><tr><th>Row</th><th>Order</th><th>Show</th></tr></thead><tbody>
+          {/* 0.6.26 (#140): a parts-of-whole table's rows are the slices: each with its own colour, and pulled out */}
+          <Show when={(t()?.kind === "grouped" || t()?.kind === "contingency" || t()?.kind === "parts") && rowList().length > 1}>
+            <h4>{t()?.kind === "parts" ? tl("Slices") : tl("Rows")}</h4>
+            <table class="tbl setfmt rowsfmt"><thead><tr><th>{t()?.kind === "parts" ? tl("Part") : tl("Row")}</th><th>Order</th><th>Show</th><Show when={t()?.kind === "parts"}><th>Colour</th><Show when={s().column !== "percent"}><th title="Set apart from the rest of the pie">Pulled out</th></Show></Show></tr></thead><tbody>
               <For each={rowList()}>{(r, i) => <tr><td>{t()!.rowTitles?.[r] || `Row ${r + 1}`}</td>
                 <td class="nowrap"><button class="btn sm" title="Earlier on the graph" disabled={i() === 0} onClick={() => moveRow(r, -1)}>▲</button><button class="btn sm" title="Later on the graph" disabled={i() === rowList().length - 1} onClick={() => moveRow(r, 1)}>▼</button></td>
-                <td><input type="checkbox" checked={!(s().rowHide ?? []).includes(r)} onChange={e => { const on = e.currentTarget.checked; set(x => { const h = new Set(x.rowHide ?? []); if (on) h.delete(r); else h.add(r); x.rowHide = [...h]; }); }} /></td></tr>}</For>
+                <td><input type="checkbox" checked={!(s().rowHide ?? []).includes(r)} onChange={e => { const on = e.currentTarget.checked; set(x => { const h = new Set(x.rowHide ?? []); if (on) h.delete(r); else h.add(r); x.rowHide = [...h]; }); }} /></td>
+                <Show when={t()?.kind === "parts"}>
+                  <td><Swatch title="Its colour (automatic: the colour scheme's)" value={s().plot?.sliceColors?.[r] ?? ""} auto={base(r)} scheme={scheme()} set={c => set(x => { const cs = [...(x.plot?.sliceColors ?? [])]; while (cs.length <= r) cs.push(""); cs[r] = c; x.plot = { ...(x.plot ?? {}), sliceColors: cs }; })} /></td>
+                  <Show when={s().column !== "percent"}><td><input type="checkbox" checked={(s().plot?.pull ?? []).includes(r)} onChange={e => { const on = e.currentTarget.checked; set(x => { const pl = new Set(x.plot?.pull ?? []); if (on) pl.add(r); else pl.delete(r); x.plot = { ...(x.plot ?? {}), pull: [...pl] }; }); }} /></td></Show>
+                </Show></tr>}</For>
             </tbody></table>
           </Show>
           <Show when={t()?.kind === "xy"}><ExtraSets g={g()} s={s()} set={set} /></Show>

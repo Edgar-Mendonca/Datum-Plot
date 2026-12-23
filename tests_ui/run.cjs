@@ -2145,6 +2145,28 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a radar's direction and grid (0.6.25, #139)", ss.some(x => x.clockwise === true) && ss.some(x => x.gridShape === "polygon"), JSON.stringify(ss));
     await q.close();
   }
+  // 0.6.26 (#140): a pie's slices list (pulled out) and its labels, on a parts table's Data Sets page
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.project.graphs[0].settings.column = "pie";
+      Object.assign(f.state.project.tables[0], { kind: "parts" });
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    await q.click(".dlg .rowsfmt tbody tr:nth-child(1) td:last-child input"); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("Labels") + span select', "namepct"); await q.waitForTimeout(150);
+    const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a pie's slices pulled out and its labels (0.6.26, #140)", ss.some(x => (x.pull ?? []).length === 1) && ss.some(x => x.label === "namepct"), JSON.stringify(ss));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

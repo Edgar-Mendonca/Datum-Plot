@@ -849,6 +849,20 @@ pub struct PlotLook {
     pub grid_shape: String,
     pub radial_labels: String,
     pub color_by: String,
+    /// 0.6.26 (#140): parts of a whole: each part's own colour (`slice_colors`, by row; "" the scheme's) and the parts
+    /// pulled out (`pull`, rows); `label` ("" percent, name, value, namepct, valuepct, none), `label_place` ("" inside,
+    /// "outside" with leader lines) and `min_pct` (4); `anticlockwise`; a donut's `hole` (share of the radius, 0.58) and
+    /// `center_text` ({total}); `other`: parts below this % in every whole as one "Other". They also use `start`,
+    /// `decimals`, `text_color`, `edge` and `edge_width`.
+    pub slice_colors: Vec<String>,
+    pub pull: Vec<u32>,
+    pub label: String,
+    pub label_place: String,
+    pub min_pct: Option<f64>,
+    pub anticlockwise: bool,
+    pub hole: Option<f64>,
+    pub center_text: String,
+    pub other: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

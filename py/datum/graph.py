@@ -2394,6 +2394,70 @@ def group_legend(ax, table, graph, ks, colors, kind):
     return ax.legend(handles, labels, loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False)
 
 
+def pie_wholes(ax, kind, shown, vals, rows, labels, cols, title, graph, size):
+    """0.6.26 (#140): pies and donuts, one per whole, from Format Graph › Data Sets (`plot`): each slice's own colour
+    (`sliceColors`, by row) and pulled out (`pull`, rows); `start` (degrees clockwise from the top), `anticlockwise`;
+    the donut's `hole` (share of the radius, 0.58); slice borders (`edge`, `edgeWidth`); labels (`label` "" percent,
+    "name", "value", "namepct", "valuepct", "none"; `labelPlace` "" inside, "outside" with leader lines; `decimals`;
+    `minPct`, the smallest slice labelled, 4 %; `textColor`); `other`: slices below that % in every whole as one
+    "Other"; `centerText` in a donut's hole ({total} for the whole's total). Returns the legend's handles and labels."""
+    look = graph.get("plot") or {}
+    own = look.get("sliceColors") or []
+    cols = [own[r] if r < len(own) and own[r] else cols[i % len(cols)] for i, (r, _) in enumerate(rows)]
+    pull = set(look.get("pull") or [])
+    out = [0.12 if r in pull else 0.0 for r, _ in rows]
+    other = float(look["other"]) if isinstance(look.get("other"), (int, float)) and look["other"] > 0 else None
+    if other is not None:  # the rows small in every whole become one slice
+        share = lambda k, i: 100 * max(vals[k][i], 0) / (sum(x for x in vals[k] if x > 0) or 1)
+        small = [i for i in range(len(labels)) if all(share(k, i) < other for k in shown)]
+        if len(small) > 1:
+            keep = [i for i in range(len(labels)) if i not in small]
+            vals = {k: [vals[k][i] for i in keep] + [sum(max(vals[k][i], 0) for i in small)] for k in shown}
+            labels, cols, out = [labels[i] for i in keep] + ["Other"], [cols[i] for i in keep] + ["#B8C0CA"], [out[i] for i in keep] + [0.0]
+    hole = min(0.9, max(0.1, float(look["hole"]))) if isinstance(look.get("hole"), (int, float)) else 0.58
+    edge = look.get("edge") or ""
+    ew = float(look["edgeWidth"]) if isinstance(look.get("edgeWidth"), (int, float)) else 1.0
+    wp = {"edgecolor": "none" if edge == "none" else (edge or "white"), "linewidth": 0 if edge == "none" else ew, **({"width": 1 - hole} if kind == "donut" else {})}
+    start = 90 - float(look["start"]) if isinstance(look.get("start"), (int, float)) else 90
+    how, place = look.get("label") or "", look.get("labelPlace") or ""
+    dec = look.get("decimals")
+    dp = int(dec) if isinstance(dec, (int, float)) and 0 <= dec <= 6 else 0
+    floor = float(look["minPct"]) if isinstance(look.get("minPct"), (int, float)) else 4.0
+    outside = place == "outside"
+    handles = None
+    for i, k in enumerate(shown):
+        v = [max(x, 0) for x in vals[k]]
+        tot = sum(v) or 1.0
+        cx = i * (3.2 if outside else 2.6)
+        wedges, *_ = ax.pie(v, colors=cols, center=(cx, 0), radius=1, startangle=start, counterclock=bool(look.get("anticlockwise")), wedgeprops=wp, explode=out, labeldistance=None)
+        handles = handles or wedges
+        for w_, x, lab in zip(wedges, v, labels):
+            pct = 100 * x / tot
+            if how == "none" or pct < floor or x <= 0:
+                continue
+            ps, vs = f"{pct:.{dp}f}%", (f"{x:.{dp}f}" if isinstance(dec, (int, float)) else f"{x:.3g}")
+            text = {"name": lab, "value": vs, "namepct": f"{lab}\n{ps}", "valuepct": f"{vs}\n{ps}"}.get(how, ps)
+            a = math.radians((w_.theta1 + w_.theta2) / 2)
+            (ox, oy), r_ = w_.center, w_.r
+            if outside:  # a leader line from the edge to the label
+                ex, ey = ox + r_ * math.cos(a), oy + r_ * math.sin(a)
+                lx, ly = ox + (r_ + 0.18) * math.cos(a), oy + (r_ + 0.18) * math.sin(a)
+                ax.plot([ex, lx], [ey, ly], color="#8A96A3", linewidth=0.6)
+                ax.text(lx + 0.03 * math.copysign(1, math.cos(a)), ly, text, ha="left" if math.cos(a) >= 0 else "right", va="center", fontsize=size * 0.8, color=look.get("textColor") or "#222222")
+            else:
+                rr = (1 - (1 - hole) / 2) * r_ if kind == "donut" else 0.62 * r_
+                ax.text(ox + rr * math.cos(a), oy + rr * math.sin(a), text, ha="center", va="center", fontsize=size * 0.8, color=look.get("textColor") or "white")
+        if kind == "donut" and look.get("centerText"):
+            ax.text(cx, 0, look["centerText"].replace("{total}", f"{sum(v):.4g}"), ha="center", va="center", fontsize=size, fontweight="bold")
+        if len(shown) > 1:
+            ax.text(cx, -1.18 - (0.25 if outside else 0), title(k), ha="center", va="top", fontsize=size, fontweight="bold")
+    ax.set_aspect("equal"); ax.axis("off")
+    room = 0.55 if outside else 0.15
+    ax.set_xlim(-1 - room, (len(shown) - 1) * (3.2 if outside else 2.6) + 1 + room)
+    ax.set_ylim(-1.45 - (0.3 if outside else 0) if len(shown) > 1 else -1 - room + 0.05, 1 + room - 0.05)
+    return handles, labels
+
+
 def parts_figure(fig, ax, table, graph, size):
     """Parts of a whole: a pie or donut per data set (rows are the parts), or bars stacked to 100 %."""
     from .groups import cells
@@ -2401,7 +2465,8 @@ def parts_figure(fig, ax, table, graph, size):
     kind = graph.get("column") if graph.get("column") in ("pie", "donut", "percent") else "pie"
     every = palette(graph, len(rows))
     rows = shown_rows(rows, graph)  # 0.6.18 (#134): hidden parts left out, the graph's order; each part keeps its colour
-    cols = [every[r % len(every)] for r, _ in rows] or every
+    own = (graph.get("plot") or {}).get("sliceColors") or []  # 0.6.26 (#140): a part's own colour, by row
+    cols = [own[r] if r < len(own) and own[r] else every[r % len(every)] for r, _ in rows] or every
     shown = ordered(graph, [k for k in range(len(table["sets"])) if style_of(graph, k)["show"]])
     labels = [lab for _, lab in rows]
     vals = {k: [sum(cv.get((k, r), [0])) for r, _ in rows] for k in shown}
@@ -2435,16 +2500,7 @@ def parts_figure(fig, ax, table, graph, size):
             ax.set_axisbelow(True)
         handles = [h[0] for h in handles]
     else:
-        for i, k in enumerate(shown):
-            v = [max(x, 0) for x in vals[k]]
-            wp = {"edgecolor": "white", "linewidth": 1.0, **({"width": 0.42} if kind == "donut" else {})}
-            wedges, *_ = ax.pie(v, colors=cols, center=(i * 2.6, 0), radius=1, startangle=90, counterclock=False, wedgeprops=wp, pctdistance=0.79 if kind == "donut" else 0.62,
-                                autopct=lambda p: f"{p:.0f}%" if p >= 4 else "", textprops={"fontsize": size * 0.8, "color": "white"})
-            handles = handles or wedges
-            if len(shown) > 1 or kind == "donut":
-                ax.text(i * 2.6, -1.18 if len(shown) > 1 else 0, title(k) if len(shown) > 1 else "", ha="center", va="top" if len(shown) > 1 else "center", fontsize=size, fontweight="bold")
-        ax.set_aspect("equal"); ax.axis("off")
-        ax.set_xlim(-1.15, (len(shown) - 1) * 2.6 + 1.15); ax.set_ylim(-1.45 if len(shown) > 1 else -1.1, 1.1)
+        handles, labels = pie_wholes(ax, kind, shown, vals, rows, labels, cols, title, graph, size)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     leg = None

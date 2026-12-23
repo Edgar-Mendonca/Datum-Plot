@@ -263,6 +263,8 @@ Column graphs (0.6.24): **No symbol** on a data set now hides its points on ever
 
 Grouped graphs (0.6.25): **Lines** draw the error **As a shaded band** when asked, and a **heat map** shows the X and Y axes' titles. On the **Data Sets** page, grouped bars take a **Gap between bars** inside each group; **Stacks** can show **Each stack's total above it** and put **The last data set at the bottom**; a heat map's **Cells** can be swapped (**Rows across, data sets down**) and **Square**, its **Values** black or white by the cell, one colour or hidden, with their decimals, and **Cell borders**; a **radar** sets where its first spoke stands and whether the spokes run **Clockwise**, a **Grid** of circles or polygons, the **Values along a spoke** and its **Fill**; **3D bars** take their **Bar colours** from each data set or by height, with a colour bar.
 
+Parts of a whole (0.6.26): the **Data Sets** page of a pie, donut or bars stacked to 100 % lists the **Slices** (the table's rows): each can be shown, hidden and ordered, take a colour of its own and, on a pie or donut, be **Pulled out**. **Labels** show the percent, the name, the value or a mix, inside the slices or **Outside, with lines**, with their decimals, the smallest slice labelled and their colour. **Slices** sets where the first one starts and whether they run **Anticlockwise**; **Small slices** below a percentage in every whole become one slice, Other; **Slice borders** take a colour and width. A donut's **Hole** sets its size and can hold text ({total} for the whole's total).
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)

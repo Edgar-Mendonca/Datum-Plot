@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.26 — 2026-12-23
+
+Pies and donuts: a slices list with colours and pull-out, labels inside or outside, start, direction, borders, the donut's hole, and small slices as Other
+
+**New** (parts of a whole, on Format Graph › Data Sets)
+- **Slices list**: the parts of a pie, donut or 100 % bars (the table's rows). Each can be shown, hidden, ordered and given a colour of its own; on a pie or donut, it can be pulled out.
+- **Labels**:
+  - percent, name, value, or name or value with the percent, or none;
+  - inside the slices, or outside with leader lines;
+  - their decimals, the smallest slice that gets one (4 % as before), and their colour.
+- **Shape**:
+  - where the first slice starts, and clockwise or anticlockwise;
+  - slice borders' colour and width;
+  - a donut's hole size and text in the hole ({total} gives the whole's total).
+- **Small slices**: parts below a percentage in every whole are shown together as Other.
+
 ## 0.6.25 — 2026-12-23
 
 Grouped graphs: shaded bands and heat map titles honoured, the gap inside groups, stack totals and order, heat map cells, radar layout, 3D bars by height
