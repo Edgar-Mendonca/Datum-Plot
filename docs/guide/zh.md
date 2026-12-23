@@ -261,6 +261,8 @@ Analyze 选项卡的其他组可以直接启动一项分析：**Statistics**（�
 
 列图（0.6.24）：数据集设为 **No symbol**（无符号）后，在所有列图（包括小提琴图、箱线图和雨云图）上都会隐藏其数据点。**Data Sets** 页面可设置 **Point spread**（点的分布：蜂群、可重复的随机抖动或一条直线，以及宽度）、小提琴图的 **Inside**（内部）标记（四分位条和中位数、四分位线、中位数线或无）、箱线图的 **Notches**（凹口）和 **The mean as a symbol**（以符号显示均值），以及前后对比图的 **Joining lines**（连接线：灰色、按方向着色或单一颜色，并可设宽度和不透明度）。**核密度图**的 **Curves**（曲线）可显示为密度、每单位 X 的计数或缩放到最高为 1，并可设线宽、是否填充及是否显示地毯图。雨云图采用 Y 轴的范围和网格线，山脊图采用 X 轴的范围，核密度图两者都采用。
 
+分组图（0.6.25）：**Lines**（折线图）可按要求将误差显示为 **As a shaded band**（阴影带），**热图**会显示 X 轴和 Y 轴的标题。在 **Data Sets** 页面中，分组条形图可设组内的 **Gap between bars**（条形间距）；**Stacks**（堆叠）可显示 **Each stack's total above it**（每个堆叠上方的总计），并可让 **The last data set at the bottom**（最后一个数据集在底部）；热图的 **Cells**（单元格）可交换行列（**Rows across, data sets down**）并设为 **Square**（方形），其 **Values**（数值）可按单元格用黑或白、单一颜色或隐藏，并可设小数位数，还可加 **Cell borders**（单元格边框）；**雷达图**可设第一根辐条的位置和方向（**Clockwise**，顺时针）、圆形或多边形的 **Grid**（网格）、**Values along a spoke**（沿辐条的数值）及其 **Fill**（填充）；**3D 条形图**的 **Bar colours**（条形颜色）可取自各数据集或按高度着色，并带色条。
+
 ![以等高线图显示的矩阵表，带曲面拟合。](img/contour.png)
 
 ![一项生存研究：标出删失对象的 Kaplan-Meier 曲线。](img/survival.png)

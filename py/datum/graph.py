@@ -2856,22 +2856,43 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     if not rows or not shown:
         ax.text(0.5, 0.5, "Enter values in the data table", transform=ax.transAxes, ha="center", va="center", color="#8D9AAB")
         return fig, ax, None, points
+    look = graph.get("plot") or {}  # 0.6.25 (#139): the Data Sets page's options for grouped graphs
     if kind == "heatmap":
         M = np.array([[np.mean(cv[(k, r)]) if cv.get((k, r)) else np.nan for k in shown] for r, _ in rows])
+        across, down = names, labels
+        if look.get("swap"):  # rows across, data sets down
+            M, across, down = M.T, labels, names
         cmap = colormap(graph)
-        im = ax.imshow(M, cmap=cmap, aspect="auto")
+        im = ax.imshow(M, cmap=cmap, aspect="equal" if look.get("aspect") == "square" else "auto")
         dark = lambda v: (lambda c: 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])(cmap(im.norm(v))) < 0.5  # 0.4.60: by the cell's own colour
+        dec = look.get("decimals")
+        fmt = (lambda v: f"{v:.{int(dec)}f}") if isinstance(dec, (int, float)) and 0 <= dec <= 6 else (lambda v: f"{v:.3g}")
+        tc = look.get("textColor") or ""  # "" by the cell, "none", or a colour
         for i in range(M.shape[0]):
             for j in range(M.shape[1]):
-                if math.isfinite(M[i, j]):
-                    ax.text(j, i, f"{M[i, j]:.3g}", ha="center", va="center", fontsize=size * 0.8, color="white" if dark(M[i, j]) else "black")
-        ax.set_xticks(range(len(shown)), names); ax.set_yticks(range(len(rows)), labels)
+                if math.isfinite(M[i, j]) and tc != "none":
+                    ax.text(j, i, fmt(M[i, j]).replace("-", "−"), ha="center", va="center", fontsize=size * 0.8, color=tc or ("white" if dark(M[i, j]) else "black"))
+        if look.get("edge") and look["edge"] != "none":  # borders between the cells
+            ew = float(look["edgeWidth"]) if isinstance(look.get("edgeWidth"), (int, float)) else 1.0
+            for i in range(M.shape[0] + 1):
+                ax.axhline(i - 0.5, color=look["edge"], linewidth=ew)
+            for j in range(M.shape[1] + 1):
+                ax.axvline(j - 0.5, color=look["edge"], linewidth=ew)
+        ax.set_xticks(range(len(across)), across); ax.set_yticks(range(len(down)), down)
         for sd in ax.spines.values():
             sd.set_visible(False)
-        colorbar(fig, im, ax, graph, axis_title(graph.get("y") or {}, table.get("yTitle", ""), table.get("yUnits", "")), {"fontweight": "bold" if graph.get("boldTitles", True) else "normal"}, shrink=0.85)
+        bold = "bold" if graph.get("boldTitles", True) else "normal"
+        xt, yt = (graph.get("x") or {}).get("title"), (graph.get("y") or {}).get("title")  # 0.6.25 (#139): the axes' own titles
+        if xt:
+            ax.set_xlabel(xt, fontweight=bold)
+        if yt:
+            ax.set_ylabel(yt, fontweight=bold)
+        colorbar(fig, im, ax, graph, axis_title({}, table.get("yTitle", ""), table.get("yUnits", "")), {"fontweight": bold}, shrink=0.85)
         if graph.get("title") and graph.get("showTitle", True):
             ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
         return fig, ax, None, points
+    if kind == "stacked" and look.get("reverseStack"):  # 0.6.25 (#139): the last data set at the bottom
+        shown, names = shown[::-1], names[::-1]
     n = len(shown)
     cluster = 1 - gap_of(graph)  # 0.4.40: the gap between groups (20 % of each row's space unless set)
     w = cluster / n if kind != "stacked" else 0.62 * width_of(graph)
@@ -2920,7 +2941,8 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         d = graph.get("errorDir", "both")
         yerr = [[0 if d == "up" else e[0] for e in es], [0 if d == "down" else e[1] for e in es]] if err != "none" else None
         if kind == "bars":
-            for bar in ax.bar(xs, ms_, width=w * min(0.92 * width_of(graph), 1.0), color=rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=lab, zorder=1):
+            inner = min(0.8, max(0.0, float(look["gap"]))) if isinstance(look.get("gap"), (int, float)) else None  # 0.6.25: the gap between a group's bars
+            for bar in ax.bar(xs, ms_, width=w * (1 - inner if inner is not None else min(0.92 * width_of(graph), 1.0)), color=rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=lab, zorder=1):
                 hatched(bar, st)
             if yerr:
                 ax.errorbar(xs, ms_, yerr=yerr, fmt="none", ecolor=st["err"] or "#222222", elinewidth=1.0, capsize=graph.get("cap", 3), zorder=2)
@@ -2935,6 +2957,9 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
                     if h_ >= 0.06 * (100.0 if pct else span):
                         ax.text(x_, b_ + h_ / 2, f"{h_:.0f}%" if pct else f"{h_:.3g}", ha="center", va="center", fontsize=size * 0.75, color="white", zorder=4)
         else:
+            if kind == "lines" and graph.get("errorBand") and yerr:  # 0.6.25 (#139): the error as a shaded band (it was ignored here)
+                ax.fill_between(xs, [m - e for m, e in zip(ms_, yerr[0])], [m + e for m, e in zip(ms_, yerr[1])], color=st["color"], alpha=0.18, linewidth=0, zorder=1)
+                yerr = None
             ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(st["face"] or col, st["malpha"]) if st["mfilled"] else "none",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
     for k, subjects in spots.items():  # 0.4.42 (D40): one thin line per subject, through its values row after row
@@ -2942,8 +2967,13 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         for c, pts in subjects.items():
             if len(pts) > 1:
                 ax.plot([p[0] for p in pts], [p[1] for p in pts], color=st["color"], alpha=0.45, linewidth=0.8, zorder=2.5)
+    if kind == "stacked" and look.get("totals") and not pct:  # 0.6.25 (#139): each stack's total above it
+        for i in range(len(rows)):
+            if base[i]:
+                ax.annotate(f"{base[i]:.3g}".replace("-", "−"), (i, base[i]), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom", fontsize=size * 0.75, zorder=4)
+        allv.append(float(base.max()) * 1.08)
     group_axis(ax, labels, names, n, X)
-    axes(ax, table, graph, [[0, 0, float(min(allv))]], only_y=True)
+    axes(ax, table, graph, [[0, 0, float(min(allv))]] + ([[0, 0, float(max(allv))]] if kind == "stacked" and look.get("totals") else []), only_y=True)
     if pct:
         ax.set_ylabel((graph.get("y") or {}).get("title") or "% of row", fontweight="bold" if graph.get("boldTitles", True) else "normal")
         ax.set_ylim(0, 100)

@@ -835,6 +835,20 @@ pub struct PlotLook {
     pub notch: bool,
     pub mean_mark: bool,
     pub lines: String,
+    /// 0.6.25 (#139): grouped graphs: stacked bars' `totals` and reversed order (`reverse_stack`); a heat map's
+    /// `swap` (rows across), `text_color` ("" by the cell, "none" or a colour); a radar's `start` (degrees clockwise from
+    /// the top), `clockwise`, `grid_shape` ("" circles, "polygon") and `radial_labels` ("" shown, "off"); 3D bars'
+    /// `color_by` ("" data set, "height"). They also use `gap` (between a group's bars), `decimals`, `edge`,
+    /// `edge_width`, `aspect` ("square"), `fill` ("none") and `alpha`.
+    pub totals: bool,
+    pub reverse_stack: bool,
+    pub swap: bool,
+    pub text_color: String,
+    pub start: Option<f64>,
+    pub clockwise: bool,
+    pub grid_shape: String,
+    pub radial_labels: String,
+    pub color_by: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

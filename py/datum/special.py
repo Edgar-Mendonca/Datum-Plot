@@ -172,6 +172,10 @@ def radar_figure(fig, ax, table, graph, colors, size):
     ax.remove()
     ax = fig.add_subplot(projection="polar")
     ax.patch.set_alpha(0)
+    look = graph.get("plot") or {}  # 0.6.25 (#139): fill, start and direction, the grid's shape, the radial labels
+    if isinstance(look.get("start"), (int, float)) or look.get("clockwise"):  # the first spoke at `start` degrees clockwise from the top
+        ax.set_theta_zero_location("N", offset=-float(look.get("start") or 0))
+        ax.set_theta_direction(-1 if look.get("clockwise") else 1)
     th = np.linspace(0, 2 * np.pi, len(rows), endpoint=False)
     for k, (s, (c0, w)) in enumerate(zip(table["sets"], spans)):
         st = style_of(graph, k, colors)
@@ -185,7 +189,8 @@ def radar_figure(fig, ax, table, graph, colors, size):
         tt = np.r_[th, th[:1]]
         ax.plot(tt, mm, color=st["color"], linewidth=st["width"] * 1.3, marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.6,
                 label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
-        ax.fill(tt, mm, color=st["color"], alpha=0.12, zorder=2)
+        if look.get("fill") != "none":
+            ax.fill(tt, mm, color=st["color"], alpha=0.12 if look.get("alpha") is None else float(look["alpha"]), zorder=2)
     ax.set_xticks(th)
     ax.set_xticklabels(labels, fontsize=size * 0.85)
     ax.tick_params(axis="y", labelsize=size * 0.65, colors="#8A96A3")
@@ -203,6 +208,14 @@ def radar_figure(fig, ax, table, graph, colors, size):
         if (hi - lo) / ya["step"] <= 100:
             from matplotlib.ticker import MultipleLocator
             ax.yaxis.set_major_locator(MultipleLocator(ya["step"]))
+    if look.get("radialLabels") == "off":
+        ax.set_yticklabels([])
+    if look.get("gridShape") == "polygon":  # straight rings between the spokes, the round ones hidden
+        ax.yaxis.grid(False)
+        ax.spines["polar"].set_visible(False)
+        tt = np.r_[th, th[:1]]
+        for rr in [y for y in ax.get_yticks() if ax.get_ylim()[0] < y <= ax.get_ylim()[1]] + [ax.get_ylim()[1]]:
+            ax.plot(tt, np.full(len(tt), rr), color="#D9DDE1", linewidth=0.6, zorder=1)
     title(ax, graph, size)
     lg = graph.get("legend") or {}
     leg = ax.legend(loc="upper left", bbox_to_anchor=(1.1, 1.05), frameon=False, borderaxespad=0, fontsize=size * 0.85) if lg.get("show", True) and len(ax.get_lines()) > 1 else None
@@ -364,7 +377,17 @@ def bars3d_figure(fig, ax, table, graph, colors, size):
         raise ValueError("Enter values in the data table.")
     H = np.array([[np.mean(cv[(k, r)]) if cv.get((k, r)) else np.nan for k in sets] for r, _ in rows], float)
     ax = three.axes3d(fig, ax)
-    three.bars(ax, H, [[style_of(graph, k, colors)["color"] for k in sets] for _ in rows], [lab for _, lab in rows], [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sets], size, graph.get("plot"))
+    if (graph.get("plot") or {}).get("colorBy") == "height":  # 0.6.25 (#139): each bar coloured by its height, with a colour bar
+        from matplotlib import cm, colors as mc
+        from .graph import colormap
+        norm, cmap = mc.Normalize(float(np.nanmin(H)), float(np.nanmax(H))), colormap(graph)
+        cols = [[cmap(norm(h)) if np.isfinite(h) else "none" for h in row] for row in H]
+    else:
+        cols = [[style_of(graph, k, colors)["color"] for k in sets] for _ in rows]
+    three.bars(ax, H, cols, [lab for _, lab in rows], [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k in sets], size, graph.get("plot"))
+    if (graph.get("plot") or {}).get("colorBy") == "height":
+        from .graph import colorbar
+        colorbar(fig, cm.ScalarMappable(norm=norm, cmap=cmap), ax, graph, (graph.get("z") or {}).get("title") or table.get("yTitle") or "Mean", {}, shrink=0.6, pad=0.12)
     xa, ya = graph.get("x") or {}, graph.get("y") or {}
     if xa.get("title"):
         ax.set_xlabel(xa["title"], fontsize=size * 0.9, labelpad=2)

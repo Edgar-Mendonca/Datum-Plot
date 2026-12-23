@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.6.25 — 2026-12-23
+
+Grouped graphs: shaded bands and heat map titles honoured, the gap inside groups, stack totals and order, heat map cells, radar layout, 3D bars by height
+
+**Fixed**
+- Grouped **line** graphs now draw the error as a shaded band when asked. The setting was ignored on them.
+- A grouped **heat map** now shows the X and Y axes' titles. The colour bar keeps its own title (Colour bar title, or the table's Y title as before).
+
+**New** (grouped and contingency graphs, on Format Graph › Data Sets)
+- **Grouped bars**: a gap between the bars inside each group.
+- **Stacked bars**: each stack's total above it, and the last data set at the bottom.
+- **Heat map**:
+  - rows and data sets swapped, and square cells;
+  - the values black or white by the cell, in one colour, or hidden, with their decimals;
+  - cell borders.
+- **Radar**:
+  - where the first spoke stands and which way they run;
+  - a grid of circles or polygons;
+  - values along a spoke on or off;
+  - the fill on or off, and its opacity.
+- **3D bars**: coloured by each data set or by height, with a colour bar.
+
 ## 0.6.24 — 2026-12-23
 
 Column graphs: No symbol honoured, axis ranges on distribution graphs, point spread, violin marks, notches, joining lines and density options

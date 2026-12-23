@@ -372,6 +372,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J30 | Testers' asks (GitHub #135 part 1, PLAN-0.6.18): Plot pages for the 2D density, clustered heat map, correlation plot and wind rose; colour bar number formats; normalised Taylor diagrams. | ✅ 0.6.22 |
 | J31 | Testers' asks (GitHub #135 part 2, PLAN-0.6.18): options for Venn diagrams, estimation plots, 3D ribbons and walls and parametric surfaces. | ✅ 0.6.23 |
 | J32 | Testers' asks (GitHub #138, PLAN-0.6.18): column graphs (the ignored settings, then point spread, violins, notches, joining lines, densities). | ✅ 0.6.24 |
+| J33 | Testers' asks (GitHub #139, PLAN-0.6.18): grouped graphs (the ignored settings, then the gap inside groups, stacks, heat maps, radar, 3D bars). | ✅ 0.6.25 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -689,5 +690,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.22** ✅ | Plot pages for the 2D density, clustered heat map, correlation plot and wind rose; colour bar number formats; normalised Taylor diagrams (J30) |
 | **0.6.23** ✅ | Options for Venn diagrams, estimation plots, 3D ribbons and walls and parametric surfaces; the new Plot pages laid out properly (J31) |
 | **0.6.24** ✅ | Column graphs: No symbol honoured, axis ranges on distribution graphs, point spread, violin marks, notches, joining lines and density options (J32) |
+| **0.6.25** ✅ | Grouped graphs: shaded bands and heat map titles honoured, the gap inside groups, stack totals and order, heat map cells, radar layout, 3D bars by height (J33) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |
