@@ -92,7 +92,10 @@ def bubble_figure(fig, ax, table, graph, colors, size):
     zmax = z.max() if len(z) and z.max() > 0 else 1.0
     look = graph.get("plot") or {}  # 0.6.14 (D79, #123): the largest bubble's size, one colour, opacity and edges
     big = (float(look.get("size") or 25.0) / 25.0) ** 2 * 600
-    area = big * z / zmax + 4  # points²: the largest bubble about 25 pt across (or as set)
+    small = float(look["minSize"]) ** 2 if isinstance(look.get("minSize"), (int, float)) and look["minSize"] > 0 else 4.0  # 0.6.28 (#142): the smallest, pt across²
+    diam = look.get("sizeBy") == "diameter"  # the value gives the bubble's width (else its area)
+    sized = lambda zz: (math.sqrt(big) * zz / zmax) ** 2 + small if diam else big * zz / zmax + small
+    area = sized(z)  # points²: the largest bubble about 25 pt across (or as set)
     from .three import edges
     lw, ec = edges(look, 0.6, "white")
     kw = dict(s=area, alpha=0.7 if look.get("alpha") is None else look["alpha"], edgecolors=ec, linewidths=lw, zorder=3)
@@ -120,10 +123,17 @@ def bubble_figure(fig, ax, table, graph, colors, size):
             lim(*own_range(a_))
     # A key of three bubble sizes.
     ref = [v for v in (zmax, zmax / 2, zmax / 4)]
-    handles = [ax.scatter([], [], s=big * v / zmax + 4, color="#B8C0CA", edgecolors="white") for v in ref]
+    handles = [ax.scatter([], [], s=sized(v), color="#B8C0CA", edgecolors="white") for v in ref]
     leg = ax.legend(handles, [f"{v:.3g}" for v in ref], title=names[2], title_fontsize=size * 0.8, fontsize=size * 0.75, frameon=False, loc="upper left",
-                    bbox_to_anchor=(1.02, 1), labelspacing=1.4, borderaxespad=0) if (graph.get("legend") or {}).get("show", True) else None
-    if keys and leg is not None:  # the groups below the size key
+                    bbox_to_anchor=(1.02, 1), labelspacing=1.4, borderaxespad=0) if (graph.get("legend") or {}).get("show", True) and look.get("key") != "off" else None
+    if look.get("rowLabels") == "show":  # each bubble named by its row title
+        rt = table.get("rowTitles") or []
+        for xx, yy, r in zip(x, y, rows):
+            if r < len(rt) and rt[r]:
+                ax.annotate(rt[r], (xx, yy), ha="center", va="center", fontsize=size * 0.6, zorder=4)
+    if keys and leg is None and (graph.get("legend") or {}).get("show", True):  # the groups alone, the size key hidden
+        leg = ax.legend(*keys, fontsize=size * 0.75, frameon=False, loc="upper left", bbox_to_anchor=(1.02, 1), borderaxespad=0, markerscale=0.5)
+    elif keys and leg is not None:  # the groups below the size key
         ax.add_artist(leg)
         leg = ax.legend(*keys, fontsize=size * 0.75, frameon=False, loc="lower left", bbox_to_anchor=(1.02, 0), borderaxespad=0, markerscale=0.5)
     title(ax, graph, size)
@@ -269,9 +279,7 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
         colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, shrink=0.6, pad=0.2)  # clear of the Z axis title
     else:
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], color=st["color"], **kw)
-    for set_label, name in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names):
-        set_label(name, fontsize=size * 0.9, labelpad=2)
-    ax.tick_params(labelsize=size * 0.7, pad=0)
+    labels3d(ax, names[:3], size, graph)
     ax.view_init(elev=float(graph.get("elev", 28) if graph.get("elev") is not None else 28), azim=float(graph.get("azim", -60) if graph.get("azim") is not None else -60))
     title(ax, graph, size)
     return fig, ax, leg, []
@@ -298,9 +306,13 @@ def cmap_of(graph):
     return colormap(graph)
 
 
-def labels3d(ax, names, size):
-    for set_label, nm in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names):
-        set_label(nm, fontsize=size * 0.9, labelpad=2)
+def labels3d(ax, names, size, graph=None):
+    """The X, Y and Z titles: the axes' own (Format Graph › X, Y and Z Axis; 0.6.28, #142: they were ignored here), else
+    the variables' names."""
+    from .graph import axis_title
+    g = graph or {}
+    for set_label, nm, a in zip((ax.set_xlabel, ax.set_ylabel, ax.set_zlabel), names, ("x", "y", "z")):
+        set_label(axis_title(g.get(a) or {}, nm, ""), fontsize=size * 0.9, labelpad=2)
     ax.tick_params(labelsize=size * 0.7, pad=0)
 
 
@@ -346,7 +358,7 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
     else:
         from matplotlib.patches import Patch
         leg = ax.legend(handles=[Patch(color=colors[k % len(colors)], label=names[2 + k]) for k in range(len(Zs))], loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
-    labels3d(ax, names[:2] + [names[2] if len(Zs) == 1 else "Z"], size)
+    labels3d(ax, names[:2] + [names[2] if len(Zs) == 1 else "Z"], size, graph)
     three.view(ax, graph)
     title(ax, graph, size)
     return fig, ax, leg, []
@@ -375,7 +387,7 @@ def line3d_figure(fig, ax, table, graph, colors, size):
     if show_points(look, len(V) > 60):  # the measured points, while they do not crowd the line
         from .graph import SYMBOLS
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=(st["size"] * 0.5) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=st["color"] if n == 3 or look.get("color") else "#1F2A36", depthshade=False)
-    labels3d(ax, names[:3], size)
+    labels3d(ax, names[:3], size, graph)
     three.view(ax, graph)
     title(ax, graph, size)
     return fig, ax, None, []
@@ -426,15 +438,26 @@ def vector_figure(fig, ax, table, graph, colors, size):
     # The longest arrow is about as long as the typical distance between arrows.
     P = np.c_[x, y]
     gap = float(np.median([np.sort(np.hypot(*(P - p).T))[1] for p in P[:400]])) if len(P) > 1 else 1.0
-    scale = ref / (0.9 * gap) if ref > 0 and gap > 0 else None
     from .graph import colorbar, colormap
     look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour (no colour bar), the arrows' width and opacity
-    kw = dict(angles="xy", scale_units="xy", scale=scale, pivot="tail", width=0.005 * float(look.get("lineWidth") or 1.0), alpha=look.get("alpha"), zorder=3)
+    # 0.6.28 (#142): the arrows' length × `arrowScale`, all one length (`unit`: the colour still gives the length), their
+    # `head` size × (1 = usual), where they turn (`pivot`: tail, middle, tip), and a reference arrow of `refArrow` units
+    if look.get("unit"):
+        with np.errstate(invalid="ignore", divide="ignore"):
+            u, v = np.where(mag > 0, u / mag, 0) * ref, np.where(mag > 0, v / mag, 0) * ref
+    k_ = float(look["arrowScale"]) if isinstance(look.get("arrowScale"), (int, float)) and look["arrowScale"] > 0 else 1.0
+    scale = ref / (0.9 * gap) / k_ if ref > 0 and gap > 0 else None
+    hd = float(look["head"]) if isinstance(look.get("head"), (int, float)) and look["head"] > 0 else 1.0
+    piv = look.get("pivot") if look.get("pivot") in ("middle", "tip") else "tail"
+    kw = dict(angles="xy", scale_units="xy", scale=scale, pivot=piv, width=0.005 * float(look.get("lineWidth") or 1.0), alpha=look.get("alpha"), zorder=3,
+              headwidth=3 * hd, headlength=5 * hd, headaxislength=4.5 * hd)
     if look.get("color"):
-        ax.quiver(x, y, u, v, color=look["color"], **kw)
+        q = ax.quiver(x, y, u, v, color=look["color"], **kw)
     else:
         q = ax.quiver(x, y, u, v, mag, cmap=colormap(graph), **kw)
         colorbar(fig, q, ax, graph, f"Length of ({names[2]}, {names[3]})", {"fontsize": size * 0.8}, size * 0.75, pad=0.02, fraction=0.05)
+    if isinstance(look.get("refArrow"), (int, float)) and look["refArrow"] > 0 and not look.get("unit"):
+        ax.quiverkey(q, 0.88, 1.03, float(look["refArrow"]), f"{look['refArrow']:g}", labelpos="E", coordinates="axes", fontproperties={"size": size * 0.75})
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     ax.set_xlabel(axis_title(graph.get("x") or {}, names[0], ""), fontsize=size, fontweight=bold)
     ax.set_ylabel(axis_title(graph.get("y") or {}, names[1], ""), fontsize=size, fontweight=bold)

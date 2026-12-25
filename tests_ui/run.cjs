@@ -2189,6 +2189,29 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("an XY graph's line shape and a data set's line style (0.6.27, #141)", ss.some(x => x.plot?.shape === "smooth") && ss.some(x => x.sets?.[0]?.dash === "dashed"), JSON.stringify(ss.map(x => [x.plot?.shape, x.sets?.map(y => y.dash)])));
     await q.close();
   }
+  // 0.6.28 (#142): a vector field's arrows on its Plot page
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "multi", rows: 3, sets: ["X", "Y", "U", "V"].map((n, i) => ({ title: n, entry: "rep", reps: 1, uid: 10 + i })), cols: [[null, null, null], [1, 2, 3], [2, 3, 4], [1, 0, 1], [0, 1, 1]], excluded: [] });
+      g.settings.column = "vector";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    await q.selectOption('.dlg label:text-is("Arrows") + span select', "middle"); await q.waitForTimeout(150);
+    await q.click('.dlg label:has-text("All one length") input'); await q.waitForTimeout(150);
+    const ss = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a vector field's arrows (0.6.28, #142)", ss.some(x => x.pivot === "middle") && ss.some(x => x.unit === true), JSON.stringify(ss));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

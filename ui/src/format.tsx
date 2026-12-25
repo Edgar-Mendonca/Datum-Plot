@@ -154,8 +154,8 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
 
 /** 0.6.23 (#135): the Venn diagram, estimation plot, 3D ribbons and walls (on their Data Sets page) and the parametric
  *  surface (its Plot page). */
-const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean; parts?: boolean; xy?: boolean }) => {
-  const k = () => p.s.column || (p.column || p.xy ? "scatter" : p.grouped ? "bars" : p.parts ? "pie" : ""), L = () => p.s.plot ?? {};
+const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean; parts?: boolean; xy?: boolean; multi?: boolean; matrix?: boolean }) => {
+  const k = () => p.s.column || (p.column || p.xy ? "scatter" : p.grouped ? "bars" : p.parts ? "pie" : p.matrix ? "contour" : ""), L = () => p.s.plot ?? {};
   const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
   const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
   const Edges = (q: { what: string; usual: string }) => <><label>{q.what}</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", q.usual], ["colour", "A colour of its own"], ["none", "None"]]} />
@@ -269,6 +269,30 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
         <Check label="Clockwise" value={!!L().clockwise} set={v => put({ clockwise: v })} />
         <Pick value={L().angleUnits ?? ""} set={v => put({ angleUnits: v })} options={[["", "Labels in degrees"], ["radians", "Labels in radians (π/2…)"]]} /></span>
       <label>Radius labels</label><span class="inline"><span class="muted">at</span><input type="number" min="0" max="360" step="5" style={{ width: "65px" }} placeholder="auto" value={L().labelAngle ?? ""} onChange={e => put({ labelAngle: n(e.currentTarget.value, 0, 360) })} /><span class="muted">° (the angle they stand along)</span></span>
+    </Show>
+    {/* 0.6.28 (#142): the scatter matrix, bubbles, vector fields and contour levels */}
+    <Show when={p.multi && k() === "matrix"}>
+      <label>Panels</label><span class="inline"><Pick value={L().diag ?? ""} set={v => put({ diag: v })} options={[["", "Densities on the diagonal"], ["hist", "Histograms on the diagonal"], ["name", "Names on the diagonal"]]} />
+        <Pick value={L().upper === "scatter" || L().upper === "none" ? L().upper! : ""} set={v => put({ upper: v })} options={[["", "r above it"], ["scatter", "Scatter plots above it"], ["none", "Nothing above it"]]} /></span>
+      <label>Correlations</label><span class="inline"><Check label="r in one size" value={!!L().fixedR} set={v => put({ fixedR: v })} /><span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="2" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} />
+        <Check label="A fitted line in each scatter" value={!!L().fit} set={v => put({ fit: v })} /></span>
+    </Show>
+    <Show when={p.multi && k() === "bubble"}>
+      <label>Bubble sizes</label><span class="inline"><Pick value={L().sizeBy ?? ""} set={v => put({ sizeBy: v })} options={[["", "The value sets the area"], ["diameter", "The value sets the width"]]} />
+        <span class="muted">smallest</span><input type="number" min="0" max="40" step="1" style={{ width: "60px" }} placeholder="2" value={L().minSize ?? ""} onChange={e => put({ minSize: n(e.currentTarget.value, 0, 40) })} /><span class="muted">pt across</span></span>
+      <label>Bubble labels</label><span class="inline"><Check label="The size key" value={L().key !== "off"} set={v => put({ key: v ? "" : "off" })} /><Check label="Row titles on the bubbles" value={L().rowLabels === "show"} set={v => put({ rowLabels: v ? "show" : "" })} /></span>
+    </Show>
+    <Show when={p.multi && k() === "vector"}>
+      <label>Arrows</label><span class="inline"><span class="muted">length ×</span><input type="number" min="0.05" max="20" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().arrowScale ?? ""} onChange={e => put({ arrowScale: n(e.currentTarget.value, 0.05, 20) })} />
+        <span class="muted">head ×</span><input type="number" min="0.2" max="5" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().head ?? ""} onChange={e => put({ head: n(e.currentTarget.value, 0.2, 5) })} />
+        <Pick value={L().pivot || "tail"} set={v => put({ pivot: v })} options={[["tail", "From each point"], ["middle", "Centred on each point"], ["tip", "Ending at each point"]]} /></span>
+      <label>Arrow lengths</label><span class="inline"><Check label="All one length (the colour gives it)" value={!!L().unit} set={v => put({ unit: v })} />
+        <Show when={!L().unit}><span class="muted">reference arrow</span><input type="number" min="0" step="any" style={{ width: "70px" }} placeholder="none" value={L().refArrow ?? ""} onChange={e => put({ refArrow: n(e.currentTarget.value, 0, 1e12) || null })} /></Show></span>
+    </Show>
+    <Show when={p.matrix && k() === "contour"}>
+      <label>Levels</label><span class="inline"><input style={{ width: "170px" }} placeholder="by the number of levels" title="The levels as a list (0, 5, 10, 20) or first:step:last (0:2:20); empty: the Contour levels count" value={L().levelsList ?? ""} onChange={e => put({ levelsList: e.currentTarget.value.trim() })} />
+        <Check label="Below zero dashed" value={!!L().negDash} set={v => put({ negDash: v })} />
+        <Show when={L().labels}><span class="muted">label decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="auto" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} /></Show></span>
     </Show>
     <Show when={k() === "param3d"}>
       <label>Colour</label><span class="inline"><Pick value={L().color ? "one" : ""} set={v => put({ color: v === "one" ? (L().color || "#0072B2") : "" })} options={[["", "The colour map (by Z)"], ["one", "One colour"]]} />
@@ -604,7 +628,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
             {/* 0.6.23 (#135) */}
-            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency", "parts", "xy", "sheet"].includes(t()?.kind ?? "")}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} parts={t()?.kind === "parts"} xy={["xy", "sheet"].includes(t()?.kind ?? "")} /></Show>
+            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency", "parts", "xy", "sheet", "matrix"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && ["matrix", "bubble", "vector"].includes(s().column))}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} parts={t()?.kind === "parts"} xy={["xy", "sheet"].includes(t()?.kind ?? "")} multi={t()?.kind === "multi"} matrix={t()?.kind === "matrix"} /></Show>
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>

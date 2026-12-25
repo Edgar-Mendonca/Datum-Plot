@@ -2647,6 +2647,24 @@ def matrix_grid(table, order=False):
     return (x[ix], y[iy], Z[np.ix_(iy, ix)]) + ((iy,) if order else ())
 
 
+def contour_levels(text, count, Z):
+    """0.6.28 (#142): a contour map's levels as typed: a list ("0, 5, 10, 20") or first:step:last ("0:2:20"); else the
+    number of levels (matplotlib picks round values)."""
+    s = str(text or "").replace(";", ",").strip()
+    try:
+        if s.count(":") == 2:
+            a, st, b = (float(v) for v in s.split(":"))
+            if st > 0 and b > a and (b - a) / st <= 500:
+                return list(np.arange(a, b + st / 2, st))
+        elif s:
+            vals = sorted({float(v) for v in s.split(",") if v.strip()})
+            if len(vals) >= 2:
+                return vals
+    except ValueError:
+        pass
+    return count
+
+
 def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
     kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d") else "contour"
@@ -2729,7 +2747,7 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
                         r, g_, b_ = to_rgb(m.to_rgba(v))
                         ax.text(x[j], y[i], f"{v:.3g}", ha="center", va="center", fontsize=size * 0.6, color="#000000" if 0.299 * r + 0.587 * g_ + 0.114 * b_ > 0.55 else "#FFFFFF")
         else:  # 0.6.12 (D76): filled, lines only, or both; the lines' colour and width; their values written on them
-            lv = int(graph.get("levels") or 12)
+            lv = contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z)
             mode = look.get("contour") or ""
             lw = float(look.get("lineWidth") or (0.8 if mode == "lines" else 0.4))
             if mode == "lines":
@@ -2739,8 +2757,11 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
                 m = ax.contourf(X, Y, Z, levels=lv, cmap=cmap, alpha=look.get("alpha"))
                 e = look.get("edge") or ""
                 cs = None if mode == "filled" or e == "none" else ax.contour(X, Y, Z, levels=m.levels, colors=e or "#FFFFFF", linewidths=lw, alpha=1.0 if e else 0.6)
+            if look.get("negDash") and cs is not None:  # 0.6.28 (#142): levels below zero dashed
+                cs.set_linestyles(["--" if v < 0 else "-" for v in cs.levels])
             if look.get("labels") and cs is not None:
-                ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")
+                dec = look.get("decimals")
+                ax.clabel(cs, fontsize=size * 0.6, fmt=f"%.{int(dec)}f" if isinstance(dec, (int, float)) and 0 <= dec <= 6 else "%.3g")
         for f in fits:
             cs = ax.contour(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), levels=8, colors="#222222", linewidths=0.8, linestyles="--")
             ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")

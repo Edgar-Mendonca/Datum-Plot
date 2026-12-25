@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.6.28 — 2026-12-25
+
+Many-variable and matrix graphs: 3D axis titles honoured, scatter matrix panels, bubble sizing and labels, vector arrows, typed contour levels
+
+**Fixed**
+- 3D scatter, 3D line and 3D surfaces from points now use the X, Y and Z axes' own titles. They used to always show the variables' names.
+
+**New** (graphs of many variables and matrices, on Format Graph › Plot)
+- **Scatter matrix**:
+  - the diagonal as densities, histograms or names;
+  - above it r, scatter plots or nothing;
+  - r in one size and with its decimals;
+  - a fitted line in each scatter;
+  - the first row now has its Y label.
+- **Bubbles**:
+  - the value sets the area or the width;
+  - the smallest bubble's size;
+  - the size key on or off;
+  - row titles on the bubbles.
+- **Vector field**:
+  - the arrows' length and head;
+  - from, centred on or ending at each point;
+  - all one length;
+  - a reference arrow.
+- **Contour map**:
+  - typed levels (0, 5, 10, or first:step:last such as 0:2:20);
+  - levels below zero dashed;
+  - the line labels' decimals.
+
 ## 0.6.27 — 2026-12-23
 
 XY graphs: line styles per data set, straight, stepped or smooth lines, fills, symbols every nth point, waterfall and polar options

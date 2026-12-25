@@ -33,7 +33,8 @@ export interface PlotLook { color?: string; alpha?: number | null; edge?: string
   /** 0.6.24 (#138): column graphs. */ spread?: string; spreadWidth?: number | null; inner?: string; notch?: boolean; meanMark?: boolean; lines?: string;
   /** 0.6.25 (#139): grouped graphs. */ totals?: boolean; reverseStack?: boolean; swap?: boolean; textColor?: string; start?: number | null; clockwise?: boolean; gridShape?: string; radialLabels?: string; colorBy?: string;
   /** 0.6.26 (#140): parts of a whole. */ sliceColors?: string[]; pull?: number[]; label?: string; labelPlace?: string; minPct?: number | null; anticlockwise?: boolean; hole?: number | null; centerText?: string; other?: number | null;
-  /** 0.6.27 (#141): XY graphs, waterfalls, polar. */ fillUnder?: boolean; every?: number | null; errWidth?: number | null; angleUnits?: string; labelAngle?: number | null }
+  /** 0.6.27 (#141): XY graphs, waterfalls, polar. */ fillUnder?: boolean; every?: number | null; errWidth?: number | null; angleUnits?: string; labelAngle?: number | null;
+  /** 0.6.28 (#142): contour levels, scatter matrix, bubbles, vector fields. */ levelsList?: string; negDash?: boolean; diag?: string; fixedR?: boolean; fit?: boolean; minSize?: number | null; sizeBy?: string; key?: string; arrowScale?: number | null; head?: number | null; pivot?: string; unit?: boolean; refArrow?: number | null }
 /** 0.6.15 (D77): a data set of another XY table on a graph (by its lasting number), with its look. */
 export interface Extra { table: number; uid: number; style: SetStyle }
 export interface GraphSettings { /** 0.6.12 (D76). */ plot?: PlotLook; /** 0.6.15 (D77). */ extra?: Extra[];

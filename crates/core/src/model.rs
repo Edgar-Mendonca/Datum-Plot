@@ -872,6 +872,25 @@ pub struct PlotLook {
     pub err_width: Option<f64>,
     pub angle_units: String,
     pub label_angle: Option<f64>,
+    /// 0.6.28 (#142): a contour map's `levels_list` (typed levels "0, 5, 10" or first:step:last "0:2:20") and dashed
+    /// negative levels (`neg_dash`); a scatter matrix's `diag` ("" density, "hist", "name"), `fixed_r` (r in one size)
+    /// and least-squares lines (`fit`), with `upper` ("" r, "scatter", "none") and `decimals`; a bubble graph's smallest
+    /// bubble (`min_size`, pt across), `size_by` ("" area, "diameter") and size `key` ("" shown, "off"), its row titles
+    /// on the bubbles via `row_labels` "show"; a vector field's `arrow_scale`, `head` (× usual), `pivot` (tail, middle,
+    /// tip), equal-length arrows (`unit`) and a reference arrow of `ref_arrow` units.
+    pub levels_list: String,
+    pub neg_dash: bool,
+    pub diag: String,
+    pub fixed_r: bool,
+    pub fit: bool,
+    pub min_size: Option<f64>,
+    pub size_by: String,
+    pub key: String,
+    pub arrow_scale: Option<f64>,
+    pub head: Option<f64>,
+    pub pivot: String,
+    pub unit: bool,
+    pub ref_arrow: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

@@ -160,7 +160,9 @@ def kde_figure(fig, ax, table, graph, colors, size):
 
 def matrix_figure_vars(fig, ax, table, graph, colors, size):
     """Every pair of variables (up to 8): scatter plots below the diagonal, densities on it, and the correlation r
-    above it."""
+    above it. 0.6.28 (#142), from Format Graph › Plot (`plot`): `diag` "" density, "hist" or "name"; `upper` "" r,
+    "scatter" or "none"; r in a fixed size (`fixedR`) and with `decimals`; a least-squares line in each scatter (`fit`).
+    The first row's panel carries its Y label too."""
     from .graph import SYMBOLS
     look = graph.get("plot") or {}  # 0.6.14 (D79, #123): one colour, the symbols, their size and opacity
     colors = [look.get("color") or colors[0]] + list(colors[1:])
@@ -169,6 +171,16 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
     gs = fig.add_gridspec(n, n, hspace=0.08, wspace=0.08)
     ax.set_subplotspec(gs[n - 1, 0])
     axes = {}
+    diag, upper = look.get("diag") or "", look.get("upper") if look.get("upper") in ("scatter", "none") else ""
+    dec = int(look["decimals"]) if isinstance(look.get("decimals"), (int, float)) and 0 <= look["decimals"] <= 6 else 2
+    mk = SYMBOLS.get(look.get("symbol") or "circle", "o") or "o"
+
+    def scatter(a, j, i):
+        a.plot(V[:, j], V[:, i], mk, ms=float(look.get("size") or 2.2), color=colors[0], alpha=0.7 if look.get("alpha") is None else look["alpha"], mec="none")
+        if look.get("fit") and len(V) > 2 and np.ptp(V[:, j]) > 0:
+            b1, b0 = np.polyfit(V[:, j], V[:, i], 1)
+            xx = np.array([V[:, j].min(), V[:, j].max()])
+            a.plot(xx, b0 + b1 * xx, color="#222222", lw=0.9)
     for i in range(n):
         for j in range(n):
             a = ax if (i, j) == (n - 1, 0) else fig.add_subplot(gs[i, j])
@@ -177,15 +189,23 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
             if i == j:  # 0.6.21 (#136): a variable given its own colour shows it here
                 s = (graph.get("sets") or [{}] * n)[i] if i < len(graph.get("sets") or []) else {}
                 c = s.get("color") if s.get("color") and s.get("_own", True) and not look.get("color") else colors[0]
-                xs, d = kde(V[:, i], graph) if np.ptp(V[:, i]) > 0 else (V[:2, i], np.zeros(2))
-                a.fill_between(xs, 0, d, color=c, alpha=0.35, lw=0)
-                a.plot(xs, d, color=c, lw=1)
+                if diag == "name":
+                    a.text(0.5, 0.5, names[i], ha="center", va="center", transform=a.transAxes, fontsize=size * 0.9, fontweight="bold")
+                    a.set_xticks([])
+                elif diag == "hist":
+                    a.hist(V[:, i], bins="auto", color=c, alpha=0.5, edgecolor="white", linewidth=0.4)
+                else:
+                    xs, d = kde(V[:, i], graph) if np.ptp(V[:, i]) > 0 else (V[:2, i], np.zeros(2))
+                    a.fill_between(xs, 0, d, color=c, alpha=0.35, lw=0)
+                    a.plot(xs, d, color=c, lw=1)
                 a.set_yticks([])
-            elif i > j:
-                a.plot(V[:, j], V[:, i], SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 2.2), color=colors[0], alpha=0.7 if look.get("alpha") is None else look["alpha"], mec="none")
+            elif i > j or upper == "scatter":
+                scatter(a, j, i)
             else:
-                r = float(np.corrcoef(V[:, j], V[:, i])[0, 1]) if len(V) > 2 else float("nan")
-                a.text(0.5, 0.5, f"r = {r:.2f}".replace("-", "−"), ha="center", va="center", transform=a.transAxes, fontsize=size * (0.7 + 0.5 * abs(r) if math.isfinite(r) else 0.8))
+                if upper != "none":
+                    r = float(np.corrcoef(V[:, j], V[:, i])[0, 1]) if len(V) > 2 else float("nan")
+                    grow = 0.8 if look.get("fixedR") else (0.7 + 0.5 * abs(r) if math.isfinite(r) else 0.8)
+                    a.text(0.5, 0.5, f"r = {r:.{dec}f}".replace("-", "−"), ha="center", va="center", transform=a.transAxes, fontsize=size * grow)
                 a.set_xticks([]); a.set_yticks([])
                 for s in a.spines.values():
                     s.set_visible(False)
@@ -193,9 +213,9 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
                 a.tick_params(labelbottom=False)
             else:
                 a.set_xlabel(names[j], fontsize=size * 0.8)
-            if j > 0 or i == 0:
+            if j > 0 or (i == 0 and diag != "name"):
                 a.tick_params(labelleft=False)
-            if j == 0 and i > 0:
+            if j == 0 and (i > 0 or diag != "name"):  # 0.6.28 (#142): the first row's label too
                 a.set_ylabel(names[i], fontsize=size * 0.8)
             for s in ("top", "right"):
                 a.spines[s].set_visible(False)

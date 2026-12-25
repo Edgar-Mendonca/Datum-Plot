@@ -267,6 +267,8 @@ Parts of a whole (0.6.26): the **Data Sets** page of a pie, donut or bars stacke
 
 XY graphs (0.6.27): each data set's **Line style** (solid, dashed, dotted, dash-dot) is in the **Data Sets** table. The page also sets the **Lines** (straight, steps, or smooth: a curve that never goes past a point), **Fill under each curve**, **Symbols** every so many points and the error bars' width. A **waterfall**'s curves can be **Filled underneath** and take their colours **From the colour map**, with their **Names** at each line's end, in a legend or hidden. A **polar** graph sets where 0° stands and whether **Angles** run **Clockwise**, labels them in degrees or radians, and sets the angle of the **Radius labels**.
 
+Graphs of many variables and matrices (0.6.28): 3D scatter, 3D line and 3D surfaces from points take the X, Y and Z axes' own titles. The **Plot** page of a **scatter matrix** sets its **Panels** (densities, histograms or names on the diagonal; r, scatter plots or nothing above it) and **Correlations** (r in one size, its decimals, a fitted line in each scatter). A **bubble** graph's **Bubble sizes** follow the area or the width, from a smallest size, and its **Bubble labels** are the size key and the row titles. A **vector field**'s **Arrows** set their length, head and pivot, and **Arrow lengths** draws them all one length or adds a reference arrow. A **contour map**'s **Levels** can be typed (0, 5, 10 or first:step:last), with those **Below zero dashed** and the labels' decimals.
+
 ![A matrix table as a contour map with a surface fit.](img/contour.png)
 
 ![A survival study: Kaplan-Meier curves with censored subjects marked.](img/survival.png)
