@@ -805,7 +805,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Check label="Bold axis titles" value={s().boldTitles} set={v => set(x => { x.boldTitles = v; })} /></span>
             {/* 0.4.13 (#55): sizes of their own; empty = from the font size */}
             <label>Text sizes (pt)</label><span class="inline textsizes">
-              <For each={[["titleSize", "title"], ["axisTitleSize", "axis titles"], ["tickSize", "numbers and group names"], ["legendSize", "legend"]] as ["titleSize" | "axisTitleSize" | "tickSize" | "legendSize", string][]}>{([k, l]) => <>
+              <For each={[["titleSize", "title"], ["axisTitleSize", "axis titles"], ["tickSize", "numbers and group names"], ["legendSize", "legend"], ["sigSize", "stars and P values"]] as ["titleSize" | "axisTitleSize" | "tickSize" | "legendSize" | "sigSize", string][]}>{([k, l]) => <>
                 <span class="muted">{l}</span><input type="number" min="0" max="96" step="0.5" style={{ width: "58px" }} placeholder="auto" title={`Size of the ${l} in points; empty follows the font size`} value={s()[k] || ""} onChange={e => { const v = +e.currentTarget.value; set(x => { x[k] = e.currentTarget.value.trim() === "" || !isFinite(v) ? 0 : Math.min(96, Math.max(0, v)); }); }} /></>}</For></span>
             <label>Axes</label><Pick value={s().style} set={v => set(x => { x.style = v; })} options={[["prism", "Open (left and bottom, ticks out)"], ["frame", "Framed box (ticks in)"]]} />
             {/* 0.4.59 (tester): the axis lines and the ticks; empty = automatic */}

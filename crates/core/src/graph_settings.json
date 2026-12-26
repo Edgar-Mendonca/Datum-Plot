@@ -15,6 +15,7 @@
     "axisTitleSize": "Axis titles' size (0 = from fontSize)",
     "tickSize": "Axis numbers' and group names' size (0 = from fontSize)",
     "legendSize": "Legend text size (0 = from fontSize)",
+    "sigSize": "Significance stars, ns, P values and letters: text size in points (0 = from the font size)",
     "boldTitles": "Bold title and axis titles",
     "style": "prism (open axes, ticks out) or frame (a box, ticks in)",
     "title": "The title text (with titleFromName false)",

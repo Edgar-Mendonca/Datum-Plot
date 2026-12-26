@@ -496,7 +496,7 @@ def draw_letters(ax, brackets, pos, tops, size, o):
     lab = letters(order, [tuple(b[:2]) for b in br if b[2] < 0.05])
     lo, hi = ax.get_ylim()
     room = ax.bbox.height * 72 / ax.figure.dpi
-    fs, top = size * 0.85, hi
+    fs, top = float(o.get("_sigSize") or 0) or size * 0.85, hi  # 0.6.29 (#144): their own size when set
     for _ in range(3):
         per_pt = (top - lo) / room
         ys = {k: tops[pos[k]] + (fs * 0.4 + float(o.get("_lift") or 0)) * per_pt for k in ks}
@@ -528,7 +528,7 @@ def draw_brackets(ax, brackets, pos, tops, size, o):
     br = [(min(a, b), max(a, b), p) for a, b, p in br]
     br.sort(key=lambda t: (t[1] - t[0], t[0]))
     lo, hi = ax.get_ylim()
-    fs = size * 0.85
+    fs = float(o.get("_sigSize") or 0) or size * 0.85  # 0.6.29 (#144): the stars', ns' and P values' own size when set
     level, under = [], []
     for i, (x1, x2, _) in enumerate(br):  # how many brackets stack below each one (to size the labels)
         level.append(1 + max((level[j] for j in range(i) if br[j][0] <= x2 and x1 <= br[j][1]), default=-1))
@@ -581,7 +581,7 @@ def draw_overlays(ax, table, graph, overlays, size, colors=OKABE_ITO, pos=None, 
         o = ov.get("options", {})
         # 0.4.7 (#51): the graph's own choice of brackets (which pairs, stars or P values) wins over the analysis's
         view = (graph.get("bracketOpts") or {}).get(str(ov.get("id")), {})
-        o = {**o, **{k: v for k, v in view.items() if k in ("brackets", "ptext") and v}}
+        o = {**o, **{k: v for k, v in view.items() if k in ("brackets", "ptext") and v}, "_sigSize": graph.get("sigSize")}
         if graph.get("barLabels") in ("mean", "n", "meann") and (graph.get("column") or "") in ("bars", ""):
             # 0.4.41: values on bars: brackets start past them (their height upright; their width, about, sideways)
             o["_lift"] = size * 0.8 * ({"mean": 3.2, "n": 3.6, "meann": 7.6}[graph["barLabels"]] if isinstance(ax, Turn) else 1.3)
@@ -901,6 +901,7 @@ def finish_legend(fig, graph, table=None):
             fig._datum_legends = getattr(fig, "_datum_legends", []) + [(leg, a, 0)]
             continue
         by = {e.get("key"): e for e in ents}
+        outside_layout = not leg.get_in_layout()  # 0.6.29 (#133): a broken axis's legend over both parts stays out of the layout
         drawn = [(h, l_) for h, l_ in zip(hs, labs) if not l_.startswith("_")]
         keys = entry_keys(table, [l_ for _, l_ in drawn])
         # 0.5.1 (D68): a setting is found by the entry's lasting key, else (files from 0.4.81–0.4.84) by its text
@@ -928,7 +929,9 @@ def finish_legend(fig, graph, table=None):
                 L = Legend(a, [h for h, *_ in keep], [t for _, t, _ in keep], **k_)
                 a.add_artist(L)
             styled_legend(L, keep, box)
-            if span_of(a) and (box.get("loc") or "best") != "outside":  # 0.5.19 (#105): over the whole broken plot, out of the layout
+            # 0.5.19 (#105): over the whole broken plot, out of the layout; 0.6.29 (#133): column and grouped graphs' too
+            # (their legend lost it when a title or frame rebuilt it, so the layout squeezed both parts to make room)
+            if (span_of(a) or (outside_layout and g_ == 0)) and (box.get("loc") or "best") != "outside":
                 L.set_in_layout(False)
             fig._datum_legends = getattr(fig, "_datum_legends", []) + [(L, a, g_)]
     return made
@@ -987,7 +990,8 @@ def fit_inside(fig, pad=1.5):
             if leg is not None and leg.get_visible() and getattr(leg, "_loc", None) == 0 and legend_covers_data(ax, leg, r):
                 leg.set_loc("upper left")
                 leg.set_bbox_to_anchor((1.02, 1.0), transform=ax.transAxes)
-        for _ in range(4):
+        moved = False
+        for _ in range(6):
             fig.draw_without_rendering()
             for ax in fig.axes:  # a legend wider than the picture, or crossing its edge and wider than its plot: a smaller font
                 leg = ax.get_legend()
@@ -1007,7 +1011,11 @@ def fit_inside(fig, pad=1.5):
             boxes = [a.get_position() for a in fig.axes]
             u = Bbox.union(boxes)
             nu = Bbox.from_extents(u.x0 + over[0] / W, u.y0 + over[1] / H, u.x1 - over[2] / W, u.y1 - over[3] / H)
-            if nu.width < 0.25 * u.width or nu.height < 0.25 * u.height:
+            squeezed = u.width < 0.35 and any(a.get_legend() is not None for a in fig.axes)  # a legend beside the plot leaves it no room
+            if nu.width < 0.25 * u.width or nu.height < 0.25 * u.height or squeezed:
+                if not moved and legend_below(fig, r, W, pad):  # 0.6.29 (#133): then under the plot, and laid out again
+                    moved = True
+                    continue
                 return
             fig.set_layout_engine("none")
             sx, sy = nu.width / u.width, nu.height / u.height
@@ -1015,6 +1023,30 @@ def fit_inside(fig, pad=1.5):
                 a.set_position([nu.x0 + (p.x0 - u.x0) * sx, nu.y0 + (p.y0 - u.y0) * sy, p.width * sx, p.height * sy])
     except Exception:  # a picture that cannot be measured is drawn as it was
         logging.getLogger(__name__).debug("fit_inside", exc_info=True)
+
+
+def legend_below(fig, r, W, pad):
+    """0.6.29 (#133): a legend beside the plot that leaves it no room (a small graph, a broken axis with its own title)
+    becomes the picture's legend in a strip under the plot, in as many columns as fit its width; constrained layout
+    (the graph's own, still on here) makes room for it. Returns whether one moved."""
+    from matplotlib.layout_engine import ConstrainedLayoutEngine
+    if not isinstance(fig.get_layout_engine(), ConstrainedLayoutEngine):
+        return False
+    side = [(a, a.get_legend()) for a in fig.axes if a.get_legend() is not None and a.get_legend().get_visible()
+            and a.get_legend().get_window_extent(r).x0 >= a.get_window_extent(r).x1 - 2]
+    if not side:
+        return False
+    a, L = side[0]
+    hs, labs = L.legend_handles, [t.get_text() for t in L.get_texts()]
+    fs, title = L.get_texts()[0].get_fontsize() if L.get_texts() else 8, L.get_title().get_text()
+    L.remove()
+    for n in range(len(labs), 0, -1):  # the most columns that fit
+        new = fig.legend(hs, labs, loc="outside lower center", ncol=n, frameon=False, fontsize=fs, title=title or None, columnspacing=1.0, handletextpad=0.4)
+        fig.draw_without_rendering()
+        if new.get_window_extent(r).width <= W - 2 * pad or n == 1:
+            break
+        new.remove()
+    return True
 
 
 def translate_texts(fig, graph, table):
@@ -3318,7 +3350,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
         # 0.6.18 (#144): the graph's own text sizes (title, axis titles, numbers, legend) keep their proportion to its font size
         ratio = float(g["fontSize"]) / (float(p["graph"].get("fontSize") or 10) or 10)
         if abs(ratio - 1) > 1e-9:
-            for key in ("titleSize", "axisTitleSize", "tickSize", "legendSize"):
+            for key in ("titleSize", "axisTitleSize", "tickSize", "legendSize", "sigSize"):
                 if float(g.get(key) or 0) > 0:
                     g[key] = float(g[key]) * ratio
         # 0.6.6 (#121): the first pass depends only on the graph, its data and the panel's size (not on where the panel is),

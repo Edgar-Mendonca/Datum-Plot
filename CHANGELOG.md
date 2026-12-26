@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.29 — 2026-12-26
+
+Legends on broken axes and small graphs fixed; significance stars and P values take a size of their own
+
+**Fixed**
+- **Broken axes:** a legend with a title or a frame squeezed both parts of the plot into thin strips, with the upper part's numbers running into each other. Now it sits over the plot without taking any room from it, as a plain legend always did.
+- **Small graphs:** a legend beside a plot too small to hold it moves under the plot, in as many columns as fit, instead of crushing the plot or running past the picture's edge.
+
+**New**
+- **Graph › Text sizes › stars and P values:** the significance stars, "ns", P values and letters take a size of their own. Leave it empty to keep following the font size. Like the other text sizes, it keeps its proportion on a layout.
+
 ## 0.6.28 — 2026-12-25
 
 Many-variable and matrix graphs: 3D axis titles honoured, scatter matrix panels, bubble sizing and labels, vector arrows, typed contour levels

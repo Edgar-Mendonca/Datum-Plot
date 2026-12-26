@@ -487,6 +487,9 @@ pub struct GraphSettings {
     pub axis_title_size: f64,
     pub tick_size: f64,
     pub legend_size: f64,
+    /// 0.6.29 (#144): the significance stars', "ns"'s, P values' and letters' size in points (0 = from the font size).
+    #[serde(default)]
+    pub sig_size: f64,
     /// 0.4.59 (tester): the axis lines' width and the ticks' length and width, in pt (0 = automatic: 1, 4 × 1, 2 × 0.6).
     pub axis_width: f64,
     pub tick_length: f64,
@@ -594,7 +597,7 @@ impl Default for GraphSettings {
     fn default() -> Self {
         Self {
             error: "sd".into(), error_dir: "both".into(), whiskers: String::new(), arrange: String::new(), at_risk: false, join_reps: false, error_band: false, horizontal: false, bar_labels: String::new(), under_table: String::new(), plot: PlotLook::default(), extra: vec![], bw: None, margin: String::new(), overlap: None, bar_width: None, group_gap: None, points: "mean".into(), line: true, cap: 3.0, width: 80.0, height: 60.0, font: "Arial".into(), font_size: 10.0,
-            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), cbar_format: String::new(), cbar_decimals: None, grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], roles: vec![], colors2: true, colors3: true, colors4: true,
+            bold_titles: true, style: "prism".into(), title: String::new(), show_title: true, legend: Legend::default(), x: Axis::default(), y: Axis::default(), sets: vec![], overlays: vec![], bracket_opts: BTreeMap::new(), set_look: SetLook::default(), x_angle: String::new(), title_size: 0.0, axis_title_size: 0.0, tick_size: 0.0, legend_size: 0.0, sig_size: 0.0, axis_width: 0.0, tick_length: 0.0, tick_width: 0.0, minor_length: 0.0, minor_width: 0.0, cmap_reverse: false, cbar_loc: String::new(), cbar_length: 0.0, cbar_width: 0.0, cbar_title: String::new(), cbar_pad: 0.0, cbar_tick_length: 0.0, cbar_tick_width: 0.0, cbar_tick_dir: String::new(), cbar_line_width: 0.0, cbar_orient: String::new(), cbar_min: None, cbar_max: None, cbar_over: String::new(), cbar_under: String::new(), cbar_over_color: String::new(), cbar_under_color: String::new(), cbar_ends: String::new(), cbar_format: String::new(), cbar_decimals: None, grid_width: 0.0, grid_color: String::new(), grid_alpha: 0.0, minor_grid_width: 0.0, sides: Sides::default(), mine: vec![], style_wins: false, rasterize: false, mplstyle: String::new(), mplstyle_name: String::new(), title_from_name: false, subtitle: String::new(), row_order: vec![], row_hide: vec![], order: vec![], roles: vec![], colors2: true, colors3: true, colors4: true,
             column: "scatter".into(), palette: String::new(), y2: Axis::default(), z: Axis::default(), notes: vec![], polar: false, levels: 0, elev: 28.0, azim: -60.0, offset: 0.0, flat: false, shadows: false, contour_below: false,
         }
     }
@@ -1279,7 +1282,7 @@ impl Project {
             if !matches!(s.x_angle.as_str(), "" | "0" | "30" | "45" | "90") {
                 s.x_angle.clear();
             }
-            for z in [&mut s.title_size, &mut s.axis_title_size, &mut s.tick_size, &mut s.legend_size] {
+            for z in [&mut s.title_size, &mut s.axis_title_size, &mut s.tick_size, &mut s.legend_size, &mut s.sig_size] {
                 *z = fit(*z, 0.0, 96.0, 0.0);
             }
             for z in [&mut s.axis_width, &mut s.tick_length, &mut s.tick_width, &mut s.minor_length, &mut s.minor_width] {
