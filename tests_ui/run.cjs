@@ -2323,6 +2323,30 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("survival censor marks and proportion scale (0.6.33, #141)", ss.some(x => x.censorSymbol === "plus") && ss.some(x => x.yScale === "fraction"), JSON.stringify(ss));
     await q.close();
   }
+  // 0.6.34 (#142): a ternary graph's grid step and its Colour role offering the row titles
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "multi", rows: 3, sets: ["A", "B", "C", "D"].map(n => ({ title: n, entry: "rep", reps: 1 })), cols: [[null, null, null], [1, 2, 3], [2, 3, 4], [3, 4, 5], [5, 6, 7]], excluded: [] });
+      g.settings.column = "ternary";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    const roleOpts = await q.$$eval('.dlg .roles select', ss => ss.length === 4 ? [...ss[3].options].map(o => o.textContent) : []);
+    const gs = q.locator('.dlg label:text-is("Grid") + span input');
+    await gs.fill("25"); await gs.press("Tab"); await q.waitForTimeout(150);
+    const pl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a ternary graph's grid step and Colour role (0.6.34, #142)", roleOpts.some(o => o.includes("Row titles")) && pl.some(x => x.gridStep === 25), JSON.stringify([roleOpts, pl]));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.34 — 2026-12-27
+
+Many variables: ternary colours, names, grid and scale; 3D scatter shadows and drop planes; 3D lines per group with ends and arrows; the margins' size, bins and colour
+
+**New** (graphs of many variables, on Format Graph › Plot)
+- **Ternary**:
+  - coloured by a fourth variable (with a colour bar) or by the row titles as groups (with a legend), chosen in the Colour role;
+  - the grid's step and a 0–100 or 0–1 scale;
+  - points named by their row titles or joined in row order.
+- **3D scatter**:
+  - drop lines to a Z of your choice;
+  - each point's shadow on the floor and the far walls.
+- **3D line**:
+  - one line per group when the Colour role is the row titles;
+  - start and end marked, and an arrow head at the end.
+- **Scatter with margins**: the margins' size, the histograms' bins and their colour.
+
+**Unchanged**: a ternary graph keeps its one colour unless its Colour role names a variable or the row titles.
+
 ## 0.6.33 — 2026-12-27
 
 XY and survival graphs: fill between two curves, slanted waterfalls with a scale bar, the polar radius title's place, censor marks, proportion scale and median lines

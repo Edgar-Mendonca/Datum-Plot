@@ -76,7 +76,7 @@ const ExtraSets = (p: { g: Graph; s: GraphSettings; set: (f: (s: GraphSettings) 
 /** 0.6.21 (#137): the roles of a graph of many variables, in graph.py's ROLES order; a "Colour" role may also take the
  *  row titles (bubble, 3D scatter) or nothing. */
 const ROLE_SLOTS: Record<string, string[]> = { bubble: ["X", "Y", "Size", "Colour"], scatter3d: ["X", "Y", "Z", "Colour"], line3d: ["X", "Y", "Z", "Colour"], trisurf: ["X", "Y"],
-  ternary: ["Top corner", "Bottom left", "Bottom right"], vector: ["X", "Y", "U", "V"], windrose: ["Direction", "Speed"], marginal: ["X", "Y"], density2d: ["X", "Y"], param3d: ["U", "V", "X", "Y", "Z"] };
+  ternary: ["Top corner", "Bottom left", "Bottom right", "Colour"], vector: ["X", "Y", "U", "V"], windrose: ["Direction", "Speed"], marginal: ["X", "Y"], density2d: ["X", "Y"], param3d: ["U", "V", "X", "Y", "Z"] };
 const roleName = (r: string) => ({ Size: tl("Size"), Colour: tl("Colour"), "Top corner": tl("Top corner"), "Bottom left": tl("Bottom left"), "Bottom right": tl("Bottom right"), Direction: tl("Direction"), Speed: tl("Speed") } as Record<string, string>)[r] ?? r;
 const POINTS3D = ["scatter3d", "line3d", "trisurf"];
 /** 0.6.14 (D79, #123): the other graphs of many variables whose data sets list did nothing. */
@@ -97,7 +97,24 @@ const PointsLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) 
       <Show when={L().edge && L().edge !== "none"}><ColourBox title="Their colour" value={L().edge!} noAuto set={v => put({ edge: v })} /></Show></span></Show>
     <Show when={k() === "scatter3d"}><label>Symbol border</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", "White (usual)"], ["colour", "A colour of its own"], ["none", "None"]]} />
       <Show when={L().edge && L().edge !== "none"}><ColourBox title="Their colour" value={L().edge!} noAuto set={v => put({ edge: v })} /></Show></span>
-      <label>Drop lines</label><Check label="A line from each point down to the floor" value={!!L().drops} set={v => put({ drops: v })} /></Show>
+      <label>Drop lines</label><span class="inline"><Check label="A line from each point down to the floor" value={!!L().drops} set={v => put({ drops: v })} />
+        <Show when={L().drops}><span class="muted">or to Z =</span><input type="number" step="any" style={{ width: "80px" }} placeholder="floor" value={L().dropLevel ?? ""} onChange={e => put({ dropLevel: num(e.currentTarget.value) })} /></Show></span>
+      <label>Shadows</label><Check label="Each point's shadow on the floor and the far walls" value={!!L().walls} set={v => put({ walls: v })} /></Show>
+    {/* 0.6.34 (#142): ternary grid, scale, names and joining; 3D line ends and arrows; scatter margins */}
+    <Show when={k() === "ternary"}>
+      <label>Grid</label><span class="inline"><span class="muted">every</span><input type="number" min="2" max="50" step="1" style={{ width: "60px" }} placeholder="20" value={L().gridStep ?? ""} onChange={e => put({ gridStep: n(e.currentTarget.value, 2, 50) })} /><span class="muted">%</span>
+        <Pick value={L().yScale ?? ""} set={v => put({ yScale: v })} options={[["", "Percent (0–100)"], ["fraction", "Proportion (0–1)"]]} /></span>
+      <label>Points</label><span class="inline"><Check label="Named by their row titles" value={L().rowLabels === "show"} set={v => put({ rowLabels: v ? "show" : "" })} /><Check label="Joined in row order" value={!!L().join} set={v => put({ join: v })} /></span>
+    </Show>
+    <Show when={k() === "line3d"}>
+      <label>Ends</label><span class="inline"><Check label="Start and end marked" value={!!L().ends} set={v => put({ ends: v })} /><Check label="An arrow head at the end" value={!!L().arrows} set={v => put({ arrows: v })} /></span>
+    </Show>
+    <Show when={k() === "marginal"}>
+      <label>Margins</label><span class="inline"><span class="muted">size</span><input type="number" min="0.05" max="0.6" step="0.05" style={{ width: "60px" }} placeholder="0.22" value={L().marginSize ?? ""} onChange={e => put({ marginSize: n(e.currentTarget.value, 0.05, 0.6) })} /><span class="muted">of the plot</span>
+        <Show when={(p.s.margin || "hist") === "hist"}><span class="muted">bins</span><input type="number" min="2" max="200" step="1" style={{ width: "60px" }} placeholder="auto" value={L().marginBins ?? ""} onChange={e => { const v = n(e.currentTarget.value, 2, 200); put({ marginBins: v === null ? null : Math.round(v) }); }} /></Show>
+        <Pick value={L().marginColor ? "one" : ""} set={v => put({ marginColor: v === "one" ? (L().marginColor || "#888888") : "" })} options={[["", "The points' colour"], ["one", "A colour of its own"]]} />
+        <Show when={L().marginColor}><ColourBox title="Their colour" value={L().marginColor!} noAuto set={v => put({ marginColor: v })} /></Show></span>
+    </Show>
     <Show when={k() === "vector"}><label>Arrow width</label><span class="inline"><span class="muted">×</span><input type="number" min="0.2" max="5" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.2, 5) })} /></span></Show>
     <Show when={k() === "line3d" || k() === "parallel"}><label>Line width</label><input type="number" min="0.1" max="10" step="0.1" style={{ width: "70px" }} placeholder="auto" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 10) })} /></Show>
     <Show when={k() === "trisurf"}><label>Triangle edges</label><span class="inline"><Pick value={L().edge === "none" ? "none" : L().edge ? "colour" : ""} set={v => put({ edge: v === "none" ? "none" : v === "colour" ? (L().edge && L().edge !== "none" ? L().edge : "#000000") : "" })} options={[["", "As usual"], ["colour", "A colour of its own"], ["none", "None"]]} />
@@ -676,7 +693,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               <Show when={["scatter3d", "trisurf", "line3d"].includes(s().column)}><span class="muted">tilt</span><input type="number" min="-90" max="90" style={{ width: "60px" }} value={s().elev ?? 28} onChange={e => set(x => { x.elev = +e.currentTarget.value; })} /><span class="muted">turn</span><input type="number" min="-180" max="180" style={{ width: "60px" }} value={s().azim ?? -60} onChange={e => set(x => { x.azim = +e.currentTarget.value; })} /></Show></span></Show>
             <Show when={t()?.kind === "multi" && ROLE_SLOTS[s().column]}><label>Variables</label><span class="inline roles"><For each={ROLE_SLOTS[s().column]}>{(r, i) => <>
               <span class="muted">{roleName(r)}</span><Pick value={String(s().roles?.[i()] ?? 0)} set={v => putRole(i(), v)} options={[["0", tl("Next in order")],
-                ...(r === "Colour" && ["bubble", "scatter3d"].includes(s().column) ? [["-1", tl("Row titles (groups)")] as [string, string]] : []), ...(r === "Colour" ? [["-2", tl("None")] as [string, string]] : []),
+                ...(r === "Colour" && ["bubble", "scatter3d", "line3d", "ternary"].includes(s().column) ? [["-1", tl("Row titles (groups)")] as [string, string]] : []), ...(r === "Colour" ? [["-2", tl("None")] as [string, string]] : []),
                 ...(t()?.sets ?? []).map((d, k) => [String(d.uid ?? 0), varName(k)] as [string, string])]} /></>}</For></span></Show>
             <Show when={t()?.kind === "multi" && s().column === "trisurf"}><Look3D s={s()} set={set} /></Show>
             <Show when={t()?.kind === "multi" && [...POINTS3D, ...OTHERS].includes(s().column)}><PointsLook s={s()} set={set} /></Show>

@@ -1587,7 +1587,7 @@ def turn_back(fig, ax, points):
 # which variable takes each (`roles`: a data set's lasting number, 0 the next one in the graph's order); a colour role
 # may also take the row titles (groups) or nothing.
 ROLES = {"bubble": ["x", "y", "size", "colour"], "scatter3d": ["x", "y", "z", "colour"], "line3d": ["x", "y", "z", "colour"],
-         "trisurf": ["x", "y"], "ternary": ["top", "left", "right"], "vector": ["x", "y", "u", "v"], "windrose": ["direction", "speed"],
+         "trisurf": ["x", "y"], "ternary": ["top", "left", "right", "colour"], "vector": ["x", "y", "u", "v"], "windrose": ["direction", "speed"],
          "marginal": ["x", "y"], "density2d": ["x", "y"], "param3d": ["u", "v", "x", "y", "z"]}
 ROWS, NONE = -1, -2  # a colour role given to the row titles, or to nothing
 OWN_DRAWN = ("ternary", "bubble", "scatter3d", "vector", "trisurf", "line3d", "clustermap", "corrplot", "parallel", "windrose", "matrix",
@@ -1606,10 +1606,13 @@ def role_view(table, graph):
     named = {uid[r] for r in roles if r in uid}
     rest = iter([k for k in ordered(graph, list(range(len(sets)))) if k not in named and k not in hidden])
     keep, colour = [], None
-    for r in roles:
+    slots = ROLES.get(graph.get("column"), [])
+    for i, r in enumerate(roles):
         if r in (ROWS, NONE):
             colour = "rows" if r == ROWS else "none"
         else:
+            if slots[i] == "colour" and r in uid:  # 0.6.34 (#142): a variable chosen for the colour (ternary needs it said)
+                colour = "var"
             k = uid[r] if r in uid else next(rest, None)
             if k is not None and k not in keep:
                 keep.append(k)

@@ -947,6 +947,18 @@ pub struct PlotLook {
     pub censor_size: Option<f64>,
     pub y_scale: String,
     pub median_lines: bool,
+    /// 0.6.34 (#142): a ternary graph's `grid_step` (%) and points joined in row order (`join`; also `y_scale`,
+    /// `row_labels`); a 3D scatter's drop lines to Z = `drop_level` and shadows on the `walls`; a 3D line's `ends`
+    /// marked and `arrows`; a scatter with margins' `margin_size` (share of the plot), `margin_bins`, `margin_color`.
+    pub grid_step: Option<f64>,
+    pub join: bool,
+    pub drop_level: Option<f64>,
+    pub walls: bool,
+    pub ends: bool,
+    pub arrows: bool,
+    pub margin_size: Option<f64>,
+    pub margin_bins: Option<f64>,
+    pub margin_color: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

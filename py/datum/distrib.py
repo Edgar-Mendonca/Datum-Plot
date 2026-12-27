@@ -260,16 +260,20 @@ def marginal_figure(fig, ax, table, graph, colors, size):
     colors = [look.get("color") or colors[0]] + list(colors[1:])
     from .graph import SYMBOLS
     ax.plot(x, y, SYMBOLS.get(look.get("symbol") or "circle", "o") or "o", ms=float(look.get("size") or 3.2), color=colors[0], alpha=0.75 if look.get("alpha") is None else look["alpha"], mec="white", mew=0.4)
-    top, right = ax.inset_axes([0, 1.03, 1, 0.22], sharex=ax), ax.inset_axes([1.03, 0, 0.22, 1], sharey=ax)
+    # 0.6.34 (#142): the margins' size (`marginSize`, a share of the plot, 0.22), bins (`marginBins`) and colour (`marginColor`)
+    ms = min(0.6, max(0.05, float(look["marginSize"]))) if isinstance(look.get("marginSize"), (int, float)) else 0.22
+    top, right = ax.inset_axes([0, 1.03, 1, ms], sharex=ax), ax.inset_axes([1.03, 0, ms, 1], sharey=ax)
     how = graph.get("margin") or "hist"
+    mc = look.get("marginColor") or colors[0]
+    bins = int(look["marginBins"]) if isinstance(look.get("marginBins"), (int, float)) and 2 <= look["marginBins"] <= 200 else "auto"
     for a, v, horiz in ((top, x, False), (right, y, True)):
         if how == "box":
-            a.boxplot(v, vert=not horiz, widths=0.6, patch_artist=True, boxprops={"facecolor": colors[0], "alpha": 0.4}, medianprops={"color": "#222222"}, flierprops={"markersize": 2})
+            a.boxplot(v, vert=not horiz, widths=0.6, patch_artist=True, boxprops={"facecolor": mc, "alpha": 0.4}, medianprops={"color": "#222222"}, flierprops={"markersize": 2})
         elif how == "kde" and np.ptp(v) > 0:
             xs, d = kde(v, graph)
-            (a.fill_betweenx(xs, 0, d, color=colors[0], alpha=0.35, lw=0) if horiz else a.fill_between(xs, 0, d, color=colors[0], alpha=0.35, lw=0))
+            (a.fill_betweenx(xs, 0, d, color=mc, alpha=0.35, lw=0) if horiz else a.fill_between(xs, 0, d, color=mc, alpha=0.35, lw=0))
         else:
-            a.hist(v, bins="auto", orientation="horizontal" if horiz else "vertical", color=colors[0], alpha=0.5, edgecolor="white")
+            a.hist(v, bins=bins, orientation="horizontal" if horiz else "vertical", color=mc, alpha=0.5, edgecolor="white")
         a.tick_params(labelbottom=False, labelleft=False)
         for s in ("top", "right") + (("left",) if not horiz else ("bottom",)):
             a.spines[s].set_visible(False)

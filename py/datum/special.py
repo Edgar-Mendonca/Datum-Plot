@@ -54,33 +54,62 @@ def title(ax, graph, size):
 
 
 def ternary_figure(fig, ax, table, graph, colors, size):
-    V, names = variables(table, 3)
-    V = V[(V >= 0).all(1) & (V.sum(1) > 0)]
-    f = V / V.sum(1, keepdims=True)
+    """The first three variables of each row as shares of their sum on a triangle. 0.6.34 (#142), from `plot`: coloured
+    by a fourth variable (a colour bar) or by the row titles as groups (a legend), as 3D scatters are; each point named
+    by its row title (`rowLabels` "show"); the grid every `gridStep` % (20); the scale 0–100 or 0–1 (`yScale`
+    "fraction"); the points joined in row order (`join`)."""
+    by, rows = graph.get("_colourBy"), []  # only when the Colour role names a variable or the row titles (the usual: one colour)
+    by = by if by == "rows" or (by == "var" and len(table["sets"]) >= 4) else "none"
+    V, names = variables(table, 4 if by == "var" else 3, rows)
+    ok = (V[:, :3] >= 0).all(1) & (V[:, :3].sum(1) > 0)
+    V, rows = V[ok], [r for r, o in zip(rows, ok) if o]
+    f = V[:, :3] / V[:, :3].sum(1, keepdims=True)
     # Corners: first variable at the top, second bottom left, third bottom right.
     corner = np.array([[0.5, math.sqrt(3) / 2], [0.0, 0.0], [1.0, 0.0]])
     xy = f @ corner
+    look = graph.get("plot") or {}
     ax.set_aspect("equal")
     ax.axis("off")
     ax.plot(*np.vstack([corner, corner[:1]]).T, color="#333333", lw=0.9)
-    for t in np.arange(0.2, 1.0, 0.2):  # grid every 20 %
+    step = min(50.0, max(2.0, float(look["gridStep"]))) / 100 if isinstance(look.get("gridStep"), (int, float)) else 0.2
+    frac = look.get("yScale") == "fraction"
+    for t in np.arange(step, 1.0 - 1e-9, step):  # the grid
         for i in range(3):
             j, k = (i + 1) % 3, (i + 2) % 3
             a, b = corner[i] * t + corner[j] * (1 - t), corner[i] * t + corner[k] * (1 - t)
             ax.plot([a[0], b[0]], [a[1], b[1]], color="#D9DDE1", lw=0.5, zorder=0)
-            ax.text(*(a + (a - corner[k]) * 0.04), f"{t * 100:.0f}", fontsize=size * 0.6, color="#8A96A3", ha="center", va="center")
+            ax.text(*(a + (a - corner[k]) * 0.04), f"{t:.2g}" if frac else f"{t * 100:.0f}", fontsize=size * 0.6, color="#8A96A3", ha="center", va="center")
     for (x, y), n, (ha, va, dx, dy) in zip(corner, names, [("center", "bottom", 0, 0.04), ("right", "top", -0.02, -0.03), ("left", "top", 0.02, -0.03)]):
         ax.text(x + dx, y + dy, n, fontsize=size, fontweight="bold" if graph.get("boldTitles", True) else "normal", ha=ha, va=va)
     st, look = point_look(graph, colors)  # 0.6.14 (D79, #123): Format Graph › Plot
     from .graph import SYMBOLS
     from .three import edges
     lw, ec = edges(look, 0.8, st["color"])
-    ax.scatter(xy[:, 0], xy[:, 1], s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=st["color"] if st["filled"] else "white",
-               edgecolors=ec, linewidths=lw, alpha=look.get("alpha"), zorder=3)
+    kw = dict(s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", edgecolors=ec, linewidths=lw, alpha=look.get("alpha"), zorder=3)
+    if look.get("join") and len(xy) > 1:
+        ax.plot(xy[:, 0], xy[:, 1], color=st["color"], lw=st["width"], linestyle=st["dash"], zorder=2)
+    leg = None
+    if by == "rows":
+        lab, gs = groups(table, rows, graph)
+        for g, c in gs:
+            ax.scatter(xy[lab == g, 0], xy[lab == g, 1], color=c, label=g, **dict(kw, edgecolors="white" if look.get("edge") in (None, "") else ec))
+        if (graph.get("legend") or {}).get("show", True):
+            leg = ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
+    elif by == "var" and not look.get("color"):
+        from .graph import colorbar, colormap
+        sc = ax.scatter(xy[:, 0], xy[:, 1], c=V[:, 3], cmap=colormap(graph), **dict(kw, edgecolors="white" if look.get("edge") in (None, "") else ec))
+        colorbar(fig, sc, ax, graph, names[3], {"fontsize": size * 0.85}, size * 0.75, shrink=0.7)
+    else:
+        ax.scatter(xy[:, 0], xy[:, 1], color=st["color"] if st["filled"] else "white", **kw)
+    if look.get("rowLabels") == "show":
+        rt = table.get("rowTitles") or []
+        for (px, py), r in zip(xy, rows):
+            if r < len(rt) and rt[r]:
+                ax.annotate(rt[r], (px, py), xytext=(3, 3), textcoords="offset points", fontsize=size * 0.6, zorder=4)
     ax.set_xlim(-0.08, 1.08)
     ax.set_ylim(-0.1, math.sqrt(3) / 2 + 0.1)
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 def bubble_figure(fig, ax, table, graph, colors, size):
@@ -281,8 +310,8 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     from .three import edges
     lw, ec = edges(look, 0.3, "white")
     kw = dict(s=(st["size"] * 0.9) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", depthshade=True, edgecolors=ec, linewidths=lw, alpha=look.get("alpha"))
-    if look.get("drops"):  # a line from each point down to the floor
-        lo = float(np.nanmin(V[:, 2]))
+    if look.get("drops"):  # a line from each point down to the floor, or (0.6.34, #142) to the plane Z = `dropLevel`
+        lo = float(look["dropLevel"]) if isinstance(look.get("dropLevel"), (int, float)) else float(np.nanmin(V[:, 2]))
         for p_ in V:
             ax.plot([p_[0], p_[0]], [p_[1], p_[1]], [lo, p_[2]], color="#8D9AAB", linewidth=0.5, alpha=0.6)
     leg = None
@@ -299,7 +328,19 @@ def scatter3d_figure(fig, ax, table, graph, colors, size):
     else:
         ax.scatter(V[:, 0], V[:, 1], V[:, 2], color=st["color"], **kw)
     labels3d(ax, names[:3], size, graph)
-    ax.view_init(elev=float(graph.get("elev", 28) if graph.get("elev") is not None else 28), azim=float(graph.get("azim", -60) if graph.get("azim") is not None else -60))
+    elev = float(graph.get("elev", 28) if graph.get("elev") is not None else 28)
+    azim = float(graph.get("azim", -60) if graph.get("azim") is not None else -60)
+    ax.view_init(elev=elev, azim=azim)
+    if look.get("walls"):  # 0.6.34 (#142): each point's shadow on the floor and on the two far walls
+        xl, yl, zl = ax.get_xlim(), ax.get_ylim(), ax.get_zlim()
+        fx = xl[0] if math.cos(math.radians(azim)) > 0 else xl[1]  # the walls away from the viewer
+        fy = yl[0] if math.sin(math.radians(azim)) > 0 else yl[1]
+        fz = zl[0] if elev >= 0 else zl[1]
+        sk = dict(s=(st["size"] * 0.5) ** 2, color="#8D9AAB", alpha=0.45, depthshade=False, edgecolors="none", marker=kw["marker"])
+        ax.scatter(V[:, 0], V[:, 1], np.full(len(V), fz), **sk)
+        ax.scatter(np.full(len(V), fx), V[:, 1], V[:, 2], **sk)
+        ax.scatter(V[:, 0], np.full(len(V), fy), V[:, 2], **sk)
+        ax.set_xlim(*xl); ax.set_ylim(*yl); ax.set_zlim(*zl)
     title(ax, graph, size)
     return fig, ax, leg, []
 
@@ -387,31 +428,55 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
 
 def line3d_figure(fig, ax, table, graph, colors, size):
     """D47: a 3D line (a path or trajectory) through the first three variables in row order; a fourth, if any,
-    colours the line, with a colour bar."""
+    colours the line, with a colour bar. 0.6.34 (#142): with the row titles as groups (Colour by rows), one line per
+    group in its colour with a legend; markers at each line's start and end (`ends`); an arrow head at each end
+    (`arrows`)."""
     from . import three
-    n = 4 if coloured_by(table, graph) == "var" else 3
-    V, names = variables(table, n)
+    by, rows = coloured_by(table, graph), []
+    n = 4 if by == "var" else 3
+    V, names = variables(table, n, rows)
     if len(V) < 2:
         raise ValueError("A 3D line needs at least two rows with X, Y and Z.")
     ax = three.axes3d(fig, ax)
     st, look = point_look(graph, colors)  # 0.6.13 (D78, #123): colour, width, opacity and points from Format Graph › Plot
     lw = float(look.get("lineWidth") or st["width"] * 1.4)
-    if n == 4 and not look.get("color"):
+    from .graph import SYMBOLS
+    leg = None
+    paths = []  # (points, colour, name)
+    if by == "rows":
+        lab, gs = groups(table, rows, graph)
+        paths = [(V[lab == g, :3], c, g) for g, c in gs]
+        for P, c, g in paths:
+            ax.plot(*P.T, color=c, linewidth=lw, alpha=look.get("alpha"), label=g)
+        if (graph.get("legend") or {}).get("show", True):
+            leg = ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0), frameon=False, fontsize=size * 0.85)
+    elif n == 4 and not look.get("color"):
         lc = three.lines(ax, V[:, :3], V[:, 3], cmap_of(graph))
         lc.set_linewidth(lw)
         if look.get("alpha") is not None:
             lc.set_alpha(look["alpha"])
         colorbar3d(fig, ax, lc, names[3], size, graph)
         ax.auto_scale_xyz(V[:, 0], V[:, 1], V[:, 2])
+        paths = [(V[:, :3], "#1F2A36", "")]
     else:
         ax.plot(V[:, 0], V[:, 1], V[:, 2], color=st["color"], linewidth=lw, alpha=look.get("alpha"))
+        paths = [(V[:, :3], st["color"], "")]
     if show_points(look, len(V) > 60):  # the measured points, while they do not crowd the line
-        from .graph import SYMBOLS
-        ax.scatter(V[:, 0], V[:, 1], V[:, 2], s=(st["size"] * 0.5) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=st["color"] if n == 3 or look.get("color") else "#1F2A36", depthshade=False)
+        for P, c, _ in paths:
+            ax.scatter(*P.T, s=(st["size"] * 0.5) ** 2, marker=SYMBOLS.get(st["symbol"], "o") or "o", color=c if n == 3 or look.get("color") or by == "rows" else "#1F2A36", depthshade=False)
+    for P, c, _ in paths:
+        if len(P) < 2:
+            continue
+        if look.get("ends"):  # a hollow circle at the start, a filled one at the end
+            ax.scatter(*P[0], s=(st["size"] * 1.1) ** 2, facecolors="white", edgecolors=c, linewidths=1.2, depthshade=False, zorder=5)
+            ax.scatter(*P[-1], s=(st["size"] * 1.1) ** 2, color=c, depthshade=False, zorder=5)
+        if look.get("arrows"):  # along the last step
+            d = P[-1] - P[-2]
+            ax.quiver(*P[-2], *d, color=c, linewidth=lw, arrow_length_ratio=0.6, normalize=False)
     labels3d(ax, names[:3], size, graph)
     three.view(ax, graph)
     title(ax, graph, size)
-    return fig, ax, None, []
+    return fig, ax, leg, []
 
 
 def bars3d_figure(fig, ax, table, graph, colors, size):

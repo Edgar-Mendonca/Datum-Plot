@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.33";
+export const VERSION_NOW = "0.6.34";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -102,6 +102,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.31": "Column graphs: split violins, raincloud, ridgeline and density options",
   "0.6.32": "Grouped graphs and pies: colour by row, lines apart, segment labels, radar bands, nested rings",
   "0.6.33": "XY and survival graphs: fill between curves, slanted waterfalls, censor marks, median lines",
+  "0.6.34": "Many variables: ternary colours and grid, 3D shadows and drop planes, 3D line ends, margins",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -379,6 +380,7 @@ export const FEATURES: Feature[] = [
   ["J39", "Column graphs: split violins, raincloud, ridgeline and density options", "0.6.31", "Violins as wide, of equal area or by n, and split in pairs; before–after without the means; raincloud side, box colour and width, spread and legend; ridgeline colour map, opacity, line width, quartiles and rug; a histogram behind densities.", ""],
   ["J40", "Grouped graphs and pies: colour by row, lines apart, segment labels, radar bands, nested rings", "0.6.32", "Bars by data set coloured by row; grouped lines apart and in their own style; the smallest segment labelled and label sizes; radar symbols and an SD or SEM band; 3D bar depth; parts bars' width; several wholes as nested rings.", ""],
   ["J41", "XY and survival graphs: fill between curves, slanted waterfalls, censor marks, median lines", "0.6.33", "The area between two curves; a waterfall's curves shifted right and a Y scale bar; the polar radius title's place; survival censor marks, proportion scale, median lines and band opacity.", ""],
+  ["J42", "Many variables: ternary colours and grid, 3D shadows and drop planes, 3D line ends, margins", "0.6.34", "Ternary graphs coloured by a variable or group, with names, grid step, 0–1 scale and joining; 3D scatter shadows and drop lines to a chosen Z; 3D lines per group with ends and arrows; the margins' size, bins and colour.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],
