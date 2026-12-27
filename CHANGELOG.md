@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.6.33 — 2026-12-27
+
+XY and survival graphs: fill between two curves, slanted waterfalls with a scale bar, the polar radius title's place, censor marks, proportion scale and median lines
+
+**New** (XY and survival graphs, on Format Graph › Data Sets)
+- **Fill between two curves**: pick two data sets; the area between them takes the first one's colour or its own, with its opacity.
+- **Waterfall**:
+  - each curve can shift right by some X units more than the one before;
+  - a scale bar at the right gives the Y units.
+- **Polar**: the radius title can stand at the radius labels, along the left side, below the graph, or be hidden.
+- **Survival curves**:
+  - censored subjects marked with ticks, plus signs, crosses, circles or squares, in their own size, or not marked;
+  - Y in percent or as a proportion;
+  - lines to each median;
+  - the CI band's opacity.
+
 ## 0.6.32 — 2026-12-27
 
 Grouped graphs and pies: colour by row, lines apart, segment labels and label sizes, radar symbols and error band, 3D bar depth, nested rings

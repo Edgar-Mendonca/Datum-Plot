@@ -326,6 +326,25 @@ def error_of(d, kind):
     return e, e
 
 
+def fill_between_sets(ax, drawn, look):
+    """0.6.33 (#141): the area between two data sets' curves (`between`, their two indices), where their X ranges overlap,
+    in `betweenColor` (else the first one's colour) at `betweenAlpha` (0.25); both curves are read at every X of either."""
+    pair = look.get("between") or []
+    if len(pair) != 2 or pair[0] == pair[1] or not all(k in drawn for k in pair):
+        return
+    (xa, ya, ca), (xb, yb, _) = drawn[pair[0]], drawn[pair[1]]
+    xa, ya, xb, yb = (np.asarray(v, float) for v in (xa, ya, xb, yb))
+    oa, ob = np.argsort(xa), np.argsort(xb)
+    xa, ya, xb, yb = xa[oa], ya[oa], xb[ob], yb[ob]
+    lo, hi = max(xa.min(), xb.min()), min(xa.max(), xb.max())
+    if not hi > lo:
+        return
+    x = np.unique(np.r_[xa, xb])
+    x = x[(x >= lo) & (x <= hi)]
+    al = float(look["betweenAlpha"]) if isinstance(look.get("betweenAlpha"), (int, float)) and 0 <= look["betweenAlpha"] <= 1 else 0.25
+    ax.fill_between(x, np.interp(x, xa, ya), np.interp(x, xb, yb), color=look.get("betweenColor") or ca, alpha=al, linewidth=0, zorder=1)
+
+
 def centre_of(d, kind):
     """The point drawn for a summary: its median for the median kinds (when the values are known), else its mean."""
     return float(np.median(d["values"])) if kind in MEDIAN and d.get("values") and d["n"] > 1 else d["mean"]
@@ -1725,7 +1744,7 @@ def _build(table, graph, overlays=(), fig=None):
 
     def plot_sets(ax, which=None):
         """Draws the data sets (all, or only those on the left or right Y axis) into `ax`."""
-        points = []
+        points, drawn = [], {}
         for k, (s, pts) in enumerate(zip(table["sets"], summary)):
             st = style_of(graph, k, colors)
             if not st["show"] or not pts or (which == "left" and k in right) or (which == "right" and k not in right):
@@ -1734,6 +1753,7 @@ def _build(table, graph, overlays=(), fig=None):
                 continue
             xs, ys = [p["x"] for p in pts], [centre_of(p, err) for p in pts]
             mk, col = SYMBOLS.get(st["symbol"], "o"), st["color"]
+            drawn[k] = (xs, ys, col)
             face = (st["face"] or col) if st["filled"] else "none"  # 0.5.19 (#108): its own face colour; unfilled = see-through
             line = st["line"] if st["line"] is not None else conn
             label = (s.get("title") or f"Data set {chr(65 + k)}") + (" (right axis)" if which == "right" else "")
@@ -1774,6 +1794,7 @@ def _build(table, graph, overlays=(), fig=None):
                 fx, fy = smooth_line(xs, ys) if shape == "smooth" and line else (np.asarray(xs, float), np.asarray(ys, float))
                 ax.fill_between(fx, 0, fy, step="mid" if shape == "steps" else None, color=col, alpha=0.15, linewidth=0, zorder=1)
             points += [[k, p["x"], centre_of(p, err), p["n"], p["sd"], p["sem"]] for p in (pts[::len(pts) // 2000 + 1] if big else pts)]  # hover: a sample of a big set
+        fill_between_sets(ax, drawn, look)
         return points
 
     lg = graph.get("legend") or {}
@@ -2723,8 +2744,14 @@ def polar_figure(fig, ax, table, graph, colors, size, summary):
     bold = "bold" if graph.get("boldTitles", True) else "normal"
     if xa.get("title"):
         ax.set_xlabel(xa["title"], fontweight=bold, labelpad=size * 0.6)
-    if ya.get("title"):
-        ax.text(np.radians(ax.get_rlabel_position()), ax.get_ylim()[1] * 1.12, ya["title"], ha="center", va="bottom", fontsize=size, fontweight=bold)
+    if ya.get("title"):  # 0.6.33 (#141): at the radius labels (""), along the left side, below the plot, or "none"
+        where = look.get("radiusTitle") or ""
+        if where == "left":
+            ax.text(-0.22, 0.5, ya["title"], transform=ax.transAxes, rotation=90, ha="center", va="center", fontsize=size, fontweight=bold)
+        elif where == "below":
+            ax.text(0.5, -0.1 - (0.08 if xa.get("title") else 0), ya["title"], transform=ax.transAxes, ha="center", va="top", fontsize=size, fontweight=bold)
+        elif where != "none":
+            ax.text(np.radians(ax.get_rlabel_position()), ax.get_ylim()[1] * 1.12, ya["title"], ha="center", va="bottom", fontsize=size, fontweight=bold)
     ax.grid(True, **(grid_kw(graph) or {"color": "#D9DDE1", "linewidth": 0.6}))
     ax.tick_params(labelsize=size * 0.85)
     if graph.get("title") and graph.get("showTitle", True):
@@ -2893,6 +2920,13 @@ def survival_figure(fig, ax, table, graph, colors, size):
     """Kaplan-Meier curves (D9): a staircase per group from 100 %, a tick at each censored subject, 95 % CI shaded when the error is "ci"."""
     from .survival import km, steps, subjects
     points, risk = [], []
+    # 0.6.33 (#141): censor marks' `censorSymbol` ("" a tick, or any symbol, "none") and `censorSize` (×); Y as a
+    # proportion (`yScale` "fraction") or percent; the CI band's opacity (`alpha`); dotted lines to each median (`medianLines`)
+    look = graph.get("plot") or {}
+    u = 1.0 if look.get("yScale") == "fraction" else 100.0
+    cs = look.get("censorSymbol") or ""
+    csz = float(look["censorSize"]) if isinstance(look.get("censorSize"), (int, float)) and look["censorSize"] > 0 else 1.0
+    band = float(look["alpha"]) if isinstance(look.get("alpha"), (int, float)) and 0 <= look["alpha"] <= 1 else 0.15
     for k in range(len(table["sets"])):
         st = style_of(graph, k, colors)
         t, e = subjects(table, k)
@@ -2901,15 +2935,22 @@ def survival_figure(fig, ax, table, graph, colors, size):
         risk.append((table["sets"][k].get("title") or f"Data set {chr(65 + k)}", st["color"], np.asarray(t, float)))
         rows = km(t, e)
         xs, ys = steps(rows)
+        ys = [y * u / 100 for y in ys]
         label = table["sets"][k].get("title") or f"Data set {chr(65 + k)}"
-        ax.plot(xs, ys, drawstyle="steps-post", color=st["color"], linewidth=st["width"] * 1.2, label=label, zorder=3)
+        ax.plot(xs, ys, drawstyle="steps-post", color=st["color"], linewidth=st["width"] * 1.2, linestyle=st["dash"], label=label, zorder=3)
         if graph.get("error") == "ci":
-            lo, hi = [100.0] + [100 * r[6] for r in rows], [100.0] + [100 * (r[7] if math.isfinite(r[7]) else r[6]) for r in rows]
-            ax.fill_between(xs, lo, hi, step="post", color=st["color"], alpha=0.15, linewidth=0, zorder=2)
+            lo, hi = [u] + [u * r[6] for r in rows], [u] + [u * (r[7] if math.isfinite(r[7]) else r[6]) for r in rows]
+            ax.fill_between(xs, lo, hi, step="post", color=st["color"], alpha=band, linewidth=0, zorder=2)
         cx = [r[0] for r in rows if r[3]]
-        ax.plot(cx, [100 * r[4] for r in rows if r[3]], linestyle="none", marker="|", markersize=st["size"] * 0.9, markeredgewidth=1.0, color=st["color"], zorder=4)
-        points += [[k, r[0], 100 * r[4], r[1], 0.0, 0.0] for r in rows]
-    graph = {**graph, "y": {"auto": False, "min": 0, "max": 105, **{a: b for a, b in (graph.get("y") or {}).items() if a in ("step", "grid", "minor", "title")}}} if (graph.get("y") or {}).get("auto", True) else graph
+        if cs != "none":
+            ax.plot(cx, [u * r[4] for r in rows if r[3]], linestyle="none", marker={"plus": "+", "cross": "x"}.get(cs) or (SYMBOLS.get(cs, "|") or "|") if cs else "|", markersize=st["size"] * 0.9 * csz, markeredgewidth=1.0,
+                    color=st["color"], markerfacecolor="none" if cs else st["color"], zorder=4)
+        if look.get("medianLines"):  # the first time the curve reaches 50 % or below
+            med = next((r[0] for r in rows if r[4] <= 0.5), None)
+            if med is not None:
+                ax.plot([0, med, med], [u / 2, u / 2, 0], color=st["color"], linestyle=":", linewidth=0.9, zorder=2.5)
+        points += [[k, r[0], u * r[4], r[1], 0.0, 0.0] for r in rows]
+    graph = {**graph, "y": {"auto": False, "min": 0, "max": 1.05 * u, **{a: b for a, b in (graph.get("y") or {}).items() if a in ("step", "grid", "minor", "title")}}} if (graph.get("y") or {}).get("auto", True) else graph
     axes(ax, table, graph, points)
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)

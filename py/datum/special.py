@@ -160,8 +160,11 @@ def waterfall_figure(fig, ax, table, graph, colors, size, summary):
     else:
         tone = [c[4]["color"] for c in curves]
     handles = []
+    # 0.6.33 (#141): each curve moved right by `shiftX` X units more than the one before (a slanted waterfall)
+    sx = float(look["shiftX"]) if isinstance(look.get("shiftX"), (int, float)) else 0.0
     for i, (k, name, x, y, st) in enumerate(curves):
         lift = i * step
+        x = x + i * sx
         o = np.argsort(x)
         h, = ax.plot(x, y + lift, color=tone[i], linewidth=st["width"] * 1.2, linestyle=st["dash"], marker=SYMBOLS.get(st["symbol"], "") if graph.get("points") == "each" else None,
                      markersize=st["size"] * 0.6, zorder=3 + 2 * i, label=name)
@@ -178,6 +181,13 @@ def waterfall_figure(fig, ax, table, graph, colors, size, summary):
     ax.set_yticks([])
     ax.tick_params(labelsize=size * 0.85)
     ax.margins(x=0.12 if not look.get("labelPlace") else 0.03)
+    sb = look.get("scaleBar")  # 0.6.33 (#141): a bar `scaleBar` Y units tall at the right, as the Y axis has no numbers
+    if isinstance(sb, (int, float)) and sb > 0:
+        from matplotlib.transforms import blended_transform_factory
+        tr = blended_transform_factory(ax.transAxes, ax.transData)
+        y0 = lo
+        ax.plot([1.02, 1.02], [y0, y0 + sb], color="#222222", linewidth=1.6, transform=tr, clip_on=False, solid_capstyle="butt")
+        ax.text(1.04, y0 + sb / 2, f"{sb:g}" + (f" {table['yUnits']}" if table.get("yUnits") else ""), transform=tr, ha="left", va="center", fontsize=size * 0.8, clip_on=False)
     leg = None
     if look.get("labelPlace") == "legend" and (graph.get("legend") or {}).get("show", True):
         leg = ax.legend(handles=handles[::-1], loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0, fontsize=size * 0.8)  # the top curve first

@@ -933,6 +933,20 @@ pub struct PlotLook {
     pub band: String,
     pub depth: Option<f64>,
     pub rings: bool,
+    /// 0.6.33 (#141): the area `between` two data sets' curves (their indices) in `between_color` at `between_alpha`;
+    /// a waterfall's curves shifted right (`shift_x`, X units per curve) and a Y `scale_bar`; a polar graph's
+    /// `radius_title` ("" at the labels, left, below, none); survival curves' `censor_symbol` ("" ticks, plus, cross,
+    /// a symbol, none) and `censor_size` (×), `y_scale` ("" percent, fraction) and `median_lines`.
+    pub between: Vec<u32>,
+    pub between_color: String,
+    pub between_alpha: Option<f64>,
+    pub shift_x: Option<f64>,
+    pub scale_bar: Option<f64>,
+    pub radius_title: String,
+    pub censor_symbol: String,
+    pub censor_size: Option<f64>,
+    pub y_scale: String,
+    pub median_lines: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

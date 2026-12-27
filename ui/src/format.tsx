@@ -154,7 +154,7 @@ const MapLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => 
 
 /** 0.6.23 (#135): the Venn diagram, estimation plot, 3D ribbons and walls (on their Data Sets page) and the parametric
  *  surface (its Plot page). */
-const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean; parts?: boolean; xy?: boolean; multi?: boolean; matrix?: boolean }) => {
+const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; column?: boolean; grouped?: boolean; parts?: boolean; xy?: boolean; multi?: boolean; matrix?: boolean; survival?: boolean; names?: string[] }) => {
   const k = () => p.s.column || (p.column || p.xy ? "scatter" : p.grouped ? "bars" : p.parts ? "pie" : p.matrix ? "contour" : ""), L = () => p.s.plot ?? {};
   const put = (v: Partial<PlotLook>) => p.set(x => { x.plot = { ...(x.plot ?? {}), ...v }; });
   const n = (v: string, lo: number, hi: number) => { const x = num(v); return x === null ? null : Math.min(hi, Math.max(lo, x)); };
@@ -322,6 +322,16 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
     <Show when={p.xy && k() === "scatter"}>
       <label>Lines</label><span class="inline"><Pick value={L().shape === "steps" || L().shape === "smooth" ? L().shape! : ""} set={v => put({ shape: v })} options={[["", "Straight"], ["steps", "Steps"], ["smooth", "Smooth (never past a point)"]]} />
         <Check label="Fill under each curve" value={!!L().fillUnder} set={v => put({ fillUnder: v })} /></span>
+      {/* 0.6.33 (#141): the area between two data sets' curves */}
+      <Show when={(p.names?.length ?? 0) > 1 && !p.s.polar}>
+        <label>Fill between</label><span class="inline">
+          <Pick value={String(L().between?.[0] ?? "")} set={v => put({ between: v === "" ? [] : [+v, L().between?.[1] ?? (+v === 0 ? 1 : 0)] })} options={[["", "No curves"], ...(p.names ?? []).map((x, i) => [String(i), x] as [string, string])]} />
+          <Show when={(L().between?.length ?? 0) === 2}><span class="muted">and</span>
+            <Pick value={String(L().between![1])} set={v => put({ between: [L().between![0], +v] })} options={(p.names ?? []).map((x, i) => [String(i), x] as [string, string]).filter(o => +o[0] !== L().between![0])} />
+            <Pick value={L().betweenColor ? "one" : ""} set={v => put({ betweenColor: v === "one" ? (L().betweenColor || "#888888") : "" })} options={[["", "The first one's colour"], ["one", "A colour of its own"]]} />
+            <Show when={L().betweenColor}><ColourBox title="Its colour" value={L().betweenColor!} noAuto set={v => put({ betweenColor: v })} /></Show>
+            <span class="muted">opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.25" value={L().betweenAlpha ?? ""} onChange={e => put({ betweenAlpha: n(e.currentTarget.value, 0, 1) })} /></Show></span>
+      </Show>
       <label>Symbols</label><span class="inline"><span class="muted">every</span><input type="number" min="1" max="1000" step="1" style={{ width: "60px" }} placeholder="1" value={L().every ?? ""} onChange={e => { const v = n(e.currentTarget.value, 1, 1000); put({ every: v === null ? null : Math.round(v) }); }} /><span class="muted">points</span>
         <span class="muted">error bar width</span><input type="number" min="0.1" max="6" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().errWidth ?? ""} onChange={e => put({ errWidth: n(e.currentTarget.value, 0.1, 6) })} /><span class="muted">pt</span></span>
     </Show>
@@ -329,12 +339,24 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
       <label>Curves</label><span class="inline"><Check label="Filled underneath" value={!!L().fillUnder} set={v => put({ fillUnder: v })} />
         <Pick value={L().colorBy === "map" ? "map" : ""} set={v => put({ colorBy: v })} options={[["", "Each data set's colour"], ["map", "From the colour map (front to back)"]]} /></span>
       <label>Names</label><Pick value={L().labelPlace === "legend" || L().labelPlace === "none" ? L().labelPlace! : ""} set={v => put({ labelPlace: v })} options={[["", "At each line's end"], ["legend", "In a legend"], ["none", "None"]]} />
+      {/* 0.6.33 (#141): a slanted waterfall and a scale bar for Y */}
+      <label>Shift right</label><span class="inline"><input type="number" step="any" style={{ width: "80px" }} placeholder="0" title="Each curve moved right by this many X units more than the one before" value={L().shiftX ?? ""} onChange={e => put({ shiftX: num(e.currentTarget.value) })} /><span class="muted">X units per curve</span></span>
+      <label>Scale bar</label><span class="inline"><input type="number" min="0" step="any" style={{ width: "80px" }} placeholder="none" title="A bar this many Y units tall at the right, as the Y axis has no numbers" value={L().scaleBar ?? ""} onChange={e => { const v = num(e.currentTarget.value); put({ scaleBar: v !== null && v > 0 ? v : null }); }} /><span class="muted">Y units, at the right</span></span>
     </Show>
     <Show when={p.xy && !!p.s.polar}>
       <label>Angles</label><span class="inline"><span class="muted">0° at</span><input type="number" min="-360" max="360" step="15" style={{ width: "65px" }} placeholder="right" title="Degrees clockwise from the top (empty: 0° on the right, as before)" value={L().start ?? ""} onChange={e => put({ start: n(e.currentTarget.value, -360, 360) })} /><span class="muted">° from the top</span>
         <Check label="Clockwise" value={!!L().clockwise} set={v => put({ clockwise: v })} />
         <Pick value={L().angleUnits ?? ""} set={v => put({ angleUnits: v })} options={[["", "Labels in degrees"], ["radians", "Labels in radians (π/2…)"]]} /></span>
+      <label>Radius title</label><Pick value={L().radiusTitle ?? ""} set={v => put({ radiusTitle: v })} options={[["", "At the radius labels"], ["left", "Along the left side"], ["below", "Below the graph"], ["none", "Hidden"]]} />
       <label>Radius labels</label><span class="inline"><span class="muted">at</span><input type="number" min="0" max="360" step="5" style={{ width: "65px" }} placeholder="auto" value={L().labelAngle ?? ""} onChange={e => put({ labelAngle: n(e.currentTarget.value, 0, 360) })} /><span class="muted">° (the angle they stand along)</span></span>
+    </Show>
+    {/* 0.6.33 (#141): survival curves */}
+    <Show when={p.survival}>
+      <label>Censored</label><span class="inline"><Pick value={L().censorSymbol ?? ""} set={v => put({ censorSymbol: v })} options={[["", "Ticks"], ["plus", "Plus signs"], ["cross", "Crosses"], ["circle", "Circles"], ["square", "Squares"], ["none", "Not marked"]]} />
+        <Show when={L().censorSymbol !== "none"}><span class="muted">size ×</span><input type="number" min="0.2" max="5" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().censorSize ?? ""} onChange={e => put({ censorSize: n(e.currentTarget.value, 0.2, 5) })} /></Show></span>
+      <label>Y axis</label><Pick value={L().yScale ?? ""} set={v => put({ yScale: v })} options={[["", "Percent (0–100)"], ["fraction", "Proportion (0–1)"]]} />
+      <label>Curves</label><span class="inline"><Check label="Lines to each median" value={!!L().medianLines} set={v => put({ medianLines: v })} />
+        <Show when={p.s.error === "ci"}><span class="muted">CI band opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.15" value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /></Show></span>
     </Show>
     {/* 0.6.28 (#142): the scatter matrix, bubbles, vector fields and contour levels */}
     <Show when={p.multi && k() === "matrix"}>
@@ -695,7 +717,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               {/* 0.4.39 (#72): a grouped graph by row (as before) or by data set */}
               <Show when={["grouped", "contingency"].includes(t()?.kind ?? "") && ["", "bars", "box", "violin", "scatter"].includes(s().column || "")}><label>Arrange <Help k="arrange" /></label><Pick value={s().arrange ?? ""} set={v => set(x => { x.arrange = v; })} options={[["", "By row (data sets side by side)"], ["sets", "By data set (rows side by side)"]]} /></Show></Show>
             {/* 0.6.23 (#135) */}
-            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency", "parts", "xy", "sheet", "matrix"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && ["matrix", "bubble", "vector"].includes(s().column))}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} parts={t()?.kind === "parts"} xy={["xy", "sheet"].includes(t()?.kind ?? "")} multi={t()?.kind === "multi"} matrix={t()?.kind === "matrix"} /></Show>
+            <Show when={["venn", "estimation", "ribbon3d", "wall3d", "param3d"].includes(s().column) || ["column", "grouped", "contingency", "parts", "xy", "sheet", "matrix", "survival"].includes(t()?.kind ?? "") || (t()?.kind === "multi" && ["matrix", "bubble", "vector"].includes(s().column))}><MoreLook s={s()} set={set} column={t()?.kind === "column"} grouped={["grouped", "contingency"].includes(t()?.kind ?? "")} parts={t()?.kind === "parts"} xy={["xy", "sheet"].includes(t()?.kind ?? "")} multi={t()?.kind === "multi"} matrix={t()?.kind === "matrix"} survival={t()?.kind === "survival"} names={(t()?.sets ?? []).map((x, i) => x.title || `Data set ${String.fromCharCode(65 + i)}`)} /></Show>
             <Show when={t()?.kind === "xy"}><label>Show</label><span class="inline"><Pick value={s().points} set={v => set(x => { x.points = v; })} options={[["mean", "Mean with error bars"], ["each", "Each replicate"]]} />
               {/* 0.4.42 (D41): the error as a shaded band around the line */}
               <Show when={s().points !== "each"}><Check label="Error as a shaded band" value={!!s().errorBand} set={v => set(x => { x.errorBand = v; })} /></Show></span></Show>
