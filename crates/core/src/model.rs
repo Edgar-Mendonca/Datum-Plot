@@ -911,6 +911,17 @@ pub struct PlotLook {
     pub median_color: String,
     pub median_width: Option<f64>,
     pub cap_width: Option<f64>,
+    /// 0.6.31 (#138): violins `split` in pairs and their `violin_scale` ("" width, "area", "count"); before–after
+    /// without the means (`no_means`); a raincloud's cloud `side` ("" right, "left") and `box_color` ("" white,
+    /// "group"); a ridgeline's `rug` (also `alpha`, `line_width`, `inner` "quartiles", `color_by` "map"); a histogram
+    /// behind kernel densities (`hist`).
+    pub split: bool,
+    pub violin_scale: String,
+    pub no_means: bool,
+    pub side: String,
+    pub box_color: String,
+    pub rug: bool,
+    pub hist: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

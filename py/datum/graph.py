@@ -2372,6 +2372,16 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
                 c = ("#009E73" if rise > 0 else "#D55E00" if rise < 0 else "#9AA5B1") if how == "direction" else how or "#9AA5B1"
                 ax.plot(*zip(*pts), color=c, linewidth=lw, alpha=look.get("alpha"), zorder=1)
     first = style_of(graph, data[0][0], colors) if data else None
+    split = kind == "violin" and bool(look.get("split")) and len(data) > 1
+    scale = look.get("violinScale") or ""
+    max_n = max((d[2] for d in data), default=1) or 1
+    peaks = {}
+    if kind == "violin" and scale == "area":  # each violin's highest density, matplotlib's own kernel (Scott's)
+        for k, v, *_ in data:
+            if v is not None and len(v) > 2 and np.ptp(v) > 0:
+                kd = sst.gaussian_kde(v)
+                peaks[k] = float(kd(np.linspace(v.min(), v.max(), 200)).max())
+        scale = scale if peaks else ""
     for i, (k, v, n, m, sd) in enumerate(data):
         st = style_of(graph, k, colors)
         if look.get("sameSymbol") and first:  # 0.6.30 (#138): every group in the first one's symbol
@@ -2385,6 +2395,10 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             m, lo, hi = spread(v, err)
         yerr = [[0 if graph.get("errorDir") == "up" else lo], [0 if graph.get("errorDir") == "down" else hi]]
         top = max(m + yerr[1][0], float(v.max()) if v is not None else m)
+        # 0.6.30 (#138): split violins: two groups share a violin (the first its left half, the second its right one)
+        side = (-1 if i % 2 == 0 else 1) if split else 0
+        cx = i // 2 if split else i
+        xi = cx + 0.12 * side
         if kind == "bars":
             for bar in ax.bar(i, m, width=bar_w, color=rgba(st["fill"], 0.35 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor="none", linewidth=0, zorder=1):
                 hatched(bar, st)
@@ -2405,20 +2419,26 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             if look.get("meanMark"):  # the mean as a symbol inside the box
                 ax.plot(i, float(np.mean(v)), "D", color="white", markeredgecolor=rgba(st["edge"], st["ealpha"]), markersize=5, zorder=5)
         elif kind == "violin" and v is not None and len(v) > 2 and np.ptp(v) > 0:
-            vp = ax.violinplot(v, [i], widths=0.75, showextrema=False)
+            # 0.6.31 (#138): every violin as wide (""), as large in area (width by its density's peak), or as wide as its n
+            vw = 0.75 * (peaks[k] / max(peaks.values()) if scale == "area" else n / max_n if scale == "count" else 1.0)
+            vp = ax.violinplot(v, [cx], widths=vw, showextrema=False)
             for body in vp["bodies"]:
                 body.set_facecolor(rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"])); body.set_edgecolor(rgba(st["edge"], st["ealpha"])); hatched(body, st)
+                if split:  # keep this group's half
+                    pv_ = body.get_paths()[0].vertices
+                    pv_[:, 0] = np.minimum(pv_[:, 0], cx) if side < 0 else np.maximum(pv_[:, 0], cx)
             q1, med, q3 = np.percentile(v, [25, 50, 75])
             inner, ec = look.get("inner") or "", rgba(st["edge"], st["ealpha"])
             if inner == "":  # a thick quartile bar with the median as a white dot
-                ax.vlines(i, q1, q3, color=ec, linewidth=3, zorder=2)
-                ax.plot(i, med, "o", color="white", markeredgecolor=ec, markersize=4, zorder=3)
+                ax.vlines(xi, q1, q3, color=ec, linewidth=3, zorder=2)
+                ax.plot(xi, med, "o", color="white", markeredgecolor=ec, markersize=4, zorder=3)
             elif inner in ("quartiles", "median"):  # lines across the violin, as wide as it is there
                 body = vp["bodies"][0].get_paths()[0].vertices
                 for q, ls in ([(q1, "--"), (med, "-"), (q3, "--")] if inner == "quartiles" else [(med, "-")]):
                     near = body[np.abs(body[:, 1] - q) <= (np.ptp(body[:, 1]) / 100 or 1e-12)]
-                    half = float(np.max(np.abs(near[:, 0] - i))) if len(near) else 0.2
-                    ax.plot([i - half, i + half], [q, q], color=ec, linewidth=1.2 if ls == "-" else 0.9, linestyle=ls, zorder=3)
+                    half = float(np.max(np.abs(near[:, 0] - cx))) if len(near) else 0.2
+                    ends = [cx - half, cx] if side < 0 else [cx, cx + half] if side > 0 else [cx - half, cx + half]
+                    ax.plot(ends, [q, q], color=ec, linewidth=1.2 if ls == "-" else 0.9, linestyle=ls, zorder=3)
         # 0.6.24 (#138): "No symbol" means no points (it used to fall back to circles)
         dots = v is not None and st["symbol"] != "none" and (kind in ("scatter", "paired") or (each and kind in ("bars", "box", "violin")))
         if dots:
@@ -2426,33 +2446,37 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             sw = look.get("spreadWidth")  # the points' half-width, in group widths, and how they spread
             lim = min(0.45, max(0.02, float(sw))) if isinstance(sw, (int, float)) else 0.38 if kind == "scatter" else 0.22
             lay = look.get("spread") or ""
+            if split:  # on its own half
+                lim = min(lim, 0.1)
             if kind == "paired" or lay == "line":
-                xs = i + np.zeros(len(v))
+                xs = xi + np.zeros(len(v))
             elif lay == "jitter":  # random but repeatable: the same graph draws the same points
-                xs = i + (np.random.default_rng(1000 + k).random(len(v)) * 2 - 1) * lim
+                xs = xi + (np.random.default_rng(1000 + k).random(len(v)) * 2 - 1) * lim
             else:
-                xs = i + swarm(v, ms / plot_h * (yr or 1.0), ms / plot_w * max(len(data), 1), lim)
+                xs = xi + swarm(v, ms / plot_h * (yr or 1.0), ms / plot_w * max(len(data), 1), lim)
             from .analysis import values
             mark_dots(ax, k, xs, v, [cell for _, cell in values(table, k)])
             ax.plot(xs, v, linestyle="none", marker=mk, markersize=ms, markerfacecolor=rgba(st["face"] or col, 0.9 if st["malpha"] is None else st["malpha"]) if st["mfilled"] else "none",
                     markeredgecolor=rgba(st["medge"] or (st["base"] if kind in ("scatter", "paired", "bars") else "white"), 0.9 if st["mealpha"] is None else st["mealpha"]),
                     markeredgewidth=0.6 if kind in ("box", "violin") else 1.0, zorder=3)
-        if kind in ("scatter", "bars", "mean") or (kind == "paired" and err != "none"):
+        if (kind in ("scatter", "bars", "mean") or (kind == "paired" and err != "none")) and not (kind == "paired" and look.get("noMeans")):  # 0.6.31 (#138): before–after without them
             if kind in ("scatter", "paired"):  # 0.6.30 (#138): the line's own width, half-length and colour
                 ml = float(look["meanLength"]) if isinstance(look.get("meanLength"), (int, float)) and 0 < look["meanLength"] <= 0.5 else 0.26
                 mw = float(look["meanWidth"]) if isinstance(look.get("meanWidth"), (int, float)) and look["meanWidth"] > 0 else 1.6
-                ax.hlines(m, i - ml, i + ml, color=look.get("meanColor") or ("#222222" if kind == "scatter" else col), linewidth=mw, zorder=4)
+                ax.hlines(m, xi - ml, xi + ml, color=look.get("meanColor") or ("#222222" if kind == "scatter" else col), linewidth=mw, zorder=4)
             if err != "none":
-                ax.errorbar(i, m, yerr=yerr, fmt="none" if kind != "mean" else mk, markersize=st["size"], color="#222222" if kind == "scatter" else col, ecolor=st["err"] or ("#222222" if kind == "scatter" else st["base"]),
+                ax.errorbar(xi, m, yerr=yerr, fmt="none" if kind != "mean" else mk, markersize=st["size"], color="#222222" if kind == "scatter" else col, ecolor=st["err"] or ("#222222" if kind == "scatter" else st["base"]),
                             elinewidth=1.0, capsize=graph.get("cap", 3) * (1.6 if kind != "mean" else 1), capthick=1.0, zorder=4)
             elif kind == "mean":
-                ax.plot(i, m, mk, color=col, markersize=st["size"], zorder=4)
-        pos[k] = i
-        tops[i] = top
-        points.append([k, float(i), m, n, sd, sem])
+                ax.plot(xi, m, mk, color=col, markersize=st["size"], zorder=4)
+        pos[k] = xi
+        tops[xi] = top
+        points.append([k, float(xi), m, n, sd, sem])
     names = [table["sets"][k].get("title") or f"Data set {chr(65 + k)}" for k, *_ in data]
-    ax.set_xticks(range(len(data)), names)
-    ax.set_xlim(-0.6, len(data) - 0.4)
+    if split:  # a pair per violin: "A | B"
+        names = [" | ".join(names[j:j + 2]) for j in range(0, len(names), 2)]
+    ax.set_xticks(range(len(names)), names)
+    ax.set_xlim(-0.6, len(names) - 0.4)
     ax.tick_params(axis="x", length=0)
     axes(ax, table, graph, [[0, 0, float(allv.min()) if len(allv) else 0]], only_y=True)
     if graph.get("underTable") and data:  # 0.6.30 (#138): beside the bars when horizontal

@@ -64,41 +64,54 @@ def x_range(graph):
 
 
 def raincloud_figure(fig, ax, table, graph, colors, size):
-    """Each group: half a violin above its line, a narrow box on the line, and the points jittered below it."""
-    from matplotlib.patches import Rectangle
-    from .graph import rgba
+    """Each group: half a violin above its line, a narrow box on the line, and the points jittered below it. 0.6.31
+    (#138), from `plot`: the cloud on the `side` "" right or "left" (the points then on the right); the box in white or
+    in the group's colour (`boxColor` "group") and its width (`boxWidth`, 0.08); the points' spread (`spreadWidth`,
+    0.16) and the legend of the groups (Format Graph › Legend › groups)."""
+    from matplotlib.patches import Patch, Rectangle
+    from .graph import SYMBOLS, rgba
+    look = graph.get("plot") or {}
     sets = column_sets(table, graph, colors)
     rng = np.random.default_rng(7)
-    points = []
+    points, handles = [], []
+    sgn = -1 if look.get("side") == "left" else 1
+    bw = min(0.3, max(0.02, float(look["boxWidth"]))) if isinstance(look.get("boxWidth"), (int, float)) else 0.08
+    sw = min(0.4, max(0.02, float(look["spreadWidth"]))) if isinstance(look.get("spreadWidth"), (int, float)) else 0.16
     for i, (k, v, name, st) in enumerate(sets):
         xs, d = kde(v, graph)
         d = 0.38 * d / d.max()
-        ax.fill_betweenx(xs, i, i + d, color=rgba(st["fill"], 0.45 if st["alpha"] is None else st["alpha"]), linewidth=0, zorder=1)
-        ax.plot(i + d, xs, color=st["edge"], lw=0.9, zorder=2)
+        ax.fill_betweenx(xs, i, i + sgn * d, color=rgba(st["fill"], 0.45 if st["alpha"] is None else st["alpha"]), linewidth=0, zorder=1)
+        ax.plot(i + sgn * d, xs, color=st["edge"], lw=0.9, zorder=2)
         q1, med, q3 = np.percentile(v, [25, 50, 75])
         iqr = q3 - q1
         lo, hi = v[v >= q1 - 1.5 * iqr].min(), v[v <= q3 + 1.5 * iqr].max()
-        ax.add_patch(Rectangle((i - 0.04, q1), 0.08, q3 - q1, facecolor="white", edgecolor="#222222", lw=0.9, zorder=3))
-        ax.plot([i - 0.04, i + 0.04], [med, med], color="#222222", lw=1.4, zorder=4)
+        own = look.get("boxColor") == "group"
+        ax.add_patch(Rectangle((i - bw / 2, q1), bw, q3 - q1, facecolor=rgba(st["fill"], 0.85) if own else "white", edgecolor=st["edge"] if own else "#222222", lw=0.9, zorder=3))
+        ax.plot([i - bw / 2, i + bw / 2], [med, med], color="white" if own else "#222222", lw=1.4, zorder=4)
         ax.plot([i, i], [lo, q1], color="#222222", lw=0.8, zorder=3)
         ax.plot([i, i], [q3, hi], color="#222222", lw=0.8, zorder=3)
-        jx = i - 0.12 - 0.16 * rng.random(len(v))
+        jx = i - sgn * (bw / 2 + 0.04 + sw * rng.random(len(v)))
         if st["symbol"] != "none":  # 0.6.24 (#138): each data set's symbol, or none
-            from .graph import SYMBOLS
             ax.plot(jx, v, SYMBOLS.get(st["symbol"], "o") or "o", ms=st["size"] * 0.6, color=st["color"], alpha=0.75, mec="none", zorder=2)
+        handles.append(Patch(facecolor=rgba(st["fill"], 0.6), edgecolor=st["edge"], label=name))
         points.append([k, float(i), float(np.mean(v)), len(v), float(np.std(v, ddof=1)), 0])
     ax.set_xticks(range(len(sets)), [s[2] for s in sets])
-    ax.set_xlim(-0.5, len(sets) - 0.45)
+    ax.set_xlim(-0.5 if sgn > 0 else -0.55, len(sets) - 0.45 if sgn > 0 else len(sets) - 0.5)
     ax.tick_params(axis="x", length=0)
     labels(ax, graph, size, "", table.get("yTitle") or "")
     own_axes(ax, graph, "y")
+    lg = graph.get("legend") or {}
+    leg = ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0, fontsize=size * 0.8) if lg.get("groups") and lg.get("show", True) else None
     title(ax, graph, size)
-    return fig, ax, None, points
+    return fig, ax, leg, points
 
 
 def ridgeline_figure(fig, ax, table, graph, colors, size):
-    """Each data set's density on its own baseline, the first at the top, overlapping by `overlap` (default 0.6)."""
-    from .graph import rgba
+    """Each data set's density on its own baseline, the first at the top, overlapping by `overlap` (default 0.6).
+    0.6.31 (#138), from `plot`: the fill's opacity (`alpha`), the line's width (`lineWidth`), quartile lines
+    (`inner` "quartiles"), a rug of the values (`rug`) and colours from the colour map (`colorBy` "map")."""
+    from .graph import colormap, rgba
+    look = graph.get("plot") or {}
     sets = column_sets(table, graph, colors)
     allv = np.concatenate([s[1] for s in sets])
     sd = float(np.std(allv, ddof=1)) or 1.0
@@ -109,12 +122,22 @@ def ridgeline_figure(fig, ax, table, graph, colors, size):
     top = max(d.max() for _, d in dens)
     step = 1 - float(graph.get("overlap") if graph.get("overlap") is not None else 0.6) * 0.9
     n = len(sets)
+    cm_ = colormap(graph) if look.get("colorBy") == "map" else None
+    lw = float(look["lineWidth"]) if isinstance(look.get("lineWidth"), (int, float)) and look["lineWidth"] > 0 else 1.0
     for i, ((k, v, name, st), (xs, d)) in enumerate(zip(sets, dens)):
         base = (n - 1 - i) * step
         y = base + d / top
-        ax.fill_between(xs, base, y, color=rgba(st["fill"], 0.6 if st["alpha"] is None else st["alpha"]), linewidth=0, zorder=2 * i + 1)
-        ax.plot(xs, y, color=st["edge"], lw=1.0, zorder=2 * i + 2)
+        fill, edge = (cm_(i / max(n - 1, 1)),) * 2 if cm_ else (st["fill"], st["edge"])
+        a = look.get("alpha") if isinstance(look.get("alpha"), (int, float)) else (0.6 if st["alpha"] is None else st["alpha"])
+        ax.fill_between(xs, base, y, color=rgba(fill, a) if isinstance(fill, str) else (*fill[:3], a), linewidth=0, zorder=2 * i + 1)
+        ax.plot(xs, y, color=edge, lw=lw, zorder=2 * i + 2)
         ax.axhline(base, color="#8A96A3", lw=0.5, zorder=0)
+        mark = "#222222" if cm_ else edge  # dark on a colour-map fill, where the curve's own colour would vanish
+        if look.get("inner") == "quartiles":  # the quartiles as lines up to the curve
+            for q, ls in zip(np.percentile(v, [25, 50, 75]), ("--", "-", "--")):
+                ax.plot([q, q], [base, base + float(np.interp(q, xs, d)) / top], color=mark, lw=0.8, ls=ls, zorder=2 * i + 2)
+        if look.get("rug"):
+            ax.plot(v, np.full(len(v), base), "|", color=mark, ms=5, zorder=2 * i + 2)
     ax.set_yticks([(n - 1 - i) * step for i in range(n)], [s[2] for s in sets])
     ax.tick_params(axis="y", length=0)
     ax.set_xlim(lo, hi)
@@ -141,6 +164,10 @@ def kde_figure(fig, ax, table, graph, colors, size):
     handles = []
     for i, (k, v, name, st) in enumerate(sets):
         xs, d = kde(v, graph, lo=lo, hi=hi)
+        if look.get("hist"):  # 0.6.31 (#138): a histogram behind, on the curves' own scale
+            hv, he = np.histogram(v, bins="auto", density=True)
+            hv = hv * len(v) if how == "count" else hv / max(d.max(), 1e-300) if how == "max" else hv
+            ax.bar(he[:-1], hv, width=np.diff(he), align="edge", color=rgba(st["fill"], 0.18), edgecolor=rgba(st["edge"], 0.5), linewidth=0.5, zorder=0)
         d = d * len(v) if how == "count" else d / d.max() if how == "max" and d.max() > 0 else d
         if look.get("fill") != "none":
             ax.fill_between(xs, 0, d, color=rgba(st["fill"], 0.2 if st["alpha"] is None else st["alpha"]), linewidth=0)

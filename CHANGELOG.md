@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.31 — 2026-12-27
+
+Column graphs: split violins and their scale, before–after without means, raincloud, ridgeline and density options
+
+**New** (column graphs, on Format Graph › Data Sets)
+- **Violins**: all as wide, all of equal area, or width by n.
+- **Split violins**: pairs of groups share a violin, one half each, labelled "A | B".
+- **Before–after**: the mean bars can be hidden.
+- **Raincloud**:
+  - the cloud on either side;
+  - the box white or in the group's colour, with its width;
+  - the points' spread;
+  - a legend of the groups.
+- **Ridgeline**:
+  - colours from the colour map;
+  - the fill's opacity and the line's width;
+  - quartile lines and a rug.
+- **Kernel densities**: a histogram behind the curves.
+
 ## 0.6.30 — 2026-12-27
 
 Column graphs: one symbol for all groups, the mean line, values on bars and the table beside horizontal bars, box details; opacity per series

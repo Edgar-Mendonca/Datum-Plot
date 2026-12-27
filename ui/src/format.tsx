@@ -218,6 +218,26 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
         <Show when={L().outlierColor}><ColourBox title="Their colour" value={L().outlierColor!} noAuto set={v => put({ outlierColor: v })} /></Show>
         <span class="muted">(shown when each value is not)</span></span>
     </Show>
+    {/* 0.6.31 (#138): violins' scale and split, before–after without means, raincloud, ridgeline, a histogram behind densities */}
+    <Show when={p.column && k() === "violin"}>
+      <label>Violins</label><span class="inline"><Pick value={L().violinScale ?? ""} set={v => put({ violinScale: v })} options={[["", "All as wide"], ["area", "All of equal area"], ["count", "Width by n"]]} />
+        <Check label="Split: pairs share a violin" value={!!L().split} set={v => put({ split: v })} /></span>
+    </Show>
+    <Show when={p.column && k() === "paired"}>
+      <label>Means</label><Check label="Hide the mean bars" value={!!L().noMeans} set={v => put({ noMeans: v })} />
+    </Show>
+    <Show when={p.column && k() === "raincloud"}>
+      <label>Cloud</label><Pick value={L().side ?? ""} set={v => put({ side: v })} options={[["", "Cloud on the right, points on the left"], ["left", "Cloud on the left, points on the right"]]} />
+      <label>Box</label><span class="inline"><Pick value={L().boxColor ?? ""} set={v => put({ boxColor: v })} options={[["", "White"], ["group", "The group's colour"]]} />
+        <span class="muted">width</span><input type="number" min="0.02" max="0.3" step="0.01" style={{ width: "60px" }} placeholder="0.08" value={L().boxWidth ?? ""} onChange={e => put({ boxWidth: n(e.currentTarget.value, 0.02, 0.3) })} />
+        <span class="muted">points' spread</span><input type="number" min="0.02" max="0.4" step="0.02" style={{ width: "60px" }} placeholder="0.16" value={L().spreadWidth ?? ""} onChange={e => put({ spreadWidth: n(e.currentTarget.value, 0.02, 0.4) })} /></span>
+    </Show>
+    <Show when={p.column && k() === "ridgeline"}>
+      <label>Curves</label><span class="inline"><Pick value={L().colorBy === "map" ? "map" : ""} set={v => put({ colorBy: v })} options={[["", "Each group's colour"], ["map", "From the colour map"]]} />
+        <span class="muted">opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.6" value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} />
+        <span class="muted">line</span><input type="number" min="0.1" max="6" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 6) })} /></span>
+      <label>Marks</label><span class="inline"><Check label="Quartile lines" value={L().inner === "quartiles"} set={v => put({ inner: v ? "quartiles" : "" })} /><Check label="Rug of the values" value={!!L().rug} set={v => put({ rug: v })} /></span>
+    </Show>
     <Show when={p.column && k() === "violin"}>
       <label>Inside</label><Pick value={L().inner ?? ""} set={v => put({ inner: v })} options={[["", "A quartile bar and the median"], ["quartiles", "Quartile lines"], ["median", "The median line"], ["none", "Nothing"]]} />
     </Show>
@@ -233,7 +253,8 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
     <Show when={p.column && k() === "kde"}>
       <label>Curves</label><span class="inline"><Pick value={L().scale ?? ""} set={v => put({ scale: v })} options={[["", "Density (area 1)"], ["count", "Count per unit of X"], ["max", "Scaled to a top of 1"]]} />
         <span class="muted">width</span><input type="number" min="0.1" max="8" step="0.1" style={{ width: "60px" }} placeholder="1.4" value={L().lineWidth ?? ""} onChange={e => put({ lineWidth: n(e.currentTarget.value, 0.1, 8) })} />
-        <Check label="Filled" value={L().fill !== "none"} set={v => put({ fill: v ? "" : "none" })} /><Check label="Rug of the values" value={L().points !== "hide"} set={v => put({ points: v ? "" : "hide" })} /></span>
+        <Check label="Filled" value={L().fill !== "none"} set={v => put({ fill: v ? "" : "none" })} /><Check label="Rug of the values" value={L().points !== "hide"} set={v => put({ points: v ? "" : "hide" })} />
+        <Check label="A histogram behind" value={!!L().hist} set={v => put({ hist: v })} /></span>
     </Show>
     {/* 0.6.25 (#139): grouped and contingency tables */}
     <Show when={p.grouped && k() === "bars"}>
