@@ -257,7 +257,8 @@ def bars(ax, H, colors, xlabels, ylabels, size, look=None):
     look = look or {}
     w = min(1.0, max(0.1, float(look.get("barWidth") or 0.6)))  # 0.6.12 (D76): the bars' width, opacity and edges
     lw, ec = edges(look, 0.3, "#FFFFFF55")
-    ax.bar3d(i - w / 2, j - w / 2, base, w, w, np.abs(h), color=[colors[a][b] for a, b in zip(i, j)], shade=True, edgecolor=ec, linewidth=lw, alpha=look.get("alpha"))
+    d = min(1.0, max(0.05, float(look["depth"]))) if isinstance(look.get("depth"), (int, float)) else w  # 0.6.32 (#139): depth of its own
+    ax.bar3d(i - w / 2, j - d / 2, base, w, d, np.abs(h), color=[colors[a][b] for a, b in zip(i, j)], shade=True, edgecolor=ec, linewidth=lw, alpha=look.get("alpha"))
     ax.set_xticks(range(H.shape[0]), xlabels, fontsize=size * 0.7)
     ax.set_yticks(range(H.shape[1]), ylabels, fontsize=size * 0.7)
     lo, hi = float(min(0.0, np.nanmin(H))), float(max(0.0, np.nanmax(H)))

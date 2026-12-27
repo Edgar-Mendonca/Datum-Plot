@@ -214,8 +214,17 @@ def radar_figure(fig, ax, table, graph, colors, size):
             continue
         mm = np.r_[m, m[:1]]
         tt = np.r_[th, th[:1]]
-        ax.plot(tt, mm, color=st["color"], linewidth=st["width"] * 1.3, marker=SYMBOLS.get(st["symbol"], "o") or None, markersize=st["size"] * 0.6,
+        # 0.6.32 (#139): symbols at the spokes can be hidden (`markers` "none") and sized (`markerSize` × 1)
+        ms = st["size"] * 0.6 * (float(look["markerSize"]) if isinstance(look.get("markerSize"), (int, float)) and look["markerSize"] > 0 else 1.0)
+        ax.plot(tt, mm, color=st["color"], linewidth=st["width"] * 1.3, linestyle=st["dash"], marker=None if look.get("markers") == "none" else SYMBOLS.get(st["symbol"], "o") or None, markersize=ms,
                 label=s.get("title") or f"Data set {chr(65 + k)}", zorder=3)
+        if look.get("band") in ("sd", "sem") and w > 1:  # 0.6.32 (#139): mean ± SD or SEM of the replicates as a band
+            def e(r):
+                v = [v for c in range(c0, c0 + w) if (v := stats.value(table, r, c, ex)) is not None]
+                return np.std(v, ddof=1) / (math.sqrt(len(v)) if look["band"] == "sem" else 1) if len(v) > 1 else 0.0
+            ee = np.array([e(r) for r in rows])
+            ee = np.r_[ee, ee[:1]]
+            ax.fill_between(tt, mm - ee, mm + ee, color=st["color"], alpha=0.2, linewidth=0, zorder=2)
         if look.get("fill") != "none":
             ax.fill(tt, mm, color=st["color"], alpha=0.12 if look.get("alpha") is None else float(look["alpha"]), zorder=2)
     ax.set_xticks(th)

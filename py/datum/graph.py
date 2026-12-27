@@ -1395,6 +1395,12 @@ def under_table(ax, data, rows, size, decimals=None):
                 ax.annotate(text, (i, 0), xycoords=tr, xytext=(0, dy), textcoords="offset points", ha="center", va="top", fontsize=fs, color="#333333", annotation_clip=False)
 
 
+def lsz(look, default):
+    """0.6.32 (#139, #140): a label size of its own (`labelSize`, pt), else the default."""
+    v = look.get("labelSize")
+    return float(v) if isinstance(v, (int, float)) and 2 <= v <= 60 else default
+
+
 def bar_label(ax, x, top, m, n, graph, size):
     """0.4.41 (D39): a bar's value written just past its end (above it; beside it when horizontal): the mean, n, or both.
     0.6.30 (#138), from `plot`: `labelPlace` "" past the end, "inside" (the bar's middle) or "base"; `decimals`;
@@ -2543,12 +2549,16 @@ def pie_wholes(ax, kind, shown, vals, rows, labels, cols, title, graph, size):
     dp = int(dec) if isinstance(dec, (int, float)) and 0 <= dec <= 6 else 0
     floor = float(look["minPct"]) if isinstance(look.get("minPct"), (int, float)) else 4.0
     outside = place == "outside"
+    rings = kind == "donut" and bool(look.get("rings")) and len(shown) > 1  # 0.6.32 (#140): the wholes as rings, the first outside
+    ring = (1 - hole) / len(shown) if rings else 0
     handles = None
     for i, k in enumerate(shown):
         v = [max(x, 0) for x in vals[k]]
         tot = sum(v) or 1.0
-        cx = i * (3.2 if outside else 2.6)
-        wedges, *_ = ax.pie(v, colors=cols, center=(cx, 0), radius=1, startangle=start, counterclock=bool(look.get("anticlockwise")), wedgeprops=wp, explode=out, labeldistance=None)
+        cx = 0 if rings else i * (3.2 if outside else 2.6)
+        rad = 1 - i * ring if rings else 1
+        wedges, *_ = ax.pie(v, colors=cols, center=(cx, 0), radius=rad, startangle=start, counterclock=bool(look.get("anticlockwise")), wedgeprops=dict(wp, width=ring) if rings else wp,
+                            explode=out if not rings else None, labeldistance=None)
         handles = handles or wedges
         for w_, x, lab in zip(wedges, v, labels):
             pct = 100 * x / tot
@@ -2562,18 +2572,21 @@ def pie_wholes(ax, kind, shown, vals, rows, labels, cols, title, graph, size):
                 ex, ey = ox + r_ * math.cos(a), oy + r_ * math.sin(a)
                 lx, ly = ox + (r_ + 0.18) * math.cos(a), oy + (r_ + 0.18) * math.sin(a)
                 ax.plot([ex, lx], [ey, ly], color="#8A96A3", linewidth=0.6)
-                ax.text(lx + 0.03 * math.copysign(1, math.cos(a)), ly, text, ha="left" if math.cos(a) >= 0 else "right", va="center", fontsize=size * 0.8, color=look.get("textColor") or "#222222")
+                ax.text(lx + 0.03 * math.copysign(1, math.cos(a)), ly, text, ha="left" if math.cos(a) >= 0 else "right", va="center", fontsize=lsz(look, size * 0.8), color=look.get("textColor") or "#222222")
             else:
-                rr = (1 - (1 - hole) / 2) * r_ if kind == "donut" else 0.62 * r_
-                ax.text(ox + rr * math.cos(a), oy + rr * math.sin(a), text, ha="center", va="center", fontsize=size * 0.8, color=look.get("textColor") or "white")
-        if kind == "donut" and look.get("centerText"):
+                rr = r_ - ring / 2 if rings else (1 - (1 - hole) / 2) * r_ if kind == "donut" else 0.62 * r_
+                ax.text(ox + rr * math.cos(a), oy + rr * math.sin(a), text, ha="center", va="center", fontsize=lsz(look, size * 0.8), color=look.get("textColor") or "white")
+        if kind == "donut" and look.get("centerText") and (not rings or i == 0):
             ax.text(cx, 0, look["centerText"].replace("{total}", f"{sum(v):.4g}"), ha="center", va="center", fontsize=size, fontweight="bold")
-        if len(shown) > 1:
+        if rings:  # each ring's name at its top, left of the start
+            ax.text(0, rad - ring / 2, title(k), ha="center", va="center", fontsize=size * 0.7, fontweight="bold", zorder=5,
+                    bbox={"boxstyle": "square", "pad": 1.5, "facecolor": "white", "edgecolor": "none", "alpha": 0.85})
+        elif len(shown) > 1:
             ax.text(cx, -1.18 - (0.25 if outside else 0), title(k), ha="center", va="top", fontsize=size, fontweight="bold")
     ax.set_aspect("equal"); ax.axis("off")
-    room = 0.55 if outside else 0.15
-    ax.set_xlim(-1 - room, (len(shown) - 1) * (3.2 if outside else 2.6) + 1 + room)
-    ax.set_ylim(-1.45 - (0.3 if outside else 0) if len(shown) > 1 else -1 - room + 0.05, 1 + room - 0.05)
+    room = 0.55 if outside else 0.25 if rings else 0.15
+    ax.set_xlim(-1 - room, (0 if rings else len(shown) - 1) * (3.2 if outside else 2.6) + 1 + room)
+    ax.set_ylim(-1.45 - (0.3 if outside else 0) if len(shown) > 1 and not rings else -1 - room + 0.05, 1 + room - 0.05)
     return handles, labels
 
 
@@ -2603,10 +2616,12 @@ def parts_figure(fig, ax, table, graph, size):
             h = [100 * max(vals[k][i], 0) / sum(v for v in vals[k] if v > 0) for k in shown]
             # 0.6.18 (#134): sideways when Horizontal is ticked
             side = bool(graph.get("horizontal"))
-            handles.append((ax.barh if side else ax.bar)(range(len(shown)), h, **({"left": bottom, "height": 0.62} if side else {"bottom": bottom, "width": 0.62}), color=cols[i % len(cols)], edgecolor="white", linewidth=0.6, label=lab))
+            bw = min(0.95, 0.62 * width_of(graph))  # 0.6.32 (#140): Format Graph › Bar width; the smallest labelled and their size
+            handles.append((ax.barh if side else ax.bar)(range(len(shown)), h, **({"left": bottom, "height": bw} if side else {"bottom": bottom, "width": bw}), color=cols[i % len(cols)], edgecolor="white", linewidth=0.6, label=lab))
+            pl = graph.get("plot") or {}
             for j, v in enumerate(h):
-                if v >= 6:
-                    ax.text(*((bottom[j] + v / 2, j) if side else (j, bottom[j] + v / 2)), f"{v:.0f}%", ha="center", va="center", fontsize=size * 0.8, color="white")
+                if v >= (float(pl["labelMin"]) if isinstance(pl.get("labelMin"), (int, float)) else 6.0):
+                    ax.text(*((bottom[j] + v / 2, j) if side else (j, bottom[j] + v / 2)), f"{v:.0f}%", ha="center", va="center", fontsize=lsz(pl, size * 0.8), color="white")
             bottom += h
         side, bold = bool(graph.get("horizontal")), "bold" if graph.get("boldTitles", True) else "normal"
         (ax.set_yticks if side else ax.set_xticks)(range(len(shown)), [title(k) for k in shown]); ax.tick_params(axis="y" if side else "x", length=0)
@@ -3077,7 +3092,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         for i in range(M.shape[0]):
             for j in range(M.shape[1]):
                 if math.isfinite(M[i, j]) and tc != "none":
-                    ax.text(j, i, fmt(M[i, j]).replace("-", "−"), ha="center", va="center", fontsize=size * 0.8, color=tc or ("white" if dark(M[i, j]) else "black"))
+                    ax.text(j, i, fmt(M[i, j]).replace("-", "−"), ha="center", va="center", fontsize=lsz(look, size * 0.8), color=tc or ("white" if dark(M[i, j]) else "black"))  # 0.6.32: its own size
         if look.get("edge") and look["edge"] != "none":  # borders between the cells
             ew = float(look["edgeWidth"]) if isinstance(look.get("edgeWidth"), (int, float)) else 1.0
             for i in range(M.shape[0] + 1):
@@ -3104,6 +3119,9 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     w = cluster / n if kind != "stacked" else 0.62 * width_of(graph)
     X = Slots(graph.get("arrange") == "sets" and kind in ("bars", "scatter", "box", "violin"), len(rows), n, w, cluster)
     w = X.w
+    off = min(0.3, max(0.0, float(look["lineOffset"]))) if isinstance(look.get("lineOffset"), (int, float)) else 0.0
+    by_row = look.get("colorBy") == "row" and X.by_set and kind == "bars"  # 0.6.32 (#139): by data set, each row in its own colour
+    rowcols = palette(graph, max(r for r, _ in rows) + 1) if by_row else None
     base = np.zeros(len(rows))
     allv = [0.0]
     spots = {}  # 0.4.42 (D40): data set → table column (a subject) → [(x, value)] across the rows
@@ -3112,7 +3130,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     for j, k in enumerate(shown):
         st = style_of(graph, k, colors)
         col, mk = st["color"], SYMBOLS.get(st["symbol"], "o") or "o"
-        xs, ms_, es, bs = [], [], [], []
+        xs, ms_, es, bs, rs = [], [], [], [], []
         for i, (r, _) in enumerate(rows):
             v = np.asarray(cv.get((k, r), []), float)
             if not len(v):
@@ -3120,9 +3138,10 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
             sd = float(v.std(ddof=1)) if len(v) > 1 else 0.0
             sem = sd / math.sqrt(len(v)) if len(v) > 1 else 0.0
             m, lo, hi = spread(v, err) if err != "none" else (float(v.mean()), 0.0, 0.0)
-            x = i if kind in ("stacked", "lines") else X(i, j)
+            # 0.6.32 (#139): lines a little apart (`offset`, a share of a row's space) so their error bars don't overlap (`lineOffset`)
+            x = i + (j - (n - 1) / 2) * off if kind == "lines" else i if kind == "stacked" else X(i, j)
             b0 = base[i] if kind == "stacked" else 0.0
-            xs.append(x); ms_.append(m + b0); es.append((lo, hi)); bs.append(b0)
+            xs.append(x); ms_.append(m + b0); es.append((lo, hi)); bs.append(b0); rs.append(r)
             pos[(k, r)] = x
             tops[x] = max(tops.get(x, -np.inf), m + b0 + hi, float(v.max()) + b0 if kind != "stacked" else m + b0)
             points.append([k, float(x), m, len(v), sd, sem])
@@ -3148,8 +3167,12 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
         yerr = [[0 if d == "up" else e[0] for e in es], [0 if d == "down" else e[1] for e in es]] if err != "none" else None
         if kind == "bars":
             inner = min(0.8, max(0.0, float(look["gap"]))) if isinstance(look.get("gap"), (int, float)) else None  # 0.6.25: the gap between a group's bars
-            for bar in ax.bar(xs, ms_, width=w * (1 - inner if inner is not None else min(0.92 * width_of(graph), 1.0)), color=rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=lab, zorder=1):
+            fills = [rgba(rowcols[r % len(rowcols)], 0.85 if st["alpha"] is None else st["alpha"]) for r in rs] if by_row else rgba(st["fill"], 0.85 if st["alpha"] is None else st["alpha"]) if st["filled"] else "none"
+            for bar in ax.bar(xs, ms_, width=w * (1 - inner if inner is not None else min(0.92 * width_of(graph), 1.0)), color=fills, edgecolor=[rowcols[r % len(rowcols)] for r in rs] if by_row else rgba(st["edge"], st["ealpha"]), linewidth=1.0, label=None if by_row else lab, zorder=1):
                 hatched(bar, st)
+            if by_row and j == 0:  # the legend names the rows, not the data sets
+                for r, rl in rows:
+                    ax.bar([0], [0], width=0, color=rowcols[r % len(rowcols)], label=rl)
             if yerr:
                 ax.errorbar(xs, ms_, yerr=yerr, fmt="none", ecolor=st["err"] or "#222222", elinewidth=1.0, capsize=graph.get("cap", 3), zorder=2)
         elif kind == "stacked":  # 0.6.18 (#134): each data set's fill, strength, border and pattern, as grouped bars
@@ -3160,13 +3183,14 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
                 span = max([sum(float(np.mean(cv[(q, r)])) for q in shown if cv.get((q, r))) for r, _ in rows] + [1e-12])  # the tallest stack
                 for x_, m_, b_ in zip(xs, ms_, bs):
                     h_ = m_ - b_
-                    if h_ >= 0.06 * (100.0 if pct else span):
-                        ax.text(x_, b_ + h_ / 2, f"{h_:.0f}%" if pct else f"{h_:.3g}", ha="center", va="center", fontsize=size * 0.75, color="white", zorder=4)
+                    # 0.6.32 (#139): the smallest segment labelled (`labelMin`, % of the tallest stack, 6) and the labels' size
+                    if h_ >= (float(look["labelMin"]) if isinstance(look.get("labelMin"), (int, float)) else 6.0) / 100 * (100.0 if pct else span):
+                        ax.text(x_, b_ + h_ / 2, f"{h_:.0f}%" if pct else f"{h_:.3g}", ha="center", va="center", fontsize=lsz(look, size * 0.75), color="white", zorder=4)
         else:
             if kind == "lines" and graph.get("errorBand") and yerr:  # 0.6.25 (#139): the error as a shaded band (it was ignored here)
                 ax.fill_between(xs, [m - e for m, e in zip(ms_, yerr[0])], [m + e for m, e in zip(ms_, yerr[1])], color=st["color"], alpha=0.18, linewidth=0, zorder=1)
                 yerr = None
-            ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle="-" if kind == "lines" else "none", color=col, markerfacecolor=rgba(st["face"] or col, st["malpha"]) if st["mfilled"] else "none",
+            ax.errorbar(xs, ms_, yerr=yerr, marker=mk, markersize=st["size"], linestyle=st["dash"] if kind == "lines" else "none", color=col,  # 0.6.32: its line style markerfacecolor=rgba(st["face"] or col, st["malpha"]) if st["mfilled"] else "none",
                         markeredgecolor=rgba(st["medge"] or st["base"], st["mealpha"]), ecolor=st["err"] or st["base"], elinewidth=1.0, capsize=graph.get("cap", 3), linewidth=st["width"], label=lab, zorder=3)
     for k, subjects in spots.items():  # 0.4.42 (D40): one thin line per subject, through its values row after row
         st = style_of(graph, k, colors)
@@ -3186,7 +3210,7 @@ def grouped_figure(fig, ax, table, graph, overlays, colors, size):
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     lg = graph.get("legend") or {}
-    if legend_for(lg, n):
+    if legend_for(lg, len(rows) if by_row else n):
         leg = ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1), frameon=False, borderaxespad=0) if lg.get("loc") == "outside" or (pct and lg.get("loc", "best") == "best") else ax.legend(loc=LEGEND.get(lg.get("loc", "best"), "best"), frameon=False)
     if overlays and points and kind not in ("stacked", "lines"):
         draw_overlays(ax, table, graph, overlays, size, colors, pos, tops)

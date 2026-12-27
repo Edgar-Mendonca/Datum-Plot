@@ -379,6 +379,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J37 | Testers' follow-ups (GitHub #133, #144): legends on broken axes and small graphs; the size of significance text. | ✅ 0.6.29 |
 | J38 | Testers' asks (GitHub #138, #136, PLAN-0.6.30): column graphs I (symbols, mean line, values on bars, box details); opacity per series. | ✅ 0.6.30 |
 | J39 | Testers' asks (GitHub #138, PLAN-0.6.30): column graphs II (violins, before–after, raincloud, ridgeline, densities). | ✅ 0.6.31 |
+| J40 | Testers' asks (GitHub #139, #140, PLAN-0.6.30): grouped graphs and pies (colour by row, lines apart, segment labels, label sizes, radar symbols and band, 3D bar depth, parts bar width, nested rings). | ✅ 0.6.32 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -703,5 +704,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.29** ✅ | Legends on broken axes and small graphs fixed; significance stars and P values take a size of their own (J37) |
 | **0.6.30** ✅ | Column graphs: one symbol for all groups, the mean line, values on bars and the table beside horizontal bars, box details; opacity per series (J38) |
 | **0.6.31** ✅ | Column graphs: split violins and their scale, before–after without means, raincloud, ridgeline and density options (J39) |
+| **0.6.32** ✅ | Grouped graphs and pies: colour by row, lines apart, segment labels and label sizes, radar symbols and error band, 3D bar depth, nested rings (J40) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

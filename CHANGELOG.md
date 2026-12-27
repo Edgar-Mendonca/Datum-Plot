@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.32 — 2026-12-27
+
+Grouped graphs and pies: colour by row, lines apart, segment labels and label sizes, radar symbols and error band, 3D bar depth, nested rings
+
+**New** (grouped graphs and pies, on Format Graph › Data Sets)
+- **Colour by row**: bars arranged by data set can take each row's colour, the same row alike in every data set; the legend then names the rows.
+- **Grouped lines**:
+  - drawn a little apart, so error bars at one row don't cover each other;
+  - each data set's line style (also on radar graphs) in the data sets table.
+- **Segment labels**: stacked bars, and a parts graph's bars, set the smallest segment labelled and the labels' size.
+- **Label sizes**: heat map and pie labels have their own size.
+- **Radar**:
+  - symbols at the spokes can be hidden or sized;
+  - an error band of the replicates' SD or SEM.
+- **3D bars**: a depth of their own.
+- **Parts of a whole**:
+  - the bars follow Bar width;
+  - a donut can show several wholes as nested rings.
+
 ## 0.6.31 — 2026-12-27
 
 Column graphs: split violins and their scale, before–after without means, raincloud, ridgeline and density options

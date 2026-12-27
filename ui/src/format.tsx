@@ -265,12 +265,22 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
     </Show>
     <Show when={p.grouped && k() === "lines"}>
       <label>Error</label><Check label="As a shaded band" value={!!p.s.errorBand} set={v => p.set(x => { x.errorBand = v; })} />
+      <label>Lines apart</label><span class="inline"><input type="number" min="0" max="0.3" step="0.02" style={{ width: "60px" }} placeholder="0" title="Each data set moved a little sideways, so error bars at one row don't cover each other" value={L().lineOffset ?? ""} onChange={e => put({ lineOffset: n(e.currentTarget.value, 0, 0.3) })} /><span class="muted">of a row's space between data sets</span></span>
+    </Show>
+    {/* 0.6.32 (#139): bars by data set coloured by row; the stacked segments' labels */}
+    <Show when={p.grouped && k() === "bars" && p.s.arrange === "sets"}>
+      <label>Bar colours</label><Pick value={L().colorBy === "row" ? "row" : ""} set={v => put({ colorBy: v })} options={[["", "Each data set's colour"], ["row", "Each row's colour (the same row alike in every data set)"]]} />
+    </Show>
+    <Show when={(p.grouped && (k() === "stacked" || k() === "percent") && ["mean", "both", "n"].includes(p.s.barLabels ?? "")) || (p.parts && k() === "percent")}>
+      <label>Segment labels</label><span class="inline"><span class="muted">smallest labelled</span><input type="number" min="0" max="100" step="1" style={{ width: "60px" }} placeholder="6" title="Segments smaller than this share of the tallest stack get no label" value={L().labelMin ?? ""} onChange={e => put({ labelMin: n(e.currentTarget.value, 0, 100) })} /><span class="muted">%</span>
+        <span class="muted">size</span><input type="number" min="4" max="30" step="0.5" style={{ width: "60px" }} placeholder="auto" value={L().labelSize ?? ""} onChange={e => put({ labelSize: n(e.currentTarget.value, 4, 30) })} /><span class="muted">pt</span></span>
     </Show>
     <Show when={p.grouped && k() === "heatmap"}>
       <label>Cells</label><span class="inline"><Check label="Rows across, data sets down" value={!!L().swap} set={v => put({ swap: v })} /><Check label="Square" value={L().aspect === "square"} set={v => put({ aspect: v ? "square" : "" })} /></span>
       <label>Values</label><span class="inline"><Pick value={!L().textColor ? "" : L().textColor === "none" ? "none" : "one"} set={v => put({ textColor: v === "one" ? (L().textColor && L().textColor !== "none" ? L().textColor : "#000000") : v })} options={[["", "Black or white by the cell"], ["one", "One colour"], ["none", "Hidden"]]} />
         <Show when={L().textColor && L().textColor !== "none"}><ColourBox title="Their colour" value={L().textColor!} noAuto set={v => put({ textColor: v })} /></Show>
-        <Show when={L().textColor !== "none"}><span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="auto" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} /></Show></span>
+        <Show when={L().textColor !== "none"}><span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="auto" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} />
+          <span class="muted">size</span><input type="number" min="4" max="30" step="0.5" style={{ width: "60px" }} placeholder="auto" value={L().labelSize ?? ""} onChange={e => put({ labelSize: n(e.currentTarget.value, 4, 30) })} /><span class="muted">pt</span></Show></span>
       <Edges what="Cell borders" usual="None" />
     </Show>
     <Show when={p.grouped && k() === "radar"}>
@@ -279,9 +289,13 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
       <label>Grid</label><span class="inline"><Pick value={L().gridShape ?? ""} set={v => put({ gridShape: v })} options={[["", "Circles"], ["polygon", "Polygons through the spokes"]]} /><Check label="Values along a spoke" value={L().radialLabels !== "off"} set={v => put({ radialLabels: v ? "" : "off" })} /></span>
       <label>Fill</label><span class="inline"><Check label="Filled" value={L().fill !== "none"} set={v => put({ fill: v ? "" : "none" })} />
         <Show when={L().fill !== "none"}><span class="muted">opacity</span><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="0.12" value={L().alpha ?? ""} onChange={e => put({ alpha: n(e.currentTarget.value, 0, 1) })} /></Show></span>
+      <label>Symbols</label><span class="inline"><Check label="At the spokes" value={L().markers !== "none"} set={v => put({ markers: v ? "" : "none" })} />
+        <Show when={L().markers !== "none"}><span class="muted">size ×</span><input type="number" min="0.2" max="5" step="0.1" style={{ width: "60px" }} placeholder="1" value={L().markerSize ?? ""} onChange={e => put({ markerSize: n(e.currentTarget.value, 0.2, 5) })} /></Show></span>
+      <label>Error band</label><Pick value={L().band ?? ""} set={v => put({ band: v })} options={[["", "None"], ["sd", "Mean ± SD of the replicates"], ["sem", "Mean ± SEM of the replicates"]]} />
     </Show>
     <Show when={p.grouped && k() === "bars3d"}>
       <label>Bar colours</label><Pick value={L().colorBy ?? ""} set={v => put({ colorBy: v })} options={[["", "Each data set's colour"], ["height", "By height (the colour map)"]]} />
+      <label>Bar depth</label><span class="inline"><input type="number" min="0.05" max="1" step="0.05" style={{ width: "60px" }} placeholder="as wide" title="Along the data sets' axis, as a share of the space between them (empty: as the bars' width)" value={L().depth ?? ""} onChange={e => put({ depth: n(e.currentTarget.value, 0.05, 1) })} /><span class="muted">of the space between data sets</span></span>
     </Show>
     {/* 0.6.26 (#140): pies and donuts */}
     <Show when={p.parts && (k() === "pie" || k() === "donut")}>
@@ -291,7 +305,8 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
         <label>Label details</label><span class="inline"><span class="muted">decimals</span><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="0" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} />
           <span class="muted">smallest labelled</span><input type="number" min="0" max="50" step="0.5" style={{ width: "60px" }} placeholder="4" value={L().minPct ?? ""} onChange={e => put({ minPct: n(e.currentTarget.value, 0, 50) })} /><span class="muted">%</span>
           <Pick value={L().textColor ? "one" : ""} set={v => put({ textColor: v === "one" ? (L().textColor || "#222222") : "" })} options={[["", L().labelPlace === "outside" ? "Dark text" : "White text"], ["one", "A colour of its own"]]} />
-          <Show when={L().textColor}><ColourBox title="Their colour" value={L().textColor!} noAuto set={v => put({ textColor: v })} /></Show></span>
+          <Show when={L().textColor}><ColourBox title="Their colour" value={L().textColor!} noAuto set={v => put({ textColor: v })} /></Show>
+          <span class="muted">size</span><input type="number" min="4" max="30" step="0.5" style={{ width: "60px" }} placeholder="auto" value={L().labelSize ?? ""} onChange={e => put({ labelSize: n(e.currentTarget.value, 4, 30) })} /><span class="muted">pt</span></span>
       </Show>
       <label>Slices</label><span class="inline"><span class="muted">first at</span><input type="number" min="-360" max="360" step="15" style={{ width: "65px" }} placeholder="0" title="Degrees clockwise from the top" value={L().start ?? ""} onChange={e => put({ start: n(e.currentTarget.value, -360, 360) })} /><span class="muted">° from the top</span>
         <Check label="Anticlockwise" value={!!L().anticlockwise} set={v => put({ anticlockwise: v })} /></span>
@@ -300,6 +315,7 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
       <Show when={k() === "donut"}>
         <label>Hole</label><span class="inline"><input type="number" min="0.1" max="0.9" step="0.05" style={{ width: "60px" }} placeholder="0.58" value={L().hole ?? ""} onChange={e => put({ hole: n(e.currentTarget.value, 0.1, 0.9) })} /><span class="muted">of the radius</span>
           <input style={{ width: "160px" }} placeholder="Text in the hole" title="{total} is the whole's total" value={L().centerText ?? ""} onChange={e => put({ centerText: e.currentTarget.value })} /></span>
+        <label>Wholes</label><Check label="As nested rings (the first outside)" value={!!L().rings} set={v => put({ rings: v })} />
       </Show>
     </Show>
     {/* 0.6.27 (#141): XY graphs: the lines, fill under them, symbols every nth point, error bars; waterfalls; polar */}
@@ -572,6 +588,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
   };
   /** 0.3.15 (#20, #23): lines belong to XY-like graphs; the others take fill and border colours and their own order. */
   const lined = () => ["xy", "survival", "sheet", "multi"].includes(t()?.kind ?? "xy");
+  const styled = () => lined() || (["grouped", "contingency"].includes(t()?.kind ?? "") && ["lines", "radar"].includes(s().column || ""));  // 0.6.32 (#139): line width and style
   const ordered = () => ["column", "grouped", "parts", "nested", "multi"].includes(t()?.kind ?? "");  // 0.6.21 (#136): many variables too (the first one on X)
   /** 0.6.21 (#137): which variable takes each role ("0" the next one in the graph's order). */
   const putRole = (i: number, v: string) => set(x => { const r = [...(x.roles ?? [])]; while (r.length <= i) r.push(0); r[i] = +v; x.roles = r; });
@@ -708,11 +725,11 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
             <span class="muted">A colour marked A is automatic: it follows the colour scheme.</span></p>
           <Show when={picked().length > 1}><p class="pickhint"><b>{picked().length} data sets picked</b>: a change to one of them applies to all of them. <button class="btn sm" onClick={() => setPicked([])}>Unpick</button></p></Show>
           <div class="setwrap"><table class="tbl setfmt"><thead>
-            <Show when={bars()}><tr class="grouphead"><th colSpan={ordered() ? 4 : 3} /><th colSpan={6} class="gs">Bars, boxes and violins</th><th colSpan={5} class="gs">Symbols</th><Show when={!boxy()}><th class="gs">Error bars</th></Show></tr></Show>
+            <Show when={bars()}><tr class="grouphead"><th colSpan={ordered() ? 4 : 3} /><th colSpan={6} class="gs">Bars, boxes and violins</th><th colSpan={styled() ? 7 : 5} class="gs">Symbols</th><Show when={!boxy()}><th class="gs">Error bars</th></Show></tr></Show>
             <tr><th class="pickrow" title="Pick every data set (click again to pick none)" onClick={() => setPicked(picked().length === rows().length ? [] : [...rows()])}>All</th><th>Data set</th><Show when={ordered()}><th title="The order along the graph; the table keeps its own">Order</th></Show><th>Show</th>
             <Show when={bars()} fallback={<><th>Symbol</th><th>Size</th><th title="The symbols and the line">Colour</th><th title="The symbols' outline">Symbol border</th><th title="Filled symbols, or see-through">Filled</th><th title="The symbols' inside (automatic: the symbol's colour)">Symbol fill</th>
-              <Show when={lined()}><th title="Connect the points of this data set with a line">Connect</th><th title="Thickness of that line, in points">Line width</th><th title="Solid, dashed, dotted or dash-dot (0.6.27)">Line style</th></Show><th title="The error bars' colour">Error bars</th></>}>
-              <th class="gs" title="Filled bars, or outlines only">Filled</th><th>Fill</th><th>Border</th><th title="A fill pattern: stripes, cross-hatching, dots…">Pattern</th><th title="The pattern's colour (automatic: a darker shade of the border) and its strength">Pattern colour</th><th title="The thickness of the pattern's lines">Pattern lines</th><th class="gs" title="Filled symbols, or hollow">Filled</th><th>Shape</th><th>Size</th><th>Fill</th><th>Border</th><Show when={!boxy()}><th class="gs" title="The error bars' colour">Colour</th></Show></Show>
+              <Show when={lined()}><th title="Connect the points of this data set with a line">Connect</th></Show><Show when={styled()}><th title="Thickness of that line, in points">Line width</th><th title="Solid, dashed, dotted or dash-dot (0.6.27)">Line style</th></Show><th title="The error bars' colour">Error bars</th></>}>
+              <th class="gs" title="Filled bars, or outlines only">Filled</th><th>Fill</th><th>Border</th><th title="A fill pattern: stripes, cross-hatching, dots…">Pattern</th><th title="The pattern's colour (automatic: a darker shade of the border) and its strength">Pattern colour</th><th title="The thickness of the pattern's lines">Pattern lines</th><th class="gs" title="Filled symbols, or hollow">Filled</th><th>Shape</th><th>Size</th><th>Fill</th><th>Border</th><Show when={styled()}><th title="Thickness of that line, in points">Line width</th><th title="Solid, dashed, dotted or dash-dot (0.6.27)">Line style</th></Show><Show when={!boxy()}><th class="gs" title="The error bars' colour">Colour</th></Show></Show>
             <Show when={t()?.kind === "xy"}><th title="Draw against the left Y axis, a second one on the right, or a third or fourth further out">Y axis</th></Show></tr></thead><tbody>
             <For each={rows()}>{k0 => { const k = () => k0, d = () => t()!.sets[k0], at = () => rows().indexOf(k0); return <tr classList={{ dimset: !!t() && isEmpty(t()!, k()), picked: picked().includes(k()) }}>
               <td class="pickrow" title="Click to pick this data set; Ctrl+click or Shift+click to pick several, then any change applies to all of them" onClick={e => pick(e, k())}><b>{letter(k())}</b></td><td>{d()?.title || `Data set ${letter(k())}`}{t() && isEmpty(t()!, k()) ? " (empty)" : ""}</td>
@@ -726,7 +743,8 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <td><input type="checkbox" checked={st(k()).filled} onChange={e => setStyle(k(), { filled: e.currentTarget.checked })} /></td>
                 <td><Swatch title="Symbol fill" value={st(k()).face ?? ""} auto={drawn(k())} scheme={scheme()} set={c => setStyle(k(), { face: c })} /></td>
                 <Show when={lined()}>
-                  <td><Pick value={st(k()).line === null ? "" : st(k()).line ? "1" : "0"} set={v => setStyle(k(), { line: v === "" ? null : v === "1" })} options={[["", "As the graph"], ["1", "Line"], ["0", "No line"]]} /></td>
+                  <td><Pick value={st(k()).line === null ? "" : st(k()).line ? "1" : "0"} set={v => setStyle(k(), { line: v === "" ? null : v === "1" })} options={[["", "As the graph"], ["1", "Line"], ["0", "No line"]]} /></td></Show>
+                <Show when={styled()}>
                   <td><input type="number" min="0.25" max="6" step="0.25" style={{ width: "58px" }} value={st(k()).width} onChange={e => setStyle(k(), { width: +e.currentTarget.value })} /></td>
                   <td><Pick value={st(k()).dash ?? ""} set={v => setStyle(k(), { dash: v })} options={[["", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} /></td></Show>
                 <td><Swatch title="Error bars" value={st(k()).errColor ?? ""} auto={errAuto(k())} scheme={scheme()} set={c => setStyle(k(), { errColor: c })} /></td></>}>
@@ -743,6 +761,9 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 <td><input type="number" min="1" max="20" style={{ width: "54px" }} value={st(k()).size} onChange={e => setStyle(k(), { size: +e.currentTarget.value })} /></td>
                 <td><Swatch title="Symbol fill" value={st(k()).color} auto={base(k())} scheme={scheme()} set={c => setStyle(k(), { color: c })} alpha={st(k()).markerAlpha ?? 1} setAlpha={a => setStyle(k(), { markerAlpha: a })} /></td>
                 <td><Swatch title="Symbol border" value={st(k()).markerEdge ?? ""} auto={base(k())} scheme={scheme()} set={c => setStyle(k(), { markerEdge: c })} alpha={st(k()).markerEdgeAlpha ?? 1} setAlpha={a => setStyle(k(), { markerEdgeAlpha: a })} /></td>
+                <Show when={styled()}>
+                  <td><input type="number" min="0.25" max="6" step="0.25" style={{ width: "58px" }} value={st(k()).width} onChange={e => setStyle(k(), { width: +e.currentTarget.value })} /></td>
+                  <td><Pick value={st(k()).dash ?? ""} set={v => setStyle(k(), { dash: v })} options={[["", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} /></td></Show>
                 <Show when={!boxy()}><td class="gs"><Swatch title="Error bars" value={st(k()).errColor ?? ""} auto={errAuto(k())} scheme={scheme()} set={c => setStyle(k(), { errColor: c })} /></td></Show>
               </Show>
               <Show when={t()?.kind === "xy"}><td><select value={st(k()).axis === 3 ? "3" : st(k()).axis === 4 ? "4" : st(k()).right ? "2" : "1"} onChange={e => { const v = e.currentTarget.value; setStyle(k(), { right: v === "2", axis: v === "3" ? 3 : v === "4" ? 4 : 0 }); }}>

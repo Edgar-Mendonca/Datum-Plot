@@ -36,7 +36,8 @@ export interface PlotLook { color?: string; alpha?: number | null; edge?: string
   /** 0.6.27 (#141): XY graphs, waterfalls, polar. */ fillUnder?: boolean; every?: number | null; errWidth?: number | null; angleUnits?: string; labelAngle?: number | null;
   /** 0.6.28 (#142): contour levels, scatter matrix, bubbles, vector fields. */ levelsList?: string; negDash?: boolean; diag?: string; fixedR?: boolean; fit?: boolean; minSize?: number | null; sizeBy?: string; key?: string; arrowScale?: number | null; head?: number | null; pivot?: string; unit?: boolean; refArrow?: number | null;
   /** 0.6.30 (#138): column graphs. */ sameSymbol?: boolean; meanWidth?: number | null; meanLength?: number | null; meanColor?: string; labelSize?: number | null; boxWidth?: number | null; outlierSymbol?: string; outlierSize?: number | null; outlierColor?: string; medianColor?: string; medianWidth?: number | null; capWidth?: number | null;
-  /** 0.6.31 (#138): violins, before–after, raincloud, ridgeline, densities. */ split?: boolean; violinScale?: string; noMeans?: boolean; side?: string; boxColor?: string; rug?: boolean; hist?: boolean }
+  /** 0.6.31 (#138): violins, before–after, raincloud, ridgeline, densities. */ split?: boolean; violinScale?: string; noMeans?: boolean; side?: string; boxColor?: string; rug?: boolean; hist?: boolean;
+  /** 0.6.32 (#139, #140): grouped graphs and pies. */ lineOffset?: number | null; labelMin?: number | null; markers?: string; markerSize?: number | null; band?: string; depth?: number | null; rings?: boolean }
 /** 0.6.15 (D77): a data set of another XY table on a graph (by its lasting number), with its look. */
 export interface Extra { table: number; uid: number; style: SetStyle }
 export interface GraphSettings { /** 0.6.12 (D76). */ plot?: PlotLook; /** 0.6.15 (D77). */ extra?: Extra[];

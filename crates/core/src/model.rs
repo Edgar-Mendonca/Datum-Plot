@@ -922,6 +922,17 @@ pub struct PlotLook {
     pub box_color: String,
     pub rug: bool,
     pub hist: bool,
+    /// 0.6.32 (#139, #140): grouped lines moved apart (`line_offset`, a share of a row's space); bars by data set
+    /// coloured by row (`color_by` "row"); the smallest stacked segment labelled (`label_min`, %) and the labels'
+    /// `label_size` (also heat maps and pies); radar symbols (`markers` "none", `marker_size` ×) and an error `band`
+    /// ("sd", "sem"); 3D bars' `depth`; several wholes of a donut as nested `rings`.
+    pub line_offset: Option<f64>,
+    pub label_min: Option<f64>,
+    pub markers: String,
+    pub marker_size: Option<f64>,
+    pub band: String,
+    pub depth: Option<f64>,
+    pub rings: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
