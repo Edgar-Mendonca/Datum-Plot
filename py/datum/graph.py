@@ -1365,32 +1365,55 @@ def with_break(fig, ax, graph, frame, size, draw):
 UNDER = {"n": "n", "mean": "Mean", "sd": "SD", "sem": "SEM", "median": "Median", "ci": "95 % CI"}
 
 
-def under_table(ax, data, rows, size):
+def under_table(ax, data, rows, size, decimals=None):
     """0.5.9 (B53): a small table under a column graph, a column under each group: n, mean, SD, SEM, median or the
-    95 % CI of the mean (`rows`, comma-separated), its row names at the left."""
+    95 % CI of the mean (`rows`, comma-separated), its row names at the left. 0.6.30 (#138): with `decimals`; on a
+    horizontal graph (a Turn) the table stands beside the bars instead, a row beside each group, its names on top."""
     from scipy import stats as sst
     from matplotlib.transforms import blended_transform_factory
-    tr = blended_transform_factory(ax.transData, ax.transAxes)
+    side = isinstance(ax, Turn)
+    real = ax._ax if side else ax
+    tr = blended_transform_factory(real.transAxes, real.transData) if side else blended_transform_factory(ax.transData, ax.transAxes)
     fs = size * 0.8
-    fmt = lambda x: f"{x:.3g}".replace("-", "−") if math.isfinite(x) else ""
+    d = int(decimals) if isinstance(decimals, (int, float)) and 0 <= decimals <= 6 else None
+    fmt = lambda x: (f"{x:.{d}f}" if d is not None else f"{x:.3g}").replace("-", "−") if math.isfinite(x) else ""
     for j, row in enumerate(r for r in str(rows).split(",") if r in UNDER):
-        dy = -(size * 2.4 + j * fs * 1.45)
-        ax.annotate(UNDER[row], (-0.6, 0), xycoords=tr, xytext=(-4, dy), textcoords="offset points", ha="right", va="top", fontsize=fs, color="#333333", annotation_clip=False)
+        if side:  # a column per statistic to the right of the plot
+            dx = size * 1.2 + j * fs * 5.2
+            real.annotate(UNDER[row], (1, len(data) - 0.5), xycoords=tr, xytext=(dx, 2), textcoords="offset points", ha="center", va="bottom", fontsize=fs, color="#333333", annotation_clip=False)
+        else:
+            dy = -(size * 2.4 + j * fs * 1.45)
+            ax.annotate(UNDER[row], (-0.6, 0), xycoords=tr, xytext=(-4, dy), textcoords="offset points", ha="right", va="top", fontsize=fs, color="#333333", annotation_clip=False)
         for i, (k, v, n, m, sd) in enumerate(data):
             sem = sd / math.sqrt(n) if n > 1 else float("nan")
             h = float(sst.t.ppf(0.975, n - 1)) * sem if n > 1 else float("nan")
             text = {"n": str(n), "mean": fmt(m), "sd": fmt(sd), "sem": fmt(sem), "median": fmt(float(np.median(v))) if v is not None and len(v) else "",
                     "ci": f"{fmt(m - h)} to {fmt(m + h)}" if math.isfinite(h) else ""}[row]
-            ax.annotate(text, (i, 0), xycoords=tr, xytext=(0, dy), textcoords="offset points", ha="center", va="top", fontsize=fs, color="#333333", annotation_clip=False)
+            if side:
+                real.annotate(text, (1, i), xycoords=tr, xytext=(dx, 0), textcoords="offset points", ha="center", va="center", fontsize=fs, color="#333333", annotation_clip=False)
+            else:
+                ax.annotate(text, (i, 0), xycoords=tr, xytext=(0, dy), textcoords="offset points", ha="center", va="top", fontsize=fs, color="#333333", annotation_clip=False)
 
 
 def bar_label(ax, x, top, m, n, graph, size):
-    """0.4.41 (D39): a bar's value written just past its end (above it; beside it when horizontal): the mean, n, or both."""
+    """0.4.41 (D39): a bar's value written just past its end (above it; beside it when horizontal): the mean, n, or both.
+    0.6.30 (#138), from `plot`: `labelPlace` "" past the end, "inside" (the bar's middle) or "base"; `decimals`;
+    `labelSize` (pt)."""
     how = graph.get("barLabels") or ""
     if how not in ("mean", "n", "meann") or not math.isfinite(m):
         return
-    text = f"{m:.3g}".replace("-", "−") if how == "mean" else f"n = {n}" if how == "n" else f"{m:.3g} (n = {n})".replace("-", "−")
-    ax.annotate(text, (x, top), xytext=(0, 2.5), textcoords="offset points", ha="center", va="bottom", fontsize=size * 0.8, color="#333333", zorder=5)
+    look = graph.get("plot") or {}
+    d = look.get("decimals")
+    v = f"{m:.{int(d)}f}" if isinstance(d, (int, float)) and 0 <= d <= 6 else f"{m:.3g}"
+    text = v.replace("-", "−") if how == "mean" else f"n = {n}" if how == "n" else f"{v} (n = {n})".replace("-", "−")
+    fs = float(look["labelSize"]) if isinstance(look.get("labelSize"), (int, float)) and look["labelSize"] > 0 else size * 0.8
+    place = look.get("labelPlace") or ""
+    if place == "inside":
+        ax.annotate(text, (x, m / 2), xytext=(0, 0), textcoords="offset points", ha="center", va="center", fontsize=fs, color="#FFFFFF", zorder=5)
+    elif place == "base":
+        ax.annotate(text, (x, 0), xytext=(0, 2.5 if m >= 0 else -2.5), textcoords="offset points", ha="center", va="bottom" if m >= 0 else "top", fontsize=fs, color="#FFFFFF", zorder=5)
+    else:
+        ax.annotate(text, (x, top), xytext=(0, 2.5), textcoords="offset points", ha="center", va="bottom", fontsize=fs, color="#333333", zorder=5)
 
 
 class Turn:
@@ -2348,8 +2371,11 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
                 rise = pts[-1][1] - pts[0][1]
                 c = ("#009E73" if rise > 0 else "#D55E00" if rise < 0 else "#9AA5B1") if how == "direction" else how or "#9AA5B1"
                 ax.plot(*zip(*pts), color=c, linewidth=lw, alpha=look.get("alpha"), zorder=1)
+    first = style_of(graph, data[0][0], colors) if data else None
     for i, (k, v, n, m, sd) in enumerate(data):
         st = style_of(graph, k, colors)
+        if look.get("sameSymbol") and first:  # 0.6.30 (#138): every group in the first one's symbol
+            st = dict(st, symbol=first["symbol"])
         col, mk = st["color"], SYMBOLS.get(st["symbol"], "o") or "o"
         sem = sd / math.sqrt(n) if n > 1 else 0.0
         e = {"sd": sd, "sem": sem, "ci": float(sst.t.ppf(0.975, n - 1)) * sem if n > 1 else 0.0, "none": 0.0}.get(err, sd if err not in MEDIAN else 0.0)
@@ -2365,9 +2391,15 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
             ax.bar(i, m, width=bar_w, color="none", edgecolor=rgba(st["edge"], st["ealpha"]), linewidth=1.2, zorder=1.1)
             bar_label(ax, i, top, m, n, graph, size)
         elif kind == "box" and v is not None and len(v) > 1:
-            b = draw_box(ax, v, i, 0.5, graph, not each, zorder=1, shownotches=bool(look.get("notch")),
+            # 0.6.30 (#138): the box's width, the outliers' symbol, size and colour, the median line, the whisker caps
+            bw = min(0.9, max(0.1, float(look["boxWidth"]))) if isinstance(look.get("boxWidth"), (int, float)) else 0.5
+            fl = {"marker": SYMBOLS.get(look.get("outlierSymbol") or "", "o") or "o", "markersize": float(look.get("outlierSize") or 6),
+                  "markeredgecolor": look.get("outlierColor") or col, "markerfacecolor": "none"}
+            b = draw_box(ax, v, i, bw, graph, not each, zorder=1, shownotches=bool(look.get("notch")),
+                           capwidths=bw * min(1.0, max(0.0, float(look["capWidth"]))) if isinstance(look.get("capWidth"), (int, float)) else bw / 2,
                            boxprops={"facecolor": rgba(st["fill"], 0.3 if st["alpha"] is None else st["alpha"]), "edgecolor": rgba(st["edge"], st["ealpha"])},
-                           medianprops={"color": rgba(st["edge"], st["ealpha"]), "linewidth": 1.6}, whiskerprops={"color": rgba(st["edge"], st["ealpha"])}, capprops={"color": rgba(st["edge"], st["ealpha"])}, flierprops={"markeredgecolor": col})
+                           medianprops={"color": look.get("medianColor") or rgba(st["edge"], st["ealpha"]), "linewidth": float(look.get("medianWidth") or 1.6)},
+                           whiskerprops={"color": rgba(st["edge"], st["ealpha"])}, capprops={"color": rgba(st["edge"], st["ealpha"])}, flierprops=fl)
             for box in b["boxes"]:
                 hatched(box, st)
             if look.get("meanMark"):  # the mean as a symbol inside the box
@@ -2406,8 +2438,10 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
                     markeredgecolor=rgba(st["medge"] or (st["base"] if kind in ("scatter", "paired", "bars") else "white"), 0.9 if st["mealpha"] is None else st["mealpha"]),
                     markeredgewidth=0.6 if kind in ("box", "violin") else 1.0, zorder=3)
         if kind in ("scatter", "bars", "mean") or (kind == "paired" and err != "none"):
-            if kind in ("scatter", "paired"):
-                ax.hlines(m, i - 0.26, i + 0.26, color="#222222" if kind == "scatter" else col, linewidth=1.6, zorder=4)
+            if kind in ("scatter", "paired"):  # 0.6.30 (#138): the line's own width, half-length and colour
+                ml = float(look["meanLength"]) if isinstance(look.get("meanLength"), (int, float)) and 0 < look["meanLength"] <= 0.5 else 0.26
+                mw = float(look["meanWidth"]) if isinstance(look.get("meanWidth"), (int, float)) and look["meanWidth"] > 0 else 1.6
+                ax.hlines(m, i - ml, i + ml, color=look.get("meanColor") or ("#222222" if kind == "scatter" else col), linewidth=mw, zorder=4)
             if err != "none":
                 ax.errorbar(i, m, yerr=yerr, fmt="none" if kind != "mean" else mk, markersize=st["size"], color="#222222" if kind == "scatter" else col, ecolor=st["err"] or ("#222222" if kind == "scatter" else st["base"]),
                             elinewidth=1.0, capsize=graph.get("cap", 3) * (1.6 if kind != "mean" else 1), capthick=1.0, zorder=4)
@@ -2421,8 +2455,8 @@ def column_figure(fig, ax, table, graph, overlays, colors, size):
     ax.set_xlim(-0.6, len(data) - 0.4)
     ax.tick_params(axis="x", length=0)
     axes(ax, table, graph, [[0, 0, float(allv.min()) if len(allv) else 0]], only_y=True)
-    if graph.get("underTable") and data and not isinstance(ax, Turn):
-        under_table(ax, data, graph["underTable"], size)
+    if graph.get("underTable") and data:  # 0.6.30 (#138): beside the bars when horizontal
+        under_table(ax, data, graph["underTable"], size, look.get("decimals"))
     if graph.get("title") and graph.get("showTitle", True):
         ax.set_title(graph["title"], fontweight="bold", fontsize=size * 1.15)
     if overlays and points:
@@ -2743,7 +2777,8 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         shown = np.array([style_of(graph, k, cl)["show"] for k in iy], bool)
         if not shown.any():
             raise ValueError("Every curve is hidden: show one on Format Graph › Plot.")
-        m = three.waterfall(ax, x, y[shown], Z[shown], cmap, look, [c for c, s in zip(own, shown) if s])
+        fills = [style_of(graph, k, cl)["alpha"] for k, s in zip(iy, shown) if s]  # 0.6.30 (#136): each curve's own fill opacity
+        m = three.waterfall(ax, x, y[shown], Z[shown], cmap, look, [c for c, s in zip(own, shown) if s], fills)
         bar(fig, m, ax, graph, axis_title(ya, "Y", ""), {"fontweight": bold}, shrink=0.6, pad=0.12)
         three.view(ax, graph)
         ax.set_zlabel((graph.get("z") or {}).get("title") or ztitle, fontweight=bold, labelpad=2)  # 0.6.18 (#134): its own Z title

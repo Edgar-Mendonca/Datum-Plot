@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.6.30 — 2026-12-27
+
+Column graphs: one symbol for all groups, the mean line, values on bars and the table beside horizontal bars, box details; opacity per series
+
+**New** (column graphs, on Format Graph › Data Sets)
+- **One symbol for all groups**: every group can take the first group's symbol.
+- **Mean line**: its own width, length and colour.
+- **Values on bars**:
+  - past the bar's end, inside its middle, or at its base;
+  - in their own size;
+  - with decimals.
+- **Table under the graph**: on a horizontal graph it now stands beside the bars, and it takes the same decimals.
+- **Box plots**:
+  - the box's width;
+  - the whisker caps' width;
+  - the median line's colour and width;
+  - the outliers' symbol, size and colour.
+- **Opacity per series**: the series list of a Plot page (surfaces from points, 3D waterfalls, the scatter matrix) gives each series its own opacity.
+
 ## 0.6.29 — 2026-12-26
 
 Legends on broken axes and small graphs fixed; significance stars and P values take a size of their own

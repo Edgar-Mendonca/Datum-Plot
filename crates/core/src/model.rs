@@ -894,6 +894,23 @@ pub struct PlotLook {
     pub pivot: String,
     pub unit: bool,
     pub ref_arrow: Option<f64>,
+    /// 0.6.30 (#138): column graphs: every group in the first one's symbol (`same_symbol`); the mean or median line's
+    /// `mean_width` (pt), `mean_length` (half its length, in group widths) and `mean_color`; values on bars in
+    /// `label_size` (pt), placed by `label_place` ("" past the end, inside, base) with `decimals`; box plots'
+    /// `box_width` (0.1–0.9), outliers' `outlier_symbol`, `outlier_size` and `outlier_color`, the median line's
+    /// `median_color` and `median_width`, and the whisker caps' `cap_width` (a share of the box's width).
+    pub same_symbol: bool,
+    pub mean_width: Option<f64>,
+    pub mean_length: Option<f64>,
+    pub mean_color: String,
+    pub label_size: Option<f64>,
+    pub box_width: Option<f64>,
+    pub outlier_symbol: String,
+    pub outlier_size: Option<f64>,
+    pub outlier_color: String,
+    pub median_color: String,
+    pub median_width: Option<f64>,
+    pub cap_width: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

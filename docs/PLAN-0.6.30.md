@@ -42,3 +42,5 @@ and keep #136 and #138–#142 open until their last release?
 
 **Q3.** Six releases of four to six options each, as since 0.6.24, or smaller ones?
 *Recommended: as now.*
+
+**Answered** (the user, 2026-12-27): as recommended; started with 0.6.30.

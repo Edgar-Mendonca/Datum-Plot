@@ -189,6 +189,35 @@ const MoreLook = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) =>
       <label>Point spread</label><span class="inline"><Pick value={L().spread ?? ""} set={v => put({ spread: v })} options={[["", "Bee swarm (side by side)"], ["jitter", "Jitter (random, repeatable)"], ["line", "In a line"]]} />
         <Show when={L().spread !== "line" && k() !== "paired"}><span class="muted">width ±</span><input type="number" min="0.02" max="0.45" step="0.01" style={{ width: "60px" }} placeholder="auto" value={L().spreadWidth ?? ""} onChange={e => put({ spreadWidth: n(e.currentTarget.value, 0.02, 0.45) })} /><span class="muted">of a group</span></Show></span>
     </Show>
+    {/* 0.6.30 (#138): one symbol for all groups, the mean line, values on bars and the table's numbers, box details */}
+    <Show when={p.column && (["scatter", "paired"].includes(k()) || (p.s.points === "each" && ["bars", "box", "violin"].includes(k())))}>
+      <label>Symbols</label><Check label="The first group's symbol for every group" value={!!L().sameSymbol} set={v => put({ sameSymbol: v })} />
+    </Show>
+    <Show when={p.column && ["scatter", "paired"].includes(k())}>
+      <label>Mean line</label><span class="inline"><span class="muted">width</span><input type="number" min="0.1" max="8" step="0.1" style={{ width: "60px" }} placeholder="1.6" value={L().meanWidth ?? ""} onChange={e => put({ meanWidth: n(e.currentTarget.value, 0.1, 8) })} />
+        <span class="muted">length ±</span><input type="number" min="0.02" max="0.5" step="0.02" style={{ width: "60px" }} placeholder="0.26" value={L().meanLength ?? ""} onChange={e => put({ meanLength: n(e.currentTarget.value, 0.02, 0.5) })} /><span class="muted">of a group</span>
+        <Pick value={L().meanColor ? "one" : ""} set={v => put({ meanColor: v === "one" ? (L().meanColor || "#222222") : "" })} options={[["", "Usual colour"], ["one", "A colour of its own"]]} />
+        <Show when={L().meanColor}><ColourBox title="Its colour" value={L().meanColor!} noAuto set={v => put({ meanColor: v })} /></Show></span>
+    </Show>
+    <Show when={p.column && k() === "bars" && ["mean", "n", "meann"].includes(p.s.barLabels ?? "")}>
+      <label>Values on bars</label><span class="inline"><Pick value={L().labelPlace === "inside" || L().labelPlace === "base" ? L().labelPlace! : ""} set={v => put({ labelPlace: v })} options={[["", "Past the bar's end"], ["inside", "Inside the bar, in its middle"], ["base", "Inside the bar, at its base"]]} />
+        <span class="muted">size</span><input type="number" min="4" max="30" step="0.5" style={{ width: "60px" }} placeholder="auto" value={L().labelSize ?? ""} onChange={e => put({ labelSize: n(e.currentTarget.value, 4, 30) })} /><span class="muted">pt</span></span>
+    </Show>
+    <Show when={p.column && ((k() === "bars" && ["mean", "n", "meann"].includes(p.s.barLabels ?? "")) || !!p.s.underTable)}>
+      <label>Decimals</label><span class="inline"><input type="number" min="0" max="6" step="1" style={{ width: "55px" }} placeholder="auto" value={L().decimals ?? ""} onChange={e => { const v = n(e.currentTarget.value, 0, 6); put({ decimals: v === null ? null : Math.round(v) }); }} /><span class="muted">of the values on bars and in the table under the graph</span></span>
+    </Show>
+    <Show when={p.column && k() === "box"}>
+      <label>Box</label><span class="inline"><span class="muted">width</span><input type="number" min="0.1" max="0.9" step="0.05" style={{ width: "60px" }} placeholder="0.5" value={L().boxWidth ?? ""} onChange={e => put({ boxWidth: n(e.currentTarget.value, 0.1, 0.9) })} />
+        <span class="muted">caps</span><input type="number" min="0" max="1" step="0.1" style={{ width: "60px" }} placeholder="0.5" title="The whisker caps' width, as a share of the box's (0 hides them)" value={L().capWidth ?? ""} onChange={e => put({ capWidth: n(e.currentTarget.value, 0, 1) })} /><span class="muted">of the box</span></span>
+      <label>Median line</label><span class="inline"><Pick value={L().medianColor ? "one" : ""} set={v => put({ medianColor: v === "one" ? (L().medianColor || "#222222") : "" })} options={[["", "The box's border colour"], ["one", "A colour of its own"]]} />
+        <Show when={L().medianColor}><ColourBox title="Its colour" value={L().medianColor!} noAuto set={v => put({ medianColor: v })} /></Show>
+        <span class="muted">width</span><input type="number" min="0.1" max="8" step="0.1" style={{ width: "60px" }} placeholder="1.6" value={L().medianWidth ?? ""} onChange={e => put({ medianWidth: n(e.currentTarget.value, 0.1, 8) })} /></span>
+      <label>Outliers</label><span class="inline"><Pick value={L().outlierSymbol || "circle"} set={v => put({ outlierSymbol: v })} options={SYMBOLS.filter(s => s[0] !== "none")} />
+        <span class="muted">size</span><input type="number" min="1" max="20" step="0.5" style={{ width: "60px" }} placeholder="6" value={L().outlierSize ?? ""} onChange={e => put({ outlierSize: n(e.currentTarget.value, 1, 20) })} />
+        <Pick value={L().outlierColor ? "one" : ""} set={v => put({ outlierColor: v === "one" ? (L().outlierColor || "#222222") : "" })} options={[["", "The group's colour"], ["one", "A colour of its own"]]} />
+        <Show when={L().outlierColor}><ColourBox title="Their colour" value={L().outlierColor!} noAuto set={v => put({ outlierColor: v })} /></Show>
+        <span class="muted">(shown when each value is not)</span></span>
+    </Show>
     <Show when={p.column && k() === "violin"}>
       <label>Inside</label><Pick value={L().inner ?? ""} set={v => put({ inner: v })} options={[["", "A quartile bar and the median"], ["quartiles", "Quartile lines"], ["median", "The median line"], ["none", "Nothing"]]} />
     </Show>
@@ -645,12 +674,13 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
               colours, your own colour and Automatic; fills show and set their strength. */}
           {/* 0.6.12 (D76, #123): a matrix graph has no data sets to format: its Plot page has the graph's own look */}
           <Show when={series()}><div class="serieslist"><h4>{t()?.kind === "matrix" ? tl("Curves") : tl("Variables")}</h4>
-            <table class="tbl setfmt"><thead><tr><th>{t()?.kind === "matrix" ? tl("Curve") : tl("Variable")}</th><Show when={t()?.kind === "multi"}><th title="The order the graph takes them in (with no role chosen, the first ones take the roles)">Order</th></Show><th>Show</th><Show when={seriesColour()}><th>Colour</th></Show></tr></thead><tbody>
+            <table class="tbl setfmt"><thead><tr><th>{t()?.kind === "matrix" ? tl("Curve") : tl("Variable")}</th><Show when={t()?.kind === "multi"}><th title="The order the graph takes them in (with no role chosen, the first ones take the roles)">Order</th></Show><th>Show</th><Show when={seriesColour()}><th>Colour</th><th title="0 clear, 1 solid (0.6.30)">Opacity</th></Show></tr></thead><tbody>
               <For each={seriesRows()}>{k => <tr>
                 <td>{t()?.kind === "matrix" ? `Y = ${t()?.sets[k]?.title || k + 1}` : varName(k)}</td>
                 <Show when={t()?.kind === "multi"}><td class="nowrap"><button class="btn sm" title="Earlier" disabled={rows().indexOf(k) === 0} onClick={() => move(k, -1)}>▲</button><button class="btn sm" title="Later" disabled={rows().indexOf(k) === rows().length - 1} onClick={() => move(k, 1)}>▼</button></td></Show>
                 <td><input type="checkbox" checked={st(k).show} onChange={e => setStyle(k, { show: e.currentTarget.checked })} /></td>
-                <Show when={seriesColour()}><td><Swatch title="Its colour (automatic: as the graph's colours)" value={st(k).color} auto={base(k)} scheme={scheme()} set={c => setStyle(k, { color: c })} /></td></Show></tr>}</For>
+                <Show when={seriesColour()}><td><Swatch title="Its colour (automatic: as the graph's colours)" value={st(k).color} auto={base(k)} scheme={scheme()} set={c => setStyle(k, { color: c })} /></td>
+                  <td><input type="number" min="0" max="1" step="0.05" style={{ width: "60px" }} placeholder="auto" value={st(k).alpha ?? ""} onChange={e => { const v = num(e.currentTarget.value); setStyle(k, { alpha: v === null ? null : Math.min(1, Math.max(0, v)) }); }} /></td></Show></tr>}</For>
             </tbody></table></div></Show>
           <Show when={!plotPage()}>
           <p class="inline"><button class="btn sm" title="Every colour back to the colour scheme" onClick={() => set(x => { x.sets = x.sets.map(v => ({ ...v, color: "", face: "", fill: "", edge: "", markerEdge: "", errColor: "", patternColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null })); x.setLook = { ...(x.setLook ?? {}), errColor: "", alpha: null, edgeAlpha: null, markerAlpha: null, markerEdgeAlpha: null }; })}>Reset all colours</button>

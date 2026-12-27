@@ -264,7 +264,7 @@ def bars(ax, H, colors, xlabels, ylabels, size, look=None):
     ax.set_zlim(lo, hi + 0.05 * (hi - lo or 1.0))
 
 
-def waterfall(ax, x, y, Z, cmap, look=None, own=None):
+def waterfall(ax, x, y, Z, cmap, look=None, own=None, fills=None):
     """A 3D waterfall (D49): the curve Z[k] along X drawn at depth y[k], each in its colour from the colour map (or its
     own, `own[k]`, 0.6.21), with a faint fill down to the lowest Z so the curves in front hide those behind; returns
     the mappable for the colour bar."""
@@ -278,7 +278,7 @@ def waterfall(ax, x, y, Z, cmap, look=None, own=None):
             continue
         u, z, c = x[ok], Z[k][ok], mc.to_rgba(own[k]) if own and own[k] else cmap(norm(y[k]))
         look = look or {}  # 0.6.12 (D76): the curves' width and the fill's opacity
-        fa = look.get("alpha")
+        fa = fills[k] if fills and k < len(fills) and fills[k] is not None else look.get("alpha")  # 0.6.30 (#136): a curve's own
         ax.add_collection3d(Poly3DCollection([list(zip(u, np.full_like(u, y[k]), z)) + [(u[-1], y[k], base), (u[0], y[k], base)]], facecolor=(*c[:3], 0.18 if fa is None else float(fa)), edgecolor="none"))
         ax.plot(u, np.full_like(u, y[k]), z, color=c, linewidth=float(look.get("lineWidth") or 1.3))
     ax.set_zlim(base, float(np.nanmax(Z)) + 0.05 * (float(np.nanmax(Z)) - base or 1.0))

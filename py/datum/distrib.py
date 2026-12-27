@@ -193,10 +193,10 @@ def matrix_figure_vars(fig, ax, table, graph, colors, size):
                     a.text(0.5, 0.5, names[i], ha="center", va="center", transform=a.transAxes, fontsize=size * 0.9, fontweight="bold")
                     a.set_xticks([])
                 elif diag == "hist":
-                    a.hist(V[:, i], bins="auto", color=c, alpha=0.5, edgecolor="white", linewidth=0.4)
+                    a.hist(V[:, i], bins="auto", color=c, alpha=s.get("alpha") if isinstance(s.get("alpha"), (int, float)) else 0.5, edgecolor="white", linewidth=0.4)
                 else:
                     xs, d = kde(V[:, i], graph) if np.ptp(V[:, i]) > 0 else (V[:2, i], np.zeros(2))
-                    a.fill_between(xs, 0, d, color=c, alpha=0.35, lw=0)
+                    a.fill_between(xs, 0, d, color=c, alpha=s.get("alpha") if isinstance(s.get("alpha"), (int, float)) else 0.35, lw=0)  # 0.6.30 (#136): its own opacity
                     a.plot(xs, d, color=c, lw=1)
                 a.set_yticks([])
             elif i > j or upper == "scatter":

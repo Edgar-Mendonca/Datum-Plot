@@ -337,7 +337,9 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
     look = graph.get("plot") or {}  # 0.6.13 (D78, #123): one colour, opacity, edges and the points from Format Graph › Plot
     from .graph import style_of
     zc = colors[-2:] + colors[:-2]  # the first Z takes the first colour
-    colors = [look["color"]] * len(Zs) if look.get("color") else [style_of(graph, 2 + k, zc)["color"] for k in range(len(Zs))]  # 0.6.21 (#136): or its own
+    from matplotlib.colors import to_rgba
+    # 0.6.21 (#136): or its own; 0.6.30 (#136): with its own opacity (the series list's Opacity)
+    colors = [look["color"]] * len(Zs) if look.get("color") else [to_rgba(style_of(graph, 2 + k, zc)["color"], style_of(graph, 2 + k, zc)["alpha"]) for k in range(len(Zs))]
     try:
         tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors, look)
     except (RuntimeError, ValueError):  # every point on one line: no triangles
