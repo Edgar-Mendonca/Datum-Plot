@@ -44,3 +44,5 @@ and keep #136 and #138–#142 open until their last release?
 *Recommended: as now.*
 
 **Answered** (the user, 2026-12-27): as recommended; started with 0.6.30.
+
+**Done** (2026-12-28): 0.6.30–0.6.35 released; #136, #138, #139, #140, #141 and #142 answered. #5, #47 and #48 remain for later.
