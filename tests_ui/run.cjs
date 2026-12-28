@@ -1812,6 +1812,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
     const sets = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings).filter(Boolean));
     const tabsRow = await q.$$eval(".ctxgrp button", bs => bs.length >= 2 && bs.every(b => Math.abs(b.getBoundingClientRect().top - bs[0].getBoundingClientRect().top) < 2));
     check("Graph Tools' tabs (Format, 3D) sit side by side under their title (0.6.16, #127)", tabsRow);
+    // 0.6.36 (#148): the title's group is exactly as wide as its row of tabs (it used to be the title plus every tab)
+    const fit = await q.$eval(".ctxgrp", g => {
+      const w = g.getBoundingClientRect().width, bs = [...g.querySelectorAll("button")], s = g.querySelector("small");
+      bs.forEach(b => { b.style.flex = "none"; }); s.style.display = "inline-block"; s.style.alignSelf = "flex-start"; s.style.flex = "none";
+      const tabs = bs.reduce((a, b) => a + b.getBoundingClientRect().width, 0), title = s.getBoundingClientRect().width;
+      bs.forEach(b => { b.style.flex = ""; }); s.style.display = ""; s.style.alignSelf = ""; s.style.flex = "";
+      return [Math.round(w), Math.round(title), Math.round(tabs)];
+    });
+    check("Graph Tools' group is as wide as the wider of its title and its tabs, not both (0.6.36, #148)", Math.abs(fit[0] - Math.max(fit[1], fit[2])) <= 2, JSON.stringify(fit));
     check("Graph Tools › 3D sets a ready view and the shadows", sets.some(s => s.elev === 90 && s.azim === -90) && sets.some(s => s.shadows), JSON.stringify(sets.map(s => [s.elev, s.azim, s.shadows])));
     check("…its 3D Type lists the matrix's 3D graphs", await q.evaluate(() => !!document.querySelector('.ribbon .rb[title*="waterfall"]')));
     // 0.4.60 (tester): more colour maps, Reverse, and the colour bar's place
@@ -2416,6 +2425,32 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     await q.click('.menu button:has-text("Run B › Strain B")'); await q.waitForTimeout(150);
     const ex = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.extra).filter(Boolean).pop());
     check("Format Graph › Data Sets › Add from Another Table puts another XY table's data set on the graph (0.6.15)", menu.includes("Run B") && ex?.length === 1 && ex[0].table === 501 && ex[0].uid === 7, JSON.stringify([menu.slice(0, 60), ex]));
+    await q.close();
+  }
+  // 0.6.36 (#145, #146): a data set from another table shows its Automatic colour (not near-black) and every line setting
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t0 = f.state.project.tables[0];
+      f.state.project.tables.push({ ...structuredClone(t0), id: 501, name: "Run B", rows: 2, sets: [{ title: "Strain B", entry: "rep", reps: 1, uid: 7 }], cols: [[0.5, 1.5], [3, 4]], excluded: [], rowTitles: [] });
+      f.state.project.graphs[0].settings.extra = [{ table: 501, uid: 7, style: { show: true, color: "", symbol: "", size: 6, filled: true, line: null, width: 1 } }];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Data Sets")'); await q.waitForTimeout(150);
+    const box = await q.$eval(".dlg .extrasets td .cbox", b => [b.title, getComputedStyle(b.querySelector("i")).backgroundColor, !!b.querySelector("small")]);
+    const heads = await q.$$eval(".dlg .extrasets th", ths => ths.map(h => h.textContent.trim()));
+    await q.selectOption('.dlg .extrasets tbody tr select >> nth=2', "dashed"); await q.waitForTimeout(150);
+    const ex = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.extra).filter(Boolean).pop());
+    check("a data set from another table: Automatic colour from the scheme, every line setting (0.6.36, #145, #146)",
+      box[0].includes("automatic") && box[2] && box[1] !== "rgb(34, 34, 34)" && ["Symbol border", "Symbol fill", "Line width", "Line style", "Error bars", "Y axis"].every(h => heads.includes(h)) && ex?.[0]?.style?.dash === "dashed",
+      JSON.stringify([box, heads, ex]));
     await q.close();
   }
   // 0.6.16 (#126): Esc closes the top window even when the keyboard is outside it; a click on a window brings it to the top

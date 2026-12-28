@@ -46,29 +46,45 @@ const Look3D = (p: { s: GraphSettings; set: (f: (s: GraphSettings) => void) => v
     <Check label="Shadows on the floor and walls" value={!!p.s.shadows} set={v => p.set(x => { x.shadows = v; })} />
     <Show when={p.contour}><Check label="Contour map underneath (0.5.17)" value={!!p.s.contourBelow} set={v => p.set(x => { x.contourBelow = v; })} /></Show></span></>;
 
-/** 0.6.15 (D77): data sets of other XY tables on this graph, each with its own X values; their colour, symbol, size
- *  and line. Add from Another Table lists the other XY tables' data sets. */
-const ExtraSets = (p: { g: Graph; s: GraphSettings; set: (f: (s: GraphSettings) => void) => void }) => {
+/** 0.6.15 (D77): data sets of other XY tables on this graph, each with its own X values. Add from Another Table lists
+ *  the other XY tables' data sets. 0.6.36 (#145, #146): every column the table's own data sets have (symbol, size,
+ *  colours, filled, line, its width and style, error bars, Y axis), and Automatic colours as drawn: the colour scheme
+ *  continues after the table's own data sets (the dialog showed near-black and had no Automatic). */
+const ExtraSets = (p: { g: Graph; s: GraphSettings; set: (f: (s: GraphSettings) => void) => void; own: number; scheme: () => string[] }) => {
   const list = () => p.s.extra ?? [];
   const name = (e: Extra) => { const o = out()!.project.tables.find(x => x.id === e.table), st = o?.sets.find(x => x.uid === e.uid); return o && st ? `${st.title || o.name} · ${o.name}` : tx("(its table or data set is gone)"); };
   const put = (i: number, v: Partial<SetStyle>) => p.set(x => { x.extra = (x.extra ?? []).map((e, j) => (j === i ? { ...e, style: { ...e.style, ...v } } : e)); });
+  /** The colour it is drawn in: the graph's own answer, else the scheme after the table's data sets. */
+  const auto = (i: number) => { const k = p.own + i, c = p.scheme(); return lastRender(p.g.id)?.colors?.[k] || (c.length ? c[k % c.length] : OKABE_ITO[k % 8]); };
+  const drawn = (i: number) => list()[i]?.style.color || auto(i);
   const add = (ev: MouseEvent) => {
     const items = out()!.project.tables.filter(t => t.kind === "xy" && t.id !== p.g.table).flatMap(t => t.sets.filter(st => !list().some(e => e.table === t.id && e.uid === st.uid)).map(st => ({ label: `${t.name} › ${st.title || t.name}`, icon: "graph", run: () => p.set(x => { x.extra = [...(x.extra ?? []), { table: t.id, uid: st.uid ?? 0, style: { show: true, color: "", symbol: "", size: 6, filled: true, line: null, width: 1 } }]; }) })));
     if (!items.length) return toast("No other XY table has a data set to add.");
     openMenu(ev, items);
   };
+  const axis = (st: SetStyle) => (st.axis === 3 ? "3" : st.axis === 4 ? "4" : st.right ? "2" : "1");
   return <div class="extrasets">
     <h4>From other tables</h4>
     <Show when={list().length} fallback={<p class="muted">Draw data sets of other XY tables here too, each with its own X values.</p>}>
-      <table class="tbl setfmt"><thead><tr><th>Data set</th><th>Colour</th><th>Symbol</th><th>Size</th><th title="Connect the points with a line">Line</th><th /></tr></thead><tbody>
+      <div class="setwrap"><table class="tbl setfmt"><thead><tr><th>Data set</th><th>Show</th><th>Symbol</th><th>Size</th><th title="The symbols and the line">Colour</th><th title="The symbols' outline">Symbol border</th><th title="Filled symbols, or see-through">Filled</th><th title="The symbols' inside (automatic: the symbol's colour)">Symbol fill</th>
+        <th title="Connect the points of this data set with a line">Connect</th><th title="Thickness of that line, in points">Line width</th><th title="Solid, dashed, dotted or dash-dot (0.6.27)">Line style</th><th title="The error bars' colour">Error bars</th><th title="Draw against the left Y axis, a second one on the right, or a third or fourth further out">Y axis</th><th /></tr></thead><tbody>
         <For each={list()}>{(e, i) => <tr>
           <td>{name(e)}</td>
-          <td><ColourBox title="Its colour" value={e.style.color} set={v => put(i(), { color: v })} /></td>
+          <td><input type="checkbox" checked={e.style.show !== false} onChange={e2 => put(i(), { show: e2.currentTarget.checked })} /></td>
           <td><Pick value={e.style.symbol || "circle"} set={v => put(i(), { symbol: v })} options={SYMBOLS} /></td>
           <td><input type="number" min="0" max="30" step="0.5" style={{ width: "58px" }} value={e.style.size} onChange={e2 => put(i(), { size: Math.max(0, +e2.currentTarget.value) })} /></td>
-          <td><input type="checkbox" checked={e.style.line ?? p.s.line} onChange={e2 => put(i(), { line: e2.currentTarget.checked })} /></td>
+          <td><Swatch title="Colour (symbols and line)" value={e.style.color} auto={auto(i())} scheme={p.scheme()} set={c => put(i(), { color: c })} /></td>
+          <td><Swatch title="Symbol border" value={e.style.markerEdge ?? ""} auto={drawn(i())} scheme={p.scheme()} set={c => put(i(), { markerEdge: c })} /></td>
+          <td><input type="checkbox" checked={e.style.filled} onChange={e2 => put(i(), { filled: e2.currentTarget.checked })} /></td>
+          <td><Swatch title="Symbol fill" value={e.style.face ?? ""} auto={drawn(i())} scheme={p.scheme()} set={c => put(i(), { face: c })} /></td>
+          <td><Pick value={e.style.line === null || e.style.line === undefined ? "" : e.style.line ? "1" : "0"} set={v => put(i(), { line: v === "" ? null : v === "1" })} options={[["", "As the graph"], ["1", "Line"], ["0", "No line"]]} /></td>
+          <td><input type="number" min="0.25" max="6" step="0.25" style={{ width: "58px" }} value={e.style.width} onChange={e2 => put(i(), { width: +e2.currentTarget.value })} /></td>
+          <td><Pick value={e.style.dash ?? ""} set={v => put(i(), { dash: v })} options={[["", "Solid"], ["dashed", "Dashed"], ["dotted", "Dotted"], ["dashdot", "Dash-dot"]]} /></td>
+          <td><Swatch title="Error bars" value={e.style.errColor ?? ""} auto={drawn(i())} scheme={p.scheme()} set={c => put(i(), { errColor: c })} /></td>
+          <td><select value={axis(e.style)} onChange={e2 => { const v = e2.currentTarget.value; put(i(), { right: v === "2", axis: v === "3" ? 3 : v === "4" ? 4 : 0 }); }}>
+            <option value="1">Left</option><option value="2">Right</option><option value="3">Third</option><option value="4">Fourth</option></select></td>
           <td><button class="btn sm" onClick={() => p.set(x => { x.extra = (x.extra ?? []).filter((_, j) => j !== i()); })}>Remove</button></td></tr>}</For>
-      </tbody></table></Show>
+      </tbody></table></div></Show>
     <p class="inline"><button class="btn sm" onClick={add}>Add from Another Table…</button></p>
   </div>;
 };
@@ -843,7 +859,7 @@ const fmtWindow = (g0: Graph, gid: () => number, setGid: (id: number) => void, t
                 </Show></tr>}</For>
             </tbody></table>
           </Show>
-          <Show when={t()?.kind === "xy"}><ExtraSets g={g()} s={s()} set={set} /></Show>
+          <Show when={t()?.kind === "xy"}><ExtraSets g={g()} s={s()} set={set} own={t()?.sets.length ?? 0} scheme={scheme} /></Show>
           <p class="muted">Order changes this graph only; the table keeps its own. Automatic colours follow the colour scheme (Okabe-Ito by default, readable with colour-blindness); other empty settings follow the data set's position.</p>
           </Show>
         </Show>

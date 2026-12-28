@@ -128,8 +128,8 @@ export const TitleBar = (p: { update: string | null }) => (
     <nav class="tabs">
       <button class="file" onClick={() => setBackstage("home")}>File</button>
       <For each={[["data", "Data"], ["analyze", "Analyze"], ["mods", "Modules"], ["graph", "Graph"], ["layout", "Layout"], ["tools", "Tools"], ["view", "View"], ["help", "Help"]]}>{([k, l]) => <button classList={{ on: tab() === k }} onClick={() => setTab(k)}>{tx(l)}</button>}</For>
-      <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></div></Show>
-      <Show when={item().s === "layouts" && L.openLayout()}><div class="ctxgrp"><small>Layout Tools</small><button classList={{ on: tab() === "larr" }} onClick={() => setTab("larr")}>Arrange</button></div></Show>
+      <Show when={item().s === "graphs"}><div class="ctxgrp"><small>Graph Tools</small><span><button classList={{ on: tab() === "format" }} onClick={() => setTab("format")}>Format</button><Show when={is3d(graph(), curTable())}><button classList={{ on: tab() === "g3d" }} onClick={() => setTab("g3d")}>3D</button></Show></span></div></Show>
+      <Show when={item().s === "layouts" && L.openLayout()}><div class="ctxgrp"><small>Layout Tools</small><span><button classList={{ on: tab() === "larr" }} onClick={() => setTab("larr")}>Arrange</button></span></div></Show>
     </nav>
   </header>
 );

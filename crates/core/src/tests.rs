@@ -751,6 +751,10 @@ fn axis_formats_and_bar_sizes_are_kept_clean() {
     let s = &p.graphs[0].settings;
     assert_eq!((s.y.format.as_str(), s.y.reverse, s.x.format.as_str()), ("sci", true, ""));
     assert_eq!((s.bar_width, s.group_gap), (Some(200.0), Some(0.0)));
+    // 0.6.36 (#147): engineering and multiples of π are kept (they fell back to automatic)
+    let p = Project::from_json(r##"{"name":"a","tables":[{"id":1,"name":"T"}],"graphs":[{"id":2,"table":1,"name":"G","settings":{"x":{"format":"pi"},"y":{"format":"eng"},"z":{"format":"eng"}}}],"nextId":3}"##).unwrap();
+    let s = &p.graphs[0].settings;
+    assert_eq!((s.x.format.as_str(), s.y.format.as_str(), s.z.format.as_str()), ("pi", "eng", "eng"));
 }
 
 #[test]

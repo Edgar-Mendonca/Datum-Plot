@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.36 — 2026-12-28
+
+Testers' fixes: engineering and π axis numbers kept, data sets from other tables with every setting and their automatic colours, tab headlines that fit
+
+**Fixed** (testers' reports)
+- **Axis numbers**: Engineering (10k, 2.5m) and Multiples of π now stay chosen. They fell back to Automatic at once, on every axis, and the AI Link's requests for them were dropped too.
+- **Data sets from other tables** (Format Graph › Data Sets › From other tables):
+  - their colour shows as drawn, marked automatic (it showed near-black), and Automatic can be chosen again;
+  - they have every column the table's own data sets have: symbol border and fill, filled or not, the line, its width and style, the error bars' colour and the Y axis (left, right, third, fourth), and Show.
+- **Ribbon**: the Graph Tools and Layout Tools headlines are as wide as their tabs. They were wider, and grew with every tab.
+
 ## 0.6.35 — 2026-12-28
 
 Matrices: smooth contours with sized and spaced labels, heat map scales and values, the 3D box, contour lines on a surface and its light

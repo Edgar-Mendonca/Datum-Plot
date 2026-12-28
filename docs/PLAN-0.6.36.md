@@ -35,3 +35,5 @@ changelog and catalogue, the full checks, CI, the release, and a reply for each 
 
 **Q3 (#149).** It cannot be tried on a Windows touchpad here. Ship the smooth zoom and ask the tester to confirm?
 *Recommended: yes; the reply asks them to try it.*
+
+**Answered** (the user, 2026-12-28): as recommended (Q1 a, this split, the tester confirms the zoom); started with 0.6.36.

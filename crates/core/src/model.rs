@@ -1003,7 +1003,8 @@ pub struct Axis {
     pub dates: String,
     /// Date X axes (0.3.12): major tick every "d1", "w1", "w2", "m1", "m3" or "y1"; "" automatic.
     pub date_step: String,
-    /// 0.4.40: the numbers: "" automatic, "plain", "sci" (1.5×10⁻³), "frac" (0.25 → 25%), "pct" (25 → 25%), "thou" (12,500).
+    /// 0.4.40: the numbers: "" automatic, "plain", "sci" (1.5×10⁻³), "frac" (0.25 → 25%), "pct" (25 → 25%), "thou" (12,500);
+    /// 0.6.15: "eng" (10k, 2.5m) and "pi" (multiples of π).
     pub format: String,
     /// 0.4.40: the axis runs from high to low.
     pub reverse: bool,
@@ -1352,7 +1353,8 @@ impl Project {
             s.under_table = s.under_table.split(',').filter(|r| matches!(*r, "n" | "mean" | "sd" | "sem" | "median" | "ci")).collect::<Vec<_>>().join(",");
             s.group_gap = s.group_gap.filter(|v| v.is_finite()).map(|v| v.clamp(0.0, 80.0));
             for a in [&mut s.x, &mut s.y, &mut s.y2, &mut s.z] {
-                if !matches!(a.format.as_str(), "" | "plain" | "sci" | "frac" | "pct" | "thou") {
+                // 0.6.36 (#147): "eng" and "pi" too (the engine draws them since 0.6.15; this list had not been told)
+                if !matches!(a.format.as_str(), "" | "plain" | "sci" | "frac" | "pct" | "thou" | "eng" | "pi") {
                     a.format.clear();
                 }
                 a.minor_count = a.minor_count.filter(|n| *n > 0).map(|n| n.min(20));
