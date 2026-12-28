@@ -382,6 +382,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J40 | Testers' asks (GitHub #139, #140, PLAN-0.6.30): grouped graphs and pies (colour by row, lines apart, segment labels, label sizes, radar symbols and band, 3D bar depth, parts bar width, nested rings). | ✅ 0.6.32 |
 | J41 | Testers' asks (GitHub #141, PLAN-0.6.30): XY and survival (fill between curves, waterfall shift and scale bar, polar radius title, censor marks, proportion scale, median lines, band opacity). | ✅ 0.6.33 |
 | J42 | Testers' asks (GitHub #142, PLAN-0.6.30): many variables (ternary colour, names, grid, scale, joining; 3D scatter shadows and drop plane; 3D line groups, ends, arrows; margins' size, bins, colour). | ✅ 0.6.34 |
+| J43 | Testers' asks (GitHub #142, PLAN-0.6.30): matrices (contour smoothing and labels; heat map decimals, size, square cells, log scale, centre; 3D box size, Z exaggeration, walls; surface contours and light). | ✅ 0.6.35 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -709,5 +710,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.32** ✅ | Grouped graphs and pies: colour by row, lines apart, segment labels and label sizes, radar symbols and error band, 3D bar depth, nested rings (J40) |
 | **0.6.33** ✅ | XY and survival graphs: fill between two curves, slanted waterfalls with a scale bar, the polar radius title's place, censor marks, proportion scale and median lines (J41) |
 | **0.6.34** ✅ | Many variables: ternary colours, names, grid and scale; 3D scatter shadows and drop planes; 3D lines per group with ends and arrows; the margins' size, bins and colour (J42) |
+| **0.6.35** ✅ | Matrices: smooth contours with sized and spaced labels, heat map scales and values, the 3D box, contour lines on a surface and its light (J43) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

@@ -959,6 +959,20 @@ pub struct PlotLook {
     pub margin_size: Option<f64>,
     pub margin_bins: Option<f64>,
     pub margin_color: String,
+    /// 0.6.35 (#142): a contour map's grid made `smooth` times finer, every nth level labelled (`label_every`; also
+    /// `label_size`); a matrix heat map's `color_log` scale or colours centred on `center_value` (also `aspect`,
+    /// `decimals`, `label_size`); 3D matrix graphs' `z_scale`, the box's `zoom` and `wall_color`; a surface's
+    /// `surface_contours` and light (`light_azim`, `light_elev`, degrees).
+    pub smooth: Option<f64>,
+    pub label_every: Option<f64>,
+    pub color_log: bool,
+    pub center_value: Option<f64>,
+    pub z_scale: Option<f64>,
+    pub zoom: Option<f64>,
+    pub wall_color: String,
+    pub surface_contours: bool,
+    pub light_azim: Option<f64>,
+    pub light_elev: Option<f64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

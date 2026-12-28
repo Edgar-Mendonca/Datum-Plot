@@ -1952,6 +1952,30 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("…Predict New Rows offers the models and copies the chosen one's kind, options, data sets and table (0.6.2)", pr?.kind === "predict" && pr.options.model === 77 && pr.options.kind === "mlreg" && pr.options.of?.seed === 3 && JSON.stringify(pr.options.sets) === "[0,1]" && pr.options.other === P.tables[0].id && pr.options.modelName === "Forest model", JSON.stringify(pr));
     await p.keyboard.press("Escape"); await p.waitForTimeout(100); await reset();
   }
+  // 0.6.35 (#142): a matrix surface's box (Z ×) and contour lines on it
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "matrix", rows: 3, sets: [{ title: "0", entry: "rep", reps: 1 }, { title: "1", entry: "rep", reps: 1 }], cols: [[0, 1, 2], [1, 2, 3], [2, 3, 4]], excluded: [] });
+      g.settings.column = "surface";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    const zs = q.locator('.dlg label:text-is("Box") + span input >> nth=1');
+    await zs.fill("2"); await zs.press("Tab"); await q.waitForTimeout(150);
+    await q.click('.dlg label:has-text("Contour lines on it") input'); await q.waitForTimeout(150);
+    const pl = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.plot).filter(Boolean));
+    check("a matrix surface's Z × and contour lines on it (0.6.35, #142)", pl.some(x => x.zScale === 2) && pl.some(x => x.surfaceContours === true), JSON.stringify(pl));
+    await q.close();
+  }
   // 0.6.12 (D76, #123): a matrix graph's Format Graph has a Plot page (no data sets list): its own look, and X and Y values
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

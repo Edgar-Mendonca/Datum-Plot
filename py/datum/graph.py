@@ -2800,6 +2800,20 @@ def contour_levels(text, count, Z):
     return count
 
 
+def smoothed(X, Y, Z, factor):
+    """0.6.35 (#142): a contour map's grid made `factor` (2–8) times finer through a bicubic spline of Z, so the lines
+    run smooth; a grid with gaps, too few points or uneven order is left as it is."""
+    f = int(factor) if isinstance(factor, (int, float)) and factor >= 2 else 0
+    x, y = X[0], Y[:, 0]
+    if not f or not np.isfinite(Z).all() or len(x) < 4 or len(y) < 4 or not (np.all(np.diff(x) > 0) and np.all(np.diff(y) > 0)):
+        return X, Y, Z
+    from scipy.interpolate import RectBivariateSpline
+    xf, yf = np.linspace(x[0], x[-1], (len(x) - 1) * min(f, 8) + 1), np.linspace(y[0], y[-1], (len(y) - 1) * min(f, 8) + 1)
+    Zf = RectBivariateSpline(y, x, Z, kx=3, ky=3)(yf, xf)
+    Xf, Yf = np.meshgrid(xf, yf)
+    return Xf, Yf, Zf
+
+
 def matrix_figure(fig, ax, table, graph, overlays, size):
     """A matrix (A10, D11): a filled contour map (with lines), a heat map, or a 3D surface or wireframe, with a colour bar for Z."""
     kind = graph.get("column") if graph.get("column") in ("contour", "heatmap", "surface", "wireframe", "bars3d", "waterfall3d") else "contour"
@@ -2859,6 +2873,10 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
             three.shadows(ax, X, Y, Z, cmap)
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
             m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")), look)
+            if look.get("surfaceContours") and np.isfinite(Z).all():  # 0.6.35 (#142): contour lines drawn on the surface
+                ax.computed_zorder = False  # matplotlib sorts whole layers by depth: the lines go over the surface
+                ax.contour(X, Y, Z, levels=contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z), colors=look.get("edge") if look.get("edge") not in (None, "", "none") else "#222222",
+                           linewidths=0.6, alpha=0.8, zorder=5)
             if graph.get("contourBelow"):  # 0.5.17 (D69): its contour map on the floor
                 from .diagrams import contour_below
                 contour_below(ax, X, Y, np.ma.filled(np.ma.masked_invalid(Z), np.nan), cmap, int(graph.get("levels") or 12))
@@ -2874,15 +2892,29 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
     else:
         from .three import edges
         if kind == "heatmap":  # 0.6.12 (D76): cell borders, opacity and each cell's value
+            # 0.6.35 (#142): a log colour scale (`colorLog`, positive values), the colours centred on `centerValue`,
+            # square cells (`aspect` "square"), the values' `decimals` and `labelSize`
+            from matplotlib import colors as mc
+            lo_, hi_ = float(np.nanmin(Z)), float(np.nanmax(Z))
+            norm = None
+            if look.get("colorLog") and lo_ > 0:
+                norm = mc.LogNorm(lo_, hi_)
+            elif isinstance(look.get("centerValue"), (int, float)) and lo_ < look["centerValue"] < hi_:
+                norm = mc.TwoSlopeNorm(float(look["centerValue"]), lo_, hi_)
             lw, ec = edges(look, 0.0, "face")
-            m = ax.pcolormesh(X, Y, np.ma.masked_invalid(Z), cmap=cmap, shading="nearest", edgecolors=ec if lw else "face", linewidth=lw, alpha=look.get("alpha"))
+            m = ax.pcolormesh(X, Y, np.ma.masked_invalid(Z), cmap=cmap, norm=norm, shading="nearest", edgecolors=ec if lw else "face", linewidth=lw, alpha=look.get("alpha"))
+            if look.get("aspect") == "square":
+                ax.set_aspect(abs((x[-1] - x[0]) / max(len(x) - 1, 1)) / (abs((y[-1] - y[0]) / max(len(y) - 1, 1)) or 1.0))
             if look.get("values"):
                 from matplotlib.colors import to_rgb
+                dec = look.get("decimals")
+                fmt = (lambda v: f"{v:.{int(dec)}f}") if isinstance(dec, (int, float)) and 0 <= dec <= 6 else (lambda v: f"{v:.3g}")
                 for (i, j), v in np.ndenumerate(Z):
                     if np.isfinite(v):
                         r, g_, b_ = to_rgb(m.to_rgba(v))
-                        ax.text(x[j], y[i], f"{v:.3g}", ha="center", va="center", fontsize=size * 0.6, color="#000000" if 0.299 * r + 0.587 * g_ + 0.114 * b_ > 0.55 else "#FFFFFF")
+                        ax.text(x[j], y[i], fmt(v).replace("-", "−"), ha="center", va="center", fontsize=lsz(look, size * 0.6), color="#000000" if 0.299 * r + 0.587 * g_ + 0.114 * b_ > 0.55 else "#FFFFFF")
         else:  # 0.6.12 (D76): filled, lines only, or both; the lines' colour and width; their values written on them
+            X, Y, Z = smoothed(X, Y, Z, look.get("smooth"))  # 0.6.35 (#142): a finer grid through a smooth surface
             lv = contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z)
             mode = look.get("contour") or ""
             lw = float(look.get("lineWidth") or (0.8 if mode == "lines" else 0.4))
@@ -2895,9 +2927,10 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
                 cs = None if mode == "filled" or e == "none" else ax.contour(X, Y, Z, levels=m.levels, colors=e or "#FFFFFF", linewidths=lw, alpha=1.0 if e else 0.6)
             if look.get("negDash") and cs is not None:  # 0.6.28 (#142): levels below zero dashed
                 cs.set_linestyles(["--" if v < 0 else "-" for v in cs.levels])
-            if look.get("labels") and cs is not None:
+            if look.get("labels") and cs is not None:  # 0.6.35 (#142): their size and every nth line labelled (`labelEvery`)
                 dec = look.get("decimals")
-                ax.clabel(cs, fontsize=size * 0.6, fmt=f"%.{int(dec)}f" if isinstance(dec, (int, float)) and 0 <= dec <= 6 else "%.3g")
+                ev = int(look["labelEvery"]) if isinstance(look.get("labelEvery"), (int, float)) and look["labelEvery"] >= 1 else 1
+                ax.clabel(cs, cs.levels[::ev], fontsize=lsz(look, size * 0.6), fmt=f"%.{int(dec)}f" if isinstance(dec, (int, float)) and 0 <= dec <= 6 else "%.3g")
         for f in fits:
             cs = ax.contour(*np.meshgrid(f["x"], f["y"]), np.array(f["z"]), levels=8, colors="#222222", linewidths=0.8, linestyles="--")
             ax.clabel(cs, fontsize=size * 0.6, fmt="%.3g")
@@ -2908,9 +2941,14 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
     lab = {"fontweight": bold, **({"fontsize": size * 0.85, "labelpad": -1} if in3d else {})}
     ax.set_xlabel(axis_title(xa, table.get("xTitle") or "X", table.get("xUnits") or ""), **lab)
     ax.set_ylabel(axis_title(ya, "Y", ""), **lab)
-    if in3d:
+    if in3d:  # 0.6.35 (#142): the box's `zoom` (fills more of the canvas), Z exaggerated (`zScale` ×) and the walls' colour
         ax.tick_params(labelsize=size * 0.8, pad=0)
-        ax.set_box_aspect(None, zoom=0.76)
+        zf = min(5.0, max(0.1, float(look["zScale"]))) if isinstance(look.get("zScale"), (int, float)) and look["zScale"] > 0 else 1.0
+        zm = min(1.6, max(0.4, float(look["zoom"]))) if isinstance(look.get("zoom"), (int, float)) else 0.76
+        ax.set_box_aspect((4, 4, 3 * zf), zoom=zm)
+        if look.get("wallColor"):
+            for a_ in (ax.xaxis, ax.yaxis, ax.zaxis):
+                a_.pane.set_facecolor(look["wallColor"]); a_.pane.set_alpha(None)
     for a, lim in ((xa, ax.set_xlim), (ya, ax.set_ylim)) if kind != "bars3d" else ():
         if own_range(a):
             lim(*own_range(a))

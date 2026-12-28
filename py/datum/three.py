@@ -3,6 +3,8 @@
 matplotlib draws 3D as flat polygons sorted by depth; shading each polygon by its angle to a light makes the shape
 readable, and the shadows (filled contours projected onto the floor and two walls) show where the peaks are."""
 import matplotlib
+import math
+
 import numpy as np
 
 LIGHT = np.array([-0.45, -0.55, 0.70])  # from the upper left front, as most programs light 3D
@@ -113,10 +115,20 @@ def axes3d(fig, ax):
     return ax
 
 
-def shade(rgba, normals):
-    """Colours lit by LIGHT: 55 % ambient plus 45 % by the angle of each face (both sides lit, as surfaces are seen from either)."""
+def light(look):
+    """0.6.35 (#142): the light's direction from the Plot page (`lightAzim`, `lightElev`, degrees), else LIGHT."""
+    look = look or {}
+    if not isinstance(look.get("lightAzim"), (int, float)) and not isinstance(look.get("lightElev"), (int, float)):
+        return LIGHT
+    a = math.radians(float(look["lightAzim"]) if isinstance(look.get("lightAzim"), (int, float)) else -129.3)
+    e = math.radians(float(look["lightElev"]) if isinstance(look.get("lightElev"), (int, float)) else 44.6)
+    return np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)])
+
+
+def shade(rgba, normals, to=None):
+    """Colours lit by LIGHT (or `to`): 55 % ambient plus 45 % by the angle of each face (both sides lit, as surfaces are seen from either)."""
     n = normals / np.maximum(np.linalg.norm(normals, axis=-1, keepdims=True), 1e-12)
-    k = 0.55 + 0.45 * np.abs(n @ LIGHT)
+    k = 0.55 + 0.45 * np.abs(n @ (LIGHT if to is None else to))
     out = np.array(rgba, float)
     out[..., :3] *= k[..., None]
     return out
@@ -151,7 +163,7 @@ def surface(ax, X, Y, Z, cmap, flat=False, look=None):
     dzdy, dzdx = np.gradient(zs)  # down the rows (Y) and across (X)
     with np.errstate(divide="ignore", invalid="ignore"):
         nx, ny = -np.nan_to_num(dzdx / np.gradient(xs, axis=1)), -np.nan_to_num(dzdy / np.gradient(ys, axis=0))
-    rgba = shade(cmap(norm(np.where(np.isfinite(Z), Z, np.nanmin(Z)))), np.dstack([nx, ny, np.ones_like(nx)]))
+    rgba = shade(cmap(norm(np.where(np.isfinite(Z), Z, np.nanmin(Z)))), np.dstack([nx, ny, np.ones_like(nx)]), light(look))
     ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=lw, edgecolor=ec, antialiased=True, shade=False, **kw)
     return sm
 
@@ -225,7 +237,7 @@ def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None):
         if not flat:
             xs, ys, zs = scaled(x, y, z)
             P = np.dstack([xs[t], ys[t], zs[t]])
-            col = shade(col, np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]))
+            col = shade(col, np.cross(P[:, 1] - P[:, 0], P[:, 2] - P[:, 0]), light(look))
         verts.append(np.dstack([x[t], y[t], z[t]]))
         rgba.append(col)
     lw, ec = edges(look or {}, 0.15, "#FFFFFF33")

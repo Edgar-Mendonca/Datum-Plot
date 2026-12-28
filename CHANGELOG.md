@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.35 — 2026-12-28
+
+Matrices: smooth contours with sized and spaced labels, heat map scales and values, the 3D box, contour lines on a surface and its light
+
+**New** (matrices, on Format Graph › Plot)
+- **Contour maps**:
+  - smoothing draws them on a finer grid through a smooth surface;
+  - the values on the lines take their own size;
+  - every nth line can be labelled.
+- **Heat map of a matrix**:
+  - the values' decimals and size;
+  - square cells;
+  - a logarithmic colour scale, or colours centred on a value.
+- **3D matrix graphs**:
+  - the box's size in the canvas;
+  - Z stretched or flattened;
+  - the walls in a colour.
+- **3D surface**:
+  - contour lines on it;
+  - the light from any direction.
+
 ## 0.6.34 — 2026-12-27
 
 Many variables: ternary colours, names, grid and scale; 3D scatter shadows and drop planes; 3D lines per group with ends and arrows; the margins' size, bins and colour
