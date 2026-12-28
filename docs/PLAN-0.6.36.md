@@ -37,3 +37,5 @@ changelog and catalogue, the full checks, CI, the release, and a reply for each 
 *Recommended: yes; the reply asks them to try it.*
 
 **Answered** (the user, 2026-12-28): as recommended (Q1 a, this split, the tester confirms the zoom); started with 0.6.36.
+
+**Done** (2026-12-28): 0.6.36 and 0.6.37 released; #145–#150 answered (#149 waits on the tester's confirmation on a Windows touchpad).
