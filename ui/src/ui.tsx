@@ -4,6 +4,14 @@ import { menu, setMenu, Item, closeDialog, msg, setMsg, screenPick, stack, raise
 import { Help } from "./help";
 import { LANGS, tx } from "./i18n";
 
+/** 0.6.37 (#149): the zoom factor of a Ctrl+wheel event, by how far it turned: a mouse notch (about 100) still zooms about
+ *  10 %, and a touchpad pinch, which the system sends as many small Ctrl+wheel steps, zooms smoothly with the fingers
+ *  (each step used to zoom a full 10 %, so a pinch raced). Lines and pages count as 33 and 400. */
+export const wheelZoom = (e: WheelEvent) => {
+  const d = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1);
+  return Math.min(1.25, Math.max(0.8, Math.exp(-d * 0.001)));
+};
+
 export const Icon = (p: { n: string; size?: number }) => (
   <svg style={p.size ? { width: `${p.size}px`, height: `${p.size}px` } : undefined}><use href={`#i-${p.n}`} /></svg>
 );

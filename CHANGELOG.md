@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.37 — 2026-12-28
+
+Touchpad zoom on graphs and layouts, and a layout's font size reaching 3D graphs
+
+**New**
+- **Touchpad zoom**: a pinch on a touchpad zooms graphs and layouts smoothly, following the fingers. A mouse wheel notch with Ctrl still zooms about 10 %. A pinch elsewhere in the window does nothing.
+
+**Fixed**
+- **A layout's font size and 3D graphs**: no text of a 3D graph on a layout is now smaller than the layout's font size, as was already so for flat graphs. 3D graphs draw their numbers and titles a little smaller than the font size so they fit their box, which left them smaller than the graphs beside them. A crowded 3D axis shows fewer numbers when they grow, unless you set its tick step.
+- The layout's **Font Size** menu now says what it does: no graph's text smaller than it, or, with **Same size for all graphs**, every graph's text that size. A graph with a larger size of its own keeps it.
+
 ## 0.6.36 — 2026-12-28
 
 Testers' fixes: engineering and π axis numbers kept, data sets from other tables with every setting and their automatic colours, tab headlines that fit

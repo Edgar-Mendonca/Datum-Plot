@@ -131,4 +131,7 @@ const App = () => {
 const anyStep = (root: ParentNode) => root.querySelectorAll?.('input[type="number"]:not([step])').forEach(e => e.setAttribute("step", "any"));
 new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n instanceof HTMLElement) { if (n.matches('input[type="number"]:not([step])')) n.setAttribute("step", "any"); anyStep(n); } }))).observe(document.body, { childList: true, subtree: true });
 
+// 0.6.37 (#149): a pinch or Ctrl+wheel outside a graph or layout page does nothing (the window itself never zooms;
+// the graph and layout pages take it as their own zoom)
+addEventListener("wheel", e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false });
 render(() => <App />, document.getElementById("app")!);

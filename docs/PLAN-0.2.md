@@ -384,6 +384,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J42 | Testers' asks (GitHub #142, PLAN-0.6.30): many variables (ternary colour, names, grid, scale, joining; 3D scatter shadows and drop plane; 3D line groups, ends, arrows; margins' size, bins, colour). | ✅ 0.6.34 |
 | J43 | Testers' asks (GitHub #142, PLAN-0.6.30): matrices (contour smoothing and labels; heat map decimals, size, square cells, log scale, centre; 3D box size, Z exaggeration, walls; surface contours and light). | ✅ 0.6.35 |
 | J44 | Testers' asks (GitHub #145–#148, PLAN-0.6.36): engineering and π axis numbers kept; data sets from other tables with every column and their automatic colours; tab group headlines. | ✅ 0.6.36 |
+| J45 | Testers' asks (GitHub #149, #150, PLAN-0.6.36): smooth touchpad zoom; a layout's font size as the least size of 3D graphs' text too, and the menu saying so. | ✅ 0.6.37 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -713,5 +714,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.34** ✅ | Many variables: ternary colours, names, grid and scale; 3D scatter shadows and drop planes; 3D lines per group with ends and arrows; the margins' size, bins and colour (J42) |
 | **0.6.35** ✅ | Matrices: smooth contours with sized and spaced labels, heat map scales and values, the 3D box, contour lines on a surface and its light (J43) |
 | **0.6.36** ✅ | Testers' fixes: engineering and π axis numbers kept, data sets from other tables with every setting and their automatic colours, tab headlines that fit (J44) |
+| **0.6.37** ✅ | Touchpad zoom on graphs and layouts, and a layout's font size reaching 3D graphs (J45) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

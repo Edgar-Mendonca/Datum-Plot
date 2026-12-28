@@ -271,7 +271,7 @@ XY 图和生存图（0.6.33）：XY 图可在两个数据集的曲线之间填�
 
 矩阵（0.6.35）：等值线图的 **Smoothing**（平滑）可在更细的网格上通过光滑曲面绘制，线上数值可设字号并每隔 n 条线标注；矩阵热图可设 **Cell values**（单元格数值）的小数位数和字号，以及 **Colour scale**（色阶：方形单元格、对数或以某值为中心）；3D 矩阵图可设 **Box**（框：在画布中的大小、Z 拉伸或压扁、墙面颜色），**Surface**（曲面）可绘制等值线，光源方向可任意设定。
 
-测试者反馈的修正（0.6.36）：坐标轴的 **Numbers**（数字格式）可保留 Engineering 和 Multiples of π（之前会退回 Automatic）；**From other tables**（来自其他表格）添加的数据集拥有与本表数据集相同的全部列（符号边框和填充、连线及其宽度和线型、误差线、Y 轴），自动颜色与图中一致；Graph Tools 和 Layout Tools 的标题宽度与其选项卡一致。
+测试者反馈的修正（0.6.36）：坐标轴的 **Numbers**（数字格式）可保留 Engineering 和 Multiples of π（之前会退回 Automatic）；**From other tables**（来自其他表格）添加的数据集拥有与本表数据集相同的全部列（符号边框和填充、连线及其宽度和线型、误差线、Y 轴），自动颜色与图中一致；Graph Tools 和 Layout Tools 的标题宽度与其选项卡一致。之后（0.6.37）：在触控板上双指缩放可随手指平滑缩放图和版面（鼠标滚轮一格仍缩放约 10%），在窗口其他位置双指缩放则不起作用。版面的 **Font Size**（字号）会说明其作用：任何图的文字都不小于该字号（现在 3D 图也遵守，拥挤的 3D 坐标轴会减少数字），或勾选 **Same size for all graphs**（所有图使用相同字号）时，所有图的文字均为该字号。
 
 分组图（0.6.25）：**Lines**（折线图）可按要求将误差显示为 **As a shaded band**（阴影带），**热图**会显示 X 轴和 Y 轴的标题。在 **Data Sets** 页面中，分组条形图可设组内的 **Gap between bars**（条形间距）；**Stacks**（堆叠）可显示 **Each stack's total above it**（每个堆叠上方的总计），并可让 **The last data set at the bottom**（最后一个数据集在底部）；热图的 **Cells**（单元格）可交换行列（**Rows across, data sets down**）并设为 **Square**（方形），其 **Values**（数值）可按单元格用黑或白、单一颜色或隐藏，并可设小数位数，还可加 **Cell borders**（单元格边框）；**雷达图**可设第一根辐条的位置和方向（**Clockwise**，顺时针）、圆形或多边形的 **Grid**（网格）、**Values along a spoke**（沿辐条的数值）及其 **Fill**（填充）；**3D 条形图**的 **Bar colours**（条形颜色）可取自各数据集或按高度着色，并带色条。
 

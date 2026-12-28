@@ -4,7 +4,7 @@
 import { For, Show, createSignal, createEffect, on, onCleanup } from "solid-js";
 import { Cursor, Layout, LayoutItem, Render, invoke } from "./api";
 import { act, call, out, P, item, open, openMenu, openDialog, toast, opts, Item } from "./store";
-import { Dialog, Pick, Check, Icon } from "./ui";
+import { Dialog, Pick, Check, Icon, wheelZoom } from "./ui";
 import { Empty, navOrder } from "./nav";
 import { Help } from "./help";
 import { FONTS } from "./format";
@@ -129,7 +129,8 @@ export const sizeMenu = (l: Layout): Item[] => PAGES.map(([t, w, h]) => ({ label
 export const fontMenu = (l: Layout): Item[] => [...FONTS.map(f => ({ label: f, on: (l.font || "Arial") === f, run: () => set({ ...l, font: f }) })), "-" as const,
   { label: "Same font for all graphs", on: !!l.oneFont, run: () => set({ ...l, oneFont: !l.oneFont }) },
   // 0.6.17 (#118): the layout's font size (the least a graph's text is, or every graph's with Same size), and its panel letters'
-  { label: tl("Font Size"), icon: "text", sub: [...[6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(z => ({ label: `${z} pt`, on: l.fontSize === z, run: () => set({ ...l, fontSize: z }) })), "-" as const,
+  // 0.6.37 (#150): the menu says what the size does: a floor for every graph's text (3D graphs too), or every graph's size
+  { label: tl("Font Size"), icon: "text", sub: [{ label: l.oneSize ? "Every graph's text this size" : "No graph's text smaller than this", off: true }, "-" as const, ...[6, 7, 8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36].map(z => ({ label: `${z} pt`, on: l.fontSize === z, run: () => set({ ...l, fontSize: z }) })), "-" as const,
     { label: "Same size for all graphs", on: !!l.oneSize, run: () => set({ ...l, oneSize: !l.oneSize }) }] },
   { label: tl("Panel Letter Size"), icon: "text", sub: [8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48].map(z => ({ label: `${z} pt`, on: l.letterSize === z, run: () => set({ ...l, letterSize: z }) })) }];
 export const letterMenu = (l: Layout): Item[] => [["A", "A, B, C"], ["a", "a, b, c"], ["(a)", "(a), (b), (c)"], ["none", "No letters"]].map(([k, t]) => ({ label: t, on: l.letters === k, run: () => set({ ...l, letters: k }) }));
@@ -231,7 +232,7 @@ const LayoutView = () => {
           <input type="number" min="20" max="2000" style={{ width: "64px" }} value={l().height} onChange={e => set({ ...l(), height: +e.currentTarget.value })} /><span class="muted">mm</span></span>
         <span class="grow" /><button class="btn sm" title="Zoom out (Ctrl+−, Ctrl+scroll)" onClick={() => zoomLayout(1 / 1.2)}>−</button><span class="muted">{Math.round(zoom() * 100)}%</span><button class="btn sm" title="Zoom in (Ctrl+=, Ctrl+scroll); Ctrl+0: 100 %" onClick={() => zoomLayout(1.2)}>＋</button>
         <button class="btn sm pri" onClick={() => exportLayout(l())}>Export…</button></div>
-      <div class="lpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); zoomLayout(e.deltaY < 0 ? 1.1 : 1 / 1.1); } }}>
+      <div class="lpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); zoomLayout(wheelZoom(e)); } }}>
         <div class="lpaper" style={{ width: `${l().width * s()}px`, height: `${l().height * s()}px` }}>
           <Show when={r()} fallback={<div class="gwait">{err() || "Drawing the page…"}</div>}>{R => <img class="gimg" src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(R().svg)}`} width={l().width * s()} height={l().height * s()} alt="" draggable={false} />}</Show>
           <Show when={cur()}><div class="lcursor" onMouseMove={move} onMouseLeave={() => setCx(null)}>

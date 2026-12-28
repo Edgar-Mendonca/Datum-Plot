@@ -2380,6 +2380,26 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a ternary graph's grid step and Colour role (0.6.34, #142)", roleOpts.some(o => o.includes("Row titles")) && pl.some(x => x.gridStep === 25), JSON.stringify([roleOpts, pl]));
     await q.close();
   }
+  // 0.6.37 (#149): a touchpad pinch (many small Ctrl+wheel steps) zooms the graph smoothly; a mouse notch about 10 %
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(400);
+    const w = () => q.$eval(".gpage .gpaper", e => e.getBoundingClientRect().width);
+    const wheel = (dy, n) => q.$eval(".gpage", (el, [dy, n]) => { for (let i = 0; i < n; i++) el.dispatchEvent(new WheelEvent("wheel", { deltaY: dy, ctrlKey: true, bubbles: true, cancelable: true })); }, [dy, n]);
+    const w0 = await w(); await wheel(-4, 10); await q.waitForTimeout(150);
+    const w1 = await w(); await wheel(-100, 1); await q.waitForTimeout(150);
+    const w2 = await w();
+    check("a touchpad pinch zooms a graph smoothly, a mouse notch about 10 % (0.6.37, #149)", w1 / w0 > 1.02 && w1 / w0 < 1.08 && w2 / w1 > 1.08 && w2 / w1 < 1.13, JSON.stringify([w0, w1, w2]));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

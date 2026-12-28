@@ -6,7 +6,7 @@ import { createMemo, Show, For, createSignal, createEffect, createResource, on, 
 import { Graph, GraphSettings, Table, Render, Note, num, invoke, spans, dateText } from "./api";
 import { act, call, engine, openMenu, out, toast, open, openDialog, opts } from "./store";
 import { formatGraph, setG } from "./format";
-import { Dialog, Pick, Check, Icon } from "./ui";
+import { Dialog, Pick, Check, Icon, wheelZoom } from "./ui";
 import { Help } from "./help";
 
 /** 0.5.22 (#104): Z under the mouse on a matrix's heat map (the cell's value) or contour map (between the four grid
@@ -285,7 +285,7 @@ export const GraphView = (p: { g: Graph }) => {
     <section class="gview" tabindex="0" onKeyDown={keys}>
       {/* 0.3.14: which graph this is, at a glance (a user could not tell in a project of many graphs). */}
       <div class="thead"><Icon n="graph" /><b class="tname" title="Double-click to rename" onDblClick={() => import("./cmds").then(m => m.C.rename())}>{p.g.name}</b><Help k="graphview" /><span class="muted">of {out()?.project.tables.find(t => t.id === p.g.table)?.name}</span></div>
-      <div class="gpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); setZoomG(z => Math.min(6, Math.max(0.75, z * (e.deltaY < 0 ? 1.1 : 1 / 1.1)))); } }}>
+      <div class="gpage" onWheel={e => { if (e.ctrlKey) { e.preventDefault(); const f = wheelZoom(e); setZoomG(z => Math.min(6, Math.max(0.75, z * f))); } }}>
         <Show when={r()} fallback={<div class="gwait">{err() || (engine()?.error ?? engine()?.status ?? "Drawing the graph…")}</div>}>{R => (
           <div class="gpaper" classList={{ annot: !!tool() && tool() !== "pan", pan: tool() === "pan", onlegend: overLegend(), onedge: overEdge() }} style={{ width: `${R().w * k()}px`, height: `${R().h * k()}px` }} onMouseDown={down} onMouseMove={move} onMouseLeave={() => { setTip(null); setCross(null); }} onDblClick={dbl} onContextMenu={menu}>
             <GraphImg r={R()} scale={k()} />

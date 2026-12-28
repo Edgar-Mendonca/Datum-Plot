@@ -3474,6 +3474,30 @@ LETTERS = {"A": lambda i: chr(65 + i), "a": lambda i: chr(97 + i), "(a)": lambda
 _PASS1 = {}  # 0.6.6 (#121): each panel's first pass (its axes' places), by graph, data and panel size
 
 
+def floor_text(fig, least):
+    """0.6.37 (#150): on a layout, no text of a 3D graph (its numbers, axis titles, colour bar, legend, notes) smaller
+    than `least` pt, the layout's font size: 3D graphs draw their text at 70–90 % of the font size so it fits the box,
+    which left them smaller than the flat graphs beside them. Flat graphs keep theirs (their text is the font size)."""
+    from matplotlib.text import Text
+    if not least or not any(getattr(a, "name", "") == "3d" for a in fig.axes):
+        return
+    for a in fig.axes:
+        for which in ("x", "y", "z") if getattr(a, "name", "") == "3d" else ("x", "y"):
+            axis = getattr(a, f"{which}axis", None)
+            ticks = axis.get_major_ticks() if axis is not None else []  # made if not drawn yet (a 3D Z axis's are not)
+            size = ticks[0].label1.get_fontsize() if ticks else None
+            if size is not None and size < least:
+                a.tick_params(axis=which, labelsize=least)
+                if getattr(a, "name", "") == "3d":  # bigger numbers in the same box: fewer of them (unless a step was set),
+                    from matplotlib.ticker import AutoLocator, MaxNLocator  # and the axis title further out
+                    if type(axis.get_major_locator()) is AutoLocator:
+                        axis.set_major_locator(MaxNLocator(nbins=3))
+                    axis.labelpad = max(axis.labelpad, least * 0.45)
+    for tx in fig.findobj(Text):
+        if tx.get_text() and tx.get_fontsize() < least:
+            tx.set_fontsize(least)
+
+
 def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
     """A page layout (F1, F2): graphs, text and panel letters at their places in millimetres.
     `panels` maps a graph id (as text) to {table, graph, overlays}. Each graph is drawn twice: once on
@@ -3512,6 +3536,9 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             g["fontSize"] = max(float(g.get("fontSize") or 10), float(layout.get("fontSize") or 0))  # posters and slides: text that reads from afar
         if it.get("inset"):  # smaller text in an inset
             g["fontSize"] = max(5.0, float(g.get("fontSize") or 10) * 0.75)
+        # 0.6.37 (#150): a 3D graph's least text size on the page (an inset's own, smaller one there)
+        least = float(layout.get("fontSize") or 0)
+        g["_least"] = (g["fontSize"] if it.get("inset") else least) if least > 0 else 0
         # 0.6.18 (#144): the graph's own text sizes (title, axis titles, numbers, legend) keep their proportion to its font size
         ratio = float(g["fontSize"]) / (float(p["graph"].get("fontSize") or 10) or 10)
         if abs(ratio - 1) > 1e-9:
@@ -3526,6 +3553,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             with matplotlib.rc_context(rc_for(g)):
                 one, *_ = figure(p["table"], g, p.get("overlays", []))
                 strip(one, it)
+                floor_text(one, g.get("_least"))
                 one.canvas.draw()
             pos = [list(a.get_position().bounds) for a in one.axes]
             _PASS1[key] = pos
@@ -3578,6 +3606,7 @@ def page(layout, panels, fmt="svg", path=None, dpi=300, cmyk=False):
             sf = fig.add_subfigure(GridSpec(1, 1, figure=fig)[0])
             sf.bbox_relative.set_points(np.array([[x / W, 1 - (y + h) / H], [(x + w) / W, 1 - y / H]]))  # its place on the page
             figure(p["table"], g, p.get("overlays", []), fig=sf)
+            floor_text(sf, g.get("_least"))
             if fmt in ("svg", "pdf", "eps") and path:  # exports only: the window's page stays as drawn
                 rasterize(sf, g)
             if it.get("inset") and not it.get("noCard"):  # a white card over the graph below (0.4.81, #96: or none)
