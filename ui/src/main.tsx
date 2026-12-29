@@ -1,6 +1,6 @@
 // Datum Plot window: layout, sidebar and navigator, status bar, keyboard shortcuts, startup and recovery.
 import { render } from "solid-js/web";
-import { For, Show, Switch, Match, onMount } from "solid-js";
+import { For, Show, Switch, Match, onMount, createSignal } from "solid-js";
 import "@fontsource/ibm-plex-sans/latin-400.css";
 import "@fontsource/ibm-plex-sans/latin-500.css";
 import "@fontsource/ibm-plex-sans/latin-600.css";
@@ -22,7 +22,14 @@ import { Backstage, update, checkUpdate, askLanguage } from "./backstage";
 import { Menu, Toast, Dialog, DialogOf } from "./ui";
 import * as D from "./dialogs";
 import { initAi, aiOn, aiLink } from "./ai";
+import { t } from "./i18n";
 
+/** 0.6.39 (#152): the memory Datum Plot uses (the app, its window's browser processes and the Python engines), every
+ *  5 seconds, in MB; the engines' share and the most this run in its tooltip. */
+const [mem, setMem] = createSignal<{ total: number; engine: number; peak: number } | null>(null);
+const readMem = () => invoke<{ total: number; engine: number; peak: number } | null>("memory").then(setMem).catch(() => setMem(null));
+readMem(); setInterval(readMem, 5000);
+const MB = (b: number) => Math.round(b / 1048576);
 const Status = () => (
   <footer class="status">
     <span classList={{ late: !!engine()?.error }}>{engine()?.error ? "Graph engine not available" : engine()?.versions ? "Ready" : engine()?.status ?? "Starting the graph engine…"}</span>
@@ -30,6 +37,7 @@ const Status = () => (
     <Show when={table()}>{t => <span class="muted">{t().name}: {t().rows} rows × {t().sets.length} data {t().sets.length === 1 ? "set" : "sets"}</span>}</Show>
     <Show when={graph()}>{g => <span class="muted">{g().name}: {g().settings.width} × {g().settings.height} mm</span>}</Show>
     <span class="grow" />
+    <Show when={mem()?.total}>{m => <span class="muted mem" title={t("Datum Plot now uses {0} MB, the Python engines {1} MB of it. The most this run: {2} MB.", String(MB(mem()!.total)), String(MB(mem()!.engine)), String(MB(mem()!.peak)))}>{t("Memory {0} MB", String(MB(m())))}</span>}</Show>
     <Show when={aiOn()}><button class="aion" title="AI Link is on: your AI assistant can work on the project you have open" onClick={() => aiLink()}>✦ AI Link on</button></Show>
     <Show when={item().s === "graphs"}>
       <button onClick={() => C.zoom(1 / 1.15)}>−</button><input class="zoom" type="range" min="50" max="400" value={Math.round(zoomG() * 100 / 1.5)} onInput={e => setZoomG(+e.currentTarget.value * 1.5 / 100)} /><button onClick={() => C.zoom(1.15)}>+</button>

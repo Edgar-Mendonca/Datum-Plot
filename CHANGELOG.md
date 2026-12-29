@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.39 — 2026-12-29
+
+Memory use in the status bar
+
+**New**
+- **Memory in the status bar**: the status bar shows how much memory Datum Plot uses, refreshed every few seconds. The figure covers the app, its window and the Python engines together; its tooltip gives the engines' share and the most used this run.
+
 ## 0.6.38 — 2026-12-29
 
 Testers' fixes: save before updating, zoomed graphs beside Format Graph, contour lines hidden by their surface, the touchpad pinch on Windows

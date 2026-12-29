@@ -3,6 +3,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod ai;
 mod embed;
+mod mem;
 mod py;
 mod runtime;
 mod update;
@@ -1175,7 +1176,7 @@ fn main() {
             set_graph_text,
             state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, cancel_screen_pick, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
-            ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude
+            ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude, mem::memory
         ])
         .run(tauri::generate_context!())
         .expect("Datum Plot failed to start");

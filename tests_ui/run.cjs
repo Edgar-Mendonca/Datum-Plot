@@ -2442,6 +2442,21 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a zoomed graph beside Format Graph scrolls to its left edge; the room follows the dialog (0.6.38, #151)", edge[1] > edge[2] && edge[0] >= 0 && parseFloat(pad0) > 400 && parseFloat(pad1) < 40, JSON.stringify([edge, pad0, pad1]));
     await q.close();
   }
+  // 0.6.39 (#152): the memory Datum Plot uses, in the status bar, with the engines' share and the peak in its tooltip
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: f.state, memory: { total: 412 * 1048576, engine: 240 * 1048576, peak: 520 * 1048576 }, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    const mem = await q.$eval(".status .mem", e => [e.textContent, e.title]).catch(() => null);
+    check("the status bar shows the memory in use, the engines' share and the peak (0.6.39, #152)", !!mem && mem[0] === "Memory 412 MB" && mem[1].includes("240 MB") && mem[1].includes("520 MB"), JSON.stringify(mem));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
