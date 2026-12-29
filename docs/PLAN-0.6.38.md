@@ -40,3 +40,5 @@ choice between those and the 0.6.35 lines always on top?
 *Recommended: yes.*
 
 **Answered** (the user, 2026-12-29): as recommended (Q1 hidden lines only, Q2 later as J47, Q3 always, Q4 yes); started with 0.6.38.
+
+**Done** (2026-12-29): 0.6.38 and 0.6.39 released; #151–#154 answered, #149 waits on the tester's touchpad, #155 noted for later (J47).
