@@ -144,28 +144,61 @@ def scaled(*v):
     return out
 
 
-def surface(ax, X, Y, Z, cmap, flat=False, look=None):
+def surface(ax, X, Y, Z, cmap, flat=False, look=None, levels=None):
     """A grid surface coloured by Z (lit unless flat); returns a mappable for the colour bar. 0.6.12 (D76): `look` (the
-    graph's Plot page) gives its opacity, grid lines (colour or none, width) and every nth grid line."""
+    graph's Plot page) gives its opacity, grid lines (colour or none, width) and every nth grid line. 0.6.38 (#154):
+    `levels` draws contour lines into the surface itself: on a finer grid (bilinear, so the shape stays), each cell a
+    level crosses takes the line's colour, so the surface's own depth order hides the lines behind it (matplotlib
+    sorts whole layers, so separate lines were either all hidden or all on top)."""
     look = look or {}
     lw, ec = edges(look, 0.2 if flat else 0.15, "#FFFFFF55" if flat else "#FFFFFF33")
     kw = {"alpha": look.get("alpha"), **strides(look)}
     from matplotlib import cm, colors as mc
+    lines = levels is not None and len(levels) and np.isfinite(Z).all() and Z.shape[0] > 1 and Z.shape[1] > 1
+    if lines:
+        X, Y, Z = finer(X, Y, Z)
+        kw = {"alpha": look.get("alpha"), "rcount": Z.shape[0], "ccount": Z.shape[1]}  # every cell, so no level is skipped
+        lw, ec = 0.0, "none"  # the fine grid's own lines would cover the surface
     Zm = np.ma.masked_invalid(Z)
     rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113): the colour bar's range
     norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.nanmin(Z)), rng[1] if rng[1] is not None else float(np.nanmax(Z)))
     sm = cm.ScalarMappable(norm=norm, cmap=cmap)
-    if flat:
+    if flat and not lines:
         ax.plot_surface(X, Y, Zm, cmap=cmap, norm=norm, linewidth=lw, edgecolor=ec, antialiased=True, **kw)
         return sm
-    # the facets' colours (mean Z of each cell) lit by their normals; plot_surface takes one colour per grid point
-    xs, ys, zs = scaled(X, Y, np.where(np.isfinite(Z), Z, np.nanmean(Z)))
-    dzdy, dzdx = np.gradient(zs)  # down the rows (Y) and across (X)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        nx, ny = -np.nan_to_num(dzdx / np.gradient(xs, axis=1)), -np.nan_to_num(dzdy / np.gradient(ys, axis=0))
-    rgba = shade(cmap(norm(np.where(np.isfinite(Z), Z, np.nanmin(Z)))), np.dstack([nx, ny, np.ones_like(nx)]), light(look))
-    ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=lw, edgecolor=ec, antialiased=True, shade=False, **kw)
+    rgba = cmap(norm(np.where(np.isfinite(Z), Z, np.nanmin(Z))))
+    if not flat:  # the facets' colours (mean Z of each cell) lit by their normals; plot_surface takes one colour per grid point
+        xs, ys, zs = scaled(X, Y, np.where(np.isfinite(Z), Z, np.nanmean(Z)))
+        dzdy, dzdx = np.gradient(zs)  # down the rows (Y) and across (X)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            nx, ny = -np.nan_to_num(dzdx / np.gradient(xs, axis=1)), -np.nan_to_num(dzdy / np.gradient(ys, axis=0))
+        rgba = shade(rgba, np.dstack([nx, ny, np.ones_like(nx)]), light(look))
+    if lines:  # each cell a level runs through: the corners on both sides of it
+        c = np.stack([Z[:-1, :-1], Z[1:, :-1], Z[:-1, 1:], Z[1:, 1:]])
+        lo, hi = c.min(0), c.max(0)
+        on = np.zeros(lo.shape, bool)
+        for v in levels:
+            on |= (lo < v) & (v <= hi)
+        line = mc.to_rgba(look.get("edge") if look.get("edge") not in (None, "", "none") else "#222222")
+        rgba = np.array(rgba, float)
+        rgba[:-1, :-1][on] = line
+    ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=lw, edgecolor=ec, antialiased=not lines, shade=False, **kw)
     return sm
+
+
+def finer(X, Y, Z, cells=120):
+    """0.6.38 (#154): a grid with about `cells` cells along each side, through the same corners (bilinear), so contour
+    lines drawn on its cells are thin."""
+    from scipy.interpolate import RegularGridInterpolator
+    x, y = X[0], Y[:, 0]
+    if not (np.all(np.diff(x) > 0) and np.all(np.diff(y) > 0)):
+        return X, Y, Z
+    fx, fy = max(1, cells // max(len(x) - 1, 1)), max(1, cells // max(len(y) - 1, 1))
+    xf = np.unique(np.concatenate([np.linspace(a, b, fx + 1) for a, b in zip(x[:-1], x[1:])]))
+    yf = np.unique(np.concatenate([np.linspace(a, b, fy + 1) for a, b in zip(y[:-1], y[1:])]))
+    Xf, Yf = np.meshgrid(xf, yf)
+    Zf = RegularGridInterpolator((y, x), Z)(np.stack([Yf, Xf], -1))
+    return Xf, Yf, Zf
 
 
 def edges(look, width, colour):

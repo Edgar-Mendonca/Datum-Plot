@@ -481,7 +481,9 @@ input, select, textarea { background: var(--bg2); color: var(--text); }
 
 /* Graph view */
 .gview { flex: 1; display: flex; flex-direction: column; min-width: 0; outline: none; }
-.gpage { flex: 1; overflow: auto; background: var(--panel2); display: flex; align-items: flex-start; justify-content: center; padding: 36px; position: relative;
+/* 0.6.38 (#151): the paper centres itself by its auto margins; the page's own centring pushed a graph wider than the
+   page past its left edge, where it cannot be scrolled to */
+.gpage { flex: 1; overflow: auto; background: var(--panel2); display: flex; align-items: flex-start; justify-content: flex-start; padding: 36px; position: relative;
   background-image: radial-gradient(circle, var(--line) 1px, transparent 1.2px); background-size: 18px 18px; }
 .gpaper { position: relative; background: #fff; box-shadow: 0 2px 14px rgba(12,26,43,.16); flex: none; cursor: crosshair; margin: auto; }
 .gimg { display: block; user-select: none; }
@@ -534,7 +536,7 @@ input, select, textarea { background: var(--bg2); color: var(--text); }
 .ov.dock .dlg { pointer-events: auto; margin: 126px 12px 34px 0; width: 640px; max-width: 46vw; min-width: 520px; max-height: none; box-shadow: -6px 0 28px rgba(12,26,43,.18); }
 .ov.dock .form { grid-template-columns: 130px 1fr; }
 .setfmt select { max-width: 120px; }
-body:has(.ov.dock) .gpage { padding-right: min(680px, 48vw); }
+body:has(.ov.dock) .gpage { padding-right: var(--dockroom, min(680px, 48vw)); }
 .setwrap { overflow-x: auto; }
 
 /* 0.1.1: planned commands, galleries, roadmap, import */

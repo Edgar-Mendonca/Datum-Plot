@@ -59,10 +59,15 @@ class Surface(unittest.TestCase):
         warnings.simplefilter("ignore")
 
     def test_box_walls_contours_light(self):
-        _, ax = fig(M, {"column": "surface", "plot": {"zScale": 2, "zoom": 1.0, "wallColor": "#FF0000", "surfaceContours": True}})
+        _, ax = fig(M, {"column": "surface", "plot": {"zScale": 2, "zoom": 1.0, "wallColor": "#FF0000", "surfaceContours": True, "edge": "#FF0000"}})
         self.assertAlmostEqual(ax._box_aspect[2] / ax._box_aspect[0], 2 * 3 / 4, places=6)
         self.assertEqual(tuple(ax.xaxis.pane.get_facecolor()[:3]), (1.0, 0.0, 0.0))
-        self.assertTrue([c for c in ax.collections if "Contour" in type(c).__name__])
+        # 0.6.38 (#154): the lines are cells of the surface itself (so it hides those behind it), not lines over it
+        self.assertFalse([c for c in ax.collections if "Contour" in type(c).__name__])
+        self.assertTrue(ax.computed_zorder)
+        fc = ax.collections[0].get_facecolor()
+        self.assertGreater(len(fc), (len(X) - 1) * (len(Y) - 1))  # a finer grid
+        self.assertTrue(np.isclose(fc[:, :3], [1.0, 0.0, 0.0], atol=1e-6).all(1).any())  # cells in the line colour (the edge colour, here red)
         self.assertTrue(np.allclose(three.light({}), three.LIGHT))
         self.assertTrue(np.allclose(three.light({"lightAzim": -129.29, "lightElev": 44.57}), three.LIGHT, atol=1e-3))
         self.assertTrue(np.allclose(three.light({"lightAzim": 0, "lightElev": 90}), [0, 0, 1], atol=1e-9))

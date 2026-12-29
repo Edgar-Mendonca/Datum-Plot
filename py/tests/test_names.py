@@ -38,6 +38,8 @@ class NoProductNames(unittest.TestCase):
                         continue
                     if m.group() == "Microsoft" and line[m.end():].startswith(" YaHei") and rel.endswith(".css"):  # 0.6.0: the Chinese system font's name, never shown
                         continue
+                    if m.group() == "Microsoft" and line[m.end():].startswith("::Web::WebView2::") and rel.endswith(".rs"):  # 0.6.38: a library's module path in code, never shown
+                        continue
                     hits.append(f"{rel}:{n}: {m.group()}")
         self.assertEqual(hits, [], "\n".join(hits[:40]))
 

@@ -1,6 +1,6 @@
 [package]
 name = "datum-plot"
-version = "0.6.37"
+version = "0.6.38"
 edition = "2021"
 description = "Datum Plot: scientific graphs and statistics for Windows."
 license = "MIT"
@@ -20,3 +20,8 @@ serde.workspace = true
 serde_json.workspace = true
 ureq = { version = "2", features = ["json", "native-certs"] }
 sha2 = "0.10"
+
+# 0.6.38 (#149): WebView2's pinch setting (the versions Tauri's wry already uses)
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"

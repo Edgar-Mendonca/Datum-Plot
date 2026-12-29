@@ -2400,6 +2400,48 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("a touchpad pinch zooms a graph smoothly, a mouse notch about 10 % (0.6.37, #149)", w1 / w0 > 1.02 && w1 / w0 < 1.08 && w2 / w1 > 1.08 && w2 / w1 < 1.13, JSON.stringify([w0, w1, w2]));
     await q.close();
   }
+  // 0.6.38 (#153): Update now with unsaved changes asks to save first; Don't Save then installs
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); f.state.dirty = true;
+      const m = { state: f.state, check_update: { available: true, latest: "9.9.9", url: "https://example.invalid/x.exe", sums: "", size: 1048576, notes: "" }, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(1200);
+    await q.click('button:has-text("Update now")'); await q.waitForTimeout(200);
+    const asked = !!(await q.$('.dlg:has-text("Save changes?")'));
+    const early = await q.evaluate(() => window.__calls.some(x => x[0] === "install_update"));
+    await q.click('.dlg button:has-text("Don\'t save")'); await q.waitForTimeout(200);
+    const later = await q.evaluate(() => window.__calls.some(x => x[0] === "install_update"));
+    check("Update now asks to save unsaved changes first (0.6.38, #153)", asked && !early && later, JSON.stringify([asked, early, later]));
+    await q.close();
+  }
+  // 0.6.38 (#151): a graph zoomed wider than its page, with Format Graph docked: its left edge can be scrolled to, and
+  // the room kept for the dialog follows where the dialog is
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(400);
+    await q.$eval(".gpage", el => { for (let i = 0; i < 12; i++) el.dispatchEvent(new WheelEvent("wheel", { deltaY: -100, ctrlKey: true, bubbles: true, cancelable: true })); });
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(300);
+    const edge = await q.$eval(".gpage", pg => { pg.scrollLeft = 0; const a = pg.getBoundingClientRect(), b = pg.querySelector(".gpaper").getBoundingClientRect(); return [Math.round(b.left - a.left), Math.round(b.width), Math.round(a.width)]; });
+    const pad0 = await q.$eval(".gpage", pg => getComputedStyle(pg).paddingRight);
+    const h = await q.$(".ov.dock .dlg header"); const hb = await h.boundingBox();
+    await q.mouse.move(hb.x + 40, hb.y + 8); await q.mouse.down(); await q.mouse.move(hb.x - 700, hb.y + 8, { steps: 4 }); await q.mouse.up(); await q.waitForTimeout(150);
+    const pad1 = await q.$eval(".gpage", pg => getComputedStyle(pg).paddingRight);
+    check("a zoomed graph beside Format Graph scrolls to its left edge; the room follows the dialog (0.6.38, #151)", edge[1] > edge[2] && edge[0] >= 0 && parseFloat(pad0) > 400 && parseFloat(pad1) < 40, JSON.stringify([edge, pad0, pad1]));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

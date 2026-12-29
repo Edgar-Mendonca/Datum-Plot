@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.38 — 2026-12-29
+
+Testers' fixes: save before updating, zoomed graphs beside Format Graph, contour lines hidden by their surface, the touchpad pinch on Windows
+
+**Fixed** (testers' reports)
+- **Updating**: Update now asks to save unsaved changes first (Save, Don't Save or Cancel), as closing the app does. It used to start the installer at once, which closed the app and lost them.
+- **Zoomed graphs beside Format Graph**: a graph zoomed wider than its page now scrolls to its left edge; part of it used to stay out of reach. The room kept on the right for Format Graph follows where you drag the dialog, and there is none once it is on the left half.
+- **Contour lines on a 3D surface**: they are now drawn into the surface itself, so the surface hides the parts behind it. Since 0.6.35 they were drawn over it and showed through.
+- **Touchpad zoom on Windows**: the window now receives a touchpad pinch. Tauri had switched the gesture off with the browser's own zoom keys, so 0.6.37's smooth zoom never saw it.
+
 ## 0.6.37 — 2026-12-28
 
 Touchpad zoom on graphs and layouts, and a layout's font size reaching 3D graphs

@@ -120,7 +120,9 @@ const UpdateCard = () => {
   const [pct, setPct] = createSignal<number | null>(null);
   const [ver] = createResource(() => call<string>("version"));
   onMount(() => { listen("update-progress", (p: number) => setPct(p)); if (!update()) checkUpdate(true); });
-  const install = async () => { const u = update(); if (!u?.url) return; setPct(0); await call("install_update", { url: u.url, sums: u.sums }); setPct(null); };
+  const run = async () => { const u = update(); if (!u?.url) return; setPct(0); await call("install_update", { url: u.url, sums: u.sums }); setPct(null); };
+  // 0.6.38 (#153): the installer closes the app, so unsaved changes are offered for saving first, as when closing
+  const install = () => (out()?.dirty && !out()?.embedded ? D.confirmClose(() => { run(); }) : run());
   return (
     <div class="card">
       <div class="brand"><img src="logo.svg" alt="" /><div><b>Datum Plot</b><span class="muted">Version {ver()}{opts().beta ? " · beta channel" : ""}</span></div></div>

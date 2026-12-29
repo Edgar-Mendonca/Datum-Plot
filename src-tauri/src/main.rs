@@ -1085,6 +1085,25 @@ fn ai_add_to_claude(app: AppHandle) -> R<Value> {
     Ok(json!({ "file": f.display().to_string(), "opened": opened }))
 }
 
+/// 0.6.38 (#149): a touchpad pinch reaches the window. Tauri turns WebView2's pinch zoom off with its zoom keys, and
+/// then the gesture never reaches the page; turned back on, the page receives it as Ctrl+wheel steps, cancels the
+/// browser's own zoom and zooms the graph or layout instead (ui.tsx wheelZoom, main.tsx). The zoom keys stay off.
+#[cfg(windows)]
+fn pinch_zoom(app: &tauri::App) {
+    use tauri::Manager;
+    use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2Settings5;
+    use windows_core::Interface;
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.with_webview(|v| unsafe {
+            if let Ok(s) = v.controller().CoreWebView2().and_then(|c| c.Settings()) {
+                if let Ok(s5) = s.cast::<ICoreWebView2Settings5>() {
+                    let _ = s5.SetIsPinchZoomEnabled(true);
+                }
+            }
+        });
+    }
+}
+
 fn main() {
     // 0.4.44: started by the assistant's app as the AI Link's bridge (no window).
     if std::env::args().any(|a| a == "--mcp") {
@@ -1099,6 +1118,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_clipboard_manager::init())
         .setup(|app| {
+            #[cfg(windows)]
+            pinch_zoom(app);
             // A panic is written to crash.log in the app's data folder before guard() turns it into a message.
             if let Ok(dir) = app.path().app_data_dir() {
                 let log = dir.join("crash.log");

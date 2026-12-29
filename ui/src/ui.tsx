@@ -72,12 +72,20 @@ export const Dialog = (p: { title: string; wide?: boolean; children: JSX.Element
   const drag = (e: MouseEvent) => {
     if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
     const m = new DOMMatrix(getComputedStyle(el).transform === "none" ? undefined : getComputedStyle(el).transform), x0 = e.clientX - m.e, y0 = e.clientY - m.f;
-    const move = (ev: MouseEvent) => { el.style.transform = `translate(${ev.clientX - x0}px, ${Math.max(-el.offsetTop, ev.clientY - y0)}px)`; };
+    const move = (ev: MouseEvent) => { el.style.transform = `translate(${ev.clientX - x0}px, ${Math.max(-el.offsetTop, ev.clientY - y0)}px)`; room(); };
     const up = () => { removeEventListener("mousemove", move); removeEventListener("mouseup", up); };
     addEventListener("mousemove", move); addEventListener("mouseup", up);
     e.preventDefault();
   };
-  onMount(() => ((el.querySelector("input:not([type=checkbox]),textarea") ?? el.querySelector(".btn.pri") ?? el.querySelector("footer .btn")) as HTMLElement | null)?.focus());
+  /** 0.6.38 (#151): a dialog docked at the side keeps the graph page clear only where it is: the width it covers on the
+   *  right, or none once dragged to the left half (before, 680 px stayed reserved wherever it went). */
+  const room = () => {
+    if (!p.side || !el) return;
+    const r = el.getBoundingClientRect(), w = r.left > innerWidth / 2 ? Math.max(0, innerWidth - r.left + 12) : 0;
+    document.documentElement.style.setProperty("--dockroom", `${Math.round(w)}px`);
+  };
+  onMount(() => { room(); ((el.querySelector("input:not([type=checkbox]),textarea") ?? el.querySelector(".btn.pri") ?? el.querySelector("footer .btn")) as HTMLElement | null)?.focus(); });
+  onCleanup(() => { if (p.side) document.documentElement.style.removeProperty("--dockroom"); });
   return (
     <div class="ov" classList={{ dock: p.side }} style={{ "z-index": 20 + (me ? Math.min(9, Math.max(0, stack().indexOf(me))) : 0) }} onKeyDown={key} onMouseDown={() => me && raiseDialog(me)}>
       <div class="dlg" classList={{ wide: p.wide }} ref={el}>

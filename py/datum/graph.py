@@ -2872,11 +2872,14 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         if graph.get("shadows"):  # D46: under the surface, so drawn first
             three.shadows(ax, X, Y, Z, cmap)
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
-            m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")), look)
-            if look.get("surfaceContours") and np.isfinite(Z).all():  # 0.6.35 (#142): contour lines drawn on the surface
-                ax.computed_zorder = False  # matplotlib sorts whole layers by depth: the lines go over the surface
-                ax.contour(X, Y, Z, levels=contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z), colors=look.get("edge") if look.get("edge") not in (None, "", "none") else "#222222",
-                           linewidths=0.6, alpha=0.8, zorder=5)
+            # 0.6.35 (#142): contour lines on the surface; 0.6.38 (#154): drawn into it, so the parts behind it are hidden
+            lv = None
+            if look.get("surfaceContours") and np.isfinite(Z).all():
+                lv = contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z)
+                if not isinstance(lv, list):  # a number of levels: matplotlib's round values, as on a contour map
+                    from matplotlib.ticker import MaxNLocator
+                    lv = [v for v in MaxNLocator(lv + 1).tick_values(float(np.min(Z)), float(np.max(Z))) if np.min(Z) < v < np.max(Z)]
+            m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")), look, lv)
             if graph.get("contourBelow"):  # 0.5.17 (D69): its contour map on the floor
                 from .diagrams import contour_below
                 contour_below(ax, X, Y, np.ma.filled(np.ma.masked_invalid(Z), np.nan), cmap, int(graph.get("levels") or 12))
