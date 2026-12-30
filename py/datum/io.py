@@ -5,6 +5,7 @@ import datetime
 import io
 import itertools
 import os
+import math
 import re
 
 from .files import atomic
@@ -220,7 +221,10 @@ def as_date(days):
 
 
 def num(v):
-    """Result cells are text; plain numbers go to the workbook as numbers."""
+    """Result cells are text; plain numbers go to the workbook as numbers (0.6.41, DP-011: at full precision)."""
+    from .analysis import Num
+    if isinstance(v, Num) and isinstance(v.v, (int, float)) and math.isfinite(v.v):
+        return float(v.v)
     try:
         return float(v) if re.fullmatch(r"-?\d+(\.\d+)?(e[-+]?\d+)?", v.strip()) else v
     except (AttributeError, ValueError):

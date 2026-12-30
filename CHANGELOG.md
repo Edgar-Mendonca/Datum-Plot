@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.6.41 — 2026-12-30
+
+Full-precision results beside the rounded text, and no SD from one value
+
+**New**
+- **Full-precision results**: every number in a result keeps its full precision beside the text shown to five significant digits.
+  - Point at a rounded number to see its full value.
+  - **Copy full precision**, beside Copy, copies a table with the full numbers for calculations in a spreadsheet. Copy still copies the table as shown, for documents.
+  - The workbook export (.xlsx, .ods) writes the full numbers.
+  - **Replay Study** compares the full numbers (to one part in a million) as well as the shown text. Studies made before 0.6.41 are compared as before.
+  - The AI Link's results give the full numbers as `values`.
+
+**Fixed**
+- **Descriptive statistics with one value**: SD, SEM, CI and the coefficient of variation show as — (they cannot be worked out from one value), no longer 0 or 0 %.
+
 ## 0.6.40 — 2026-12-30
 
 Correct numbers: the spectrum's top-frequency amplitude, strict study replay, DSC enthalpy units, entered SD and N checked

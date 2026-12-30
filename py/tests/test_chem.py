@@ -52,7 +52,7 @@ class Calibration(unittest.TestCase):
     def test_lack_of_fit_with_replicated_standards(self):
         r = chem.calibration(table(reps=2), [0, 1], {})
         self.assertTrue(any("Lack of fit" in c[1] for c in r["checks"]), r["checks"])
-        self.assertEqual(r, analysis.run("calibration", table(reps=2), [0, 1], {}, None))  # the same through the app's dispatch
+        self.assertEqual(analysis.full_values(r), analysis.run("calibration", table(reps=2), [0, 1], {}, None))  # the same through the app's dispatch (0.6.41: which adds the full values)
 
     def test_guided_task_reads_a_run_file(self):
         with tempfile.TemporaryDirectory() as d:

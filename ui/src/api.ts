@@ -54,7 +54,7 @@ export interface Note { /** 0.6.17 (#129): drawn under the data. */ under?: bool
 export interface Graph { id: number; table: number; name: string; settings: GraphSettings }
 export interface Analysis { id: number; table: number; name: string; kind: string; sets: number[]; options: Record<string, any> }
 /** An analysis's results from Python (py/datum/analysis.py). */
-export interface ResultTable { title: string; columns: string[]; rows: string[][] }
+export interface ResultTable { title: string; columns: string[]; rows: string[][]; /** 0.6.41 (DP-011): each cell's full-precision number, or null */ values?: (number | null)[][] }
 export interface Result {
   title: string; answer: string; tabs: { name: string; tables: ResultTable[] }[]; checks: [boolean | null, string][]; methods: string; legend: string; code: string;
   plots: { title: string; svg: string }[]; curves: unknown[]; cells: [number, number][];

@@ -46,7 +46,7 @@ def safe(name, used):
 
 
 def run_all(project):
-    """Every analysis's result as shown: {id: {"name", "kind", "answer", "tables": [{"tab", "title", "columns", "rows"}], "error"}}."""
+    """Every analysis's result as shown: {id: {"name", "kind", "answer", "tables": [{"tab", "title", "columns", "rows", "values"}], "error"}}."""
     out = {}
     tables = {t["id"]: t for t in project.get("tables", [])}
     for a in project.get("analyses", []):
@@ -55,7 +55,9 @@ def run_all(project):
             continue
         try:
             r = analysis.run(a["kind"], t, a.get("sets", []), a.get("options", {}), analysis.other_of(project, a))
-            tabs = [{"tab": tab.get("name", ""), "title": tb.get("title", ""), "columns": [str(c) for c in tb.get("columns", [])], "rows": [[str(c) for c in row] for row in tb.get("rows", [])]}
+            # 0.6.41 (DP-011): with each table's full-precision numbers, which replay compares
+            tabs = [{"tab": tab.get("name", ""), "title": tb.get("title", ""), "columns": [str(c) for c in tb.get("columns", [])], "rows": [[str(c) for c in row] for row in tb.get("rows", [])],
+                     **({"values": tb["values"]} if tb.get("values") else {})}
                     for tab in r.get("tabs", []) for tb in tab.get("tables", [])]
             out[str(a["id"])] = {"name": a.get("name") or a["kind"], "kind": a["kind"], "answer": r.get("answer", ""), "tables": tabs, "error": None}
         except Exception as e:  # noqa: BLE001
@@ -208,9 +210,19 @@ def replay(path):
             checks.append([ok, f"{name}: " + ("fails as before" if ok else f"was “{old.get('error') or 'fine'}”, now “{new.get('error') or 'fine'}”")]); continue
         diffs, n = [], 0
         for to, tn in zip(old["tables"], new["tables"]):
-            for ro, rn in zip(to["rows"], tn["rows"]):
+            # 0.6.41 (DP-011): where both keep full-precision numbers, those are compared (to 1 part in a million),
+            # not the text shown to five digits; studies made before 0.6.41 compare the text as before
+            fo, fn = to.get("values") or [], tn.get("values") or []
+            for i, (ro, rn) in enumerate(zip(to["rows"], tn["rows"])):
                 for c, (vo, vn) in enumerate(zip(ro, rn)):
                     n += 1
+                    xo = fo[i][c] if i < len(fo) and c < len(fo[i]) else None
+                    xn = fn[i][c] if i < len(fn) and c < len(fn[i]) else None
+                    if isinstance(xo, (int, float)) and isinstance(xn, (int, float)):  # the numbers, and the text as well
+                        if not math.isclose(xo, xn, rel_tol=1e-6, abs_tol=1e-300) or not same(vo, vn):
+                            col = to["columns"][c] if c < len(to["columns"]) else ""
+                            diffs.append(f"{ro[0] if ro else ''} {col}: {vo if not same(vo, vn) else repr(xo)} → {vn if not same(vo, vn) else repr(xn)}".strip())
+                        continue
                     if not same(vo, vn):
                         col = to["columns"][c] if c < len(to["columns"]) else ""
                         diffs.append(f"{ro[0] if ro else ''} {col}: {vo} → {vn}".strip())

@@ -1134,6 +1134,9 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const shownRows = await p.$$eval(".rview .rtable tbody tr", trs => trs.map(tr => [...tr.querySelectorAll("td")].map(td => td.textContent)));
   const engineRows = lin.result.tabs[0].tables.flatMap(t => t.rows.map(r => r.map(String)));
   check("the results sheet shows every value exactly as the engine gives it", shownRows.length > 0 && JSON.stringify(shownRows) === JSON.stringify(engineRows), JSON.stringify([shownRows.length, engineRows.length, shownRows[0], engineRows[0]]));
+  // 0.6.41 (DP-011): a rounded number's full value in its tooltip, and Copy full precision beside Copy
+  const full = await p.$$eval(".rview .rtable tbody td[title]", tds => tds.map(td => [td.textContent, td.title]).filter(([s, t]) => /^-?\d/.test(t) && t.length > s.length));
+  check("a rounded result's full value shows in its tooltip, with Copy full precision (0.6.41, DP-011)", full.length > 0 && (await p.$$('.rview .rtt button:text-is("Copy full precision")')).length > 0, JSON.stringify(full.slice(0, 3)));
   await p.evaluate(() => {
     const inv = window.__TAURI__.core.invoke; window.__inv0 = inv; let rev = 100, first = true;
     window.__TAURI__.core.invoke = async (c, a) => {

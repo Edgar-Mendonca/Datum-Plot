@@ -563,6 +563,11 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
 };
 
 const tsv = (t: { columns: string[]; rows: string[][] }) => [t.columns, ...t.rows].map(r => r.join("\t")).join("\n");
+/** 0.6.41 (DP-011): the same table with every number at full precision (a cell that is not one number as shown). */
+const tsvFull = (t: { columns: string[]; rows: string[][]; values?: (number | null)[][] }) =>
+  [t.columns, ...t.rows.map((r, i) => r.map((c, j) => { const v = t.values?.[i]?.[j]; return v === null || v === undefined ? c : String(v); }))].map(r => r.join("\t")).join("\n");
+/** A cell's full value for its tooltip, when the text shows it rounded. */
+const fullOf = (tb: { values?: (number | null)[][] }, i: number, j: number, shown: string) => { const v = tb.values?.[i]?.[j]; return v === null || v === undefined || String(v) === shown.replace("−", "-") ? undefined : String(v); };
 const ICON: Record<string, string> = { true: "✓", false: "⚠", null: "ℹ" };
 
 /** The results sheet of the open analysis. */
@@ -592,9 +597,10 @@ export const ResultsView = (p: { a: Analysis }) => {
           <div class="rmain">
             <Tabs tabs={res().tabs.map(x => [x.name, x.name] as [string, string])} on={tab()} set={setTab} />
             <For each={res().tabs.find(x => x.name === tab())?.tables ?? []}>{tb => (
-              <div class="rtable"><div class="rtt"><b>{label(tb.title)}</b><button class="btn sm" title="Copy as a table for a spreadsheet or a document" onClick={() => copy(tsv(tb), "Table")}>Copy</button></div>
+              <div class="rtable"><div class="rtt"><b>{label(tb.title)}</b><button class="btn sm" title="Copy as a table for a spreadsheet or a document" onClick={() => copy(tsv(tb), "Table")}>Copy</button>
+                <Show when={tb.values}><button class="btn sm" title="Copy with every number at full precision, for calculations in a spreadsheet" onClick={() => copy(tsvFull(tb), "Table")}>Copy full precision</button></Show></div>
                 <table class="tbl"><thead><tr><For each={tb.columns}>{c => <th title={meaning(c.trim()) || undefined}>{label(c)}</th>}</For></tr></thead>
-                  <tbody><For each={tb.rows}>{row => <tr><For each={row}>{(c, i) => <td classList={{ r: i() > 0, sub: i() === 0 && c.startsWith("  ") }} title={i() === 0 ? meaning(c.trim()) || undefined : undefined}>{label(c)}</td>}</For></tr>}</For></tbody></table></div>
+                  <tbody><For each={tb.rows}>{(row, ri) => <tr><For each={row}>{(c, i) => <td classList={{ r: i() > 0, sub: i() === 0 && c.startsWith("  ") }} title={i() === 0 ? meaning(c.trim()) || undefined : fullOf(tb, ri(), i(), c)}>{label(c)}</td>}</For></tr>}</For></tbody></table></div>
             )}</For>
             <Show when={tab() === res().tabs[0]?.name && res().plots.length}><div class="rplots"><For each={res().plots}>{pl => <figure><img src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText(pl.svg, !!opts().langGraphs))}`} /><figcaption>{label(pl.title)}</figcaption></figure>}</For></div></Show>
           </div>

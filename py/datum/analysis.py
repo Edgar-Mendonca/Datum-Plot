@@ -21,21 +21,44 @@ ALPHA = 0.05
 
 
 # ---------- formatting ----------
+class Num(str):
+    """0.6.41 (DP-011): a number shown as text that keeps its full value (`v`): result tables show the text, and
+    `run` adds each table's full-precision numbers beside it (`values`), for exports, study replay and the AI Link."""
+    v: float
+
+
+def num_text(text, v):
+    s = Num(text)
+    s.v = v
+    return s
+
+
 def g(v, d=5):
-    """A number with `d` significant digits, as text."""
+    """A number with `d` significant digits, as text (0.6.41: a Num keeping the full value)."""
     if v is None or (isinstance(v, float) and not math.isfinite(v)):
         return "—"
     if isinstance(v, (int, np.integer)):
-        return str(int(v))
+        return num_text(str(int(v)), int(v))
     v = float(v)
     if v == 0:
-        return "0"
+        return num_text("0", 0.0)
     if not 1e-4 <= abs(v) < 1e7:
-        return f"{v:.{d - 1}e}"
+        return num_text(f"{v:.{d - 1}e}", v)
     places = d - 1 - math.floor(math.log10(abs(v)))
     dec = max(0, places)
     out = f"{round(v, places):.{dec}f}"
-    return out.rstrip("0").rstrip(".") if "." in out else out
+    return num_text(out.rstrip("0").rstrip(".") if "." in out else out, v)
+
+
+def full_values(r):
+    """0.6.41 (DP-011): each result table gets `values`, its cells' full-precision numbers (null where a cell is not a
+    single number), so nothing downstream has to read back the rounded text."""
+    for tab in r.get("tabs") or []:
+        for t in tab.get("tables") or []:
+            vals = [[c.v if isinstance(c, Num) and math.isfinite(c.v) else None for c in row] for row in t.get("rows") or []]
+            if any(v is not None for row in vals for v in row):
+                t["values"] = vals
+    return r
 
 
 def pv(p):
@@ -164,8 +187,9 @@ def describe(table, ks, o):
         pos = bool(np.all(v > 0))
         gm = float(np.exp(np.log(v).mean())) if pos else None
         gsd = float(np.exp(np.log(v).std(ddof=1))) if pos and n > 1 else None
-        cols.append([g(n), g(m), g(sd), g(sem), g(m - t * sem), g(m + t * sem), g(v.min()), g(q1), g(med), g(q3), g(v.max()), g(np.ptp(v)),
-                     f"{g(100 * sd / m, 4)}%" if m else "—", g(gm), g(gsd), g(st.skew(v, bias=False)) if n > 2 else "—", g(st.kurtosis(v, bias=False)) if n > 3 else "—", g(v.sum())])
+        # 0.6.41 (DP-006): one value has no SD, SEM or CI ("—", not 0)
+        cols.append([g(n), g(m), g(sd) if n > 1 else "—", g(sem) if n > 1 else "—", g(m - t * sem), g(m + t * sem), g(v.min()), g(q1), g(med), g(q3), g(v.max()), g(np.ptp(v)),
+                     f"{g(100 * sd / m, 4)}%" if m and n > 1 else "—", g(gm), g(gsd), g(st.skew(v, bias=False)) if n > 2 else "—", g(st.kurtosis(v, bias=False)) if n > 3 else "—", g(v.sum())])
         if n < 3:
             checks.append((False, f"{name_of(table, k)} has only {n} value{'s' if n != 1 else ''}; most statistics need at least 3."))
     rows = [[nm] + [c[i] for c in cols] for i, nm in enumerate(names)]
@@ -1114,7 +1138,7 @@ def run(kind, table, sets, options, other=None):
         r["legend"] = star_legend(r["legend"], four)
     if empty:
         r["checks"].append([None, f"Left out because {'it is' if len(empty) == 1 else 'they are'} empty: {', '.join(name_of(table, k) for k in empty)}."])
-    return r
+    return full_values(r)
 
 
 def model_list():

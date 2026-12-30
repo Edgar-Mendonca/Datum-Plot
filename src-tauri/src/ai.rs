@@ -427,7 +427,9 @@ fn results(app: &AppHandle, a: &Value) -> Result<Value, String> {
     let tabs: Vec<Value> = r["tabs"].as_array().into_iter().flatten().map(|tab| json!({ "name": tab["name"],
         "tables": tab["tables"].as_array().into_iter().flatten().map(|t| {
             let rows = t["rows"].as_array().cloned().unwrap_or_default();
-            json!({ "title": t["title"], "columns": t["columns"], "rows": rows.iter().take(max).collect::<Vec<_>>(), "more_rows": rows.len().saturating_sub(max) })
+            // 0.6.41 (DP-011): each cell's full-precision number (null where not one number), beside the rounded text
+            let values: Vec<Value> = t["values"].as_array().map(|v| v.iter().take(max).cloned().collect()).unwrap_or_default();
+            json!({ "title": t["title"], "columns": t["columns"], "rows": rows.iter().take(max).collect::<Vec<_>>(), "values": values, "more_rows": rows.len().saturating_sub(max) })
         }).collect::<Vec<_>>() })).collect();
     let checks: Vec<Value> = r["checks"].as_array().into_iter().flatten().map(|c| json!({ "ok": c[0], "text": c[1] })).collect();
     Ok(json!({ "analysis": id, "name": name, "title": r["title"], "answer": r["answer"], "tabs": tabs, "checks": checks, "methods": r["methods"], "legend": r["legend"] }))
