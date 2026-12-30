@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.39";
+export const VERSION_NOW = "0.6.40";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -108,6 +108,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.37": "Touchpad zoom, and a layout's font size reaching 3D graphs",
   "0.6.38": "Testers' fixes: save before updating, zoomed graphs beside Format Graph, hidden surface contours, touchpad pinch",
   "0.6.39": "Memory use in the status bar",
+  "0.6.40": "Correct numbers: spectrum amplitude, strict study replay, DSC units, entered SD and N checked",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -392,6 +393,7 @@ export const FEATURES: Feature[] = [
   ["J46", "Testers' fixes: save before updating, zoomed graphs beside Format Graph, hidden surface contours, touchpad pinch", "0.6.38", "Update now asks to save first; a zoomed graph scrolls fully beside Format Graph, which keeps room only where it is; contour lines drawn into a 3D surface so it hides them; the touchpad pinch reaches the window on Windows.", ""],
   ["J47", "A colour map per surface", "1.0", "A colour map for each of several surfaces from points, with a colour bar each.", ""],
   ["J48", "Memory use in the status bar", "0.6.39", "How much memory the app, its window and the Python engines use, with the engines' share and the most this run.", ""],
+  ["J49", "Correct numbers from an independent review", "0.6.40", "The spectrum's Nyquist amplitude; study replay that fails missing, added or changed files and results; DSC enthalpy from the table's heat-flow unit and sample mass; entered SD and N checked.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],

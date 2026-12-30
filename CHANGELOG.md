@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.40 — 2026-12-30
+
+Correct numbers: the spectrum's top-frequency amplitude, strict study replay, DSC enthalpy units, entered SD and N checked
+
+**Fixed** (found by an independent review of 0.6.39 and checked here)
+- **Spectrum (FFT)**: with an even number of points, the highest frequency (the Nyquist frequency) showed twice its true amplitude, in Signal processing and in the spectrum of a selected region. Other frequencies were right.
+- **Replay Study**: a study now fails replay when a file it lists is missing, a file was added or changed, an analysis's saved result is missing, or there is nothing to check. Before, a trimmed or empty study could pass with "0 checks agree".
+- **DSC enthalpy units**: the enthalpy follows the table's Y unit. W/g and mW/g give J/g; W or mW (not per gram) give J, or J/g when you enter the new **Sample mass**; any other unit is reported as unit × s. Before, it was always labelled J/g, so heat flow in mW/g gave a number 1000 times too large.
+- **Mean, SD (or SEM) and N entered**: a negative SD or SEM, or an N that is not a whole number, now stops the graph or analysis with a message naming the data set and row. Before, it gave a negative error bar or an N cut to a whole number.
+- **TGA without percent** (an option set through the AI Link): masses are labelled in the table's Y unit, not %.
+- **Large tables**: an infinite value counts as empty everywhere.
+
 ## 0.6.39 — 2026-12-29
 
 Memory use in the status bar

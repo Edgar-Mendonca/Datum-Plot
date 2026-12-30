@@ -326,6 +326,16 @@ def fit_peaks(x, y, b, sign, found, o, fit, base_fit):
             "base": {"line": "a straight line, fitted with the peaks", "exp": "an exponential, fitted with the peaks"}.get(base_fit, ""), "result": r}
 
 
+def spectrum(y, dx):
+    """Frequencies and one-sided amplitudes of evenly spaced data (the mean removed), so a sine of amplitude A shows A.
+    0.6.40 (DP-031): every bin but the first is doubled for its negative-frequency twin, except the last when the
+    number of points is even: that bin (the Nyquist frequency) has no twin, and was shown at twice its size."""
+    n = len(y)
+    a = np.abs(np.fft.rfft(np.asarray(y, float) - np.mean(y))) / n
+    a[1:n // 2 + 1 if n % 2 else n // 2] *= 2
+    return np.fft.rfftfreq(n, dx), a
+
+
 def even(x, y):
     """Evenly spaced copies (linear interpolation onto as many points) when the spacing varies by more than 1 %."""
     d = np.diff(x)
@@ -623,8 +633,7 @@ def signal(table, ks, o):
         dx = float(x[1] - x[0])
         fs = 1 / dx
         if op == "fft":
-            f = np.fft.rfftfreq(len(y), dx)
-            a = 2 * np.abs(np.fft.rfft(y - y.mean())) / len(y)
+            f, a = spectrum(y, dx)
             out.append((name, f, a))
             top = int(np.argmax(a[1:]) + 1) if len(a) > 1 else 0
             ans.append(f"{name}: the strongest frequency is {g(f[top], 4)} per {xt} (period {g(1 / f[top], 4)}, amplitude {g(a[top], 4)})")

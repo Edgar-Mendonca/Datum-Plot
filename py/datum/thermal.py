@@ -16,6 +16,29 @@ def tangent_x(x, y, i, level):
     return float(x[i] + (level - y[i]) / d) if d else float("nan")
 
 
+# 0.6.40 (DP-003): heat flow units → (factor to W per gram, or to W when not per gram, and per gram?)
+FLOW = {"w/g": (1.0, True), "mw/g": (1e-3, True), "w/kg": (1e-3, True), "mw/mg": (1.0, True), "µw/mg": (1e-3, True), "uw/mg": (1e-3, True),
+        "w": (1.0, False), "mw": (1e-3, False), "µw": (1e-6, False), "uw": (1e-6, False)}
+
+
+def enthalpy_unit(yunits, mass_mg=None):
+    """How to turn a DSC peak's area ÷ heating rate (Y unit × s) into an enthalpy: (factor, unit, note). Heat flow per
+    gram gives J/g; absolute heat flow gives J, or J/g with the sample's mass; no unit keeps the old reading (W/g, said
+    so); any other unit is left as it is (unit × s). The enthalpy used to be labelled J/g whatever Y was, so mW/g gave a
+    number 1000 times too large (DP-003)."""
+    u = (yunits or "").strip().lower().replace(" ", "").replace("μ", "µ")
+    if not u:
+        return 1.0, "J/g", "Y has no unit: read as W/g (enter Y's unit in the table, e.g. mW/g, to be sure)."
+    if u in FLOW:
+        f, per_g = FLOW[u]
+        if per_g:
+            return f, "J/g", None
+        if isinstance(mass_mg, (int, float)) and mass_mg > 0:
+            return f / (mass_mg / 1000), "J/g", f"Per gram of the {mass_mg:g} mg sample."
+        return f, "J", "Y is heat flow, not per gram: the enthalpy is in J (enter the sample's mass for J/g)."
+    return 1.0, f"{yunits.strip()}·s", f"Y's unit ({yunits.strip()}) is not a heat flow Datum Plot knows: the enthalpy is in {yunits.strip()}·s."
+
+
 def dsc(table, k, o, unit):
     from scipy.signal import find_peaks, peak_widths, savgol_filter
     x, y = series(table, k, o)
@@ -35,8 +58,8 @@ def dsc(table, k, o, unit):
         lead, trail = lo + int(np.argmax(np.gradient(sm, x)[lo:i + 1])), i + int(np.argmin(np.gradient(sm, x)[i:hi + 1]))  # steepest points either side
         on, end = tangent_x(x, yc, lead, 0.0), tangent_x(x, yc, trail, 0.0)
         area = float(np.trapezoid(yc[lo:hi + 1], x[lo:hi + 1]))
-        h = area / (rate / 60)  # ∫ P dT ÷ (dT/dt): W/g · K ÷ K/s = J/g
-        rows.append([str(j + 1), g(on, 5), g(x[i], 5), g(end, 5), g(sign * yc[i], 4), g(area, 4), f"{g(h, 4)}{' ' + unit if unit else ''}", "endotherm" if sign < 0 else "exotherm"])
+        h = area / (rate / 60) * unit[0]  # ∫ P dT ÷ (dT/dt): W/g · K ÷ K/s = J/g (0.6.40: converted from Y's unit)
+        rows.append([str(j + 1), g(on, 5), g(x[i], 5), g(end, 5), g(sign * yc[i], 4), g(area, 4), f"{g(h, 4)} {unit[1]}", "endotherm" if sign < 0 else "exotherm"])
         marks.append([float(x[i]), float(y[i]), str(j + 1), sign < 0])
     return x, y, b, rows, marks
 
@@ -73,14 +96,18 @@ def thermal(table, ks, o):
         name = name_of(table, k)
         if mode == "tga":
             x, y, pct, d, rows, marks, t5 = tga(table, k, o)
-            tabs.append({"title": name, "columns": ["Step", f"Onset ({tu})", f"Fastest loss ({tu})", f"End ({tu})", "Mass lost (%)", f"Rate at fastest (%/{tu})"], "rows": rows})
-            tabs.append({"title": f"{name}: summary", "columns": ["", "Value"], "rows": [["Residue at the end", f"{g(pct[-1], 4)}%"], [f"5% mass loss at ({tu})", g(t5, 5) if t5 is not None else "—"],
-                                                                                    ["Total mass lost", f"{g(pct[0] - pct[-1], 4)}%"]]})
-            ans.append(f"{name}: {len(rows)} step{'s' * (len(rows) != 1)}{', the main one at ' + max(rows, key=lambda r: float(r[4]))[2] + ' ' + tu if rows else ''}; residue {g(pct[-1], 3)}%")
+            # 0.6.40 (DP-002): masses not turned into % of the start (percent off) are labelled in Y's own unit, not %
+            mu = "%" if o.get("percent", True) else (table.get("yUnits") or "Y units")
+            sp = "" if mu == "%" else " "
+            tabs.append({"title": name, "columns": ["Step", f"Onset ({tu})", f"Fastest loss ({tu})", f"End ({tu})", f"Mass lost ({mu})", f"Rate at fastest ({mu}/{tu})"], "rows": rows})
+            tabs.append({"title": f"{name}: summary", "columns": ["", "Value"], "rows": [["Residue at the end", f"{g(pct[-1], 4)}{sp}{mu}"], [f"5{sp}{mu} mass loss at ({tu})", g(t5, 5) if t5 is not None else "—"],
+                                                                                    ["Total mass lost", f"{g(pct[0] - pct[-1], 4)}{sp}{mu}"]]})
+            ans.append(f"{name}: {len(rows)} step{'s' * (len(rows) != 1)}{', the main one at ' + max(rows, key=lambda r: float(r[4]))[2] + ' ' + tu if rows else ''}; residue {g(pct[-1], 3)}{sp}{mu}")
             curves.append({"set": k, "x": [], "y": [], "label": "", "marks": marks})
             plots.append(small_plot(f"DTG · {name}"[:40], lambda ax, x=x, d=d, c=COLORS[k % 8]: (ax.plot(x, d, color=c, lw=1), ax.set_xlabel(f"Temperature ({tu})"), ax.set_ylabel("Rate of loss"))))
         else:
-            x, y, b, rows, marks = dsc(table, k, o, "J/g")
+            eu = enthalpy_unit(table.get("yUnits"), float(o["mass"]) if isinstance(o.get("mass"), (int, float)) else None)
+            x, y, b, rows, marks = dsc(table, k, o, eu)
             tabs.append({"title": name, "columns": ["Peak", f"Onset ({tu})", f"Peak ({tu})", f"Endset ({tu})", "Height", "Area (Y·°C)", "Enthalpy", "Kind"], "rows": rows})
             ans.append(f"{name}: " + ("; ".join(f"{r[7]} peak at {r[2]} {tu} (onset {r[1]} {tu}, ΔH {r[6]})" for r in rows) if rows else "no peaks"))
             curves.append({"set": k, "x": x.tolist(), "y": y.tolist(), "fill": b.tolist(), "label": "", "marks": marks})
@@ -89,7 +116,10 @@ def thermal(table, ks, o):
     rate = float(o.get("rate") or 10)
     checks = [(None, "Onsets are extrapolated: where the tangent at the steepest point of the leading edge meets the baseline (or, for TGA, the plateau before the step).")]
     if mode != "tga":
-        checks.append((None, f"Enthalpy = area ÷ heating rate ({rate:g} K/min): with Y in W/g it is in J/g. Set the rate to the one you used."))
+        eu = enthalpy_unit(table.get("yUnits"), float(o["mass"]) if isinstance(o.get("mass"), (int, float)) else None)
+        checks.append((None, f"Enthalpy = area ÷ heating rate ({rate:g} K/min), from Y in {table.get('yUnits') or 'W/g'} to {eu[1]}. Set the rate to the one you used."))
+        if eu[2]:
+            checks.append((None, eu[2]))
     return result("Thermal analysis (TGA)" if mode == "tga" else "Thermal analysis (DSC)", "; ".join(ans) + ".", [{"name": "Summary", "tables": tabs}], checks, plots=plots, curves=curves,
                   legend="Numbers mark the " + ("steps (fastest loss)." if mode == "tga" else "peaks; the dashed line is the baseline."),
                   methods=("TGA steps were found from the peaks of the derivative (DTG); onsets are the intersections of the tangent at the fastest loss with the plateaus" if mode == "tga" else

@@ -320,7 +320,9 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <Show when={o().mode !== "tga"}>
               <label>Peaks</label><Pick value={o().direction} set={v => put("direction", v)} options={[["down", "Endotherms down (the usual heat-flow sign)"], ["up", "Endotherms up"]]} />
               <label>Baseline</label><Pick value={o().baseline} set={v => put("baseline", v)} options={[["line", "Straight line from the first to the last point"], ["poly", "Polynomial under the curve"]]} />
-              <label>Heating rate</label><span class="inline"><N k="rate" w={70} /><span class="muted">K/min, for the enthalpy (Y in W/g gives J/g)</span></span>
+              <label>Heating rate</label><span class="inline"><N k="rate" w={70} /><span class="muted">K/min, for the enthalpy (Y's unit in the table decides J/g or J)</span></span>
+              {/* 0.6.40 (DP-003): for heat flow in W or mW (not per gram) */}
+              <label>Sample mass</label><span class="inline"><N k="mass" w={70} /><span class="muted">mg, for J/g when Y is in W or mW</span></span>
             </Show>
             <label>Range</label><Range />
           </Show>

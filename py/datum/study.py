@@ -156,19 +156,34 @@ def replay(path):
     """Checks a study: {"ok", "checks": [[ok, text]], "summary"}; ok is None for notes (versions that differ)."""
     checks = []
     with zipfile.ZipFile(path) as z:
-        names = set(z.namelist())
+        listed = z.namelist()
+        names = set(listed)
         if "manifest.json" not in names or "project.dplot" not in names:
             raise ValueError("That file is not a Datum Plot study (no manifest.json or project.dplot inside).")
         man = json.loads(z.read("manifest.json"))
+        if not isinstance(man, dict) or not isinstance(man.get("sha256"), dict) or not man["sha256"] or not isinstance(man.get("analyses", []), list):
+            raise ValueError("That study's manifest.json is incomplete: it does not list the study's files and their checksums.")
         project = json.loads(z.read("project.dplot"))
-        for f, h in man.get("sha256", {}).items():
-            if f in names and hashlib.sha256(z.read(f)).hexdigest() != h:
+        # 0.6.40 (DP-001): every file the manifest lists must be there and unchanged, and nothing may be added; a file
+        # missing or added used to pass unnoticed
+        if len(listed) != len(names):
+            checks.append([False, "the study holds the same file twice"])
+        for f, h in man["sha256"].items():
+            if f not in names:
+                checks.append([False, f"{f} is missing from the study"])
+            elif hashlib.sha256(z.read(f)).hexdigest() != h:
                 checks.append([False, f"{f} was changed after the study was made"])
+        for f in sorted(names - set(man["sha256"]) - {"manifest.json", "README.txt"}):
+            if not f.endswith("/"):
+                checks.append([False, f"{f} was added after the study was made"])
         saved = {}
         for f in names:
             if f.startswith("results/") and f.endswith(".json"):
                 r = json.loads(z.read(f))
                 saved[str(r.get("id"))] = r
+        for a in man.get("analyses", []):  # each analysis the manifest names must have its saved result
+            if a.get("result") and str(a.get("id")) not in saved:
+                checks.append([False, f"{a.get('name') or a.get('id')}: its saved result is missing"])
     now = versions()
     for k, v in man.get("libraries", {}).items():
         if now.get(k) != v:
@@ -206,6 +221,9 @@ def replay(path):
             checks.append([True, f"{name}: all {n} values agree"])
     bad = [c for c in checks if c[0] is False]
     good = [c for c in checks if c[0] is True]
+    if not bad and not good:  # 0.6.40 (DP-001): nothing compared is not a pass
+        checks.append([False, "the study has nothing to check (no tables or results)"])
+        bad = checks[-1:]
     summary = (f"The study replays: {len(good)} checks agree." if not bad else f"{len(bad)} of {len(bad) + len(good)} checks do not agree.")
     return {"ok": not bad, "checks": checks, "summary": summary, "made": man.get("made"), "app": man.get("app", {}).get("version", "")}
 

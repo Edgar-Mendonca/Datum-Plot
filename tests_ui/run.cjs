@@ -878,6 +878,15 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   const th = (await ops()).find(o => o.AddAnalysis);
   check("DSC / TGA adds a TGA analysis drawn on the graph", th && th.AddAnalysis.analysis.kind === "thermal" && th.AddAnalysis.analysis.options.mode === "tga" && th.AddAnalysis.overlay === true, JSON.stringify(th));
   await reset();
+  // 0.6.40 (DP-003): DSC takes the sample's mass, for J/g when the heat flow is in W or mW
+  await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Thermal analysis"]');
+  await p.waitForTimeout(200);
+  await p.fill('.dlg label:text-is("Sample mass") + span input', "5.2"); await p.press('.dlg label:text-is("Sample mass") + span input', "Tab");
+  await p.click(".dlg .btn.pri");
+  await p.waitForTimeout(200);
+  const ds = (await ops()).find(o => o.AddAnalysis);
+  check("DSC takes the sample's mass (0.6.40, DP-003)", ds && ds.AddAnalysis.analysis.options.mode === "dsc" && ds.AddAnalysis.analysis.options.mass === 5.2, JSON.stringify(ds?.AddAnalysis?.analysis?.options));
+  await reset();
   await p.click('.tabs button:text-is("Modules")'); await p.click('.ribbon .rb[title^="Fatigue: Basquin"]');
   await p.waitForTimeout(200);
   await p.fill('.dlg input[placeholder="none"]', "10000000");

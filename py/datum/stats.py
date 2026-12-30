@@ -43,16 +43,30 @@ def describe(vals):
     return {"n": n, "mean": mean, "sd": sd, "sem": sem, "ci": ci, "min": float(a.min()), "max": float(a.max())}
 
 
-def from_summary(mean, spread, n, kind):
-    """The same figures from an entered mean with its SD or SEM and N."""
+def from_summary(mean, spread, n, kind, where=""):
+    """The same figures from an entered mean with its SD or SEM and N. 0.6.40 (DP-005): a negative SD or SEM, or an N
+    that is not a whole number of at least 1, is refused with a message naming the row (`where`); they used to give a
+    negative error bar, or an N cut down to a whole number."""
     if mean is None:
         return None
-    n = int(n) if n is not None and n >= 1 else 1
+    what = "SD" if kind == "msn" else "SEM"
+    if spread is not None and spread < 0:
+        raise ValueError(f"{where}the {what} is negative ({spread:g}): an {what} is never below 0.")
+    if n is not None and (n < 1 or n != int(n)):
+        raise ValueError(f"{where}N is {n:g}: N counts values, so it is a whole number of at least 1.")
+    n = int(n) if n is not None else 1
     spread = spread or 0.0
     sd = spread if kind == "msn" else spread * math.sqrt(n)
     sem = sd / math.sqrt(n)
     ci = float(st.t.ppf(0.975, n - 1)) * sem if n > 1 else 0.0
     return {"n": n, "mean": mean, "sd": sd, "sem": sem, "ci": ci, "min": None, "max": None}
+
+
+def where_(table, s, r):
+    """'Data set “A”, row 3: ' for a message about one entered row."""
+    rt = table.get("rowTitles") or []
+    row = rt[r] if r < len(rt) and rt[r] else f"row {r + 1}"
+    return f"Data set “{s.get('title') or '?'}”, {row}: "
 
 
 def column(table, c, ex):
@@ -76,6 +90,7 @@ def summarize_fast(table, ex):
             out.append(None)
             continue
         V = np.column_stack([column(table, c0 + j, ex) for j in range(nc)])
+        V[~np.isfinite(V)] = np.nan  # 0.6.40 (DP-004): infinity counts as empty here too, as in value() (N left it out, the mean did not)
         ok = np.isfinite(V)
         n = ok.sum(axis=1)
         rows = np.flatnonzero(np.isfinite(x) & (n > 0))
@@ -112,7 +127,7 @@ def summarize(table):
                 if d:
                     d["values"] = [v for v in vals if v is not None]
             else:
-                d = from_summary(value(table, r, c0, ex), value(table, r, c0 + 1, ex), value(table, r, c0 + 2, ex), s["entry"])
+                d = from_summary(value(table, r, c0, ex), value(table, r, c0 + 1, ex), value(table, r, c0 + 2, ex), s["entry"], where_(table, s, r))
                 if d:
                     d["values"] = [d["mean"]]
             if d:

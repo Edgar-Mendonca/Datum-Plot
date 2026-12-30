@@ -55,7 +55,7 @@ def gadget(table, x0, x1, y0=None, y1=None, mode="stats", model="line"):
     if mode not in MODES[1:]:
         return {**region(table, x0, x1, y0, y1), "curves": [], "marks": []}
     from . import analysis as A
-    from .signal import even, series
+    from .signal import even, series, spectrum
     A.more_kinds()
     t = view(table)
     lo, hi = sorted((float(x0), float(x1)))
@@ -79,8 +79,7 @@ def gadget(table, x0, x1, y0=None, y1=None, mode="stats", model="line"):
             if len(x) < 8:
                 continue
             xe, ye, _ = even(x, y)
-            f = np.fft.rfftfreq(len(ye), float(xe[1] - xe[0]))
-            a = 2 * np.abs(np.fft.rfft(ye - ye.mean())) / len(ye)
+            f, a = spectrum(ye, float(xe[1] - xe[0]))  # 0.6.40 (DP-031): the Nyquist bin no longer doubled
             top = 1 + np.argsort(-a[1:])[:2]
             rows.append([name, g(len(x)), g(f[top[0]], 4), g(1 / f[top[0]], 4), g(a[top[0]], 4), f"{g(f[top[1]], 4)} (amplitude {g(a[top[1]], 4)})" if len(top) > 1 else "—"])
         else:

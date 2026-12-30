@@ -78,3 +78,5 @@ Kept on the roadmap. How it would be built:
 environment's network does not allow yet. Allow that host when we reach 0.7.0, or ship only the cases whose data and
 certified values are already at hand?
 *Recommended: allow the host then; the data are U.S. government works, credited in the app.*
+
+**Answered** (the user, 2026-12-30): as recommended (Q1 this order, Q2 "—", Q3 (a), Q4 allow itl.nist.gov at 0.7.0); started with 0.6.40.

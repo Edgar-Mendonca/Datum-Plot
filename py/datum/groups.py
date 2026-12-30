@@ -36,7 +36,7 @@ def summary(table, k):
     c0 = stats.set_columns(table)[k][0]
     ex = {tuple(e) for e in table.get("excluded", [])}
     for r in range(table["rows"]):
-        d = stats.from_summary(stats.value(table, r, c0, ex), stats.value(table, r, c0 + 1, ex), stats.value(table, r, c0 + 2, ex), s["entry"])
+        d = stats.from_summary(stats.value(table, r, c0, ex), stats.value(table, r, c0 + 1, ex), stats.value(table, r, c0 + 2, ex), s["entry"], stats.where_(table, s, r))
         if d:
             return None, d["n"], d["mean"], d["sd"]
     return None, 0, float("nan"), float("nan")
