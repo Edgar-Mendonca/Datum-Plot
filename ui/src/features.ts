@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.41";
+export const VERSION_NOW = "0.6.42";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -110,6 +110,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.39": "Memory use in the status bar",
   "0.6.40": "Correct numbers: spectrum amplitude, strict study replay, DSC units, entered SD and N checked",
   "0.6.41": "Full-precision results",
+  "0.6.42": "Surface contour lines: bounded grid, grid lines, gaps",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -396,6 +397,7 @@ export const FEATURES: Feature[] = [
   ["J48", "Memory use in the status bar", "0.6.39", "How much memory the app, its window and the Python engines use, with the engines' share and the most this run.", ""],
   ["J49", "Correct numbers from an independent review", "0.6.40", "The spectrum's Nyquist amplitude; study replay that fails missing, added or changed files and results; DSC enthalpy from the table's heat-flow unit and sample mass; entered SD and N checked.", ""],
   ["J50", "Full-precision results", "0.6.41", "Every result number keeps its full value beside the rounded text: in its tooltip, Copy full precision, the workbook export, study replay and the AI Link; one value has no SD.", ""],
+  ["J51", "Surface contour lines: bounded grid, grid lines, gaps", "0.6.42", "Contour lines on a 3D surface drawn on a grid of about 100 × 100 cells whatever the data's size, with the grid lines at their set spacing; a gap removes only the lines beside it.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],

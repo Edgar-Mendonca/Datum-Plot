@@ -147,18 +147,27 @@ def scaled(*v):
 def surface(ax, X, Y, Z, cmap, flat=False, look=None, levels=None):
     """A grid surface coloured by Z (lit unless flat); returns a mappable for the colour bar. 0.6.12 (D76): `look` (the
     graph's Plot page) gives its opacity, grid lines (colour or none, width) and every nth grid line. 0.6.38 (#154):
-    `levels` draws contour lines into the surface itself: on a finer grid (bilinear, so the shape stays), each cell a
-    level crosses takes the line's colour, so the surface's own depth order hides the lines behind it (matplotlib
-    sorts whole layers, so separate lines were either all hidden or all on top)."""
+    `levels` draws contour lines into the surface itself, so the surface's own depth order hides the lines behind it
+    (matplotlib sorts whole layers, so separate lines were either all hidden or all on top). 0.6.42 (DP-032): on a grid
+    of about CELLS cells a side whatever the data's size (finer than a small grid, coarser than a large one, so the
+    work is bounded), with the grid lines painted into it every nth line as set, and a gap removing only the lines
+    next to it (one empty cell used to turn every line off)."""
     look = look or {}
     lw, ec = edges(look, 0.2 if flat else 0.15, "#FFFFFF55" if flat else "#FFFFFF33")
     kw = {"alpha": look.get("alpha"), **strides(look)}
     from matplotlib import cm, colors as mc
-    lines = levels is not None and len(levels) and np.isfinite(Z).all() and Z.shape[0] > 1 and Z.shape[1] > 1
+    lines, at = levels is not None and len(levels) and Z.shape[0] > 1 and Z.shape[1] > 1 and np.isfinite(Z).sum() >= 4, None
     if lines:
-        X, Y, Z = finer(X, Y, Z)
-        kw = {"alpha": look.get("alpha"), "rcount": Z.shape[0], "ccount": Z.shape[1]}  # every cell, so no level is skipped
-        lw, ec = 0.0, "none"  # the fine grid's own lines would cover the surface
+        r = resample(X, Y, Z)
+        if r is None:
+            lines = False
+        else:
+            n0 = Z.shape
+            X, Y, Z, at = r
+            kw = {"alpha": look.get("alpha"), "rcount": Z.shape[0], "ccount": Z.shape[1]}  # every cell, so no level is skipped
+            every = int(look["stride"]) if isinstance(look.get("stride"), (int, float)) and look["stride"] >= 1 else None
+            grid = (lw, ec, every or max(1, -(-(n0[0] - 1) // 50)), every or max(1, -(-(n0[1] - 1) // 50)))  # matplotlib's own: ≤ 50 lines
+            lw, ec = 0.0, "none"  # the fine grid's own lines would cover the surface; the data's are painted below
     Zm = np.ma.masked_invalid(Z)
     rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113): the colour bar's range
     norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.nanmin(Z)), rng[1] if rng[1] is not None else float(np.nanmax(Z)))
@@ -173,32 +182,52 @@ def surface(ax, X, Y, Z, cmap, flat=False, look=None, levels=None):
         with np.errstate(divide="ignore", invalid="ignore"):
             nx, ny = -np.nan_to_num(dzdx / np.gradient(xs, axis=1)), -np.nan_to_num(dzdy / np.gradient(ys, axis=0))
         rgba = shade(rgba, np.dstack([nx, ny, np.ones_like(nx)]), light(look))
-    if lines:  # each cell a level runs through: the corners on both sides of it
-        c = np.stack([Z[:-1, :-1], Z[1:, :-1], Z[:-1, 1:], Z[1:, 1:]])
-        lo, hi = c.min(0), c.max(0)
-        on = np.zeros(lo.shape, bool)
-        for v in levels:
-            on |= (lo < v) & (v <= hi)
-        line = mc.to_rgba(look.get("edge") if look.get("edge") not in (None, "", "none") else "#222222")
+    if lines:
         rgba = np.array(rgba, float)
-        rgba[:-1, :-1][on] = line
+        cells = rgba[:-1, :-1]
+        glw, gec, sr, sc = grid
+        if glw and gec != "none":  # the data's grid lines, every nth as set, blended in at their own opacity
+            gc = np.array(mc.to_rgba(gec))
+            (iy, ix), (h, w) = at, cells.shape[:2]
+            for i in sorted({min(int(i), h - 1) for i in iy[::sr]}):
+                cells[i] = cells[i] * (1 - gc[3]) + gc * gc[3]
+            for j in sorted({min(int(j), w - 1) for j in ix[::sc]}):
+                cells[:, j] = cells[:, j] * (1 - gc[3]) + gc * gc[3]
+            cells[..., 3] = rgba[:-1, :-1, 3]
+        c = np.stack([Z[:-1, :-1], Z[1:, :-1], Z[:-1, 1:], Z[1:, 1:]])  # each cell a level runs through, where all four corners have data
+        with np.errstate(invalid="ignore"):
+            lo, hi = c.min(0), c.max(0)
+            on = np.zeros(lo.shape, bool)
+            for v in levels:
+                on |= (lo < v) & (v <= hi)
+        cells[on & np.isfinite(c).all(0)] = mc.to_rgba(look.get("edge") if look.get("edge") not in (None, "", "none") else "#222222")
     ax.plot_surface(X, Y, Zm, facecolors=rgba, linewidth=lw, edgecolor=ec, antialiased=not lines, shade=False, **kw)
     return sm
 
 
-def finer(X, Y, Z, cells=120):
-    """0.6.38 (#154): a grid with about `cells` cells along each side, through the same corners (bilinear), so contour
-    lines drawn on its cells are thin."""
+CELLS = 100  # 0.6.42 (DP-032): the cells a side of a surface with contour lines (~10 000 cells at most)
+
+
+def resample(X, Y, Z, cells=CELLS):
+    """0.6.42 (DP-032): a grid of about `cells` cells a side through the data (bilinear: a small grid keeps its corners
+    and shape; a large one is read at evenly spaced points), and where the data's own rows and columns fall on it.
+    An empty value leaves only the cells around it empty. None when X or Y does not increase."""
     from scipy.interpolate import RegularGridInterpolator
     x, y = X[0], Y[:, 0]
     if not (np.all(np.diff(x) > 0) and np.all(np.diff(y) > 0)):
-        return X, Y, Z
-    fx, fy = max(1, cells // max(len(x) - 1, 1)), max(1, cells // max(len(y) - 1, 1))
-    xf = np.unique(np.concatenate([np.linspace(a, b, fx + 1) for a, b in zip(x[:-1], x[1:])]))
-    yf = np.unique(np.concatenate([np.linspace(a, b, fy + 1) for a, b in zip(y[:-1], y[1:])]))
+        return None
+
+    def axis(v):
+        n = len(v) - 1
+        if n >= cells:
+            return np.linspace(v[0], v[-1], cells + 1)
+        k = max(1, cells // n)
+        return np.unique(np.concatenate([np.linspace(a, b, k + 1) for a, b in zip(v[:-1], v[1:])]))
+    xf, yf = axis(x), axis(y)
     Xf, Yf = np.meshgrid(xf, yf)
     Zf = RegularGridInterpolator((y, x), Z)(np.stack([Yf, Xf], -1))
-    return Xf, Yf, Zf
+    near = lambda f, v: np.clip(np.searchsorted(f, v), 0, len(f) - 1)
+    return Xf, Yf, Zf, (near(yf, y), near(xf, x))
 
 
 def edges(look, width, colour):

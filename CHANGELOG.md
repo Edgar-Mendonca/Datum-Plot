@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.42 — 2026-12-31
+
+Contour lines on 3D surfaces: a bounded grid at any data size, the grid lines back, and gaps handled locally
+
+**Fixed**
+- **Contour lines on a 3D surface** (since 0.6.38):
+  - They are drawn on a grid of about 100 × 100 cells whatever the data's size: finer than a small grid, coarser than a large one. A 300 × 300 matrix used to draw 90 000 cells.
+  - The surface's grid lines appear again, at the spacing set with Grid density ("every nth line"); they used to vanish.
+  - A missing value removes only the lines around it; one empty cell used to turn every line off.
+
 ## 0.6.41 — 2026-12-30
 
 Full-precision results beside the rounded text, and no SD from one value

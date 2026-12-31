@@ -2874,11 +2874,11 @@ def matrix_figure(fig, ax, table, graph, overlays, size):
         if kind == "surface":  # D46: lit unless the graph asks for flat colours
             # 0.6.35 (#142): contour lines on the surface; 0.6.38 (#154): drawn into it, so the parts behind it are hidden
             lv = None
-            if look.get("surfaceContours") and np.isfinite(Z).all():
+            if look.get("surfaceContours") and np.isfinite(Z).sum() >= 4:  # 0.6.42 (DP-032): gaps no longer turn every line off
                 lv = contour_levels(look.get("levelsList"), int(graph.get("levels") or 12), Z)
                 if not isinstance(lv, list):  # a number of levels: matplotlib's round values, as on a contour map
                     from matplotlib.ticker import MaxNLocator
-                    lv = [v for v in MaxNLocator(lv + 1).tick_values(float(np.min(Z)), float(np.max(Z))) if np.min(Z) < v < np.max(Z)]
+                    lv = [v for v in MaxNLocator(lv + 1).tick_values(float(np.nanmin(Z)), float(np.nanmax(Z))) if np.nanmin(Z) < v < np.nanmax(Z)]
             m = three.surface(ax, X, Y, Z, cmap, bool(graph.get("flat")), look, lv)
             if graph.get("contourBelow"):  # 0.5.17 (D69): its contour map on the floor
                 from .diagrams import contour_below
