@@ -112,10 +112,10 @@ adds one group to Help › Verification (data shipped with the app, values as pu
 
 | Release | Reference | What it gives users | Notes |
 |---|---|---|---|
-| 0.7.7 | **Distribution accuracy**: normal, t, F, chi-square, binomial and Poisson P values and quantiles far into the tails, against 50-digit arithmetic (mpmath) | Every P value and CI in the app is checked where software usually loses digits (P < 10⁻¹⁰, large df) | mpmath from the package index (allowed) |
-| 0.7.8 | **Physical constants (CODATA 2022)** in column formulas and the calculator (c, h, k_B, N_A, R, F, e …, with units), from the copy that comes with SciPy | Standard values without typing them; the value and its uncertainty cited | Offline |
-| 0.7.9 | **Classic published examples with book values**: enzyme kinetics (Michaelis-Menten on the puromycin data, Bates & Watts), agreement (Bland & Altman 1986), ROC AUC and its SE (Hanley & McNeil 1982), survival (Kaplan-Meier and log-rank on textbook data), dose-response ED50 | Each module shows it reproduces the published numbers | Values from the publications; R to cross-check (Q4) |
-| 0.7.10 | **Awkward-data test set**: a classic published set of columns built to break statistics programs | Summaries and correlations that survive huge, tiny, constant and missing values | Small, published |
+| 0.7.8 | **Distribution accuracy**: normal, t, F, chi-square, binomial and Poisson P values and quantiles far into the tails, against 50-digit arithmetic (mpmath) | Every P value and CI in the app is checked where software usually loses digits (P < 10⁻¹⁰, large df) | mpmath from the package index (allowed) |
+| 0.7.9 | **Physical constants (CODATA 2022)** in column formulas and the calculator (c, h, k_B, N_A, R, F, e …, with units), from the copy that comes with SciPy | Standard values without typing them; the value and its uncertainty cited | Offline |
+| 0.7.10 | **Classic published examples with book values**: enzyme kinetics (Michaelis-Menten on the puromycin data, Bates & Watts), agreement (Bland & Altman 1986), ROC AUC and its SE (Hanley & McNeil 1982), survival (Kaplan-Meier and log-rank on textbook data), dose-response ED50 | Each module shows it reproduces the published numbers | Values from the publications; R to cross-check (Q4) |
+| 0.7.11 | **Awkward-data test set**: a classic published set of columns built to break statistics programs | Summaries and correlations that survive huge, tiny, constant and missing values | Small, published |
 | later | **Measurement uncertainty (GUM)**: a tool that propagates uncertainties through a formula (by the GUM's first-order law and by Monte Carlo, JCGM 100/101), checked against the GUM's own worked examples | Uncertainty budgets for researchers and labs | New module; needs bipm.org allowed (Q6) |
 
 ## 5. Part 4: then the audit fixes and further verification
@@ -149,4 +149,4 @@ Recommended: yes, after Part 3.
 before 1.0); two windows (recommended: one recovery file per window); release gate (recommended: green CI on the
 commit).
 
-**Q8 (constants).** CODATA constants in formulas (0.7.8)? Recommended: yes.
+**Q8 (constants).** CODATA constants in formulas (0.7.9)? Recommended: yes.
