@@ -17,7 +17,7 @@ LINEAR = dict(zip("Norris Pontius NoInt1 NoInt2 Filip Longley Wampler1 Wampler2 
 UNIV = "PiDigits Lottery Lew Mavro Michelso NumAcc1 NumAcc2 NumAcc3 NumAcc4".split()  # not text
 ANOVA = "SiRstv SmLs01 SmLs02 SmLs03 AtmWtAg SmLs04 SmLs05 SmLs06 SmLs07 SmLs08 SmLs09".split()  # not text
 NLS = ("Misra1a Chwirut2 Chwirut1 Lanczos3 Gauss1 Gauss2 DanWood Misra1b Kirby2 Hahn1 MGH17 Lanczos1 Lanczos2 Gauss3 "  # not text
-       "Misra1c Misra1d Roszman1 ENSO MGH09 Thurber BoxBOD Rat42 MGH10 Eckerle4 Rat43 Bennett5").split()  # not text
+       "Misra1c Misra1d Roszman1 ENSO MGH09 Nelson Thurber BoxBOD Rat42 MGH10 Eckerle4 Rat43 Bennett5").split()  # not text
 # the digits a value must reach: summary statistics, linear regression and ANOVA are direct computations (linear
 # regression 6, as a polynomial's powers of X are nearly parallel); a nonlinear fit stops at a tolerance, so its
 # estimates and sums of squares need 5 digits and the standard errors 4
@@ -146,12 +146,14 @@ def anova(name, L):
     return "One-way ANOVA", out
 
 
-def model(L):
-    """The NIST model as an equation in X, e.g. "b1*(1-exp(-b2*X))"."""
+def model(L, left=False):
+    """The NIST model as an equation in X, e.g. "b1*(1-exp(-b2*X))"; with `left`, (left side, right side) in Y and
+    X1, X2 … (Nelson: "log(Y)", "b1 - b2*X1 * exp(-b3*X2)")."""
     text = "\n".join(L)
-    m = re.search(r"^\s*y\s*=(.*?)\+\s*e\s*$", text, re.M | re.S)
-    eq = " ".join(m.group(1).split()).replace("[", "(").replace("]", ")")
-    return re.sub(r"\bx\b", "X", eq)
+    m = re.search(r"^\s*((?:log\[)?y\]?)\s*=(.*?)\+\s*e\s*$", text, re.M | re.S)
+    eq = " ".join(m.group(2).split()).replace("[", "(").replace("]", ")")
+    eq = re.sub(r"\bx(\d)\b", r"X\1", re.sub(r"\bx\b", "X", eq))
+    return (m.group(1).replace("[", "(").replace("]", ")").replace("y", "Y"), eq) if left else eq
 
 
 def nonlinear(name, L, which):
@@ -160,15 +162,22 @@ def nonlinear(name, L, which):
     ps = re.findall(r"^\s*(b\d+)\s*=\s*(" + NUM + r")\s+(" + NUM + r")\s+(" + NUM + r")\s+(" + NUM + ")", text, re.M)
     ss = re.search(r"Residual Sum of Squares:\s*(" + NUM + ")", text).group(1)
     sd = re.search(r"Residual Standard Deviation:\s*(" + NUM + ")", text).group(1)
-    eq = model(L)
+    lhs, eq = model(L, True)
     init = {p[0]: float(p[which]) for p in ps}
-    r = analysis.run("fit", table_xy(data(L)), [0], {"model": "custom", "equation": "Y = " + eq, "init": init})
+    rows = data(L)
+    if len(rows[0]) > 2:  # 0.7.1: several X variables (Nelson): Multiple regression's nonlinear model
+        k = len(rows[0])
+        T = {"kind": "multi", "rows": len(rows), "excluded": [], "rowTitles": [], "sets": [{"title": "y" if j == 0 else f"x{j}", "entry": "rep", "reps": 1} for j in range(k)],
+             "cols": [[None] * len(rows)] + [[r[j] for r in rows] for j in range(k)]}
+        r = analysis.run("multireg", T, list(range(k)), {"model": "nonlinear", "y": 0, "equation": f"{lhs} = {eq}", "init": init})
+    else:
+        r = analysis.run("fit", table_xy(rows), [0], {"model": "custom", "equation": "Y = " + eq, "init": init})
     out = []
     for p in ps:
         out += [(p[0], p[3], pick(r, "Summary", p[0])), (f"SE of {p[0]}", p[4], pick(r, "Summary", p[0], 2))]
     out += [("Residual sum of squares", ss, pick(r, "Summary", "Sum of squares")), ("Residual SD", sd, pick(r, "Summary", "Sy.x"))]
     status = next((row[1] for t in r["tabs"][:1] for tb in t["tables"] for row in tb["rows"] if row and row[0] == "Fit status"), "")
-    return f"Nonlinear fit from start {which}: Y = {eq}", out, status
+    return f"Nonlinear fit from start {which}: {lhs} = {eq}", out, status
 
 
 def case(group, name, run, bar):

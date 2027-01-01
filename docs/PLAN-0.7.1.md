@@ -1,6 +1,6 @@
 # PLAN-0.7.1: second audit, and what to verify next
 
-Status: **questions open** (Q1–Q8 below). Written 2027-01-01 after 0.7.0; reordered the same day at the user's
+Status: **Part 1 answered** (the user, 2027-01-01: "start part one 0.7.1, once complete continue 0.7.2": Part 1 as planned, without Q1's exception; Q2 yes). Q3–Q8 still open for the later parts. Written 2027-01-01 after 0.7.0; reordered the same day at the user's
 request: finish the reference benchmarks first (NIST, then other published standards that help the modules and
 researchers), and the audit fixes and further verification after that.
 

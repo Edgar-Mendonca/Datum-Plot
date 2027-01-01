@@ -185,10 +185,16 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><p class="muted">The first data set holds the controls (negatives), the second the cases (positives).</p></Show>
           <Show when={kind === "multireg"}>
             <label>Outcome (Y)</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
-            <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[["linear", "Linear: the outcome is a measurement"], ["logistic", "Logistic: the outcome is 0 or 1 (fail or pass, no or yes)"], ["poisson", "Poisson: the outcome is a count"]]} />
+            <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[["linear", "Linear: the outcome is a measurement"], ["logistic", "Logistic: the outcome is 0 or 1 (fail or pass, no or yes)"], ["poisson", "Poisson: the outcome is a count"], ["nonlinear", "Nonlinear: your equation in the predictors"]]} />
             <label /><span class="muted">The other ticked data sets are the predictors. Rows with a missing value are left out.</span>
+            {/* 0.7.1 (PLAN-0.7.1, NIST Nelson): your equation in several X variables */}
+            <Show when={o().model === "nonlinear"}>
+              <label>Equation</label><input class="mono" placeholder="e.g. log(Y) = b1 - b2*X1*exp(-b3*X2)" value={o().equation ?? ""} onChange={e => put("equation", e.currentTarget.value)} />
+              <label /><span class="muted">Y is the outcome (or a function of it, such as log(Y)); X1, X2 … are the other ticked data sets in the table's order (the result lists which is which). Other names are the parameters to fit.</span>
+              <label>Starting values</label><input placeholder="optional, e.g. b1=2, b2=0.0001" value={unpair(o().init)} onChange={e => put("init", pairs(e.currentTarget.value))} />
+            </Show>
             {/* 0.4.75 (B51) */}
-            <label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} />
+            <Show when={o().model !== "nonlinear"}><label>Choose predictors</label><Pick value={o().stepwise ?? ""} set={v => put("stepwise", v)} options={[["", "No: use every ticked one"], ["both", "Stepwise by AIC, both ways (as R's step)"], ["backward", "Backward: start with all, drop by AIC"], ["forward", "Forward: start with none, add by AIC"]]} /></Show>
           </Show>
           {/* 0.5.13 (B57): fitting depth */}
           <Show when={kind === "odefit" || kind === "convfit"}>

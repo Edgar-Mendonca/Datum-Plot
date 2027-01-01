@@ -8,7 +8,7 @@ from scipy import stats as st
 from . import stats
 from .analysis import ALPHA, COLORS, g, name_of, pv, result, small_plot
 
-MODELS = {"linear": "Multiple linear regression", "logistic": "Logistic regression", "poisson": "Poisson regression"}
+MODELS = {"linear": "Multiple linear regression", "logistic": "Logistic regression", "poisson": "Poisson regression", "nonlinear": "Nonlinear regression with several X variables"}
 
 
 def xy_view(table):
@@ -43,6 +43,8 @@ def multireg(table, ks, o):
         raise ValueError("Choose the outcome (Y) variable.")
     if not xs:
         raise ValueError("Choose at least one predictor besides the outcome.")
+    if model == "nonlinear":
+        return nonlinear(table, y, xs, o)
     yv, X, _, left = frame(table, y, xs)
     n, p = len(yv), len(xs)
     if n < p + 2:
@@ -156,6 +158,86 @@ def multireg(table, ks, o):
                   checks, plots=plots, legend=f"{MODELS[model]} of {yn} on {eq} (n = {n}).",
                   methods=f"{MODELS[model]} of {yn} on {eq} was fitted by {how} in Datum Plot (statsmodels), using the {n} rows with every value; {'t' if lin else 'Wald'} {pct} confidence intervals, α = {alpha:g}.",
                   code=f"import statsmodels.api as sm\nprint({code}.summary())")
+
+
+def nonlinear(table, y, xs, o):
+    """0.7.1 (NIST Nelson, PLAN-0.7.1): your equation in several predictors, fitted by least squares: Y, or a
+    function of Y such as log(Y), = f(X1, X2, …, parameters). X1, X2 … are the predictors in the order they are ticked.
+    The fit is refined (Gauss–Newton with central differences) and the standard errors come from the Jacobian at
+    the best fit, scaled by the residual variance over n − p, as for the curve fits."""
+    import re
+    from .analysis import aicc_of, refine
+    from .fitplus import compile_rhs, lsq, pairs, scale_starts
+    text = str(o.get("equation") or "").strip()
+    if "=" not in text:
+        raise ValueError("Type the equation, such as Y = b1 - b2*X1*exp(-b3*X2) or log(Y) = b1 + b2*X1 + b3*X2.")
+    lhs, rhs = (s.strip() for s in text.split("=", 1))
+    given = tuple(f"X{i + 1}" for i in range(len(xs)))
+    if not re.search(r"\bY\b", lhs):
+        raise ValueError("The left side of the equation is Y or a function of Y, such as log(Y).")
+    gl, extra = compile_rhs(lhs, ("Y",))
+    if extra:
+        raise ValueError(f"The left side can use only Y and functions (it has {', '.join(extra)}).")
+    f, names = compile_rhs(rhs, given)
+    unknown = [nm for nm in names if re.fullmatch(r"X\d+", nm)]
+    if unknown:
+        raise ValueError(f"{', '.join(unknown)} is not one of the predictors (X1 to X{len(xs)}, in the table’s order).")
+    if not names:
+        raise ValueError("The equation has no parameters to fit.")
+    yv, X, _, left = frame(table, y, xs)
+    n, k = len(yv), len(names)
+    if n <= k + 1:
+        raise ValueError(f"Too few complete rows: {n} for {k} parameters.")
+    with np.errstate(all="ignore"):
+        t = np.asarray(gl({"Y": yv}), float) * np.ones(n)
+    if not np.all(np.isfinite(t)):
+        raise ValueError(f"{lhs} cannot be computed for every row (a log of a value ≤ 0?).")
+    ns = {nm: X[:, i] for i, nm in enumerate(given)}
+    fx = lambda v: np.asarray(f({**ns, **v}), float) * np.ones(n)
+    init = pairs(o.get("init"))
+    bad = [nm for nm in init if nm not in names]
+    if bad:
+        raise ValueError(f"{', '.join(bad)} is not a parameter of the equation ({', '.join(names)}).")
+    vals, _, _, ss, ok, _ = lsq(lambda v: fx(v) - t, names, scale_starts(names, init))
+    se = {nm: None for nm in names}
+    out = refine(lambda b: t - fx(dict(zip(names, b))), [vals[nm] for nm in names]) if ok else None
+    if out is not None:
+        b, _, ss, C = out
+        vals = dict(zip(names, map(float, b)))
+        if C is not None:
+            cov = C * ss / (n - k)
+            se = {nm: float(math.sqrt(cov[i, i])) for i, nm in enumerate(names)}
+            cor = cov / np.sqrt(np.outer(np.diag(cov), np.diag(cov)))
+    fit = fx(vals)
+    res = t - fit
+    df = n - k
+    syx = math.sqrt(ss / df)
+    r2 = 1 - ss / float(np.sum((t - t.mean()) ** 2)) if np.ptp(t) else float("nan")
+    q = st.t.ppf(0.975, df)
+    usable = ok and all(se[nm] is not None and math.isfinite(se[nm]) and se[nm] <= 1e6 * max(abs(vals[nm]), 1e-300) for nm in names) and out is not None and out[3] is not None
+    status = "Did not converge: the values are not a best fit" if not ok else "Converged; uncertainty usable" if usable else "Converged, but the standard errors cannot be computed (ambiguous fit): uncertainty unavailable"
+    rows = [[nm, g(vals[nm]), g(se[nm]) if se[nm] is not None else "—", f"{g(vals[nm] - q * se[nm])} to {g(vals[nm] + q * se[nm])}" if se[nm] is not None else ""] for nm in names]
+    rows += [["R squared", g(r2, 4), "", ""], ["Sy.x", g(syx), "", ""], ["Sum of squares", g(ss), "", ""], ["Degrees of freedom", g(df), "", ""],
+             ["AICc", g(aicc_of(ss, n, k)), "", ""], ["Number of points", g(n), "", ""], ["Fit status", status, "", ""]]
+    yn = name_of(table, y)
+    tabs = [{"title": f"{lhs} = {rhs}", "columns": ["Parameter", "Best-fit value", "Std. error", "95% CI"], "rows": rows},
+            {"title": "Variables", "columns": ["In the equation", "Data set"], "rows": [["Y", yn]] + [[nm, name_of(table, kk)] for nm, kk in zip(given, xs)]}]
+    if usable:
+        tabs.append({"title": "Correlation of parameters", "columns": ["", *names], "rows": [[a, *[g(cor[i, j], 3) for j in range(k)]] for i, a in enumerate(names)]})
+    checks = [(usable, f"Fit status: {status}.")]
+    if left:
+        checks.append((None, f"{left} row{'s' * (left > 1)} with a missing value left out."))
+    def draw(ax):
+        ax.axhline(0, color="#999", lw=0.8)
+        ax.scatter(fit, res, s=9, color=COLORS[0])
+        ax.set_xlabel(f"Fitted {lhs}")
+        ax.set_ylabel("Residual")
+    plots = [small_plot("Residuals against fitted values", draw)]
+    ans = f"{lhs} = {rhs}: " + ", ".join(f"{nm} = {g(vals[nm], 4)}" for nm in names) + f" (n = {n}, Sy.x = {g(syx, 4)})."
+    return result(MODELS["nonlinear"], ans, [{"name": "Summary", "tables": tabs}], checks, plots=plots,
+                  legend=f"{lhs} = {rhs} fitted to {yn} and {len(xs)} predictor{'s' * (len(xs) > 1)} (n = {n}).",
+                  methods=f"The equation {lhs} = {rhs} was fitted by least squares (Levenberg–Marquardt, then Gauss–Newton refinement) in Datum Plot, using the {n} rows with every value; standard errors from the Jacobian at the best fit, scaled by the residual variance over n − p; 95% confidence intervals from the t distribution with {df} degrees of freedom.",
+                  code="import numpy as np\nfrom scipy.optimize import least_squares\n# res = lambda b: lhs(Y) - f(X1, X2, …, b)\nr = least_squares(res, b0, method='lm')")
 
 
 # ---------- PCA and clustering (B22) ----------

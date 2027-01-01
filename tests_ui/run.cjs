@@ -841,6 +841,18 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const mr = (await ops()).find(o => o.AddAnalysis);
   check("Multiple regression adds a logistic model with an outcome, not drawn on the graph", mr && mr.AddAnalysis.analysis.kind === "multireg" && mr.AddAnalysis.analysis.options.model === "logistic" && mr.AddAnalysis.analysis.options.y === 0 && mr.AddAnalysis.overlay === false, JSON.stringify(mr));
+  // 0.7.1 (PLAN-0.7.1): the nonlinear model: your equation in several X variables, with starting values
+  await reset();
+  await p.click('.ribbon .rb[title^="Multiple, logistic"]');
+  await p.waitForTimeout(200);
+  await p.selectOption('.dlg select:has(option[value="nonlinear"])', "nonlinear"); await p.waitForTimeout(80);
+  const noStep = !(await p.$('.dlg select:has(option[value="backward"])'));
+  await p.fill('.dlg input.mono', "log(Y) = b1 - b2*X1*exp(-b3*X2)"); await p.press('.dlg input.mono', "Tab");
+  await p.fill('.dlg input[placeholder^="optional, e.g. b1=2"]', "b1=2, b2=0.0001"); await p.press('.dlg input[placeholder^="optional, e.g. b1=2"]', "Tab");
+  await p.click(".dlg .btn.pri");
+  await p.waitForTimeout(200);
+  const nl = (await ops()).find(o => o.AddAnalysis);
+  check("Multiple regression takes your equation in several X variables, with starting values (0.7.1)", noStep && nl && nl.AddAnalysis.analysis.options.model === "nonlinear" && nl.AddAnalysis.analysis.options.equation.startsWith("log(Y)") && nl.AddAnalysis.analysis.options.init.b2 === 0.0001, JSON.stringify(nl));
   await reset();
   await p.click('.ribbon .rb[title^="Group similar rows"]');
   await p.waitForTimeout(200);

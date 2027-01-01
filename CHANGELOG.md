@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.1 — 2027-01-01
+
+Nonlinear regression with several X variables, and NIST's last nonlinear case on Help › Verification
+
+**New**
+- **Nonlinear regression with several X variables** (Analyze › Multiple regression › Model: Nonlinear). Type your own equation in the outcome Y and the predictors X1, X2 …, for example `log(Y) = lnA - E/X1 + m*log(X2)` for a rate law in temperature and concentration. The left side can be Y or a function of it, such as log(Y); starting values are optional.
+  - The result gives each parameter with its standard error and 95% CI, R², Sy.x, the sum of squares, AICc and the fit status.
+  - It also lists which data set is X1, X2 …, gives the correlation of the parameters, and plots the residuals against the fitted values.
+  - The fit is refined to full precision, as the curve fits are since 0.7.0.
+- **Help › Verification** now includes NIST's last nonlinear case (Nelson), which uses two X variables. It agrees to 8 digits from both starting points: 85 cases, 83 agree, and the same 2 fits from a far-off start say they failed.
+
 ## 0.7.0 — 2027-01-01
 
 Help › Verification against the NIST reference datasets, with more exact nonlinear, polynomial and ANOVA results

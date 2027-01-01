@@ -621,39 +621,34 @@ def fit_one(model, guess, x, y, o, sd=None):
     return r
 
 
-def polish(r, model, x, y, w=None):
-    """0.7.0 (NIST StRD): after the fit, Gauss–Newton steps with central-difference derivatives, then the standard
-    errors from the Jacobian at that point (by QR). MINPACK stops on forward differences and reports the covariance of
-    an earlier Jacobian: 5 digits in the estimates and 4 in the standard errors on the NIST cases, 8 to 11 with this.
-    A step is kept only if it lowers the sum of squares and stays within the limits; a failure leaves the fit as it was."""
-    names = [n for n in model.param_names if r.params[n].vary]
-    if not r.success or not names or len(y) <= len(names):
-        return
-    fixed = {n: r.params[n].value for n in model.param_names if not r.params[n].vary}
-    ww = 1.0 if w is None else np.asarray(w, float)
-    f = lambda b: np.asarray(model.eval(x=x, **fixed, **dict(zip(names, b))), float)
-    res = lambda b: (y - f(b)) * ww
+def refine(res, b, lo=None, hi=None):
+    """0.7.0 (NIST StRD): Gauss–Newton steps on the residuals `res(b)` with central-difference derivatives, then
+    (JᵀJ)⁻¹ at the final point by QR. Returns (b, residuals, sum of squares, (JᵀJ)⁻¹ or None), or None when it
+    cannot start. A step is kept only if it lowers the sum of squares and stays within `lo`–`hi`."""
+    b = np.asarray(b, float).copy()
+    lo = np.full(len(b), -np.inf) if lo is None else np.asarray(lo, float)
+    hi = np.full(len(b), np.inf) if hi is None else np.asarray(hi, float)
     def jac(b):
-        J = np.empty((len(y), len(b)))
+        J = None
         for i in range(len(b)):
             h = 6e-6 * max(abs(b[i]), 1e-12)  # about eps^(1/3): the step that makes central differences most exact
             a, c = b.copy(), b.copy()
             a[i] += h
             c[i] -= h
-            J[:, i] = (res(a) - res(c)) / (a[i] - c[i])
+            col = (res(a) - res(c)) / (a[i] - c[i])
+            J = np.empty((len(col), len(b))) if J is None else J
+            J[:, i] = col
         return J
-    lo, hi = np.array([r.params[n].min for n in names], float), np.array([r.params[n].max for n in names], float)
     try:
         with np.errstate(all="ignore"):
-            b = np.array([r.params[n].value for n in names], float)
             e = res(b)
             ss = float(e @ e)
-            if not math.isfinite(ss):
-                return
+            if not math.isfinite(ss) or len(e) <= len(b):
+                return None
             for _ in range(12):
                 J = jac(b)
                 if not np.all(np.isfinite(J)):
-                    return
+                    return None
                 step = np.linalg.lstsq(J, -e, rcond=None)[0]
                 nb = b + step
                 if np.any(nb < lo) or np.any(nb > hi):
@@ -666,15 +661,33 @@ def polish(r, model, x, y, w=None):
                 b, e, ss = nb, ne, nss
                 if small:
                     break
-            J = jac(b)
-            R = np.linalg.qr(J, mode="r")
+            R = np.linalg.qr(jac(b), mode="r")
             d = np.abs(np.diag(R))
-            cov = None
+            C = None
             if np.all(np.isfinite(R)) and d.min() > 1e-13 * d.max():
                 Ri = np.linalg.inv(R)
-                cov = Ri @ Ri.T * (ss / (len(y) - len(names)) if getattr(r, "scale_covar", True) else 1.0)
+                C = Ri @ Ri.T
     except (np.linalg.LinAlgError, ValueError, TypeError, ZeroDivisionError):
+        return None
+    return b, e, ss, C
+
+
+def polish(r, model, x, y, w=None):
+    """0.7.0 (NIST StRD): after the fit, `refine`: Gauss–Newton steps with central-difference derivatives, then the
+    standard errors from the Jacobian at that point. MINPACK stops on forward differences and reports the covariance
+    of an earlier Jacobian: 5 digits in the estimates and 4 in the standard errors on the NIST cases, 8 to 11 with
+    this. A failure leaves the fit as it was."""
+    names = [n for n in model.param_names if r.params[n].vary]
+    if not r.success or not names or len(y) <= len(names):
         return
+    fixed = {n: r.params[n].value for n in model.param_names if not r.params[n].vary}
+    ww = 1.0 if w is None else np.asarray(w, float)
+    f = lambda b: np.asarray(model.eval(x=x, **fixed, **dict(zip(names, b))), float)
+    out = refine(lambda b: (y - f(b)) * ww, [r.params[n].value for n in names], [r.params[n].min for n in names], [r.params[n].max for n in names])
+    if out is None:
+        return
+    b, e, ss, C = out
+    cov = None if C is None else C * (ss / (len(y) - len(names)) if getattr(r, "scale_covar", True) else 1.0)
     for i, m in enumerate(names):
         par = r.params[m]
         par.value = float(b[i])
