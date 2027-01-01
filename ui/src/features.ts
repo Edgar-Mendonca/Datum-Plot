@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.6.43";
+export const VERSION_NOW = "0.7.0";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -112,6 +112,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.41": "Full-precision results",
   "0.6.42": "Surface contour lines: bounded grid, grid lines, gaps",
   "0.6.43": "A colour map and colour bar for each surface",
+  "0.7.0": "Help › Verification against NIST reference data",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -246,7 +247,7 @@ export const FEATURES: Feature[] = [
   ["J1", "Getting started, glossary, shortcuts", "0.1", "Help for people coming from other graphing apps.", ""],
   ["J2", "Samples for every analysis", "0.2.2", "Worked examples: tensile test, Arrhenius, standard curve, compare groups (ANOVA), Weibull strength and a DSC peak.", ""],
   ["J3", "Statistics guide", "0.2.2", "Which test when, what P values and CIs mean, common mistakes.", ""],
-  ["J4", "Validation report", "1.0", "Every statistic checked against R and NIST reference data.", ""],
+  ["J4", "Verification against NIST reference data", "0.7.0", "Help › Verification: the NIST Statistical Reference Datasets run through the analyses, each value compared with its certified answer, with a report.", ""],
   ["J5", "? help beside every tool", "0.2.1", "A small ? beside each tool opens a card: what it is for and how to use it. Help › What Is This Tool? lists them all.", ""],
   ["J6", "The Datum Plot Guide", "0.3.2", "A step-by-step guide with numbered pictures, in English, Chinese (中文) and French: Help › Guide downloads the checked PDF.", ""],
   ["J9", "Starts and copies", "0.3.15", "An empty project start (the app opens on Home); duplicate a table alone or with its graphs and results; copy and export layouts from the navigator.", ""],

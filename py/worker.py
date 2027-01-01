@@ -87,6 +87,11 @@ def main():
         if cmd == "formula":
             from datum import sheet
             return sheet.recalc(q["table"], q.get("k"), q.get("text"))
+        if cmd == "verify":  # 0.7.0 (J4): Help › Verification against the NIST reference datasets
+            from datum import verify
+            r = verify.run()
+            r["text"] = verify.report_text(r, q.get("app", ""))
+            return r
         if cmd == "summary":
             return {"sets": stats.summarize(q["table"])}
         raise ValueError(f"Unknown request {cmd!r}")

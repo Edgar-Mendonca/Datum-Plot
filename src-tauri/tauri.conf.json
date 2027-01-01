@@ -36,7 +36,8 @@
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
     "resources": {
       "../py/worker.py": "py/worker.py",
-      "../py/datum/*.py": "py/datum/"
+      "../py/datum/*.py": "py/datum/",
+      "../py/datum/nist/*.dat": "py/datum/nist/"
     },
     "fileAssociations": [
       { "ext": ["dplot"], "name": "Datum Plot project", "description": "Datum Plot project", "role": "Editor" }

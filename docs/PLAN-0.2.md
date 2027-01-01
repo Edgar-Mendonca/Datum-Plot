@@ -226,7 +226,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J1 | Getting Started, Glossary, Shortcuts ✅ | ✅ |
 | J2 | A sample project for every analysis (Home › Samples), with the reason the analysis was chosen | ✅ 0.2.2 |
 | J3 | Statistics guide: which test when, what P values and CIs mean, common mistakes | ✅ 0.2.2 |
-| J4 | Validation page: every statistic checked against R and NIST reference data, with the numbers | 1.0 |
+| J4 | Validation page: Help › Verification runs the NIST Statistical Reference Datasets (83 cases) through the analyses, each value compared with its certified answer, with a report and a CI gate (PLAN-0.6.40). | ✅ 0.7.0 |
 | J5 | ? help: a small ? beside each tool opens a card saying what it is for and how to use it; Help › What Is This Tool? lists every card (all Datum apps; ✅ 0.2.1) | 0.2.1 |
 | G7 | OpenDocument export: workbooks (.ods), documents (.odt), slides (.odp) | ✅ 0.3.3 |
 | G9 | Embedded graphs (Windows OLE): Copy Embedded, double-click in a document to edit, Update | ✅ 0.3.18 |
@@ -727,5 +727,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.41** ✅ | Full-precision results beside the rounded text, and no SD from one value (J50) |
 | **0.6.42** ✅ | Contour lines on 3D surfaces: a bounded grid at any data size, the grid lines back, and gaps handled locally (J51) |
 | **0.6.43** ✅ | A colour map and colour bar for each surface from points (J47) |
+| **0.7.0** ✅ | Help › Verification against the NIST reference datasets, with more exact nonlinear, polynomial and ANOVA results (J4) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

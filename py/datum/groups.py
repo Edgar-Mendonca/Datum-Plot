@@ -436,8 +436,14 @@ def anova(table, ks, o):
         raise ValueError("Every group needs at least two values.")
     checks, plots, tabs, brackets = [], [], [], []
     N, kk = n.sum(), len(ks)
-    grand = float((n * m).sum() / N)
-    ssb = float((n * (m - grand) ** 2).sum())
+    mc = m
+    if raw and len(sm_[0][0]):  # 0.7.0 (NIST SmLs07–09): values far from zero lose their last digits when summed: work about one of them
+        ref = float(sm_[0][0][0])
+        dev = [np.asarray(s[0], float) - ref for s in sm_]
+        mc, sd = np.array([d.mean() for d in dev]), np.array([d.std(ddof=1) for d in dev])
+        m = mc + ref
+    grand = float((n * mc).sum() / N)
+    ssb = float((n * (mc - grand) ** 2).sum())
     ssw = float(((n - 1) * sd ** 2).sum())
     if kind == "rm":
         cols = [column(table, k) for k in ks]

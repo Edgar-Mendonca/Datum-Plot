@@ -852,6 +852,16 @@ input.mono { font-family: var(--mono) !important; }
 .replay li.ok > span { color: #2e9d57; }
 .replay li.bad { color: var(--err, #c0392b); }
 .replay li.note { color: var(--muted, #6b7785); }
+/* 0.7.0 (J4): Help › Verification */
+.verify { max-height: 52vh; overflow: auto; }
+.verify h4 { margin: 10px 0 4px; }
+.verify summary { cursor: pointer; padding: 2px 0; }
+.verify summary > span { display: inline-block; width: 1.2em; font-weight: 700; }
+.verify summary.ok > span { color: #2e9d57; }
+.verify summary.bad { color: var(--err, #c0392b); }
+.verify summary.note > span { color: #c98a00; }
+.verify details > p, .verify details > table { margin: 4px 0 8px 1.6em; }
+.verify tr.bad td { color: var(--err, #c0392b); }
 
 /* 0.5.18 (D70, #114): the colour picker */
 .cbox { position: relative; width: 30px; height: 22px; padding: 2px; border: 1px solid var(--line3); background: repeating-conic-gradient(#C9CDD2 0% 25%, #fff 0% 50%) 0 0 / 8px 8px; vertical-align: middle; }

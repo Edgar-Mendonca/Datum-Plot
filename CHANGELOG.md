@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.7.0 — 2027-01-01
+
+Help › Verification against the NIST reference datasets, with more exact nonlinear, polynomial and ANOVA results
+
+**New**
+- **Help › Verification**: the NIST Statistical Reference Datasets, published reference problems with certified answers, run through Datum Plot's own analyses. There are 83 cases:
+  - 9 of summary statistics;
+  - 11 of linear and polynomial regression;
+  - 11 of one-way ANOVA;
+  - 26 nonlinear fits, each from both of NIST's starting points.
+- For each value the dialog shows the certified answer, Datum Plot's answer and how many significant digits agree. **Copy report** and **Save report…** keep the full list as text.
+- Result: 81 cases agree. The other 2 are nonlinear fits from NIST's far-off first start: they do not reach the answer, and the app says so itself ("did not converge", "ambiguous fit"), so no wrong answer is given silently. From the second start both agree.
+- Where the data hold fewer digits than a computer number can carry through, the case says so and asks for what can be reached.
+- The data files come with the app, and the same check runs before every release.
+
+**More exact**
+- **Nonlinear fits**: after the fit, a final refinement brings the estimates to 8–11 significant digits and the standard errors to 7–10 (before: about 5 and 4).
+- **Polynomial regression**: high orders keep their digits. An order-10 fit on NIST's hardest case went from no correct digit to 7, and quadratic fits from 6 to 12.
+- **One-way ANOVA** on values far from zero (such as 1000000000000.4) keeps every digit the data allow.
+- **Fit and rank models**: two ways of writing the same curve now tie exactly, and the library's order decides which is listed first.
+
 ## 0.6.43 — 2027-01-01
 
 A colour map and colour bar for each surface from points

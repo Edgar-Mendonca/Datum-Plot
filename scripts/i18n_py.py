@@ -47,7 +47,9 @@ def scan(root):
     for f in sorted(os.listdir(root)):
         if not f.endswith(".py") or f in SKIP_FILES:
             continue
-        tree = ast.parse(open(os.path.join(root, f), encoding="utf8").read())
+        src = open(os.path.join(root, f), encoding="utf8").read()
+        tree = ast.parse(src)
+        quiet = {i + 1 for i, l in enumerate(src.split("\n")) if l.rstrip().endswith("# not text")}  # names, patterns, English-only output
         skip = set()
         for n in ast.walk(tree):
             if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Module)) and n.body and isinstance(n.body[0], ast.Expr) \
@@ -83,9 +85,9 @@ def scan(root):
             for ie in choices:
                 for v in (ie.body, ie.orelse):
                     s = v.value.strip() if isinstance(v, ast.Constant) and isinstance(v.value, str) else ""
-                    if re.fullmatch(r"[A-Za-z]{2,}(?: [a-z]+)*", s) and s not in keys:
+                    if re.fullmatch(r"[A-Za-z]{2,}(?: [a-z]+)*", s) and s not in keys and v.lineno not in quiet:
                         keys[s] = f"{f}:{v.lineno}"
-            if id(n) in skip:
+            if id(n) in skip or getattr(n, "lineno", 0) in quiet:
                 continue
             if isinstance(n, ast.JoinedStr):
                 out, i = [], 0

@@ -328,7 +328,9 @@ def rankfit(table, ks, o):
             rows.append((aicc_of(ss, len(x), npar), mid, title, npar, ss, r))
         if not rows:
             checks.append((False, f"{name}: no model could be fitted.")); continue
-        rows.sort(key=lambda t_: t_[0])
+        # 0.7.0: fits now agree to 1e-13, so two ways of writing one curve tie exactly; the library's order breaks the tie
+        order = {m: i for i, m in enumerate(ids)}
+        rows.sort(key=lambda t_: (round(t_[0], 6), order[t_[1]]))
         a0 = rows[0][0]
         tss = float(np.sum((y - y.mean()) ** 2)) or float("nan")
         same = {}  # a model that is another written differently: the same curve, the same sum of squares

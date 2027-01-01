@@ -284,6 +284,14 @@ async fn replay_study(app: AppHandle) -> R<Option<Value>> {
     Ok(Some(r))
 }
 
+/// Help › Verification (J4, 0.7.0): the NIST reference datasets run through the engine's analyses.
+#[tauri::command]
+async fn verify(app: AppHandle) -> R<Value> {
+    let q = json!({ "cmd": "verify", "app": env!("CARGO_PKG_VERSION") });
+    let h = app.clone();
+    tauri::async_runtime::spawn_blocking(move || h.state::<Calc>().0.lock().unwrap_or_else(PoisonError::into_inner).ask(&h, &q)).await.map_err(|e| e.to_string())?
+}
+
 /// `DatumPlot --replay study.zip [report.txt]` (G10, 0.5.2): replays a study without a window, writes the check list
 /// beside the study (or to report.txt), and exits 0 when everything agrees, 1 when something differs, 2 when it
 /// cannot replay. The installed app uses the Python engine it prepared on its first start.
@@ -1174,7 +1182,7 @@ fn main() {
         })
         .invoke_handler(tauri::generate_handler![
             set_graph_text,
-            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, cancel_screen_pick, copy_text, read_clipboard, import_file, restart_engine, engine,
+            state, apply, new_table, history, new_project, templates, open, save, save_file, pick_logo, pick_picture, render, mesh, render_page, export_page, result, models, export_study, replay_study, verify, workflow, formula, import_tables, import_files, region, export_report, console, export_notebook, export_all, export_workbook, import_vars, export_graph, copy_graph, copy_page, embed::copy_embedded, embed::ole_update, embed::ole_close, embed::ole_check, pick_screen_colour, cancel_screen_pick, copy_text, read_clipboard, import_file, restart_engine, engine,
             options, set_options, autosave, recovery, recover, recent, startup_file, version, open_url, quit, check_update, install_update, guide, new_design, date_number,
             ai_info, ai_link, ai_setup_claude, ai_view_state, ai_add_to_claude, mem::memory
         ])

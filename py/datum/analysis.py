@@ -295,13 +295,16 @@ def runs_test(res):
 def ols(x, y, model, order, w=None):
     """Least squares: returns (statsmodels result, design function)."""
     import statsmodels.api as sm
-    if model == "poly":
-        X = lambda t: np.vander(np.asarray(t, float), order + 1, increasing=True)
+    if model == "poly":  # 0.7.0 (NIST Filip, Wampler): each power scaled to unit length, or high orders lose every digit
+        s = np.linalg.norm(np.vander(np.asarray(x, float), order + 1, increasing=True), axis=0)
+        s[s == 0] = 1.0
+        X = lambda t: np.vander(np.asarray(t, float), order + 1, increasing=True) / s
     elif model == "origin":
         X = lambda t: np.asarray(t, float)[:, None]
     else:
         X = lambda t: sm.add_constant(np.asarray(t, float), has_constant="add")
     r = (sm.WLS(y, X(x), weights=w) if w is not None else sm.OLS(y, X(x))).fit()
+    r.datum_scale = s if model == "poly" else np.ones(len(r.params))  # the coefficients are r.params / datum_scale
     return r, X
 
 
@@ -383,7 +386,9 @@ def linear(table, ks, o):
         t = st.t.ppf(0.975, r.df_resid)
         ci = r.conf_int(0.05)
         labels = ["Y-intercept", "Slope"] if model == "line" else ["Slope"] if model == "origin" else [f"B{i}" for i in range(p)]
-        rows = [(lab, g(v), g(se), f"{g(lo)} to {g(hi)}") for lab, v, se, (lo, hi) in zip(labels, r.params, r.bse, ci)]
+        sc = r.datum_scale
+        coef, bse, ci = np.asarray(r.params) / sc, np.asarray(r.bse) / sc, np.asarray(ci) / sc[:, None]
+        rows = [(lab, g(v), g(se), f"{g(lo)} to {g(hi)}") for lab, v, se, (lo, hi) in zip(labels, coef, bse, ci)]
         if model == "line":
             rows = [rows[1], rows[0]]
             b, a = r.params[1], r.params[0]
@@ -420,7 +425,7 @@ def linear(table, ks, o):
             eq = f"Y = {g(r.params[0], 4)}·X"
             answers.append(f"{name}: slope {g(r.params[0], 4)}{per} through the origin, R² = {g(r2, 4)}.")
         else:
-            eq = "Y = " + " + ".join(f"{g(v, 4)}·X^{i}" if i > 1 else f"{g(v, 4)}·X" if i == 1 else g(v, 4) for i, v in enumerate(r.params))
+            eq = "Y = " + " + ".join(f"{g(v, 4)}·X^{i}" if i > 1 else f"{g(v, 4)}·X" if i == 1 else g(v, 4) for i, v in enumerate(coef))
             answers.append(f"{name}: polynomial of order {order}, R² = {g(r2, 4)}.")
         curves.append({"set": k, "x": xs.tolist(), "y": pr["mean"].tolist(), "lo": pr["mean_ci_lower"].tolist(), "hi": pr["mean_ci_upper"].tolist(),
                        "plo": pr["obs_ci_lower"].tolist(), "phi": pr["obs_ci_upper"].tolist(), "label": f"{eq}, R² = {g(r2, 4)}"})
@@ -579,7 +584,8 @@ def fit_one(model, guess, x, y, o, sd=None):
     # nonsense marked "converged". It now searches (as does Try Several Starts for any model): many starting points
     # drawn from the data's scales are scored, the best few are fitted, and the best usable fit is kept.
     search = bool(free) and (many > 0 or guess is None)
-    fit = lambda p: model.fit(y, p, x=x, weights=w, nan_policy="propagate")  # 0.4.32: "propagate", not "omit"
+    # 0.4.32: "propagate", not "omit"; 0.7.0 (NIST StRD): stops at 1e-12, not 1.5e-8, so the estimates keep 8 or more digits
+    fit = lambda p: model.fit(y, p, x=x, weights=w, nan_policy="propagate", fit_kws={"xtol": 1e-12, "ftol": 1e-12})
     if not search:
         r = fit(p0)
         r.datum_origin = "yours" if init and all(init.get(n) not in (None, "") for n in model.param_names if p0[n].vary) else "the model's own guess" + (" and yours" if init else "") if guess else "1 for each" + (" (yours where given)" if init else "")
@@ -609,9 +615,77 @@ def fit_one(model, guess, x, y, o, sd=None):
             raise ValueError("no starting point gave a curve that can be computed at every X; give starting values")
         _, _, i, r = min(fits, key=lambda f: (f[0], f[1]))
         r.datum_origin = f"searched: {len(tries)} starting points tried, the best {len(fits)} fitted" + (" (yours kept where given)" if init else "")
+    polish(r, model, x, y, w)
     if not np.all(np.isfinite(r.best_fit)):
         raise ValueError("the curve cannot be computed at every X with the best-fit values; give starting values")
     return r
+
+
+def polish(r, model, x, y, w=None):
+    """0.7.0 (NIST StRD): after the fit, Gauss–Newton steps with central-difference derivatives, then the standard
+    errors from the Jacobian at that point (by QR). MINPACK stops on forward differences and reports the covariance of
+    an earlier Jacobian: 5 digits in the estimates and 4 in the standard errors on the NIST cases, 8 to 11 with this.
+    A step is kept only if it lowers the sum of squares and stays within the limits; a failure leaves the fit as it was."""
+    names = [n for n in model.param_names if r.params[n].vary]
+    if not r.success or not names or len(y) <= len(names):
+        return
+    fixed = {n: r.params[n].value for n in model.param_names if not r.params[n].vary}
+    ww = 1.0 if w is None else np.asarray(w, float)
+    f = lambda b: np.asarray(model.eval(x=x, **fixed, **dict(zip(names, b))), float)
+    res = lambda b: (y - f(b)) * ww
+    def jac(b):
+        J = np.empty((len(y), len(b)))
+        for i in range(len(b)):
+            h = 6e-6 * max(abs(b[i]), 1e-12)  # about eps^(1/3): the step that makes central differences most exact
+            a, c = b.copy(), b.copy()
+            a[i] += h
+            c[i] -= h
+            J[:, i] = (res(a) - res(c)) / (a[i] - c[i])
+        return J
+    lo, hi = np.array([r.params[n].min for n in names], float), np.array([r.params[n].max for n in names], float)
+    try:
+        with np.errstate(all="ignore"):
+            b = np.array([r.params[n].value for n in names], float)
+            e = res(b)
+            ss = float(e @ e)
+            if not math.isfinite(ss):
+                return
+            for _ in range(12):
+                J = jac(b)
+                if not np.all(np.isfinite(J)):
+                    return
+                step = np.linalg.lstsq(J, -e, rcond=None)[0]
+                nb = b + step
+                if np.any(nb < lo) or np.any(nb > hi):
+                    break
+                ne = res(nb)
+                nss = float(ne @ ne)
+                if not math.isfinite(nss) or nss > ss:
+                    break
+                small = np.all(np.abs(step) <= 1e-13 * np.maximum(np.abs(b), 1e-300))
+                b, e, ss = nb, ne, nss
+                if small:
+                    break
+            J = jac(b)
+            R = np.linalg.qr(J, mode="r")
+            d = np.abs(np.diag(R))
+            cov = None
+            if np.all(np.isfinite(R)) and d.min() > 1e-13 * d.max():
+                Ri = np.linalg.inv(R)
+                cov = Ri @ Ri.T * (ss / (len(y) - len(names)) if getattr(r, "scale_covar", True) else 1.0)
+    except (np.linalg.LinAlgError, ValueError, TypeError, ZeroDivisionError):
+        return
+    for i, m in enumerate(names):
+        par = r.params[m]
+        par.value = float(b[i])
+        if cov is not None:
+            par.stderr = float(math.sqrt(cov[i, i]))
+            par.correl = {m2: float(cov[i, j] / math.sqrt(cov[i, i] * cov[j, j])) for j, m2 in enumerate(names) if j != i}
+    if cov is not None:
+        r.covar, r.var_names = cov, names
+    r.best_fit, r.residual = f(b), -e
+    r.chisqr = ss
+    r.redchi = ss / max(len(y) - len(names), 1)
 
 
 def fit_status(r, names):

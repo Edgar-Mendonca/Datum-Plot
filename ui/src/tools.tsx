@@ -8,6 +8,7 @@ import { setG } from "./format";
 import { matchSets, Match } from "./match";
 import { analysisDialog } from "./results";
 import { Dialog, Pick, Check } from "./ui";
+import { tl, tx, t as t_ } from "./i18n";
 
 const needT = () => { const t = curTable(); if (!t) toast("Open a data table first."); return t; };
 const needG = () => { const g = graph(); if (!g) toast("Open a graph first."); return g; };
@@ -417,6 +418,36 @@ export const replayStudy = async () => {
     <p class="muted">Made {r.made?.replace("T", " ").replace("+00:00", " UTC")} with Datum Plot {r.app}. Every analysis was run again on the study's own data and each value compared with the one saved (values agree within 1 part in 10 000).</p>
     <ul class="replay"><For each={r.checks}>{c => <li classList={{ ok: c[0] === true, bad: c[0] === false, note: c[0] === null }}><span>{c[0] === true ? "✓" : c[0] === false ? "✗" : "·"}</span> {c[1]}</li>}</For></ul>
     <p><b>{r.summary}</b></p>
+  </Dialog>);
+};
+/** 0.7.0 (J4): Help › Verification: the NIST Statistical Reference Datasets run through the engine's own analyses,
+ *  each value scored by the digits that agree with the certified one. */
+const LEVEL: Record<string, string> = { Lower: tl("Lower difficulty"), Average: tl("Average difficulty"), Higher: tl("Higher difficulty") };
+type VCase = { group: string; name: string; level: string; what: string; error: string; pass: boolean; flagged: boolean; digits: number; note: string; status: string; values: { label: string; certified: string; got: number | null; digits: number; need: number; pass: boolean }[] };
+export const verification = async () => {
+  toast("Running the reference cases (about 20 seconds)…");
+  const r = await call<{ cases: VCase[]; summary: string; text: string; passed: number; total: number } | null>("verify");
+  if (!r) return;
+  const groups = [...new Set(r.cases.map(c => c.group))];
+  openDialog(() => <Dialog title="Verification" okText="OK" ok={() => true} wide>
+    <p class="muted">The NIST Statistical Reference Datasets (public reference problems with certified answers) run through Datum Plot's own analyses, as you would run them. Each value is scored by the digits that agree with the certified value; a case passes when every value reaches the digits required.</p>
+    <p><b>{tx(r.summary)}</b></p>
+    <div class="verify">
+      <For each={groups}>{gname => <>
+        <h4>{tx(gname)}</h4>
+        <For each={r.cases.filter(c => c.group === gname)}>{c => <details>
+          <summary classList={{ ok: c.pass, bad: !c.pass && !c.flagged, note: c.flagged }}><span>{c.pass ? "✓" : c.flagged ? "!" : "✗"}</span> {tx(c.name)} <small class="muted">{LEVEL[c.level] ? `${t_(LEVEL[c.level])} · ` : ""}{t_("{0} digits", c.digits)}</small></summary>
+          <p class="muted">{tx(c.what)}</p>
+          <Show when={c.note}><p class="muted">{tx(c.note)}</p></Show>
+          <Show when={c.flagged}><p class="muted">{t_("The fit said: {0}", tx(c.status))}</p></Show>
+          <Show when={c.error}><p class="err">{c.error}</p></Show>
+          <table class="tbl"><thead><tr><th></th><th>Certified</th><th>Datum Plot</th><th title="Significant digits that agree with the certified value">Digits</th><th>Need</th></tr></thead><tbody>
+            <For each={c.values}>{v => <tr classList={{ bad: !v.pass }}><td>{tx(v.label)}</td><td>{v.certified}</td><td>{v.got === null ? "—" : String(v.got)}</td><td>{v.digits}</td><td>{v.need}</td></tr>}</For>
+          </tbody></table>
+        </details>}</For>
+      </>}</For>
+    </div>
+    <p class="row"><button class="btn" onClick={() => call("copy_text", { text: r.text }).then(() => toast("Copied the report."))}>Copy report</button><button class="btn" onClick={async () => { const p = await call<string | null>("save_file", { name: "Datum Plot verification.txt", data: r.text }); if (p) toast(`Saved ${p}`, true); }}>Save report…</button></p>
   </Dialog>);
 };
 export const exportNotebook = async () => { const p = await call<string | null>("export_notebook"); if (p) toast(`Saved ${p}`, true); };
