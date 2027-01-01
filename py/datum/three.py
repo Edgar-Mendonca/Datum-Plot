@@ -280,10 +280,12 @@ def wall(u, z, floor, along, at):
     return Poly3DCollection(verts, facecolor="#8D9AAB", alpha=0.18, edgecolor="none")
 
 
-def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None):
+def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None, maps=None):
     """Surfaces through scattered points (D46, D47): Delaunay triangles in the X–Y plane, one surface per Z in Zs.
     One surface is coloured by its mean Z (a mappable is returned for the colour bar); several take one colour each
-    (colors). All triangles go in one collection, so matplotlib sorts them together where surfaces cross."""
+    (colors). All triangles go in one collection, so matplotlib sorts them together where surfaces cross. 0.6.43
+    (#155): `maps[k]`, a colour map for surface k, colours it by its own Z range; then the second value returned is a
+    list of (k, mappable), one colour bar each."""
     from matplotlib import cm, colors as mc
     from matplotlib.tri import Triangulation
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
@@ -292,10 +294,18 @@ def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None):
     allz = np.concatenate(Zs)
     rng = getattr(cmap, "_datum_range", None) or (None, None)  # 0.5.22 (#113)
     norm = mc.Normalize(rng[0] if rng[0] is not None else float(np.min(allz)), rng[1] if rng[1] is not None else float(np.max(allz)))
-    verts, rgba = [], []
+    verts, rgba, bars = [], [], []
     for k, z in enumerate(Zs):
-        one = len(Zs) == 1 and not (look or {}).get("color")  # 0.6.13 (D78): one colour instead of the map
-        col = cmap(norm(z[t].mean(axis=1))) if one else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))
+        one = len(Zs) == 1 and not (look or {}).get("color") and not maps  # 0.6.13 (D78): one colour instead of the map
+        own = maps[k] if maps and k < len(maps) else None
+        if own is not None:  # 0.6.43 (#155): this surface's own map over its own range
+            nk = mc.Normalize(float(np.min(z)), float(np.max(z)) if np.ptp(z) else float(np.min(z)) + 1)
+            col = own(nk(z[t].mean(axis=1)))
+            a = mc.to_rgba(colors[k % len(colors)])[3] if colors else 1.0  # the series list's opacity stays
+            col[:, 3] = a
+            bars.append((k, cm.ScalarMappable(norm=nk, cmap=own)))
+        else:
+            col = cmap(norm(z[t].mean(axis=1))) if one else np.tile(mc.to_rgba(colors[k % len(colors)]), (len(t), 1))
         if not flat:
             xs, ys, zs = scaled(x, y, z)
             P = np.dstack([xs[t], ys[t], zs[t]])
@@ -308,6 +318,8 @@ def trisurf(ax, x, y, Zs, cmap, flat=False, colors=None, look=None):
         pc.set_alpha(look["alpha"])
     ax.add_collection3d(pc)
     ax.auto_scale_xyz(x, y, allz)
+    if maps:
+        return tri, bars
     return tri, (cm.ScalarMappable(norm=norm, cmap=cmap) if len(Zs) == 1 and not (look or {}).get("color") else None)
 
 def lines(ax, P, c, cmap):

@@ -400,8 +400,15 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
     from matplotlib.colors import to_rgba
     # 0.6.21 (#136): or its own; 0.6.30 (#136): with its own opacity (the series list's Opacity)
     colors = [look["color"]] * len(Zs) if look.get("color") else [to_rgba(style_of(graph, 2 + k, zc)["color"], style_of(graph, 2 + k, zc)["alpha"]) for k in range(len(Zs))]
+    # 0.6.43 (#155): a surface's own colour map (the series list's Colour map), with its own colour bar
+    sets = graph.get("sets") or []
+    wanted = [(sets[2 + k] or {}).get("cmap") if 2 + k < len(sets) and isinstance(sets[2 + k], dict) else "" for k in range(len(Zs))]
+    maps = None
+    if any(wanted) and not look.get("color"):
+        from .graph import colormap
+        maps = [colormap({**graph, "palette": m, "cbarMin": None, "cbarMax": None}) if m else None for m in wanted]
     try:
-        tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors, look)
+        tri, sm = three.trisurf(ax, x, y, Zs, cmap, bool(graph.get("flat")), colors, look, maps)
     except (RuntimeError, ValueError):  # every point on one line: no triangles
         raise ValueError("A surface from points needs at least three points that do not lie on one line in X and Y.") from None
     allz = np.concatenate(Zs)
@@ -415,7 +422,18 @@ def trisurf_figure(fig, ax, table, graph, colors, size):
         for k, z in enumerate(Zs):
             ax.scatter(x, y, z, s=ps ** 2, color="#1F2A36", depthshade=False)
     leg = None
-    if sm is not None:
+    if maps:  # a colour bar for each mapped surface, side by side, titled with its name; the others in the legend
+        from .graph import colorbar
+        n = len(sm)
+        # each bar takes its room from the plot's side, so the last one made is nearest the plot: made in reverse, the
+        # first surface's bar comes first, with the Z axis's room before it
+        for i, (k, m) in enumerate(reversed(sm)):
+            colorbar(fig, m, ax, graph, names[2 + k], {"fontsize": size * 0.85}, size * 0.75, shrink=0.6 if n == 1 else max(0.35, 0.7 / n + 0.2), pad=0.2 if i == n - 1 else 0.06)
+        plain = [k for k in range(len(Zs)) if maps[k] is None]
+        if plain:
+            from matplotlib.patches import Patch
+            leg = ax.legend(handles=[Patch(color=colors[k % len(colors)], label=names[2 + k]) for k in plain], loc="upper left", bbox_to_anchor=(0.0, 1.0), frameon=False, fontsize=size * 0.85)
+    elif sm is not None:
         colorbar3d(fig, ax, sm, names[2], size, graph)
     else:
         from matplotlib.patches import Patch

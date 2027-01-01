@@ -162,15 +162,26 @@ def mesh(table, graph, overlays=()):
         norm = mc.Normalize(float(allz.min()), float(allz.max()))
         from .graph import style_of
         cols = [style_of(graph, 2 + k, cols[-2:] + cols[:-2])["color"] for k in range(len(Zs))]  # 0.6.21 (#136): each Z its own colour
+        sets = graph.get("sets") or []  # 0.6.43 (#155): a surface's own colour map, over its own Z range
+        own = [(sets[2 + k] or {}).get("cmap") if 2 + k < len(sets) and isinstance(sets[2 + k], dict) else "" for k in range(len(Zs))]
+        from .graph import colormap
+        maps = {k: colormap({**graph, "palette": m, "cbarMin": None, "cbarMax": None}) for k, m in enumerate(own) if m}
         for k, z in enumerate(Zs):
-            rgba = cmap(norm(z)) if len(Zs) == 1 else np.tile(mc.to_rgba(cols[k % len(cols)]), (len(z), 1))
+            if k in maps:
+                rgba = maps[k](mc.Normalize(float(z.min()), float(z.max()) if np.ptp(z) else float(z.min()) + 1)(z))
+            else:
+                rgba = cmap(norm(z)) if len(Zs) == 1 else np.tile(mc.to_rgba(cols[k % len(cols)]), (len(z), 1))
             out["parts"].append({"kind": "tris", "pos": np.c_[x, y, z].ravel().tolist(), "col": np.asarray(rgba)[:, :3].ravel().tolist(), "idx": t.ravel().tolist()})
             out["parts"].append({"kind": "points", "pos": np.c_[x, y, z].ravel().tolist(), "col": [0.12, 0.16, 0.21] * len(z), "size": 3})
         out["axes"] = {"x": axis(x.min(), x.max(), names[0]), "y": axis(y.min(), y.max(), names[1]), "z": axis(allz.min(), allz.max(), names[2] if len(Zs) == 1 else "Z")}
-        if len(Zs) == 1:
+        if len(maps) == 1:  # one mapped surface: its colour bar (the viewer has room for one); the others in the legend
+            (k, m), = maps.items()
+            out["colorbar"] = colorbar(m, Zs[k].min(), Zs[k].max(), names[2 + k])
+        elif len(Zs) == 1 and not maps:
             out["colorbar"] = colorbar(cmap, allz.min(), allz.max(), names[2])
-        else:
-            out["legend"] = [[names[2 + k], cols[k % len(cols)]] for k in range(len(Zs))]
+        plain = [k for k in range(len(Zs)) if k not in maps]
+        if len(Zs) > 1 and plain:
+            out["legend"] = [[names[2 + k], cols[k % len(cols)]] for k in plain]
         return out
     P = V[:, :3]
     if by == "rows":

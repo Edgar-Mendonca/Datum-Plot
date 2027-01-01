@@ -1123,6 +1123,10 @@ pub struct SetStyle {
     /// 0.6.27 (#141): the line's style: "" solid, "dashed", "dotted" or "dashdot".
     #[serde(default)]
     pub dash: String,
+    /// 0.6.43 (#155): a surface from points coloured by this colour map over its own Z range, with its own colour bar
+    /// ("" one colour, as `color`).
+    #[serde(default)]
+    pub cmap: String,
 }
 
 /// 0.4.17 (#59): the fill patterns offered (the engine draws each as a hatch).
@@ -1130,7 +1134,7 @@ pub const PATTERNS: [&str; 9] = ["diag", "rdiag", "horiz", "vert", "cross", "xcr
 
 impl Default for SetStyle {
     fn default() -> Self {
-        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, face: String::new(), fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None, dash: String::new() }
+        Self { show: true, color: String::new(), symbol: String::new(), size: 6.0, filled: true, line: None, width: 1.0, right: false, axis: 0, face: String::new(), fill: String::new(), edge: String::new(), marker_edge: String::new(), alpha: None, marker_filled: None, edge_alpha: None, marker_alpha: None, marker_edge_alpha: None, err_color: String::new(), pattern: String::new(), pattern_color: String::new(), pattern_alpha: None, pattern_width: None, dash: String::new(), cmap: String::new() }
     }
 }
 

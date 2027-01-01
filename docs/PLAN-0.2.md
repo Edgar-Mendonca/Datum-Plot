@@ -386,7 +386,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J44 | Testers' asks (GitHub #145–#148, PLAN-0.6.36): engineering and π axis numbers kept; data sets from other tables with every column and their automatic colours; tab group headlines. | ✅ 0.6.36 |
 | J45 | Testers' asks (GitHub #149, #150, PLAN-0.6.36): smooth touchpad zoom; a layout's font size as the least size of 3D graphs' text too, and the menu saying so. | ✅ 0.6.37 |
 | J46 | Testers' asks (GitHub #149, #151, #153, #154, PLAN-0.6.38): save before updating; zoomed graphs beside Format Graph; contour lines hidden by their surface; WebView2's pinch on. | ✅ 0.6.38 |
-| J47 | Idea (GitHub #155, later): a colour map for each of several surfaces from points, with a colour bar each. | later |
+| J47 | Tester's idea (GitHub #155, PLAN-0.6.40): a colour map for each of several surfaces from points, with a colour bar each. | ✅ 0.6.43 |
 | J48 | Testers' asks (GitHub #152, PLAN-0.6.38): memory use in the status bar. | ✅ 0.6.39 |
 | J49 | Independent review of 0.6.39 (PLAN-0.6.40): correct numbers (FFT Nyquist, strict study replay, DSC units, entered SD and N, TGA labels, infinity). | ✅ 0.6.40 |
 | J50 | Independent review of 0.6.39 (PLAN-0.6.40): full-precision results beside the text (DP-011); one value has no SD, SEM, CI (DP-006). | ✅ 0.6.41 |
@@ -726,5 +726,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.40** ✅ | Correct numbers: the spectrum's top-frequency amplitude, strict study replay, DSC enthalpy units, entered SD and N checked (J49) |
 | **0.6.41** ✅ | Full-precision results beside the rounded text, and no SD from one value (J50) |
 | **0.6.42** ✅ | Contour lines on 3D surfaces: a bounded grid at any data size, the grid lines back, and gaps handled locally (J51) |
+| **0.6.43** ✅ | A colour map and colour bar for each surface from points (J47) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

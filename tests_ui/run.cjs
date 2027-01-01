@@ -2469,6 +2469,30 @@ print(json.dumps([A.run("mlclass", t, [], {"y": 0, "method": m, "trees": 20}) fo
     check("the status bar shows the memory in use, the engines' share and the peak (0.6.39, #152)", !!mem && mem[0] === "Memory 412 MB" && mem[1].includes("240 MB") && mem[1].includes("520 MB"), JSON.stringify(mem));
     await q.close();
   }
+  // 0.6.43 (#155): a surface from points: a colour map for one surface, in the Plot page's series list
+  {
+    const q = await b.newPage({ viewport: { width: 1440, height: 900 } });
+    await q.addInitScript(([f, rd]) => {
+      window.__calls = [];
+      f = structuredClone(f); const t = f.state.project.tables[0], g = f.state.project.graphs[0];
+      Object.assign(t, { kind: "multi", rows: 3, sets: ["X", "Y", "Upper", "Lower"].map((n, i) => ({ title: n, entry: "rep", reps: 1, uid: i + 1 })), cols: [[null, null, null], [1, 2, 3], [2, 3, 1], [3, 4, 5], [0, 1, 0]], excluded: [] });
+      g.settings.column = "trisurf";
+      const m = { state: f.state, options: { theme: "light", autosave: 0, decimals: -1, reps: 3, entry: "rep", error: "sd", width: 80, height: 60, font: "Arial", fontSize: 10, dpi: 300, paper: "A4", dateOrder: "dmy", modulesAsked: true, langAsked: true }, templates: f.templates, recent: [], version: "test", render: rd, render_page: rd };
+      try { localStorage.setItem("guide-hint", "1"); } catch {}
+      window.__TAURI__ = { core: { invoke: async (c, a) => { window.__calls.push([c, a]); return c in m ? m[c] : c === "apply" ? f.state : null; } }, event: { listen: async () => () => {} } };
+    }, [fix, render]);
+    await q.goto(url); await q.waitForTimeout(900);
+    if (await q.$(".bs .back")) { await q.click(".bs .back"); await q.waitForTimeout(150); }
+    await q.click('.nav .nitem:has(span:text-is("Growth")) >> nth=1'); await q.waitForTimeout(300);
+    await q.click('.tabs button:text-is("Graph")'); await q.click('.ribbon .rb.big:has-text("Format Axes")'); await q.waitForTimeout(250);
+    await q.click('.dlg .dtabs button:has-text("Plot")'); await q.waitForTimeout(150);
+    const rows = await q.$$(".dlg .serieslist tbody tr");
+    const sel = rows.length > 2 ? await rows[2].$("select") : null;
+    if (sel) { await sel.selectOption("magma"); await q.waitForTimeout(150); }
+    const st = await q.evaluate(() => window.__calls.filter(x => x[0] === "apply").map(x => x[1].op.GraphSet?.settings?.sets).filter(Boolean).pop());
+    check("a surface from points takes its own colour map in the series list (0.6.43, #155)", !!sel && (st || []).some(s => s && s.cmap === "magma"), JSON.stringify([rows.length, st]));
+    await q.close();
+  }
   // 0.6.14 (D79, #123): a bubble graph's Plot page: the largest bubble's size
   {
     const q = await b.newPage({ viewport: { width: 1440, height: 900 } });

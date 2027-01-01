@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.6.43 — 2027-01-01
+
+A colour map and colour bar for each surface from points
+
+**New**
+- **A colour map for each surface** (surfaces from points, Format Graph › Plot): the list of surfaces has a **Colour map** column.
+  - Each surface takes one colour (as before) or a colour map over its own Z range.
+  - Each mapped surface gets its own colour bar, titled with its name, in the order of the list. The graph's colour bar settings apply to all of them.
+  - Surfaces in one colour stay in the legend.
+  - The interactive 3D view colours the surfaces the same way (with a colour bar when one surface is mapped).
+- The AI Link can set it too (a data set's `cmap`).
+
 ## 0.6.42 — 2026-12-31
 
 Contour lines on 3D surfaces: a bounded grid at any data size, the grid lines back, and gaps handled locally

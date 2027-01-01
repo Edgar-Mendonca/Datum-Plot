@@ -49,7 +49,7 @@
     "y": "The Y axis, as x (breakFrom and breakTo cut values out of the axis)",
     "y2": "The right Y axis, for data sets with right true; as x",
     "x.format": "Axis numbers: \"\" automatic, plain, sci, frac (0.25 → 25%), pct (25 → 25%), thou (12,500)",
-    "sets": "The data sets' look, by data set number: [{show, color (#hex, empty = the scheme), symbol, size, filled, line, width (line, points), right (second Y axis), axis (0 none, 3 or 4: a third or fourth Y axis), face (symbol fill), fill, edge, markerEdge, alpha (fill strength 0–1), markerFilled, edgeAlpha, markerAlpha, markerEdgeAlpha, errColor, pattern, patternColor, patternAlpha, patternWidth, dash (line style: \"\" solid, dashed, dotted, dashdot)}]; give only the data sets and fields to change",
+    "sets": "The data sets' look, by data set number: [{show, color (#hex, empty = the scheme), symbol, size, filled, line, width (line, points), right (second Y axis), axis (0 none, 3 or 4: a third or fourth Y axis), face (symbol fill), fill, edge, markerEdge, alpha (fill strength 0–1), markerFilled, edgeAlpha, markerAlpha, markerEdgeAlpha, errColor, pattern, patternColor, patternAlpha, patternWidth, dash (line style: \"\" solid, dashed, dotted, dashdot), cmap (a surface from points: its own colour map and colour bar, \"\" one colour)}]; give only the data sets and fields to change",
     "sets.symbol": "Symbol",
     "sets.pattern": "Fill pattern of bars, boxes and violins",
     "sets.dash": "Line style of XY data sets: \"\" solid, dashed, dotted, dashdot",
