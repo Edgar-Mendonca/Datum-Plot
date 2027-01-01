@@ -1,6 +1,8 @@
 # PLAN-0.7.1: second audit, and what to verify next
 
-Status: **questions open** (Q1–Q6 below). Written 2027-01-01 after 0.7.0.
+Status: **questions open** (Q1–Q8 below). Written 2027-01-01 after 0.7.0; reordered the same day at the user's
+request: finish the reference benchmarks first (NIST, then other published standards that help the modules and
+researchers), and the audit fixes and further verification after that.
 
 After 0.7.0 nothing was planned beyond the last NIST case. The user asked for an overall audit (anything to correct)
 and for more benchmarks, reviews and verifications. Four independent reviews were run on 0.7.0 (the engine's numbers,
@@ -74,57 +76,76 @@ atomic saves, worker crash handling, no deadlocks, undo invariants; the updater 
 
 Python line coverage is 95 % (570 tests).
 
-## 2. More verification and benchmarks (proposed)
+## 2. Part 1: finish NIST (checked on NIST's site, 2027-01-01)
 
-1. **NIST Nelson** (the last NIST case): needs fits with two X variables.
-2. **Reference results for the common tests** on the Verification page: t-tests, ANOVA (ordinary, Welch, repeated
-   measures, two-way), post-hoc tests, nonparametric tests, chi-square and Fisher, correlation, survival (log-rank,
-   Cox), logistic regression; published example datasets with their values computed once by R and stored with the
-   source and R version (the way 0.4.27–0.4.36 checked against R, but shown to users and run in CI).
-3. **Distribution accuracy**: P values and quantiles of the normal, t, F and chi-square far into the tails, checked
-   against 50-digit arithmetic (mpmath), as statistical software reviews do.
-4. **Awkward-data test set**: a classic published set of columns built to break statistics programs (huge and tiny
-   values, constant columns, missing values): every summary and correlation on it.
-5. **Graph baselines**: reference pictures of the main graph types; a change of more than a few pixels fails CI.
-6. **Speed and memory benchmarks**: fixed large tables (100 000 and 1 000 000 rows), timed and measured in CI with
-   limits, so a slowdown fails.
-7. **Fuzzing the importers and .dplot files** (random and damaged files must give a message, never a crash).
-8. **Windows install test in CI**: install the setup file silently, start the app, wait for the engine.
-9. **People**: native speakers review the Chinese, Japanese, French and Spanish texts; a screen-reader check; an
-   independent outside review again before 1.0.
+The NIST Statistical Reference Datasets (Standard Reference Database 140) have five groups. After 0.7.0:
 
-## 3. Releases (small steps, in this order)
+| Group | Datasets | In Datum Plot |
+|---|---|---|
+| Univariate summary statistics | 9 | all 9 ✅ |
+| One-way ANOVA | 11 | all 11 ✅ |
+| Linear regression | 11 | all 11 ✅ |
+| Nonlinear regression | 27 | 26 ✅; **Nelson** missing: log(Y) = b1 − b2·X1·exp(−b3·X2), a fit with **two X variables**, which the app cannot do yet |
+| Markov chain Monte Carlo | 6 | **none**: the posterior of a mean and SD (flat prior on μ and log σ), certified posterior mean, SD and 2.5/50/97.5 % quantiles of μ and σ; the app has no Bayesian estimate of a mean yet |
+
+Both gaps are new features that researchers can use on their own data, each checked by NIST:
 
 | Release | Content |
 |---|---|
-| **0.7.1** | Engine correctness: A1–A7 (A4 Tukey-Kramer and Dunnett from means and SDs, A3 Welch from means and SDs), each with a test against R or a hand value |
-| **0.7.2** | Window data safety: B1–B7 |
-| **0.7.3** | Shell robustness: C1–C8 |
-| **0.7.4** | Release pipeline: D1, D3–D8 (runtime folder named by content, pinned CPython with its hash, a hashed lock file, release gated on CI and the full tests on the shipped runtime, Windows lint, pinned actions and toolchain, a weekly audit) |
-| **0.7.5** | NIST Nelson (fits with two X variables) |
-| **0.7.6–0.7.8** | Verification page phase 2: distribution accuracy (2.3), reference results for the common tests (2.2), the awkward-data set (2.4) |
-| **0.8.x** | Graph baselines, speed and memory benchmarks, fuzzing, the Windows install test (2.5–2.8) |
-| D2 | Signing: see Q2 |
+| **0.7.1** | **Fits with several X variables**: Y (or a transform of Y) = f(X1, X2, …) with your equation, on a many-variables table (response surfaces, rate laws in temperature and concentration, dose and time); estimates, SEs, CIs, residuals; NIST Nelson from both starts on the Verification page (84 → 85 cases … both starts: 85 of 85 possible) |
+| **0.7.2** | **Bayesian estimate of a mean and SD** (Analyze › Column statistics): posterior mean, SD and credible intervals of μ and σ with the standard noninformative prior (exact, no sampling needed), beside the usual CI; NIST's six MCMC cases on the Verification page, including the hard ones with 13 and 14 constant leading digits |
 
-## 4. Questions
+## 3. Part 2: the NIST/SEMATECH e-Handbook of Statistical Methods (same site, public)
 
-**Q1.** This order: engine correctness first, then the window, the shell, the release pipeline, then new verification?
-Recommended: yes (wrong numbers and lost data before everything else).
+NIST's handbook has worked case studies with published data and results for many of the app's modules. Each release
+adds one group to Help › Verification (data shipped with the app, values as published) and fixes what it finds:
 
-**Q2 (signing, D2).** (a) Sign the checksum file with a free key now (the public half built into the app, the secret in
-the repository's GitHub secrets; the updater refuses an unsigned release), and buy a code-signing certificate for the
-installer later; (b) buy the certificate now (a yearly cost; also removes the Windows "unknown publisher" warning);
-(c) leave as is. Recommended: (a) now, (b) before 1.0.
+| Release | Handbook source | Modules checked |
+|---|---|---|
+| 0.7.3 | 1.3.5 quantitative techniques: t-tests, F and Bartlett and Levene tests, one- and two-factor ANOVA, chi-square, Kolmogorov-Smirnov, Anderson-Darling, Grubbs, runs test, autocorrelation | Compare groups, normality, outliers, equal variances |
+| 0.7.4 | 1.4.2 EDA case studies (normal and uniform numbers, random walk, cryothermometry, beam deflections, filter transmittance, standard resistor, heat flow meter, ceramic strength) | Descriptive statistics, distribution fits, runs and autocorrelation, multi-factor ANOVA |
+| 0.7.5 | 4.6 process modelling (load cell calibration, ultrasonic calibration with weights and transformations, thermal expansion of copper) and 5.6 DOE case studies (full and fractional factorial, response surface) | Calibration and inverse prediction, weighted and nonlinear fits, factorial analysis, response surfaces |
+| 0.7.6 | 6.6 process control (lithography, aerosol particle size) and 8 reliability (fatigue life: Weibull and lognormal), 7.2 tolerance intervals and percentiles | Control charts, capability, reliability/Weibull, tolerance intervals |
 
-**Q3 (two windows, C2).** (a) Each window keeps its own recovery file (simple); (b) make Datum Plot one process, a
-second file opening as another window (larger change). Recommended: (a).
+## 4. Part 3: other standards that help the modules and researchers
 
-**Q4 (reference values, 2.2).** Computing R's values needs R in this environment; it can be installed from the conda
-package channel, which the network already allows. Allow that? Recommended: yes (only to compute the stored values;
-nothing of R ships).
+| Release | Reference | What it gives users | Notes |
+|---|---|---|---|
+| 0.7.7 | **Distribution accuracy**: normal, t, F, chi-square, binomial and Poisson P values and quantiles far into the tails, against 50-digit arithmetic (mpmath) | Every P value and CI in the app is checked where software usually loses digits (P < 10⁻¹⁰, large df) | mpmath from the package index (allowed) |
+| 0.7.8 | **Physical constants (CODATA 2022)** in column formulas and the calculator (c, h, k_B, N_A, R, F, e …, with units), from the copy that comes with SciPy | Standard values without typing them; the value and its uncertainty cited | Offline |
+| 0.7.9 | **Classic published examples with book values**: enzyme kinetics (Michaelis-Menten on the puromycin data, Bates & Watts), agreement (Bland & Altman 1986), ROC AUC and its SE (Hanley & McNeil 1982), survival (Kaplan-Meier and log-rank on textbook data), dose-response ED50 | Each module shows it reproduces the published numbers | Values from the publications; R to cross-check (Q4) |
+| 0.7.10 | **Awkward-data test set**: a classic published set of columns built to break statistics programs | Summaries and correlations that survive huge, tiny, constant and missing values | Small, published |
+| later | **Measurement uncertainty (GUM)**: a tool that propagates uncertainties through a formula (by the GUM's first-order law and by Monte Carlo, JCGM 100/101), checked against the GUM's own worked examples | Uncertainty budgets for researchers and labs | New module; needs bipm.org allowed (Q6) |
 
-**Q5 (Verification page phase 2).** Show the new reference checks (2.2–2.4) on the Verification page beside NIST, or
-keep them as tests only? Recommended: on the page, in their own groups.
+## 5. Part 4: then the audit fixes and further verification
 
-**Q6 (release gating, D5).** Releases are made from this development branch, not `main`; gate the release workflow on
-the commit's CI being green (not on the branch name). Recommended: yes.
+After Parts 1–3 (the user's order): the engine fixes A1–A7, the window fixes B1–B7, the shell fixes C1–C8, the release
+pipeline D1–D8, then graph baselines, speed and memory benchmarks, fuzzing, a Windows install test, native-speaker
+and screen-reader reviews and an outside review before 1.0.
+
+## 6. Questions
+
+**Q1 (order).** Parts 1 → 2 → 3, then Part 4, as asked. One exception recommended: the four engine results that are
+wrong today (A1–A4: origin line comparison, two-way interaction, Welch and Tukey from entered means and SDs) are small
+fixes; do them as **0.7.1** and shift Part 1 by one (Nelson 0.7.2, MCMC 0.7.3, …)? Recommended: yes, so no one keeps
+getting those wrong numbers while the benchmarks are added.
+
+**Q2 (new features).** Fits with several X variables (0.7.1) and a Bayesian estimate of a mean and SD (0.7.2) are new
+analyses, needed to complete NIST. Agreed? Recommended: yes.
+
+**Q3 (handbook data).** Ship the handbook case-study data with the app, as the NIST files are (public, small)?
+Recommended: yes.
+
+**Q4 (R).** Allow installing R here through the conda package channel (already allowed) to cross-check published
+values? Nothing of R ships. Recommended: yes.
+
+**Q5 (Verification page).** Show every new reference group on Help › Verification beside NIST? Recommended: yes.
+
+**Q6 (uncertainty tool).** Plan the GUM uncertainty propagation tool (needs bipm.org allowed for its worked examples)?
+Recommended: yes, after Part 3.
+
+**Q7 (audit questions, for Part 4).** Signing (recommended: sign the checksum file with a free key now, a certificate
+before 1.0); two windows (recommended: one recovery file per window); release gate (recommended: green CI on the
+commit).
+
+**Q8 (constants).** CODATA constants in formulas (0.7.8)? Recommended: yes.
