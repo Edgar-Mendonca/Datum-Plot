@@ -1,0 +1,123 @@
+{
+  "id": "plot",
+  "name": "Datum Plot",
+  "accent": "#0E8C7F",
+  "logo": "docs/brand/datum-plot-icon.svg",
+  "tagline": "Analyse data and make publication-ready graphs: statistics, regression, curve fitting and page layouts, in one app for Windows.",
+  "for": "Scientists, researchers, lab teams and students.",
+  "about": [
+    "Datum Plot keeps data, analyses and graphs linked. Type or paste data into a table, choose an analysis, and the results and the graph follow; change a value and everything updates.",
+    "It covers the statistics most lab and research work needs, from t-tests and ANOVA to regression and curve fitting, explains each result in plain words with ready methods text, and makes figures ready for a journal: multi-panel layouts at journal sizes, exported as PNG, TIFF, SVG, PDF or EPS. Python runs inside the app, with nothing else to install, and a built-in console lets you run your own code on the data."
+  ],
+  "steps": [
+    {
+      "title": "Enter the data",
+      "text": "Choose a table for your kind of data and type, paste or import it (CSV, TXT, .xlsx, .pzfx, .h5, .nc, plate readers, many runs at once)."
+    },
+    {
+      "title": "Analyse",
+      "text": "Pick a test or a fit; the results, P values and methods text open on a results sheet linked to the data, and fits are drawn on the graph."
+    },
+    {
+      "title": "Graph and export",
+      "text": "Style the graph, lay out the figure and export it at journal size."
+    }
+  ],
+  "highlights": [
+    "A linked chain: data tables → analyses → results → graphs → layouts. Change a value and every result and graph updates.",
+    "Data tables for every kind of experiment (XY, groups, two factors, counts, survival, nested, many variables) and worksheets with units and column formulas that update as the data change; dates and times in the X column, drawn on date axes.",
+    "Import CSV, TXT, .xlsx, .pzfx, .h5 and .nc files, plate readers and many runs at once; large data sets stay quick.",
+    "Statistics: descriptive, normality, outliers, t-tests, nonparametric tests, one- and two-way ANOVA with multiple comparisons, Bayes factors, repeated measures and mixed-effects models, multiple t-tests with false discovery rates and volcano plots, nested t-tests and ANOVA, contingency tables, correlation, power, Bland-Altman, ROC, and survival analysis (Kaplan-Meier, log-rank, hazard ratios); three-way ANOVA, ANCOVA, agreement (Cohen's kappa, McNemar) and bootstrap confidence intervals.",
+    "Linear regression and curve fitting, IC50 and EC50 with a model library or your own equation, global fits and model comparison, smoothing splines; multiple, logistic and Poisson regression, principal components and clustering on tables of many variables.",
+    "Matrices and 3D: contour maps, heat maps, 3D surfaces and 3D scatter, vector fields, polar, ternary, bubble, radar and waterfall graphs, and surface fits (plane, quadratic, cubic, 2D Gaussian).",
+    "Peaks and signals: find peaks above a baseline, fit Gaussian, Lorentzian or Voigt peaks, Fourier spectra and filters, wavelet scalograms and spectrograms.",
+    "Quality: control charts (individuals, X̄–R, X̄–S, p) with capability, and two-level factorial designs with their effects.",
+    "Materials testing: tensile tests, Weibull strength, Arrhenius activation energies, S–N fatigue curves, and DSC/TGA thermal analysis (onsets, enthalpies, mass loss).",
+    "Publication graphs: error bars (mean or median), axis breaks (XY and column graphs), a second Y axis, annotations, colour-blind-safe colours, multi-panel figures and insets.",
+    "Page layouts at journal sizes, posters and slides; graphs pasted into documents, slides and workbooks that open again in Datum Plot with a double-click (Windows); export as PNG or TIFF (with CMYK), SVG, PDF or EPS, every graph as slides (.pptx or .odp), or a document with graphs, results and methods (.docx or .odt); tables and results as a workbook (.xlsx or .ods).",
+    "Interactive graphs: zoom, pan, drag notes, exclude points with a right-click, and the statistics of any region.",
+    "A Python console inside the app, with your tables as pandas DataFrames and a built-in guide; your own saved analyses, analysis templates, batch processing and notebook export.",
+    "Safe and sturdy: projects never run code, saves never leave half-written files, damaged files open or explain why, and updates are checked against their checksums.",
+    "A step-by-step guide with pictures in English, Chinese and French (Help › Guide), blank starts with or without a graph, and over twenty sample projects to learn from, grouped by subject.",
+    "Free and open source (MIT), Windows first, installs in seconds with Python inside, and updates itself.",
+    "Read the points of a published graph from its picture into a table.",
+    "AI Link: your own AI assistant (Claude Desktop or Claude Code, through MCP) reads and changes the project you have open; every change shows at once and is one Undo step, and only this computer can reach it.",
+    "AI Link: the assistant chooses an analysis that suits your table, runs it with the options you ask for, and reads the results, checks and methods text back to you.",
+    "AI Link: the assistant formats graphs the way you ask (size, fonts, axes, colours, legend), looks at the finished graph to check its own work, and saves it as a picture file.",
+    "AI Link: every ribbon command has a tool, so the assistant can also build figure layouts, import data files, export the project as a workbook, slides, a document or a notebook, and open projects, always asking before it replaces anything.",
+    "Modules: the tools of your field (life sciences, engineering and materials, quality) beside the core; switch off the ones you do not need, and projects that use them keep working.",
+    "3D surfaces that are lit, with contour shadows on the floor and walls, and surfaces straight from scattered X, Y, Z points.",
+    "3D bars for grouped and matrix tables, 3D lines for paths and trajectories, and several surfaces in one 3D plot.",
+    "Turn and zoom 3D graphs with the mouse in a viewer drawn by the graphics card, then give the printed graph the angle you like.",
+    "3D surfaces, surfaces through scattered points, 3D lines, bars, scatter and waterfalls, with eight ready-made 3D examples and a 3D tab in the ribbon.",
+    "A Home page with a picture of every one of the 34 ready-made examples, sorted by field.",
+    "A ribbon with its tools in plain sight, a list of undo steps by name, and tools to arrange page layouts.",
+    "A Modules tab with the tools of each field you work in: life sciences, engineering and materials, quality.",
+    "Curve fits with limits on parameters, Poisson and 1/SD² weights, and prediction bands.",
+    "Sixty curve-fitting models in nine categories, each with its equation and a picture, and your own saved functions.",
+    "Your changes are safe: opening an example or another project asks to save them first.",
+    "Ticks and axis lines as a journal asks for them: their length and width, and minor ticks by number or step.",
+    "Twelve colour maps, any of them reversed, and a colour bar you can place, size and title.",
+    "Small vector files for big heat maps and surfaces, and your own .mplstyle style files.",
+    "Curve fits with errors in X and Y (orthogonal distance), and implicit fits of circles, ellipses and any equation f(X, Y) = 0.",
+    "Peak baselines by asymmetric least squares, a rolling ball, or anchor points you drag on the graph.",
+    "Fitting several overlapping peaks at once, each its own shape, with each peak's area and share; checked against certified reference values.",
+    "Region tools on the graph: move and resize a region for live statistics, areas, quick fits, peaks and spectra, then keep it as an analysis.",
+    "Signal tools: spectra, filters, envelope, correlation, convolution and deconvolution, power spectral density, signal-to-noise, rise and fall times.",
+    "Reshape tables: stack and unstack, split by a group, reduce rows, remove duplicates and fill gaps, each as a linked new table.",
+    "Pivot tables, joining tables by a key column, row and column statistics and filters, each as a linked new table.",
+    "Matrix tools: grid scattered X, Y, Z points, then transpose, rotate, expand, shrink, crop or profile the matrix.",
+    "Distribution fitting (normal, log-normal, Weibull, gamma and more) compared by AIC, with goodness-of-fit tests; partial correlation.",
+    "Multivariate statistics checked against R: MANOVA, discriminant analysis, factor analysis and stepwise regression.",
+    "The window in five languages: English, 简体中文, 日本語, Français and Español; statistical terms stay in English with their meaning in a tip, and graphs stay in English unless you ask.",
+    "Machine learning: classification and regression with cross-validation, which predictors matter and predictions for new rows, and redundancy analysis.",
+    "Graphs that draw data sets of several tables, each with its own X values; tick labels divided by π or 1000, or with engineering prefixes; each 3D and matrix graph's own options.",
+    "Help › Verification runs every NIST Statistical Reference Dataset (91 reference problems with certified answers: summary statistics, ANOVA, linear and nonlinear regression, Bayesian estimation) through the app's own analyses and shows how many digits of each value agree, with a report.",
+    "Nonlinear regression with several X variables: type your own equation in Y (or log Y) and X1, X2 …, with standard errors, confidence intervals and residuals.",
+    "A Bayesian estimate of each mean and SD beside the usual statistics: posterior means and credible intervals, computed exactly."
+  ],
+  "screenshots": [
+    "docs/images/graph.png",
+    "docs/images/table.png"
+  ],
+  "roadmap": [
+    {
+      "v": "0.7.x",
+      "title": "Reference case studies",
+      "when": "Next",
+      "items": [
+        "Worked examples from the NIST/SEMATECH e-Handbook of Statistical Methods for t-tests, variances, ANOVA, normality and outliers",
+        "Calibration, control charts, capability, reliability and designed experiments checked the same way"
+      ]
+    },
+    {
+      "v": "0.7.x",
+      "title": "More standards",
+      "when": "Soon",
+      "items": [
+        "P values checked far into the tails",
+        "Physical constants (CODATA) in formulas",
+        "Classic published examples for kinetics, agreement, ROC, survival and dose-response"
+      ]
+    },
+    {
+      "v": "0.7.x",
+      "title": "More languages in the guide",
+      "when": "Later",
+      "items": [
+        "The guide in Japanese and Spanish",
+        "Native speakers' review of the translations"
+      ]
+    },
+    {
+      "v": "1.0.0",
+      "title": "Stable",
+      "when": "Goal",
+      "items": [
+        "Signed installer",
+        "Mac and Linux versions",
+        "Image profiles and measurements"
+      ]
+    }
+  ]
+}
