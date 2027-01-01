@@ -28,6 +28,10 @@ class Verification(unittest.TestCase):
                 self.assertTrue(c["pass"] or c["flagged"], c["name"])
         self.assertEqual(self.r["failed"], 0)
 
+    def test_file_names_differ_on_windows(self):
+        names = [f.lower() for f in os.listdir(verify.HERE)]
+        self.assertEqual(len(names), len(set(names)), "two data files differ only by case")
+
     def test_scoring(self):
         self.assertEqual(verify.lre(1.0, "1.00000000000000", 15), 15.0)
         self.assertAlmostEqual(verify.lre(1.001, "1", 15), 3.0, places=6)

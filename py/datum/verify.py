@@ -177,8 +177,9 @@ HB = "https://www.itl.nist.gov/div898/handbook/eda/section3/"  # not text
 
 
 def hb_data(name):
-    """A handbook data file (as published): the rows after the dashed line."""
-    with open(os.path.join(HERE, name + ".dat"), encoding="latin-1") as f:
+    """A handbook data file (as published, saved as hb_<name>.dat: Windows does not tell NIST's Lew.dat from the
+    handbook's lew.dat): the rows after the dashed line."""
+    with open(os.path.join(HERE, "hb_" + name + ".dat"), encoding="latin-1") as f:
         L = f.read().split("\n")
     i = max(j for j, s in enumerate(L) if s.strip() and set(s.strip()) == {"-"})
     return [[float(v) for v in s.split()] for s in L[i + 1:] if s.strip()]
