@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.7.5 — 2027-01-01
+
+An interval for quadratic calibrations, weights 1/X^k, and the handbook's process-modelling examples on Help › Verification
+
+**New**
+- **Calibration with a quadratic fit** now gives each unknown's SD (s_x0) and 95% interval (before: "—"). The interval's ends are the concentrations where the 95% prediction bounds meet the unknown's response, as in the NIST/SEMATECH e-Handbook (section 4.6.1.10); it need not be symmetric.
+- **Weights 1/X^k** with any power k, for measurements whose scatter grows as a power of X:
+  - in Linear regression and the curve fits (Weighting › 1/X^k);
+  - in Calibration (Weighting › 1/x^k, beside 1/x and 1/x²).
+- **Linear regression**: a weighted line's prediction band now uses the weights the fit used.
+- **Help › Verification** adds three handbook process-modelling examples, all agreeing:
+  - the load cell calibration: load 1705106 ± 593 for a new deflection;
+  - the Alaska pipeline line, unweighted;
+  - the Alaska pipeline line weighted 1/X^1.5.
+- 113 cases in all: 111 agree, and the same 2 fits from a far-off start say they failed.
+
 ## 0.7.4 — 2027-01-01
 
 Eight NIST/SEMATECH e-Handbook case studies on Help › Verification, the 95% CI of the SD and the normal PPCC

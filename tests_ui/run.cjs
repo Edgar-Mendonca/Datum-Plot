@@ -578,9 +578,13 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   check("Linear Regression opens its options", ((await p.textContent(".dlg header")) || "").includes("Linear regression"));
   await p.fill('.dlg input[placeholder="end"]', "10");
   await p.press('.dlg input[placeholder="end"]', "Tab");
+  // 0.7.5: weights 1/X^k with their power
+  await p.selectOption('.dlg select:has(option[value="xpower"])', "xpower"); await p.waitForTimeout(60);
+  await p.fill('.dlg input[title^="The weight of each point is 1/X^k"]', "1.5"); await p.press('.dlg input[title^="The weight of each point is 1/X^k"]', "Tab");
   await p.click(".dlg .btn.pri");
   await p.waitForTimeout(200);
   const add = (await ops()).find(o => o.AddAnalysis);
+  check("Linear regression takes weights 1/X^k with their power (0.7.5)", add && add.AddAnalysis.analysis.options.weight === "xpower" && add.AddAnalysis.analysis.options.wpower === 1.5, JSON.stringify(add && add.AddAnalysis.analysis.options));
   check("OK adds the analysis with its fit range, drawn on the graph", add && add.AddAnalysis.analysis.kind === "linear" && add.AddAnalysis.analysis.options.xmax === 10 && add.AddAnalysis.overlay === true, JSON.stringify(add));
   // 0.4.11 (B38): IC50 / EC50 offers its options and adds an analysis drawn on the graph
   await reset();

@@ -83,5 +83,43 @@ class HandbookStatistics(unittest.TestCase):
         self.assertIn(["Equal to the median (left out)", str(sum(v == np.median(y) for v in y))], t["rows"])
 
 
+    def test_power_weights(self):  # 0.7.5: 1/X^k in Linear regression equals weighted least squares by hand
+        x = np.linspace(1, 20, 30)
+        y = 2 + 0.8 * x + RNG.normal(0, 0.05, 30) * x ** 0.75
+        T = {"kind": "xy", "rows": 30, "excluded": [], "rowTitles": [], "sets": [{"title": "Y", "entry": "rep", "reps": 1}], "cols": [list(x), list(y)]}
+        r = A.run("linear", T, [0], {"model": "line", "weight": "xpower", "wpower": 1.5})
+        w = x ** -1.5
+        Xd = np.c_[np.ones(30), x]
+        b = np.linalg.solve(Xd.T @ (Xd * w[:, None]), Xd.T @ (w * y))
+        self.assertAlmostEqual(cell(r, "Slope")[1], b[1], places=10)
+        self.assertAlmostEqual(cell(r, "Y-intercept")[1], b[0], places=10)
+        with self.assertRaises(ValueError):
+            A.run("linear", dict(T, cols=[list(x - 5), list(y)]), [0], {"model": "line", "weight": "xpower", "wpower": 1})
+
+    def test_quadratic_calibration_interval(self):  # 0.7.5: the interval inverts the prediction bounds (checked by brute force)
+        from datum import chem
+        x = np.repeat([1.0, 2, 4, 6, 8, 10], 2)
+        y = 0.1 + 0.5 * x - 0.01 * x ** 2 + RNG.normal(0, 0.02, len(x))
+        T = {"kind": "xy", "rows": len(x) + 1, "excluded": [], "rowTitles": [""] * len(x) + ["S"], "sets": [{"title": "R", "entry": "rep", "reps": 1}, {"title": "U", "entry": "rep", "reps": 1}],
+             "cols": [list(x) + [None], list(y) + [None], [None] * len(x) + [2.5]]}
+        r = A.run("calibration", T, [0, 1], {"model": "quadratic"})
+        u = [tb for tab in r["tabs"] for tb in tab["tables"] if tb["title"] == "Unknown samples"][0]
+        x0, sx0 = u["values"][0][3], u["values"][0][4]
+        X = np.c_[np.ones_like(x), x, x * x]
+        beta = np.linalg.lstsq(X, y, rcond=None)[0]
+        s = np.sqrt(np.sum((y - X @ beta) ** 2) / (len(x) - 3))
+        cov = s * s * np.linalg.inv(X.T @ X)
+        t = st.t.ppf(0.975, len(x) - 3)
+        grid = np.linspace(x0 - 2, x0 + 2, 400001)
+        R = np.c_[np.ones_like(grid), grid, grid * grid]
+        band = t * np.sqrt(s * s + np.einsum("ij,jk,ik->i", R, cov, R))
+        inside = grid[np.abs(R @ beta - 2.5) <= band]  # every concentration whose prediction band holds 2.5
+        self.assertAlmostEqual(2 * t * sx0, inside.max() - inside.min(), places=4)  # s_x0 is the interval's width / 2t
+        lo_, hi_ = (float(v) for v in u["rows"][0][5].split(" to "))
+        self.assertAlmostEqual(lo_, inside.min(), places=3)  # the interval shown: its true ends (it need not be symmetric)
+        self.assertAlmostEqual(hi_, inside.max(), places=3)
+        self.assertIsNotNone(chem.quad_interval(beta, cov / 1, s, t, 2.5, 1, x0, lambda v: 1.0, 9))
+
+
 if __name__ == "__main__":
     unittest.main()

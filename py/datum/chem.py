@@ -15,6 +15,34 @@ from . import stats
 from .analysis import g, name_of, result
 
 
+def quad_interval(beta, cov, s, t, y0, k, x0, w, span):
+    """0.7.5: the single-use 95 % interval of a quadratic calibration's unknown: the concentrations either side of x0
+    where the prediction bounds of a new mean of k responses meet y0 (NIST e-Handbook 4.6.1.10), or None."""
+    from scipy.optimize import brentq
+    f = lambda v: beta[0] + beta[1] * v + beta[2] * v * v
+    def sp(v):
+        r = np.array([1.0, v, v * v])
+        return math.sqrt(s * s / (k * w(v)) + float(r @ cov @ r))
+    up = lambda v: f(v) + t * sp(v) - y0
+    dn = lambda v: f(v) - t * sp(v) - y0
+    rising = beta[1] + 2 * beta[2] * x0 > 0
+    a_fun, b_fun = (up, dn) if rising else (dn, up)  # on a rising curve the upper bound meets y0 below x0
+    try:
+        step = max(abs(span), abs(x0), 1e-12) * 1e-3
+        def root(fun, sign):
+            v = x0
+            for _ in range(200):
+                nv = v + sign * step
+                if fun(nv) * fun(x0) < 0:
+                    return brentq(fun, min(v, nv), max(v, nv), xtol=1e-14 * max(1.0, abs(x0)), maxiter=200)
+                v = nv
+            return None
+        lo_, hi_ = root(a_fun, -1), root(b_fun, 1)
+        return (lo_, hi_) if lo_ is not None and hi_ is not None else None
+    except (ValueError, ZeroDivisionError):
+        return None
+
+
 def calibration(table, ks, o):
     if len(ks) < 1:
         raise ValueError("Choose the standards' data set (and the unknowns' as the second).")
@@ -37,9 +65,13 @@ def calibration(table, ks, o):
     if levels < npar + 1:
         raise ValueError(f"The standards need at least {npar + 1} concentrations for this line ({levels} here).")
     if weight != "none" and np.any(x <= 0):
-        raise ValueError("Weighting by 1/x or 1/x² needs every standard's concentration above 0 (leave the blank out, or do not weight).")
-    wts = np.ones_like(x) if weight == "none" else (1 / x if weight == "1/x" else 1 / x ** 2)
-    wts = wts * len(x) / wts.sum()  # scaled to sum to n (Miller & Miller)
+        raise ValueError("Weighting by a power of x needs every standard's concentration above 0 (leave the blank out, or do not weight).")
+    # 0.7.5 (NIST e-Handbook 4.6.2.5): any power of x, 1/x^k ("power", k = wpower); 1/x and 1/x² are k = 1 and 2
+    kpow = 0.0 if weight == "none" else 1.0 if weight == "1/x" else 2.0 if weight == "1/x2" else float(o.get("wpower") or 1)
+    wfun = (lambda v: np.ones_like(np.asarray(v, float))) if weight == "none" else (lambda v: 1 / np.asarray(v, float) ** kpow)
+    wts = wfun(x)
+    wscale = len(x) / wts.sum()
+    wts = wts * wscale  # scaled to sum to n (Miller & Miller)
     cols = {"linear": [np.ones_like(x), x], "origin": [x], "quadratic": [np.ones_like(x), x, x ** 2]}[model]
     X = np.column_stack(cols)
     W = np.sqrt(wts)
@@ -103,13 +135,19 @@ def calibration(table, ks, o):
                 roots = [(-c1 + s * math.sqrt(disc)) / (2 * c2) for s in (1, -1)] if disc >= 0 and c2 != 0 else []
                 inr = [v for v in roots if lo - 0.1 * (hi - lo) <= v <= hi + 0.1 * (hi - lo)]
                 x0 = min(inr, key=lambda v: abs(v - (lo + hi) / 2)) if inr else (roots[0] if roots else float("nan"))
+                # 0.7.5 (NIST e-Handbook 4.6.1.10): the interval inverts the 95 % prediction bounds of a new response:
+                # the concentrations where f(x) ± t·σp(x) = y0, σp² = s²/(k·w(x)) + x'Cov x
                 sx0 = float("nan")
+                lo_hi = quad_interval(beta, cov, syx, t, y0, kk, x0, lambda v: float(wfun(v)) * wscale, hi - lo) if math.isfinite(x0) and (weight == "none" or x0 > 0) else None
+                if lo_hi:
+                    ci_q = lo_hi
+                    sx0 = (lo_hi[1] - lo_hi[0]) / (2 * t)
             else:
                 x0 = (y0 - a) / slope
-                w0 = 1.0 if weight == "none" else (1 / x0 if weight == "1/x" else 1 / x0 ** 2) * len(x) / float(np.sum(1 / x if weight == "1/x" else 1 / x ** 2)) if x0 > 0 else float("nan")
+                w0 = 1.0 if weight == "none" else float(wfun(x0)) * wscale if x0 > 0 else float("nan")
                 term = 1 / (kk * w0) + (1 / np.sum(wts) if model == "linear" else 0) + (y0 - (a + slope * xw if model == "linear" else 0)) ** 2 / (slope ** 2 * (sxx if model == "linear" else float(np.sum(wts * x ** 2))))
                 sx0 = abs(syx / slope) * math.sqrt(term) if math.isfinite(term) and term > 0 else float("nan")
-            ci = f"{g(x0 - t * sx0, 4)} to {g(x0 + t * sx0, 4)}" if math.isfinite(sx0) else "—"
+            ci = (f"{g(ci_q[0], 4)} to {g(ci_q[1], 4)}" if model == "quadratic" else f"{g(x0 - t * sx0, 4)} to {g(x0 + t * sx0, 4)}") if math.isfinite(sx0) else "—"
             note = ("below the LOD" if lod is not None and x0 < lod else "below the LOQ" if loq is not None and x0 < loq else
                     "below the lowest standard (extrapolated)" if x0 < lo else "above the highest standard (extrapolated): dilute and measure again" if x0 > hi else "within the standards")
             flags += note != "within the standards"

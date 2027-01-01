@@ -364,10 +364,16 @@ def deming(x, y, ratio=1.0):
     return b, a, se[0], se[1]
 
 
-def weights(y, o, sd=None):
+def weights(y, o, sd=None, x=None):
     """The weight of each point's squared residual: 1/Y² (relative errors), 1/Y (Poisson, counts; 0.4.56) or 1/SD²
-    (0.4.56: the SD of each X's replicates or the SD typed in; `sd` given), or None (ordinary least squares)."""
+    (0.4.56: the SD of each X's replicates or the SD typed in; `sd` given), 0.7.5 (NIST e-Handbook 4.6.2.5) 1/X^k
+    ("xpower", k = wpower; `x` given, every X above 0), or None (ordinary least squares)."""
     w = o.get("weight")
+    if w == "xpower" and x is not None:
+        x = np.asarray(x, float)
+        if np.any(x <= 0):
+            raise ValueError("Weights 1/X^k need every X above 0.")
+        return 1 / x ** float(o.get("wpower") or 1)
     if w == "1/y2":
         return 1 / np.maximum(y * y, 1e-300)
     if w == "1/y":
@@ -422,7 +428,7 @@ def linear(table, ks, o):
             fits.append((k, x, y, lambda v, a=a, b=b: a + b * v, None))
             plots.append(residual_plot(f"Residuals · {name}", x, res, c))
             continue
-        w = weights(y, o)
+        w = weights(y, o, x=x)
         r, X = ols(x, y, model, order, w)
         n, p = len(x), len(r.params)
         t = st.t.ppf(0.975, r.df_resid)
@@ -458,7 +464,8 @@ def linear(table, ks, o):
                                  ["Residual", g(r.ssr), g(int(r.df_resid)), g(r.ssr / max(r.df_resid, 1)), "", ""], ["Total", g(r.ssr + r.ess), g(int(r.df_model + r.df_resid)), "", "", ""]]})
         details.append({"title": f"Runs test · {name}", "columns": ["Runs", "P (too few runs)"], "rows": [[g(runs), pv(prun)]]})
         xs = grid(x)
-        pw = None if w is None else 1 / np.maximum(r.predict(X(xs)) ** 2, 1e-300)  # 0.4.32: a weighted line's prediction band
+        # 0.4.32: a weighted line's prediction band; 0.7.5 (the audit's A8): with the weights the fit used, 1/Ŷ² or 1/X^k
+        pw = None if w is None else (weights(None, o, x=np.maximum(xs, 1e-300)) if o.get("weight") == "xpower" else 1 / np.maximum(r.predict(X(xs)) ** 2, 1e-300))
         pr = r.get_prediction(X(xs), weights=pw).summary_frame(alpha=0.05)
         if model == "line":
             eq = f"Y = {g(b, 4)}·X {'+' if a >= 0 else '−'} {g(abs(a), 4)}"
@@ -484,7 +491,7 @@ def linear(table, ks, o):
     what = {"line": "a straight line by least squares", "origin": "a straight line through the origin", "poly": f"a polynomial of order {order}", "deming": "Deming regression (errors in X and Y)"}[model]
     rng = "" if o.get("xmin") is None and o.get("xmax") is None else f" over X from {g(o.get('xmin')) if o.get('xmin') is not None else 'the start'} to {g(o.get('xmax')) if o.get('xmax') is not None else 'the end'}"
     return result("Linear regression", " ".join(answers) or "No fit.", tabs, checks, plots=plots, curves=curves,
-                  methods=f"Data were fitted with {what}{rng} ({'every replicate' if o.get('points', 'each') == 'each' else 'means'}{', weighted by 1/Y²' if o.get('weight') == '1/y2' else ''}) using Datum Plot (Python, statsmodels).",
+                  methods=f"Data were fitted with {what}{rng} ({'every replicate' if o.get('points', 'each') == 'each' else 'means'}{', weighted by 1/Y²' if o.get('weight') == '1/y2' else f", weighted by 1/X^{g(float(o.get('wpower') or 1), 3)}" if o.get('weight') == 'xpower' else ''}) using Datum Plot (Python, statsmodels).",
                   legend="Lines show the best fit; shaded bands the 95% confidence interval of the line.",
                   code="import numpy as np, statsmodels.api as sm\nx, y = np.array([...]), np.array([...])\nr = sm.OLS(y, sm.add_constant(x)).fit()\nprint(r.summary())")
 
@@ -616,7 +623,7 @@ def tried_starts(model, p0, free, x, y, n, seed=0):
 
 
 def fit_one(model, guess, x, y, o, sd=None):
-    w = weights(y, o, sd)
+    w = weights(y, o, sd, x)
     w = None if w is None else np.sqrt(w)  # lmfit weighs the residual itself
     p0 = start(model, guess, x, y, o)
     init = o.get("init") or {}
@@ -783,7 +790,7 @@ def odr(r, model, x, y, o, sd=None):
     ratio = float(o.get("xyratio") or 1)
     if not math.isfinite(ratio) or ratio <= 0:
         raise ValueError("the ratio of the SD of X to the SD of Y must be above 0")
-    w = weights(y, o, sd)
+    w = weights(y, o, sd, x)
     sy = np.ones_like(y) if w is None else 1 / np.sqrt(w)
     sx = ratio * sy
     n, p = len(x), len(names)
@@ -820,7 +827,7 @@ def aicc_of(ss, n, k):
     return n * math.log(ss / n) + 2 * k + (2 * k * (k + 1) / (n - k - 1) if n - k - 1 > 0 else float("inf")) if ss > 0 else float("nan")
 
 
-WEIGHTED = {"1/y2": ", weighted by 1/Y²", "1/y": ", weighted by 1/Y (Poisson)", "sd": " to the means at each X, weighted by 1/SD²"}
+WEIGHTED = {"xpower": ", weighted by 1/X^k", "1/y2": ", weighted by 1/Y²", "1/y": ", weighted by 1/Y (Poisson)", "sd": " to the means at each X, weighted by 1/SD²"}
 BANDS = {"ci": "shaded bands the 95% confidence band", "pi": "dashed lines the 95% prediction band", "both": "shaded bands the 95% confidence band and dashed lines the 95% prediction band", "none": "no bands"}
 
 
@@ -877,7 +884,7 @@ def nonlinear(table, ks, o):
             rows.append([pn, g(par.value), g(se) if se is not None and par.vary else ("fixed" if not par.vary else "—"), ci])
         res = y - r.best_fit
         ss = wss(y, r.best_fit, o, sd)  # 0.4.32: weighted when chosen, as R's nls reports
-        ww = weights(y, o, sd)
+        ww = weights(y, o, sd, x)
         ww = np.ones_like(y) if ww is None else ww
         ybar = float(np.sum(ww * y) / np.sum(ww))
         r2 = 1 - ss / float(np.sum(ww * (y - ybar) ** 2)) if np.ptp(y) else float("nan")
@@ -1112,7 +1119,7 @@ def global_fit(table, model, guess, done, o, shared):
             for i, s_ in enumerate(starts):
                 P.add(f"{n}_{i}", value=s_[n].value, vary=s_[n].vary)
     vals = lambda P, i: {n: P[n].value if n in shared else P[f"{n}_{i}"].value for n in model.param_names}
-    wy = [1.0 if (w := weights(y, o, sd)) is None else np.sqrt(w) for _, x, y, _, _, sd in done]  # 0.4.32: weighted as the separate fits
+    wy = [1.0 if (w := weights(y, o, sd, x)) is None else np.sqrt(w) for _, x, y, _, _, sd in done]  # 0.4.32: weighted as the separate fits
     r = minimize(lambda P: np.concatenate([(model.eval(x=x, **vals(P, i)) - y) * wy[i] for i, (_, x, y, _, _, _) in enumerate(done)]), P)
     ssg, N = float(np.sum(r.residual ** 2)), sum(len(d[1]) for d in done)
     dfg = N - r.nvarys

@@ -240,7 +240,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
           {/* 0.5.6 (K5): calibration and unknowns */}
           <Show when={kind === "calibration"}>
             <label>Line</label><Pick value={o().model ?? "linear"} set={v => put("model", v)} options={[["linear", "Straight line"], ["origin", "Straight line through zero"], ["quadratic", "Quadratic"]]} />
-            <label>Weighting</label><Pick value={o().weight ?? "none"} set={v => put("weight", v)} options={[["none", "None (equal scatter at every concentration)"], ["1/x", "1/x"], ["1/x2", "1/x² (scatter grows with the concentration)"]]} />
+            <label>Weighting</label><Pick value={o().weight ?? "none"} set={v => put("weight", v)} options={[["none", "None (equal scatter at every concentration)"], ["1/x", "1/x"], ["1/x2", "1/x² (scatter grows with the concentration)"], ["power", "1/x^k (choose k)"]]} />
+            {o().weight === "power" && <><label>Power k</label><input type="number" step="0.1" style={{ width: "80px" }} title="The weight of each point is 1/X^k (0.7.5)" value={o().wpower ?? 1} onChange={e => { const v = +e.currentTarget.value; if (Number.isFinite(v) && v > 0) put("wpower", v); }} /></>}
             <label /><span class="muted">Tick the standards first, then the unknowns (one sample per row, its row title the sample's name, X left empty).</span>
           </Show>
           {/* 0.4.75 (B51): MANOVA, discriminant and factor analysis */}
@@ -503,7 +504,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Model</label><span class="inline"><Pick value={o().model} set={v => put("model", v)} options={[["line", "Straight line (least squares)"], ["origin", "Straight line through the origin"], ["poly", "Polynomial"], ["deming", "Deming (errors in X and Y)"]]} />
               <Show when={o().model === "poly"}><span class="muted">order</span><Pick value={String(o().order)} set={v => put("order", +v)} options={["2", "3", "4", "5", "6"]} /></Show></span>
             <Range /><Points />
-            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors)"]]} />
+            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors)"], ["xpower", "1/X^k (the scatter grows as a power of X)"]]} />
+            {o().weight === "xpower" && <><label>Power k</label><input type="number" step="0.1" style={{ width: "80px" }} title="The weight of each point is 1/X^k (0.7.5)" value={o().wpower ?? 1} onChange={e => { const v = +e.currentTarget.value; if (Number.isFinite(v) && v > 0) put("wpower", v); }} /></>}
             <label>Compare</label><Check label="Test whether the lines of the data sets differ (slopes, then intercepts)" value={!!o().compare} set={v => put("compare", v)} />
             <Show_ /><Unknowns />
           </Show>
@@ -541,7 +543,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label>Compare with</label><span class="inline"><ModelPick none="No second model" value={o().model2 ?? ""} set={v => put("model2", v)} />
               <Show when={o().model2 === "custom"}><input class="mono" placeholder="Y = …" value={o().equation2 ?? ""} onChange={e => put("equation2", e.currentTarget.value)} /></Show></span>
             <Range /><Points />
-            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors: the scatter grows with Y)"], ["1/y", "1/Y (Poisson: counts)"], ["sd", "1/SD² (the SD at each X; fits the means)"]]} />
+            <label>Weighting</label><Pick value={o().weight} set={v => put("weight", v)} options={[["none", "None (ordinary least squares)"], ["1/y2", "1/Y² (relative errors: the scatter grows with Y)"], ["1/y", "1/Y (Poisson: counts)"], ["sd", "1/SD² (the SD at each X; fits the means)"], ["xpower", "1/X^k (the scatter grows as a power of X)"]]} />
+            {o().weight === "xpower" && <><label>Power k</label><input type="number" step="0.1" style={{ width: "80px" }} title="The weight of each point is 1/X^k (0.7.5)" value={o().wpower ?? 1} onChange={e => { const v = +e.currentTarget.value; if (Number.isFinite(v) && v > 0) put("wpower", v); }} /></>}
             {/* 0.4.62 (B46) */}
             <label>Errors in X</label><span class="inline"><Pick value={o().xerr ?? ""} set={v => put("xerr", v)} options={[["", "No: X is exact (ordinary least squares)"], ["odr", "Yes: X and Y both have errors (orthogonal distance)"]]} />
               <Show when={o().xerr === "odr"}><span class="muted">SD of X ÷ SD of Y</span><N k="xyratio" w={70} /></Show></span>

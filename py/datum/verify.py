@@ -295,6 +295,26 @@ def handbook_cases():
         r = A.run("outliers", hb_column([199.31, 199.53, 200.19, 200.82, 201.92, 201.95, 202.18, 245.57]), [0], {})
         return [("Grubbs' G", "2.4687", pick(r, "Summary", "Y", 2, "Grubbs"))]
 
+    def load_cell():  # 0.7.5: 4.6.1.10, the quadratic calibration of NIST's Pontius data, used for a new deflection
+        from .verify import data as strd, lines
+        rows = strd(lines("Pontius"))
+        n = len(rows)
+        T = {"kind": "xy", "rows": n + 1, "excluded": [], "rowTitles": [""] * n + ["New"], "sets": [{"title": "Deflection", "entry": "rep", "reps": 1}, {"title": "Unknown", "entry": "rep", "reps": 1}],
+             "cols": [[r[1] for r in rows] + [None], [r[0] for r in rows] + [None], [None] * n + [1.239722]]}
+        r = A.run("calibration", T, [0, 1], {"model": "quadratic"})
+        import scipy.stats as st
+        sx0 = pick(r, "Calibration", "New", 4, "Unknown")
+        return [("Load for a deflection of 1.239722", "1705106", pick(r, "Calibration", "New", 3, "Unknown")),
+                ("Half-width of its 95% interval", "593", None if sx0 is None else sx0 * float(st.t.ppf(0.975, n - 3)))]
+
+    def pipeline(weighted):  # 0.7.5: 4.6.2.3 and 4.6.2.5, the Alaska pipeline defects, plain and weighted 1/X^1.5
+        b = hb_data("berger1")
+        X = {"kind": "xy", "rows": len(b), "excluded": [], "rowTitles": [], "sets": [{"title": "Field", "entry": "rep", "reps": 1}], "cols": [[r[1] for r in b], [r[0] for r in b]]}
+        r = A.run("linear", X, [0], {"model": "line", **({"weight": "xpower", "wpower": 1.5} if weighted else {})})
+        vals = ("2.35234 0.54312 0.80636 0.02265 0.36459" if weighted else "4.99368 1.12566 0.73111 0.02455 6.08092").split()  # not text
+        got = [hb_cell(r, "Y-intercept"), hb_cell(r, "Y-intercept", 2), hb_cell(r, "Slope"), hb_cell(r, "Slope", 2), hb_cell(r, "Sy.x")]
+        return list(zip(["B0", "SE of B0", "B1", "SE of B1", "Residual SD"], vals, got))
+
     return [("ZARR13", "1.3.5.2", "Mean, SD and 95% confidence interval (heat flow meter)", zarr_summary),  # not text
             ("ZARR13", "1.3.5.2", "One-sample t-test against 5", zarr_t),  # not text
             ("AUTO83B", "1.3.5.3", "Two-sample t-test, equal SDs (car mileage)", auto_t),  # not text
@@ -305,7 +325,10 @@ def handbook_cases():
             ("JAHANMI2", "1.3.5.5", "Four-factor ANOVA, main effects (ceramic strength)", jah_nway),  # not text
             ("LEW", "1.3.5.12", "Autocorrelation (beam deflection)", lew_acf),  # not text
             ("LEW", "1.3.5.13", "Runs test for randomness", lew_runs),  # not text
-            ("Tietjen-Moore", "1.3.5.17.1", "Grubbs' test for an outlier (uranium isotope)", grubbs)]  # not text
+            ("Tietjen-Moore", "1.3.5.17.1", "Grubbs' test for an outlier (uranium isotope)", grubbs),  # not text
+            ("Pontius", "4.6.1.10", "Quadratic calibration: load for a new deflection, with its 95% interval (load cell)", load_cell),  # not text
+            ("BERGER1", "4.6.2.3", "Straight line (Alaska pipeline defects)", lambda: pipeline(False)),  # not text
+            ("BERGER1", "4.6.2.5", "Straight line weighted 1/X^1.5 (Alaska pipeline defects)", lambda: pipeline(True))]  # not text
 
 
 def model(L, left=False):
@@ -370,7 +393,7 @@ def case(group, name, run, bar):
             "digits": round(min((x["digits"] for x in rows), default=0.0), 1), "note": note, "status": status, "flagged": flagged}
 
 
-HANDBOOK = "NIST/SEMATECH e-Handbook: tests and summaries"
+HANDBOOK = "NIST/SEMATECH e-Handbook: worked examples"
 EDA = "NIST/SEMATECH e-Handbook: case studies"
 # 0.7.4: the univariate case studies of 1.4.2 (data, section, what, column (None: every value in reading order), values as
 # printed: mean, median, SD, the straight line on run order B0, B1, SE of B1 and residual SD, lag-1 autocorrelation, runs Z,
