@@ -393,6 +393,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J49 | Independent review of 0.6.39 (PLAN-0.6.40): correct numbers (FFT Nyquist, strict study replay, DSC units, entered SD and N, TGA labels, infinity). | ✅ 0.6.40 |
 | J50 | Independent review of 0.6.39 (PLAN-0.6.40): full-precision results beside the text (DP-011); one value has no SD, SEM, CI (DP-006). | ✅ 0.6.41 |
 | J51 | Independent review of 0.6.39 (PLAN-0.6.40, DP-032): surface contour lines on a bounded grid, with the grid lines and local gaps. | ✅ 0.6.42 |
+| J52 | NIST/SEMATECH e-Handbook worked examples, tests and summaries (PLAN-0.7.1 Part 2): eleven cases on Help › Verification; F test of variances, Bartlett's and Brown-Forsythe statistics, Grubbs' G by step, a runs test. | ✅ 0.7.3 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -732,5 +733,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.7.0** ✅ | Help › Verification against the NIST reference datasets, with more exact nonlinear, polynomial and ANOVA results (J4) |
 | **0.7.1** ✅ | Nonlinear regression with several X variables, and NIST's last nonlinear case on Help › Verification (B61) |
 | **0.7.2** ✅ | Bayesian estimate of a mean and SD, and NIST's six MCMC cases: every NIST reference dataset on Help › Verification (B62) |
+| **0.7.3** ✅ | NIST/SEMATECH e-Handbook worked examples on Help › Verification, and the statistics they print shown in the results (J52) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

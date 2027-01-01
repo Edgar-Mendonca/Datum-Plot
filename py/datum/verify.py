@@ -171,6 +171,113 @@ def bayesian(name, L):
     return "Bayesian estimate of a mean and SD (Descriptive statistics)", out, "", (f"The values share {k} leading digits; a computer number keeps about 16, so about {16 - k} digits of their spread survive." if k > 8 else "")
 
 
+# ---------- 0.7.3: the NIST/SEMATECH e-Handbook of Statistical Methods, section 1.3.5 (worked examples) ----------
+# The handbook prints rounded, single-precision results, so a value needs its printed digits less one (at most 5).
+HB = "https://www.itl.nist.gov/div898/handbook/eda/section3/"  # not text
+
+
+def hb_data(name):
+    """A handbook data file (as published): the rows after the dashed line."""
+    with open(os.path.join(HERE, name + ".dat"), encoding="latin-1") as f:
+        L = f.read().split("\n")
+    i = max(j for j, s in enumerate(L) if s.strip() and set(s.strip()) == {"-"})
+    return [[float(v) for v in s.split()] for s in L[i + 1:] if s.strip()]
+
+
+def hb_column(vals, title="Y"):
+    return {"kind": "column", "rows": len(vals), "excluded": [], "rowTitles": [], "sets": [{"title": title, "entry": "rep", "reps": 1}], "cols": [[None] * len(vals), list(vals)]}
+
+
+def hb_groups(groups, titles):
+    n = max(len(v) for v in groups)
+    return {"kind": "column", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in titles],
+            "cols": [[None] * n] + [list(v) + [None] * (n - len(v)) for v in groups]}
+
+
+def hb_cell(r, row, col=1, title=None):
+    v = pick(r, "Summary", row, col, title)
+    return v if v is not None else pick(r, "ANOVA", row, col, title)
+
+
+def handbook_cases():
+    """(name, section, what, run) for each worked example whose data and results the handbook publishes."""
+    from . import analysis as A
+    gear = hb_data("gear")
+    gear_t = hb_groups([[y for y, b in gear if b == k] for k in range(1, 11)], [str(k) for k in range(1, 11)])
+    jah = hb_data("jahanmi2")
+    auto = hb_data("auto83b")
+    lew = [r[0] for r in hb_data("lew")]
+    zarr = [r[0] for r in hb_data("zarr13")]
+
+    def zarr_summary():
+        r = A.run("describe", hb_column(zarr), [0], {})
+        return [("Mean", "9.261460", hb_cell(r, "Mean")), ("Standard deviation", "0.022789", hb_cell(r, "Std. deviation")),
+                ("Lower 95% CI of mean", "9.258242", hb_cell(r, "Lower 95% CI of mean")), ("Upper 95% CI of mean", "9.264679", hb_cell(r, "Upper 95% CI of mean"))]
+
+    def zarr_t():
+        r = A.run("ttest", hb_column(zarr), [0], {"test": "one", "mu": 5})
+        return [("t", "2611.284", pick(r, "Summary", "Y", 3))]
+
+    def two(groups, titles, welch=False):
+        return A.run("ttest", hb_groups(groups, titles), [0, 1], {"test": "unpaired", "welch": welch})
+
+    def auto_t():
+        r = two([[a for a, _ in auto], [b for _, b in auto if b != -999]], ["U.S. cars", "Japanese cars"])
+        return [("t", "12.62059", hb_cell(r, "t, df")), ("Mean of U.S. cars", "20.14458", hb_cell(r, "Mean of U.S. cars")), ("Mean of Japanese cars", "30.48101", hb_cell(r, "Mean of Japanese cars"))]
+
+    def jah_f():
+        r = two([[x[4] for x in jah if x[13] == 1], [x[4] for x in jah if x[13] == 2]], ["Batch 1", "Batch 2"])
+        return [("F", "1.123037", hb_cell(r, "F test (equal SDs?)")), ("Mean of Batch 1", "688.9987", hb_cell(r, "Mean of Batch 1")), ("Mean of Batch 2", "611.1559", hb_cell(r, "Mean of Batch 2"))]
+
+    def gear_anova():
+        r = A.run("anova", gear_t, list(range(10)), {})
+        tb, rs = "Treatment (between columns)", "Residual (within columns)"
+        out = [("Between-batch SS", "0.000729", hb_cell(r, tb, 1, "ANOVA table")), ("Within-batch SS", "0.003174", hb_cell(r, rs, 1, "ANOVA table")),
+               ("Between-batch MS", "0.000081", hb_cell(r, tb, 3, "ANOVA table")), ("Within-batch MS", "0.000035", hb_cell(r, rs, 3, "ANOVA table")), ("F", "2.2969", hb_cell(r, tb, 4, "ANOVA table"))]
+        means = "0.99800 0.99910 0.99540 0.99820 0.99190 0.99880 1.00150 1.00040 0.99830 0.99480".split()  # not text
+        return out + [(f"Mean of batch {k + 1}", m, hb_cell(r, "Mean", k + 1, "Groups")) for k, m in enumerate(means)]
+
+    def gear_bartlett():
+        return [("Bartlett's T", "20.78580", hb_cell(A.run("anova", gear_t, list(range(10)), {}), "Bartlett's test (equal SDs?)"))]
+
+    def gear_levene():
+        return [("Levene's W (median)", "1.705910", hb_cell(A.run("anova", gear_t, list(range(10)), {}), "Brown-Forsythe test (equal SDs?)"))]
+
+    def jah_nway():
+        n = len(jah)
+        T = {"kind": "multi", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in ("Strength", "Table speed", "Down feed rate", "Wheel grit", "Batch")],
+             "cols": [[None] * n] + [[x[c] for x in jah] for c in (4, 5, 6, 7, 13)]}
+        r = A.run("nway", T, [0, 1, 2, 3, 4], {"y": 0, "order": "1"})
+        ss = (("Table speed", "26672.73", "6.7080"), ("Down feed rate", "11524.05", "2.8982"), ("Wheel grit", "14380.63", "3.6166"), ("Batch", "727143.1", "182.8703"))
+        return [(f"SS {f}", s, hb_cell(r, f, 1)) for f, s, _ in ss] + [("SS residual", "1888732", hb_cell(r, "Residual", 1))] + [(f"F {f}", F, hb_cell(r, f, 4)) for f, _, F in ss]
+
+    def lew_acf():
+        X = {"kind": "xy", "rows": len(lew), "excluded": [], "rowTitles": [], "sets": [{"title": "Deflection", "entry": "rep", "reps": 1}], "cols": [list(range(1, len(lew) + 1)), lew]}
+        r = A.run("timeseries", X, [0], {"view": "acf", "lags": "10"})
+        acf = "-0.31 -0.74 0.77 0.21 -0.90 0.38 0.63 -0.77 -0.12 0.82".split()  # not text
+        return [(f"Autocorrelation at lag {k + 1}", a, hb_cell(r, str(k + 1), 1)) for k, a in enumerate(acf)]
+
+    def lew_runs():
+        X = {"kind": "xy", "rows": len(lew), "excluded": [], "rowTitles": [], "sets": [{"title": "Deflection", "entry": "rep", "reps": 1}], "cols": [list(range(1, len(lew) + 1)), lew]}
+        return [("Runs test Z", "2.6938", hb_cell(A.run("timeseries", X, [0], {"view": "acf", "lags": "10"}), "Z"))]
+
+    def grubbs():
+        r = A.run("outliers", hb_column([199.31, 199.53, 200.19, 200.82, 201.92, 201.95, 202.18, 245.57]), [0], {})
+        return [("Grubbs' G", "2.4687", pick(r, "Summary", "Y", 2, "Grubbs"))]
+
+    return [("ZARR13", "1.3.5.2", "Mean, SD and 95% confidence interval (heat flow meter)", zarr_summary),  # not text
+            ("ZARR13", "1.3.5.2", "One-sample t-test against 5", zarr_t),  # not text
+            ("AUTO83B", "1.3.5.3", "Two-sample t-test, equal SDs (car mileage)", auto_t),  # not text
+            ("JAHANMI2", "1.3.5.9", "F test for equal variances (ceramic strength, two batches)", jah_f),  # not text
+            ("GEAR", "1.3.5.4", "One-way ANOVA (gear diameter, ten batches)", gear_anova),  # not text
+            ("GEAR", "1.3.5.7", "Bartlett's test for equal variances", gear_bartlett),  # not text
+            ("GEAR", "1.3.5.10", "Levene's test for equal variances (median)", gear_levene),  # not text
+            ("JAHANMI2", "1.3.5.5", "Four-factor ANOVA, main effects (ceramic strength)", jah_nway),  # not text
+            ("LEW", "1.3.5.12", "Autocorrelation (beam deflection)", lew_acf),  # not text
+            ("LEW", "1.3.5.13", "Runs test for randomness", lew_runs),  # not text
+            ("Tietjen-Moore", "1.3.5.17.1", "Grubbs' test for an outlier (uranium isotope)", grubbs)]  # not text
+
+
 def model(L, left=False):
     """The NIST model as an equation in X, e.g. "b1*(1-exp(-b2*X))"; with `left`, (left side, right side) in Y and
     X1, X2 … (Nelson: "log(Y)", "b1 - b2*X1 * exp(-b3*X2)")."""
@@ -233,6 +340,31 @@ def case(group, name, run, bar):
             "digits": round(min((x["digits"] for x in rows), default=0.0), 1), "note": note, "status": status, "flagged": flagged}
 
 
+HANDBOOK = "NIST/SEMATECH e-Handbook: tests and summaries"
+
+
+HB_LIMITS = {"1.3.5.5": (4, "The handbook's table comes from single-precision arithmetic, good to about 4 to 5 digits here: exact (rational) arithmetic on the published data gives SS 26673.39372 for table speed, where the handbook prints 26672.73.")}
+
+
+def hb_case(data_name, sec, what, fn):
+    """A handbook case: each value needs its printed significant digits less one (the handbook prints rounded,
+    single-precision results), at most 5."""
+    try:
+        vals, err = fn(), ""
+    except Exception as e:  # noqa: BLE001 (a case that cannot run fails, with the reason)
+        vals, err = [], str(e) or type(e).__name__
+    cap, note = HB_LIMITS.get(sec, (5, ""))
+    rows = []
+    for label, cert, got in vals:
+        most = digits(cert)
+        need = max(1, min(most - 1, cap))
+        d = lre(got, cert, most)
+        rows.append({"label": label, "certified": cert, "got": got, "digits": round(d, 1), "need": need, "pass": d >= need})
+    ok = not err and bool(rows) and all(x["pass"] for x in rows)
+    return {"group": HANDBOOK, "name": f"{data_name} ({sec})", "level": "", "what": what, "error": err, "values": rows, "pass": ok,
+            "digits": round(min((x["digits"] for x in rows), default=0.0), 1), "note": " ".join(s for s in (note, f"Source: {HB} (section {sec}).") if s), "status": "", "flagged": False}
+
+
 def run(groups=None):
     """Every case (or those of the groups named), in NIST's order, and a summary."""
     warnings.simplefilter("ignore")
@@ -251,6 +383,9 @@ def run(groups=None):
         c = case(group, name, fn, bar)
         c["name"] = label
         cases.append(c)
+    if not groups or HANDBOOK in groups:
+        for data_name, sec, what, fn in handbook_cases():
+            cases.append(hb_case(data_name, sec, what, fn))
     n_ok, n_flag = sum(c["pass"] for c in cases), sum(c["flagged"] for c in cases)
     rest = len(cases) - n_ok - n_flag
     s = f"{n_ok} of {len(cases)} reference cases agree with their certified values."

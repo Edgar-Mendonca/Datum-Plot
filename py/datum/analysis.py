@@ -273,8 +273,9 @@ def normality(table, ks, o):
 
 
 # ---------- outliers (B3) ----------
-def grubbs(v, alpha):
-    """Iterative two-sided Grubbs' test: indices of outliers in v."""
+def grubbs(v, alpha, steps=None):
+    """Iterative two-sided Grubbs' test: indices of outliers in v. 0.7.3: `steps` (a list) receives each step's
+    (value tested, G, critical G, n), the last one the step that stopped."""
     idx, out = list(range(len(v))), []
     while len(idx) > 2:
         a = np.array([v[i] for i in idx])
@@ -284,7 +285,10 @@ def grubbs(v, alpha):
         j = int(np.argmax(np.abs(a - a.mean())))
         G, n = abs(a[j] - a.mean()) / sd, len(a)
         t = st.t.ppf(1 - alpha / (2 * n), n - 2)
-        if G <= (n - 1) / math.sqrt(n) * math.sqrt(t * t / (n - 2 + t * t)):
+        crit = (n - 1) / math.sqrt(n) * math.sqrt(t * t / (n - 2 + t * t))
+        if steps is not None:
+            steps.append((float(a[j]), float(G), float(crit), n))
+        if G <= crit:
             break
         out.append(idx.pop(j))
     return out
@@ -292,17 +296,20 @@ def grubbs(v, alpha):
 
 def outliers(table, ks, o):
     alpha = float(o.get("alpha", ALPHA))
-    rows, cells, found = [], [], 0
+    rows, cells, found, srows = [], [], 0, []
     for k in ks:
         vals = values(table, k)
-        for i in grubbs([v for v, _ in vals], alpha):
+        steps = []
+        for i in grubbs([v for v, _ in vals], alpha, steps):
             v, cell = vals[i]
             rows.append([name_of(table, k), g(v), str(cell[0] + 1), cell[1]])
             cells.append(cell)
             found += 1
+        srows += [[name_of(table, k), g(v), g(G), g(c), str(n), "Yes" if G > c else "No"] for v, G, c, n in steps]
     ans = f"Grubbs' test found {found} outlier{'s' if found != 1 else ''} (α = {alpha:g})." if found else f"Grubbs' test found no outliers (α = {alpha:g})."
     tab = {"title": "Outliers", "columns": ["Data set", "Value", "Row", "Column"], "rows": [[r[0], r[1], r[2], str(r[3])] for r in rows] or [["No outliers found", "", "", ""]]}
-    return result("Outliers", ans, [{"name": "Summary", "tables": [tab]}],
+    tabs = [tab] + ([{"title": f"Grubbs' test, step by step (two-sided, α = {alpha:g})", "columns": ["Data set", "Value tested", "G", "Critical G", "n", "Outlier?"], "rows": srows}] if srows else [])
+    return result("Outliers", ans, [{"name": "Summary", "tables": tabs}],
                   [(None, "Exclude outliers only with a reason; Grubbs' test assumes the other values are normally distributed.")] if found else [],
                   methods=f"Outliers were identified with the iterative two-sided Grubbs' test (α = {alpha:g}).", cells=cells,
                   code="# Grubbs: G = max|x - mean| / sd, compared with the critical value from the t distribution")

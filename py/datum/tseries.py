@@ -6,6 +6,7 @@ arima, acf and Box.test."""
 import math
 
 import numpy as np
+from scipy import stats as st
 
 from .analysis import COLORS, g, name_of, pv, result, small_plot, points
 
@@ -20,6 +21,21 @@ def series(table, k):
     if len(d) and (np.any(d <= 0) or np.ptp(d) > 1e-6 * max(abs(float(np.median(d))), 1e-12) + 0.01 * abs(float(np.median(d)))):
         raise ValueError("The times (X) must be evenly spaced, each once: fill the gaps (Data › Interpolate) or keep one value per time.")
     return x, y, float(np.median(d)) if len(d) else 1.0
+
+
+def runs_median(y):
+    """0.7.3 (NIST e-Handbook 1.3.5.13, Wald-Wolfowitz): runs of values above and below the median (values equal to
+    it left out), with the normal approximation: (runs, n above, n below, Z, two-sided P), or None if too few."""
+    y = np.asarray(y, float)
+    s = y[y != np.median(y)] > np.median(y)
+    n1, n2 = int(s.sum()), int(len(s) - s.sum())
+    if n1 < 2 or n2 < 2:
+        return None
+    R = 1 + int(np.sum(s[1:] != s[:-1]))
+    m = 2 * n1 * n2 / (n1 + n2) + 1
+    v = 2 * n1 * n2 * (2 * n1 * n2 - n1 - n2) / ((n1 + n2) ** 2 * (n1 + n2 - 1))
+    z = (R - m) / math.sqrt(v)
+    return R, n1, n2, z, float(2 * st.norm.sf(abs(z)))
 
 
 def acf_view(x, y, name, nl):
@@ -47,6 +63,11 @@ def acf_view(x, y, name, nl):
            + f"; Ljung-Box Q = {g(Q, 4)} over {nl} lags, P {pv(pq) if pv(pq).startswith('<') else '= ' + pv(pq)}.")
     tabs = [{"title": f"Autocorrelation · {name} (band ±{g(band, 3)} = ±1.96/√n)", "columns": ["Lag", "ACF", "PACF", "Beyond the band?"], "rows": rows},
             {"title": "Ljung-Box test: is the series white noise?", "columns": ["", "Value"], "rows": [["Q", g(Q, 5)], ["Lags", str(nl)], ["P value", pv(pq)], ["Answer", "No: it is autocorrelated" if pq < 0.05 else "No evidence of autocorrelation"]]}]
+    rt = runs_median(y)
+    if rt:  # 0.7.3 (NIST e-Handbook 1.3.5.13): the runs test, values above and below the median
+        R, n1, n2, z, pz = rt
+        tabs.append({"title": "Runs test: is the order random? (values above and below the median)", "columns": ["", "Value"],
+                     "rows": [["Runs", str(R)], ["Above, below the median", f"{n1}, {n2}"], ["Z", g(z, 5)], ["P value (two-tailed)", pv(pz)], ["Answer", "No: not in random order" if pz < 0.05 else "No evidence against a random order"]]})
     return ans, tabs, [small_plot(f"ACF · {name}", bars(a, "Autocorrelation"), 100, 50), small_plot(f"PACF · {name}", bars(p_, "Partial autocorrelation"), 100, 50)], []
 
 

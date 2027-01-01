@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.3 — 2027-01-01
+
+NIST/SEMATECH e-Handbook worked examples on Help › Verification, and the statistics they print shown in the results
+
+**New**
+- **Help › Verification** adds eleven worked examples from the NIST/SEMATECH e-Handbook of Statistical Methods (section 1.3.5), with the handbook's own data. All eleven agree:
+  - the mean, SD and 95% confidence interval;
+  - one- and two-sample t-tests;
+  - the F test for two variances;
+  - one-way ANOVA with Bartlett's and Levene's tests;
+  - a four-factor ANOVA;
+  - autocorrelation;
+  - the runs test;
+  - Grubbs' outlier test.
+- The handbook prints rounded, single-precision results, so each value needs its printed digits less one.
+  - In the four-factor ANOVA the handbook's own sums of squares are off in the fifth digit. Exact arithmetic on the published data gives Datum Plot's values, and the report says so.
+  - 102 cases in all: 100 agree, and the same 2 fits from a far-off start say they failed.
+
+**In the results**
+- **t-test** (unpaired): an **F test** of equal variances (F, its degrees of freedom and P), and the t value kept at full precision.
+- **One-way ANOVA**: the Brown-Forsythe statistic W and **Bartlett's** statistic T are shown beside their P values.
+- **Outliers**: a table of Grubbs' test step by step (the value tested, G, the critical G, n).
+- **Time series › Autocorrelation**: a **runs test** (values above and below the median: runs, Z, P).
+
 ## 0.7.2 — 2027-01-01
 
 Bayesian estimate of a mean and SD, and NIST's six MCMC cases: every NIST reference dataset on Help › Verification

@@ -9,7 +9,7 @@ import numpy as np
 from scipy import stats as st
 
 from . import stats
-from .analysis import ALPHA, COLORS, g, name_of, pv, result, small_plot, stars, values
+from .analysis import ALPHA, COLORS, g, name_of, num_text, pv, result, small_plot, stars, values
 
 Z95 = 1.959963984540054  # the normal 97.5 % point, as R qnorm(0.975)
 
@@ -233,9 +233,13 @@ def ttest(table, ks, o):
         if want_bf:  # the JZS Bayes factor assumes equal SDs: it uses Student's t
             sp = math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / (n1 + n2 - 2))
             bf = bayes.t_bf(diff / (sp * math.sqrt(1 / n1 + 1 / n2)) if sp > 0 else float("nan"), n1 * n2 / (n1 + n2), n1 + n2 - 2, r_t)
-        rows = [["Test", "Welch's t-test (unequal SDs)" if welch else "Student's t-test (equal SDs)"], ["t, df", f"t = {g(t, 4)}, df = {g(df, 4)}"], ["P value (two-tailed)", pv(p)],
+        rows = [["Test", "Welch's t-test (unequal SDs)" if welch else "Student's t-test (equal SDs)"], ["t, df", num_text(f"t = {g(t, 4)}, df = {g(df, 4)}", t)], ["P value (two-tailed)", pv(p)],
                 ["Significant?", f"{'Yes' if p < alpha else 'No'} ({stars(p)})"], [f"Mean of {na}", g(m1)], [f"Mean of {nb}", g(m2)], [f"Difference ({nb} − {na})", g(diff)], ["95% CI of the difference", ci_text(diff - h, diff + h)],
                 ["SD of each", f"{g(s1)}, {g(s2)}"], ["n of each", f"{n1}, {n2}"]]
+        if s2 > 0 and n1 > 1 and n2 > 1:  # 0.7.3 (NIST e-Handbook 1.3.5.9): the F test of equal variances, first over second (as R's var.test)
+            F = s1 * s1 / (s2 * s2)
+            pf = float(2 * min(st.f.cdf(F, n1 - 1, n2 - 1), st.f.sf(F, n1 - 1, n2 - 1)))
+            rows.append(["F test (equal SDs?)", num_text(f"F = {g(F, 4)}, DFn = {n1 - 1}, DFd = {n2 - 1}, {p_text(pf)}", F)])
         if va is not None and vb is not None:
             eff = effect_rows(va, vb)
             f = st.levene(va, vb, center="median")
@@ -507,7 +511,9 @@ def anova(table, ks, o):
             if len(res) >= 3:
                 sw = st.shapiro(res)
                 checks.append((sw.pvalue > alpha, f"The residuals {'look' if sw.pvalue > alpha else 'do not look'} normally distributed (Shapiro-Wilk {p_text(sw.pvalue)}).{'' if sw.pvalue > alpha else ' Consider the Kruskal-Wallis test.'}"))
-            rows.append(["Brown-Forsythe test (equal SDs?)", p_text(bf.pvalue)])
+            # 0.7.3 (NIST e-Handbook 1.3.5.7, 1.3.5.10): each test's statistic with its P
+            rows.append(["Brown-Forsythe test (equal SDs?)", num_text(f"W = {g(float(bf.statistic), 4)}, {p_text(bf.pvalue)}", float(bf.statistic))])
+            rows.append(["Bartlett's test (equal SDs?)", num_text(f"T = {g(float(bart.statistic), 4)}, {p_text(bart.pvalue)}", float(bart.statistic))])
     omega = (ssb - df1 * (ssw / max(N - kk, 1))) / (ssb + ssw + ssw / max(N - kk, 1)) if kind != "rm" else float("nan")
     rows += [["R squared (η²)", g(eta, 4)]] + ([["ω²", g(omega, 4)]] if kind != "rm" else [])
     bf = None
