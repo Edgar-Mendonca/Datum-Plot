@@ -121,5 +121,27 @@ class HandbookStatistics(unittest.TestCase):
         self.assertIsNotNone(chem.quad_interval(beta, cov / 1, s, t, 2.5, 1, x0, lambda v: 1.0, 9))
 
 
+    def test_factorial_coefficients_and_nway_fit(self):  # 0.7.6
+        import statsmodels.formula.api as smf
+        import pandas as pd
+        x1, x2, x3 = (np.array(v, float) for v in zip(*[(a, b, c) for a in (-1, 1) for b in (-1, 1) for c in (-1, 1)] * 2))
+        y = 10 + 2 * x1 - 1.5 * x2 + 0.5 * x1 * x2 + RNG.normal(0, 0.3, 16)
+        T = {"kind": "multi", "rows": 16, "excluded": [], "rowTitles": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in ("A", "B", "C", "Y")],
+             "cols": [[None] * 16, list(x1), list(x2), list(x3), list(y)]}
+        r = A.run("doe", T, [0, 1, 2, 3], {})
+        m = smf.ols("y ~ (a + b + c) ** 2", data=pd.DataFrame({"a": x1, "b": x2, "c": x3, "y": y})).fit()
+        eff = r["tabs"][0]["tables"][0]
+        row = [v for c, v in zip(eff["rows"], eff["values"]) if c[0] == "A"][0]
+        self.assertAlmostEqual(row[2], m.params["a"], places=10)  # the coefficient: half the effect
+        self.assertAlmostEqual(row[4], m.bse["a"], places=10)
+        model = {c[0]: v[1] for c, v in zip(r["tabs"][0]["tables"][1]["rows"], r["tabs"][0]["tables"][1]["values"])}
+        self.assertAlmostEqual(model["Intercept"], m.params["Intercept"], places=10)
+        self.assertAlmostEqual(model["Adjusted R²"], m.rsquared_adj, places=10)
+        T2 = dict(T, cols=[[None] * 16, list(y), list(x1), list(x2), list(x3)], sets=[{"title": s, "entry": "rep", "reps": 1} for s in ("Y", "A", "B", "C")])
+        fitt = [tb for tb in A.run("nway", T2, [0, 1, 2, 3], {"y": 0, "order": "2"})["tabs"][0]["tables"] if tb["title"] == "Goodness of fit"][0]
+        self.assertAlmostEqual(fitt["values"][0][1], m.rsquared, places=10)
+        self.assertAlmostEqual(fitt["values"][2][1], np.sqrt(m.mse_resid), places=10)
+
+
 if __name__ == "__main__":
     unittest.main()

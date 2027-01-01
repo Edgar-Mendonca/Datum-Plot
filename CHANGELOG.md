@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.7.6 — 2027-01-01
+
+The NIST/SEMATECH e-Handbook's designed experiments on Help › Verification, coefficients in Factorial design and fit statistics in N-way ANOVA
+
+**New**
+- **Factorial design** shows each term's **coefficient** (half the effect) and its standard error beside the effect, as most texts give them. The model table adds the intercept, adjusted R², the residual SD and its degrees of freedom.
+- **N-way ANOVA** adds a **Goodness of fit** table: R², adjusted R², the residual SD (root mean square error), the mean of the response and the number of observations.
+- **Help › Verification** adds the three designed experiments of the NIST/SEMATECH e-Handbook (section 5.4.7), all agreeing:
+  - a 2⁵ full factorial on ceramic strength: all 25 sums of squares, R², adjusted R² and the root mean square error;
+  - a 2⁵⁻¹ fractional factorial with centre points (catapult): every coefficient and its standard error;
+  - a response surface in two factors (deposition uniformity): the full quadratic's coefficients, standard errors, R² and residual SD.
+- 116 cases in all: 114 agree, and the same 2 fits from a far-off start say they failed.
+
 ## 0.7.5 — 2027-01-01
 
 An interval for quadratic calibrations, weights 1/X^k, and the handbook's process-modelling examples on Help › Verification

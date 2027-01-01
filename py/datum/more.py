@@ -271,6 +271,9 @@ def nway(table, ks, o):
     ans = f"{len(fs)}-way ANOVA of {name_of(table, y)}: " + (f"significant: {', '.join(sig)}." if sig else "no effect is significant.")
     tabs = [{"name": "ANOVA", "tables": [{"title": f"ANOVA table (Type {'III' if typ == 3 else 'II'} sums of squares)", "columns": ["Source", "SS", "DF", "MS", "F", "P", "Partial η²", "Partial ω²"], "rows": rows},
                                          {"title": "Cell means", "columns": [*names, "Mean", "SD", "n"], "rows": means}]}]
+    # 0.7.6 (NIST e-Handbook 5.4.7.1): the fit's R², adjusted R², residual SD and mean
+    tabs[0]["tables"].append({"title": "Goodness of fit", "columns": ["", "Value"], "rows": [["R²", g(fit.rsquared, 6)], ["Adjusted R²", g(fit.rsquared_adj, 6)],
+                                  ["Residual SD (root mean square error)", g(math.sqrt(fit.mse_resid), 6) if fit.df_resid > 0 else "—"], ["Mean of the response", g(float(np.mean(fit.model.endog)), 7)], ["Observations", str(int(fit.nobs))]]})
     return result(f"{len(fs)}-way ANOVA", ans, tabs, checks,
                   methods=f"Data were analysed by {len(fs)}-way ANOVA ({' × '.join(names)}{'' if order == len(fs) else f', interactions up to order {order}'}; Type {'III' if typ == 3 else 'II'} sums of squares, sum-to-zero contrasts) with partial η² and ω², in Datum Plot (statsmodels).",
                   code="import statsmodels.formula.api as smf\nfrom statsmodels.stats.anova import anova_lm\nfit = smf.ols('y ~ C(A, Sum) * C(B, Sum) * C(C, Sum)', data=df).fit()\nprint(anova_lm(fit, typ=3))")

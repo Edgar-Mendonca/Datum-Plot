@@ -396,6 +396,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | J52 | NIST/SEMATECH e-Handbook worked examples, tests and summaries (PLAN-0.7.1 Part 2): eleven cases on Help › Verification; F test of variances, Bartlett's and Brown-Forsythe statistics, Grubbs' G by step, a runs test. | ✅ 0.7.3 |
 | J53 | NIST/SEMATECH e-Handbook case studies (PLAN-0.7.1 Part 2): eight univariate case studies of 1.4.2 on Help › Verification; the 95% CI of the SD, the normal PPCC, ties at the median in the runs test. | ✅ 0.7.4 |
 | J54 | Quadratic calibration intervals and power weights (PLAN-0.7.1 Part 2, e-Handbook 4.6): the interval for a quadratic calibration's unknowns, weights 1/X^k; the load cell and Alaska pipeline on Help › Verification. | ✅ 0.7.5 |
+| J55 | NIST e-Handbook designed experiments (PLAN-0.7.1 Part 2, 5.4.7): full factorial, fractional factorial with centre points, response surface on Help › Verification; Factorial design coefficients, N-way ANOVA fit table. | ✅ 0.7.6 |
 | D77 | Data from other tables on one graph (the user, PLAN-0.6.9): data sets of other XY tables, each with its own X. | ✅ 0.6.15 |
 | D44 | Three-way graphs (panels by a third factor) | later |
 | D45 | Floating bars (minimum to maximum) | later |
@@ -738,5 +739,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.7.3** ✅ | NIST/SEMATECH e-Handbook worked examples on Help › Verification, and the statistics they print shown in the results (J52) |
 | **0.7.4** ✅ | Eight NIST/SEMATECH e-Handbook case studies on Help › Verification, the 95% CI of the SD and the normal PPCC (J53) |
 | **0.7.5** ✅ | An interval for quadratic calibrations, weights 1/X^k, and the handbook's process-modelling examples on Help › Verification (J54) |
+| **0.7.6** ✅ | The NIST/SEMATECH e-Handbook's designed experiments on Help › Verification, coefficients in Factorial design and fit statistics in N-way ANOVA (J55) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

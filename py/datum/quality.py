@@ -333,7 +333,8 @@ def doe(table, ks, o):
         p = {t: 2 * float(st.t.sf(abs(eff[t]) / pse, df_t)) if pse > 0 else float("nan") for t in terms}
         how = "Lenth's pseudo standard error (no replicates)"
     order = sorted(terms, key=lambda t: -abs(eff[t] / se[t]) if se[t] > 0 else 0)
-    tab = [[label(t), g(eff[t], 4), g(se[t], 3), g(eff[t] / se[t], 4) if se[t] > 0 else "", pv(p[t])] for t in order]
+    # 0.7.6 (NIST e-Handbook 5.4.7.2): the regression coefficient too (half the effect, with half its SE), as most texts give it
+    tab = [[label(t), g(eff[t], 4), g(eff[t] / 2, 5), g(se[t], 3), g(se[t] / 2, 4), g(eff[t] / se[t], 4) if se[t] > 0 else "", pv(p[t])] for t in order]
     crit = float(st.t.ppf(0.975, df_t))
     def pareto(ax):
         vals = [abs(eff[t] / se[t]) if se[t] > 0 else 0 for t in order][::-1]
@@ -351,8 +352,10 @@ def doe(table, ks, o):
     plots = [small_plot("Pareto chart of the effects", pareto, 100, 60), small_plot("Main effects (low → high)", mains, 100, 55)]
     sig = [label(t) for t in order if p[t] < 0.05]
     ans = (f"Significant effects on {names[-1]}: " + ", ".join(sig) + "." if sig else f"No factor has a significant effect on {names[-1]} (P < 0.05).") + f" Largest: {label(order[0])} (effect {g(eff[order[0]], 4)})."
-    return result("Factorial design", ans, [{"name": "Summary", "tables": [{"title": f"Effects (high − low), by size ({how})", "columns": ["Term", "Effect", "SE", "t", "P value"], "rows": tab},
-                                                                        {"title": "Model", "columns": ["", "Value"], "rows": [["Runs", str(len(y))], ["Factors", str(k)], ["R²", g(m.rsquared, 4) if m.df_resid >= 1 else "saturated"]]}]}],
+    return result("Factorial design", ans, [{"name": "Summary", "tables": [{"title": f"Effects (high − low), by size ({how})", "columns": ["Term", "Effect", "Coefficient", "SE of effect", "SE of coefficient", "t", "P value"], "rows": tab},
+                                                                        {"title": "Model", "columns": ["", "Value"], "rows": [["Runs", str(len(y))], ["Factors", str(k)], ["Intercept", g(float(m.params["Intercept"]), 6)],
+                                                                                                                              ["R²", g(m.rsquared, 4) if m.df_resid >= 1 else "saturated"]]
+                                                                         + ([["Adjusted R²", g(m.rsquared_adj, 4)], ["Residual SD", g(math.sqrt(m.mse_resid), 5)], ["Residual df", g(m.df_resid)]] if m.df_resid >= 1 else [])}]}],
                   [(None, f"Factors coded −1 (low) and +1 (high); {len(terms) - k} two-factor interactions in the model.")], plots=plots,
                   methods=f"A two-level factorial design ({k} factors, {len(y)} runs) was analysed with main effects and two-factor interactions; effects were tested by {how}, in Datum Plot (statsmodels).",
                   code="import statsmodels.formula.api as smf\nm = smf.ols('y ~ (X1 + X2 + X3) ** 2', data=df).fit()\nprint(2 * m.params)")

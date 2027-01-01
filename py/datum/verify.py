@@ -315,6 +315,50 @@ def handbook_cases():
         got = [hb_cell(r, "Y-intercept"), hb_cell(r, "Y-intercept", 2), hb_cell(r, "Slope"), hb_cell(r, "Slope", 2), hb_cell(r, "Sy.x")]
         return list(zip(["B0", "SE of B0", "B1", "SE of B1", "Residual SD"], vals, got))
 
+    def multi(cols, titles):
+        n = len(cols[0])
+        return {"kind": "multi", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": s, "entry": "rep", "reps": 1} for s in titles], "cols": [[None] * n] + [list(c) for c in cols]}
+
+    def ceramic():  # 0.7.6: 5.4.7.1, a 2^5 full factorial, the model up to three-factor interactions (N-way ANOVA, order 3)
+        d = hb_data("ceramic")
+        f = ["Speed", "Feed", "Grit", "Direction", "Batch"]  # not text
+        r = A.run("nway", multi([[x[5] for x in d]] + [[x[j] for x in d] for j in range(5)], ["Strength"] + f), list(range(6)), {"y": 0, "order": "3"})
+        ss = ("1 894.33|2 3497.20|1 2 4872.57|3 12663.96|1 3 1838.76|2 3 307.46|1 2 3 357.05|4 315132.65|1 4 1637.21|2 4 1972.71|1 2 4 5895.62|3 4 3158.34|1 3 4 2.12|2 3 4 44.49|"  # not text
+              "5 33653.91|1 5 465.05|2 5 199.15|1 2 5 144.71|3 5 29.36|1 3 5 30.36|2 3 5 25.58|4 5 1328.83|1 4 5 544.58|2 4 5 167.31|3 4 5 32.46").split("|")  # not text
+        out = [(k, v, hb_cell(r, k, 1, "Goodness")) for k, v in (("R²", "0.995127"), ("Adjusted R²", "0.974821"), ("Residual SD (root mean square error)", "17.81632"), ("Mean of the response", "546.8959"))]
+        for item in ss:
+            *js, v = item.split()
+            term = " × ".join(f[int(j) - 1] for j in js)
+            out.append((f"SS {term}", v, hb_cell(r, term, 1, "ANOVA table")))
+        return out
+
+    def catapult():  # 0.7.6: 5.4.7.2, a 2^(5-1) design with centre points: coefficients (half the effects) and their SEs
+        with open(os.path.join(HERE, "hb_catapult.dat"), encoding="latin-1") as fh:
+            L = fh.read().split("\n")
+        i = max(j for j, s in enumerate(L) if s.strip() and set(s.strip()) == {"-"})
+        d = [[float(v) for v in s.split()[:11]] for s in L[i + 1:] if s.strip()]
+        f = ["h", "s", "b", "l", "e"]  # not text
+        r = A.run("doe", multi([[x[j] for x in d] for j in range(6, 11)] + [[x[0] for x in d]], f + ["Distance"]), list(range(6)), {})
+        coef = ("h 13.4844 3.3196|s -11.0781 3.3196|b 19.4125 2.9691|l 20.1406 3.3196|e 12.0469 3.3196|h s -2.7656 3.3196|h b 4.6406 3.3196|h l 4.7031 3.3196|"  # not text
+                "h e 0.1094 3.3196|s b -3.1719 3.3196|s l -1.1094 3.3196|s e 2.6719 3.3196|b l 7.6094 3.3196|b e 2.8281 3.3196|l e 3.1406 3.3196").split("|")  # not text
+        out = [("Intercept", "57.5375", hb_cell(r, "Intercept", 1, "Model")), ("R²", "0.9709", hb_cell(r, "R²", 1, "Model")), ("Adjusted R²", "0.8619", hb_cell(r, "Adjusted R²", 1, "Model")),
+               ("Residual SD", "13.28", hb_cell(r, "Residual SD", 1, "Model"))]
+        for item in coef:
+            *js, c, s = item.split()
+            term = " × ".join(js)
+            out += [(f"Coefficient {term}", c, hb_cell(r, term, 2, "Effects")), (f"SE of {term}", s, hb_cell(r, term, 4, "Effects"))]
+        return out
+
+    def improve():  # 0.7.6: 5.4.7.3, a response surface in two factors (Surface fit, full quadratic, coded units)
+        d = hb_data("improve")
+        r = A.run("surface", multi([[x[5] for x in d], [x[6] for x in d], [x[3] for x in d]], ["Pressure", "H2/WF6", "Uniformity"]), [0, 1, 2], {"model": "quad"})
+        est = (("1", "Intercept", "5.86613", "0.41773"), ("x", "Pressure", "-1.90967", "0.36103"), ("y", "H2/WF6", "-0.22408", "0.36103"),  # not text
+               ("xy", "Pressure × H2/WF6", "1.68617", "0.71766"), ("x²", "Pressure²", "0.13373", "0.60733"), ("y²", "(H2/WF6)²", "0.03373", "0.60733"))  # not text
+        out = []
+        for key, lab, c, s in est:
+            out += [(lab, c, hb_cell(r, key, 1)), (f"SE of {lab}", s, hb_cell(r, key, 2))]
+        return out + [(k, v, hb_cell(r, k, 1, "Goodness")) for k, v in (("R²", "0.8716"), ("Adjusted R²", "0.7431"), ("Residual SD", "0.7235"))]
+
     return [("ZARR13", "1.3.5.2", "Mean, SD and 95% confidence interval (heat flow meter)", zarr_summary),  # not text
             ("ZARR13", "1.3.5.2", "One-sample t-test against 5", zarr_t),  # not text
             ("AUTO83B", "1.3.5.3", "Two-sample t-test, equal SDs (car mileage)", auto_t),  # not text
@@ -328,7 +372,10 @@ def handbook_cases():
             ("Tietjen-Moore", "1.3.5.17.1", "Grubbs' test for an outlier (uranium isotope)", grubbs),  # not text
             ("Pontius", "4.6.1.10", "Quadratic calibration: load for a new deflection, with its 95% interval (load cell)", load_cell),  # not text
             ("BERGER1", "4.6.2.3", "Straight line (Alaska pipeline defects)", lambda: pipeline(False)),  # not text
-            ("BERGER1", "4.6.2.5", "Straight line weighted 1/X^1.5 (Alaska pipeline defects)", lambda: pipeline(True))]  # not text
+            ("BERGER1", "4.6.2.5", "Straight line weighted 1/X^1.5 (Alaska pipeline defects)", lambda: pipeline(True)),  # not text
+            ("CERAMIC", "5.4.7.1", "2^5 full factorial, model to three-factor interactions (ceramic strength)", ceramic),  # not text
+            ("CATAPULT", "5.4.7.2", "2^(5-1) fractional factorial with centre points (catapult distance)", catapult),  # not text
+            ("IMPROVE", "5.4.7.3", "Response surface, full quadratic in two factors (deposition uniformity)", improve)]  # not text
 
 
 def model(L, left=False):
