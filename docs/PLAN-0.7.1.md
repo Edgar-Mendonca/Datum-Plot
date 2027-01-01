@@ -92,7 +92,7 @@ Both gaps are new features that researchers can use on their own data, each chec
 
 | Release | Content |
 |---|---|
-| **0.7.1** | **Fits with several X variables**: Y (or a transform of Y) = f(X1, X2, …) with your equation, on a many-variables table (response surfaces, rate laws in temperature and concentration, dose and time); estimates, SEs, CIs, residuals; NIST Nelson from both starts on the Verification page (84 → 85 cases … both starts: 85 of 85 possible) |
+| **0.7.1** | **Fits with several X variables**: Y (or a transform of Y) = f(X1, X2, …) with your equation, on a many-variables table (response surfaces, rate laws in temperature and concentration, dose and time); estimates, SEs, CIs, residuals; NIST Nelson from both starts on the Verification page (83 → 85 cases) |
 | **0.7.2** | **Bayesian estimate of a mean and SD** (Analyze › Column statistics): posterior mean, SD and credible intervals of μ and σ with the standard noninformative prior (exact, no sampling needed), beside the usual CI; NIST's six MCMC cases on the Verification page, including the hard ones with 13 and 14 constant leading digits |
 
 ## 3. Part 2: the NIST/SEMATECH e-Handbook of Statistical Methods (same site, public)
