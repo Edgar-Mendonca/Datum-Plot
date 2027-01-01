@@ -19,8 +19,8 @@ class Verification(unittest.TestCase):
     def test_every_case_agrees(self):
         bad = {c["name"]: [(v["label"], v["digits"], v["need"]) for v in c["values"] if not v["pass"]] or c["error"] for c in self.r["cases"] if not c["pass"] and c["name"] not in FLAGGED}
         self.assertEqual(bad, {})
-        self.assertEqual(self.r["total"], 102)
-        self.assertEqual(len({c["group"] for c in self.r["cases"]}), 6)
+        self.assertEqual(self.r["total"], 110)
+        self.assertEqual(len({c["group"] for c in self.r["cases"]}), 7)
 
     def test_out_of_reach_fits_say_so(self):
         for c in self.r["cases"]:
@@ -39,7 +39,7 @@ class Verification(unittest.TestCase):
         self.assertEqual(verify.digits("2.3894212918E+02"), 11)
         self.assertEqual(verify.digits("1 (exact)"), 15)
         self.assertEqual(verify.lre(None, "1", 15), 0.0)
-        self.assertIn("100 of 102", verify.report_text(self.r, "0.7.0"))
+        self.assertIn("108 of 110", verify.report_text(self.r, "0.7.0"))
 
 
 if __name__ == "__main__":

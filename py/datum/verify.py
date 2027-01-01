@@ -10,6 +10,8 @@ import os
 import re
 import warnings
 
+import numpy as np
+
 HERE = os.path.join(os.path.dirname(__file__), "nist")
 # name → (group, analysis, options); the groups in the order NIST lists them
 LINEAR = dict(zip("Norris Pontius NoInt1 NoInt2 Filip Longley Wampler1 Wampler2 Wampler3 Wampler4 Wampler5".split(),  # not text
@@ -185,6 +187,33 @@ def hb_data(name):
     return [[float(v) for v in s.split()] for s in L[i + 1:] if s.strip()]
 
 
+def hb_series(name, col=None):
+    """A handbook series: one column, or (col None) every value in reading order, as Dataplot reads it."""
+    rows = hb_data(name)
+    return [v for r in rows for v in r] if col is None else [r[col] for r in rows]
+
+
+def eda_case(name, sec, what, col, printed):
+    """One univariate case study: the app's descriptive statistics, straight line on run order, autocorrelation and
+    runs test, normality tests and Grubbs' test on the handbook's data."""
+    from . import analysis as A
+    y = hb_series(name, col)
+    n = len(y)
+    X = {"kind": "xy", "rows": n, "excluded": [], "rowTitles": [], "sets": [{"title": "Y", "entry": "rep", "reps": 1}], "cols": [list(range(1, n + 1)), y]}
+    d = A.run("describe", hb_column(y), [0], {})
+    ln = A.run("linear", X, [0], {"model": "line"})
+    ts = A.run("timeseries", X, [0], {"view": "acf", "lags": "5"})
+    nm = A.run("normality", hb_column(y), [0], {})
+    ol = A.run("outliers", hb_column(y), [0], {})
+    got = [hb_cell(d, "Mean"), hb_cell(d, "Median"), hb_cell(d, "Std. deviation"), hb_cell(ln, "Y-intercept"), hb_cell(ln, "Slope"), hb_cell(ln, "Slope", 2),
+           hb_cell(ln, "Sy.x"), hb_cell(ts, "1", 1), hb_cell(ts, "Z"), hb_cell(nm, "Anderson-Darling A2"), hb_cell(nm, "Normal probability plot correlation (PPCC)"),
+           pick(ol, "Summary", "Y", 2, "Grubbs"), hb_cell(d, "Lower 95% CI of mean"), hb_cell(d, "Upper 95% CI of mean"), hb_cell(d, "Lower 95% CI of SD"), hb_cell(d, "Upper 95% CI of SD")]
+    labels = ["Mean", "Median", "Standard deviation", "Straight line on run order: B0", "B1 (slope)", "SE of B1", "Residual SD", "Lag-1 autocorrelation",
+              "Runs test Z", "Anderson-Darling A²", "Normal PPCC", "Grubbs' G", "Lower 95% CI of mean", "Upper 95% CI of mean", "Lower 95% CI of SD", "Upper 95% CI of SD"]
+    tied = int(np.sum(np.asarray(y) == np.median(y)))  # the runs test with values equal to the median depends on a convention
+    return [(lab, c, gv) for lab, c, gv in zip(labels, printed.split(), got) if c != "-" and not (tied and lab == "Runs test Z")]
+
+
 def hb_column(vals, title="Y"):
     return {"kind": "column", "rows": len(vals), "excluded": [], "rowTitles": [], "sets": [{"title": title, "entry": "rep", "reps": 1}], "cols": [[None] * len(vals), list(vals)]}
 
@@ -342,12 +371,34 @@ def case(group, name, run, bar):
 
 
 HANDBOOK = "NIST/SEMATECH e-Handbook: tests and summaries"
+EDA = "NIST/SEMATECH e-Handbook: case studies"
+# 0.7.4: the univariate case studies of 1.4.2 (data, section, what, column (None: every value in reading order), values as
+# printed: mean, median, SD, the straight line on run order B0, B1, SE of B1 and residual SD, lag-1 autocorrelation, runs Z,
+# Anderson-Darling A², normal PPCC, Grubbs' G, 95% CI of the mean and of the SD; "" where the handbook does not print it, or
+# where it is left out (see EDA_NOTES))
+EDA_CASES = [  # not text
+    ("randn", "1.4.2.1", "Normal random numbers", None, "-0.2935997E-02 -0.9300000E-01 1.021041 0.699127E-02 -0.396298E-04 0.3167E-03 1.02205 0.045 -1.0744 1.0612 0.996 3.368068 -0.09266 0.086779 0.961437 1.088585"),  # not text
+    ("randu", "1.4.2.2", "Uniform random numbers", None, "0.5078304 0.5183650 0.2943252 0.522923 -0.602478E-04 0.9125E-04 0.2944917 - 0.2686 - 0.9771602 - 0.48197 0.533692 0.277144 0.313796"),  # not text
+    ("randwalk", "1.4.2.3", "Random walk", 0, "3.216681 3.612030 2.078675 1.83351 0.552164E-02 0.5953E-03 1.9214 - -20.3239 - - - - - - -"),  # not text
+    ("soulen", "1.4.2.4", "Josephson junction cryothermometry", None, "2898.562 2899.000 1.305 - 1.071E-03 2.409E-04 1.288 0.31 -13.4162 - 0.97484 2.729201 2898.465 2898.658 1.240007 1.377169"),  # not text
+    ("lew", "1.4.2.5", "Beam deflections", 0, "-177.4350 -162.0000 277.3322 - - - 278.0313 -0.31 2.6938 - - - - - - -"),  # not text
+    ("mavro", "1.4.2.6", "Filter transmittance", 0, "2.001857 2.0018 0.0004 2.00138 0.185E-04 0.3309E-05 0.3376404E-03 0.93 -5.3246 - - - 2.001735 2.001979 0.000359 0.000535"),  # not text
+    ("dziuba1", "1.4.2.7", "Standard resistor", 3, "28.01634 28.02910 0.06349 27.9114 0.20967E-03 0.2092E-05 0.1909796E-01 0.97 -30.5629 - - - 28.0124 28.02029 0.060829 0.066407"),  # not text
+    ("zarr13", "1.4.2.8", "Heat flow meter", 0, "9.261460 9.261952 0.022789 9.26699 -0.56412E-04 0.2878E-04 0.2262372E-01 0.281 -3.2306 - - 2.918673 9.258242 9.264679 0.02073 0.025307"),  # not text
+]
+TIES = ("Left out: the runs test. Some values equal the median, and the handbook does not say which side they count on; Datum Plot "
+        "leaves them out and says how many.")
+EDA_NOTES = {
+    "1.4.2.2": "Left out: the lag-1 autocorrelation (printed as 0.03; the data give −0.031) and the Anderson-Darling statistic (5.765 printed; 5.720 here, which no usual form of the statistic turns into 5.765).",
+    "1.4.2.4": "Left out: the Anderson-Darling statistic: the data are whole numbers with many ties, and the statistic then depends on how ties are handled (16.858 printed, 16.763 here). " + TIES,
+    "1.4.2.6": TIES, "1.4.2.7": TIES, "1.4.2.8": TIES,
+}
 
 
-HB_LIMITS = {"1.3.5.5": (4, "The handbook's table comes from single-precision arithmetic, good to about 4 to 5 digits here: exact (rational) arithmetic on the published data gives SS 26673.39372 for table speed, where the handbook prints 26672.73.")}
+HB_LIMITS = {**{c[1]: (4, "Dataplot's printed values are single precision: about 4 digits survive in the sums over hundreds of values.") for c in EDA_CASES}, "1.3.5.5": (4, "The handbook's table comes from single-precision arithmetic, good to about 4 to 5 digits here: exact (rational) arithmetic on the published data gives SS 26673.39372 for table speed, where the handbook prints 26672.73.")}
 
 
-def hb_case(data_name, sec, what, fn):
+def hb_case(data_name, sec, what, fn, group=None):
     """A handbook case: each value needs its printed significant digits less one (the handbook prints rounded,
     single-precision results), at most 5."""
     try:
@@ -355,6 +406,7 @@ def hb_case(data_name, sec, what, fn):
     except Exception as e:  # noqa: BLE001 (a case that cannot run fails, with the reason)
         vals, err = [], str(e) or type(e).__name__
     cap, note = HB_LIMITS.get(sec, (5, ""))
+    note = " ".join(s for s in (note, EDA_NOTES.get(sec, "")) if s)
     rows = []
     for label, cert, got in vals:
         most = digits(cert)
@@ -362,7 +414,7 @@ def hb_case(data_name, sec, what, fn):
         d = lre(got, cert, most)
         rows.append({"label": label, "certified": cert, "got": got, "digits": round(d, 1), "need": need, "pass": d >= need})
     ok = not err and bool(rows) and all(x["pass"] for x in rows)
-    return {"group": HANDBOOK, "name": f"{data_name} ({sec})", "level": "", "what": what, "error": err, "values": rows, "pass": ok,
+    return {"group": group or HANDBOOK, "name": f"{data_name} ({sec})", "level": "", "what": what, "error": err, "values": rows, "pass": ok,
             "digits": round(min((x["digits"] for x in rows), default=0.0), 1), "note": " ".join(s for s in (note, f"Source: {HB} (section {sec}).") if s), "status": "", "flagged": False}
 
 
@@ -387,6 +439,9 @@ def run(groups=None):
     if not groups or HANDBOOK in groups:
         for data_name, sec, what, fn in handbook_cases():
             cases.append(hb_case(data_name, sec, what, fn))
+    if not groups or EDA in groups:
+        for name, sec, what, col, printed in EDA_CASES:
+            cases.append(hb_case(name.upper(), sec, what, lambda a=(name, sec, what, col, printed): eda_case(*a), EDA))
     n_ok, n_flag = sum(c["pass"] for c in cases), sum(c["flagged"] for c in cases)
     rest = len(cases) - n_ok - n_flag
     s = f"{n_ok} of {len(cases)} reference cases agree with their certified values."

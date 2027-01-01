@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.7.4 — 2027-01-01
+
+Eight NIST/SEMATECH e-Handbook case studies on Help › Verification, the 95% CI of the SD and the normal PPCC
+
+**New**
+- **Help › Verification** adds eight case studies from the NIST/SEMATECH e-Handbook (section 1.4.2): normal and uniform random numbers, a random walk, Josephson junction cryothermometry, beam deflections, filter transmittance, a standard resistor and a heat flow meter. Each checks, with the handbook's data:
+  - the mean, median and SD;
+  - the straight line on run order;
+  - the lag-1 autocorrelation and the runs test;
+  - the Anderson-Darling statistic and the normal probability plot correlation;
+  - Grubbs' G;
+  - the 95% confidence intervals of the mean and the SD.
+- All eight agree to the 4 digits the handbook's single-precision output can carry. A few printed values are left out, each with the reason shown: values tied at the median in the runs test, tied data in Anderson-Darling, and two printed values that no usual formula gives.
+- 110 cases in all: 108 agree, and the same 2 fits from a far-off start say they failed.
+
+**In the results**
+- **Descriptive statistics**: the **95% confidence interval of the SD**.
+- **Normality tests**: the **normal probability plot correlation (PPCC)**.
+- **Time series › Autocorrelation**: the runs test says how many values equal the median (they are left out).
+
 ## 0.7.3 — 2027-01-01
 
 NIST/SEMATECH e-Handbook worked examples on Help › Verification, and the statistics they print shown in the results

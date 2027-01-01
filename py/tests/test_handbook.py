@@ -66,5 +66,22 @@ class HandbookStatistics(unittest.TestCase):
         self.assertIsNone(tseries.runs_median([1, 1, 1, 2]))
 
 
+    def test_sd_interval_and_ppcc(self):  # 0.7.4
+        v = G[2]
+        r = A.run("describe", column([v]), [0], {})
+        s, n = np.std(v, ddof=1), len(v)
+        self.assertAlmostEqual(cell(r, "Lower 95% CI of SD")[1], s * np.sqrt((n - 1) / st.chi2.ppf(0.975, n - 1)), places=12)
+        self.assertAlmostEqual(cell(r, "Upper 95% CI of SD")[1], s * np.sqrt((n - 1) / st.chi2.ppf(0.025, n - 1)), places=12)
+        self.assertAlmostEqual(A.bayes_mean(v)[7], cell(r, "Lower 95% CI of SD")[1], places=10)  # the same interval as the Bayesian one
+        r = A.run("normality", column([v]), [0], {})
+        self.assertAlmostEqual(cell(r, "Normal probability plot correlation (PPCC)")[1], st.probplot(v)[1][2], places=12)
+
+    def test_runs_table_counts_ties(self):
+        y = [1, 5, 3, 6, 3, 7, 2, 8, 3, 9, 1, 6]
+        r = A.run("timeseries", {"kind": "xy", "rows": 12, "excluded": [], "rowTitles": [], "sets": [{"title": "Y", "entry": "rep", "reps": 1}], "cols": [list(range(1, 13)), y]}, [0], {"view": "acf", "lags": "3"})
+        t = [tb for tb in r["tabs"][0]["tables"] if tb["title"].startswith("Runs test")][0]
+        self.assertIn(["Equal to the median (left out)", str(sum(v == np.median(y) for v in y))], t["rows"])
+
+
 if __name__ == "__main__":
     unittest.main()

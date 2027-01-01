@@ -193,7 +193,7 @@ def bayes_mean(v):
 
 
 def describe(table, ks, o):
-    names = ["Number of values", "Mean", "Std. deviation", "Std. error of mean", "Lower 95% CI of mean", "Upper 95% CI of mean", "Minimum", "25% percentile", "Median",
+    names = ["Number of values", "Mean", "Std. deviation", "Std. error of mean", "Lower 95% CI of mean", "Upper 95% CI of mean", "Lower 95% CI of SD", "Upper 95% CI of SD", "Minimum", "25% percentile", "Median",
              "75% percentile", "Maximum", "Range", "Coefficient of variation", "Geometric mean", "Geometric SD factor", "Skewness", "Kurtosis", "Sum"]
     cols, checks = [], []
     for k in ks:
@@ -209,7 +209,10 @@ def describe(table, ks, o):
         gm = float(np.exp(np.log(v).mean())) if pos else None
         gsd = float(np.exp(np.log(v).std(ddof=1))) if pos and n > 1 else None
         # 0.6.41 (DP-006): one value has no SD, SEM or CI ("—", not 0)
-        cols.append([g(n), g(m), g(sd) if n > 1 else "—", g(sem) if n > 1 else "—", g(m - t * sem), g(m + t * sem), g(v.min()), g(q1), g(med), g(q3), g(v.max()), g(np.ptp(v)),
+        # 0.7.4 (NIST e-Handbook 1.3.5.8): the 95% CI of the SD from the chi-square distribution
+        sdl = sd * math.sqrt((n - 1) / st.chi2.ppf(0.975, n - 1)) if n > 1 else None
+        sdu = sd * math.sqrt((n - 1) / st.chi2.ppf(0.025, n - 1)) if n > 1 else None
+        cols.append([g(n), g(m), g(sd) if n > 1 else "—", g(sem) if n > 1 else "—", g(m - t * sem), g(m + t * sem), g(sdl) if n > 1 else "—", g(sdu) if n > 1 else "—", g(v.min()), g(q1), g(med), g(q3), g(v.max()), g(np.ptp(v)),
                      f"{g(100 * sd / m, 4)}%" if m and n > 1 else "—", g(gm), g(gsd), g(st.skew(v, bias=False)) if n > 2 else "—", g(st.kurtosis(v, bias=False)) if n > 3 else "—", g(v.sum())])
         if n < 3:
             checks.append((False, f"{name_of(table, k)} has only {n} value{'s' if n != 1 else ''}; most statistics need at least 3."))
@@ -235,7 +238,7 @@ def normality(table, ks, o):
     alpha = float(o.get("alpha", ALPHA))
     # 0.4.29 (validation against R): a list, not a dict keyed by label: the repeated "  P value" rows had collapsed, so
     # every value after D'Agostino's K2 showed on the wrong row
-    rows = [[n] for n in ["Shapiro-Wilk W", "  P value", "  Passed (normal)?", "D'Agostino-Pearson K2", "  P value", "  Passed (normal)?", "Anderson-Darling A2", "  P value", "  Passed (normal)?", "Kolmogorov-Smirnov D (Lilliefors)", "  P value", "  Passed (normal)?", "Number of values"]]
+    rows = [[n] for n in ["Shapiro-Wilk W", "  P value", "  Passed (normal)?", "D'Agostino-Pearson K2", "  P value", "  Passed (normal)?", "Anderson-Darling A2", "  P value", "  Passed (normal)?", "Kolmogorov-Smirnov D (Lilliefors)", "  P value", "  Passed (normal)?", "Normal probability plot correlation (PPCC)", "Number of values"]]
     plots, checks, fails = [], [], []
     for i, k in enumerate(ks):
         v = np.array([a for a, _ in values(table, k)])
@@ -256,6 +259,8 @@ def normality(table, ks, o):
             d, p = lilliefors(v, dist="norm", pvalmethod="table"); res += [g(d, 4), pv(p), "Yes" if p > alpha else "No"]
         else:
             res += ["—", "—", "Too few"] * 2
+        # 0.7.3 (NIST e-Handbook 1.3.3.21): the correlation of the normal probability plot (Filliben's medians)
+        res.append(g(float(st.probplot(v)[1][2]), 5) if len(v) >= 3 and np.ptp(v) else "—")
         res.append(g(len(v)))
         for row, r in zip(rows, res):
             row.append(r)

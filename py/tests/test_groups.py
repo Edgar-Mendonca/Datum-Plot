@@ -174,7 +174,8 @@ class CheckedAgainstR(unittest.TestCase):
         rows = [(x[0].strip(), x[1]) for x in r["tabs"][0]["tables"][0]["rows"]]
         self.assertEqual(rows, [("Shapiro-Wilk W", "0.9567"), ("P value", "0.7475"), ("Passed (normal)?", "Yes"), ("D'Agostino-Pearson K2", "0.2335"), ("P value", "0.8898"),
                                 ("Passed (normal)?", "Yes"), ("Anderson-Darling A2", "0.2829"), ("P value", "0.5546"), ("Passed (normal)?", "Yes"),
-                                ("Kolmogorov-Smirnov D (Lilliefors)", "0.1735"), ("P value", "0.5315"), ("Passed (normal)?", "Yes"), ("Number of values", "10")])
+                                ("Kolmogorov-Smirnov D (Lilliefors)", "0.1735"), ("P value", "0.5315"), ("Passed (normal)?", "Yes"),
+                                ("Normal probability plot correlation (PPCC)", "0.97708"), ("Number of values", "10")])  # 0.7.4: PPCC (Filliben's medians, as SciPy's probplot)
 
     def test_awkward_data_gives_a_message(self):
         """0.4.30 (hardening: every analysis on empty, single, equal, tied, missing, tiny, huge and large data): an empty

@@ -66,8 +66,9 @@ def acf_view(x, y, name, nl):
     rt = runs_median(y)
     if rt:  # 0.7.3 (NIST e-Handbook 1.3.5.13): the runs test, values above and below the median
         R, n1, n2, z, pz = rt
+        ties = int(np.sum(np.asarray(y, float) == np.median(y)))
         tabs.append({"title": "Runs test: is the order random? (values above and below the median)", "columns": ["", "Value"],
-                     "rows": [["Runs", str(R)], ["Above, below the median", f"{n1}, {n2}"], ["Z", g(z, 5)], ["P value (two-tailed)", pv(pz)], ["Answer", "No: not in random order" if pz < 0.05 else "No evidence against a random order"]]})
+                     "rows": [["Runs", str(R)], ["Above, below the median", f"{n1}, {n2}"], ["Equal to the median (left out)", str(ties)], ["Z", g(z, 5)], ["P value (two-tailed)", pv(pz)], ["Answer", "No: not in random order" if pz < 0.05 else "No evidence against a random order"]]})
     return ans, tabs, [small_plot(f"ACF · {name}", bars(a, "Autocorrelation"), 100, 50), small_plot(f"PACF · {name}", bars(p_, "Partial autocorrelation"), 100, 50)], []
 
 
