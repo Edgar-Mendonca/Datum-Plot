@@ -183,6 +183,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             {/* 0.4.31: the AUC's confidence interval, two published methods, explained under ? */}
             <label>CI of the AUC <Help k="aucci" /></label><Pick value={o().aucci ?? "delong"} set={v => put("aucci", v)} options={[["delong", "DeLong (recommended)"], ["hanley", "Hanley & McNeil"]]} />
             <label /><p class="muted">The first data set holds the controls (negatives), the second the cases (positives).</p></Show>
+          {/* 0.7.2 (PLAN-0.7.1, NIST MCMC): the exact posterior of the mean and SD */}
+          <Show when={kind === "describe"}><label>Bayesian</label><span class="inline"><Check label="Also a Bayesian estimate of the mean and SD (credible intervals, noninformative prior)" value={!!o().bayes} set={v => put("bayes", v)} /></span></Show>
           <Show when={kind === "multireg"}>
             <label>Outcome (Y)</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
             <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[["linear", "Linear: the outcome is a measurement"], ["logistic", "Logistic: the outcome is 0 or 1 (fail or pass, no or yes)"], ["poisson", "Poisson: the outcome is a count"], ["nonlinear", "Nonlinear: your equation in the predictors"]]} />

@@ -841,6 +841,14 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.waitForTimeout(200);
   const mr = (await ops()).find(o => o.AddAnalysis);
   check("Multiple regression adds a logistic model with an outcome, not drawn on the graph", mr && mr.AddAnalysis.analysis.kind === "multireg" && mr.AddAnalysis.analysis.options.model === "logistic" && mr.AddAnalysis.analysis.options.y === 0 && mr.AddAnalysis.overlay === false, JSON.stringify(mr));
+  // 0.7.2 (PLAN-0.7.1): Descriptive statistics' Bayesian estimate
+  await reset();
+  await p.click('.tabs button:text-is("Analyze")').catch(() => {}); await p.waitForTimeout(100);
+  await p.click('.ribbon .rb:has-text("Descriptive")'); await p.waitForTimeout(200);
+  await p.click('.dlg label.chk:has-text("Bayesian estimate")'); await p.waitForTimeout(60);
+  await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
+  const bz = (await ops()).find(o => o.AddAnalysis);
+  check("Descriptive statistics can add the Bayesian estimate of the mean and SD (0.7.2)", bz && bz.AddAnalysis.analysis.kind === "describe" && bz.AddAnalysis.analysis.options.bayes === true, JSON.stringify(bz));
   // 0.7.1 (PLAN-0.7.1): the nonlinear model: your equation in several X variables, with starting values
   await reset();
   await p.click('.ribbon .rb[title^="Multiple, logistic"]');

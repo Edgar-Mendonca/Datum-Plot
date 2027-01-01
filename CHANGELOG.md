@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.7.2 — 2027-01-01
+
+Bayesian estimate of a mean and SD, and NIST's six MCMC cases: every NIST reference dataset on Help › Verification
+
+**New**
+- **Bayesian estimate of a mean and SD** (Analyze › Descriptive statistics › Bayesian). For each data set, a second table gives the posterior mean, SD and 2.5%, 50% and 97.5% quantiles of the mean and of the SD, under the usual noninformative prior.
+  - They are computed exactly (no random sampling), so the same data always give the same numbers.
+  - The 95% credible interval of the mean equals the usual 95% confidence interval; the SD's interval is new.
+- **Help › Verification** now includes NIST's six Markov chain Monte Carlo cases. The hardest have 13 and 14 identical leading digits; on those, the report explains how many digits of the spread a computer number can keep.
+  - All of NIST's Statistical Reference Datasets are now covered: 91 cases. 89 agree, and the same 2 fits from a far-off start say they failed.
+
 ## 0.7.1 — 2027-01-01
 
 Nonlinear regression with several X variables, and NIST's last nonlinear case on Help › Verification

@@ -16,12 +16,15 @@ LINEAR = dict(zip("Norris Pontius NoInt1 NoInt2 Filip Longley Wampler1 Wampler2 
                   ("line", 2, "origin", "origin", 10, "multi", 5, 5, 5, 5, 5)))
 UNIV = "PiDigits Lottery Lew Mavro Michelso NumAcc1 NumAcc2 NumAcc3 NumAcc4".split()  # not text
 ANOVA = "SiRstv SmLs01 SmLs02 SmLs03 AtmWtAg SmLs04 SmLs05 SmLs06 SmLs07 SmLs08 SmLs09".split()  # not text
+MCMC = "mcmc01 mcmc02 mcmc03 mcmc04 mcmc05 mcmc06".split()  # not text
+# NIST's MCMC index page rates 03–04 Average and 05–06 Higher; the data files all say Lower: the index page is kept
+LEVELS = dict(zip(MCMC, "Lower Lower Average Average Higher Higher".split()))  # not text
 NLS = ("Misra1a Chwirut2 Chwirut1 Lanczos3 Gauss1 Gauss2 DanWood Misra1b Kirby2 Hahn1 MGH17 Lanczos1 Lanczos2 Gauss3 "  # not text
        "Misra1c Misra1d Roszman1 ENSO MGH09 Nelson Thurber BoxBOD Rat42 MGH10 Eckerle4 Rat43 Bennett5").split()  # not text
 # the digits a value must reach: summary statistics, linear regression and ANOVA are direct computations (linear
 # regression 6, as a polynomial's powers of X are nearly parallel); a nonlinear fit stops at a tolerance, so its
 # estimates and sums of squares need 5 digits and the standard errors 4
-BAR = {"Summary statistics": 9, "Linear regression": 6, "One-way ANOVA": 7}
+BAR = {"Summary statistics": 9, "Linear regression": 6, "One-way ANOVA": 7, "Bayesian estimate of a mean": 9}
 # cases whose data hold fewer digits than a computer number can carry through: the bar they can reach, and why
 LIMITS = {
     "SmLs07": (3, "The values have 13 digits before the decimal point; a computer number keeps about 16, so only 3 to 4 digits of the differences between groups survive."),
@@ -146,6 +149,28 @@ def anova(name, L):
     return "One-way ANOVA", out
 
 
+def bayesian(name, L):
+    """0.7.2: NIST's MCMC cases: the posterior of μ and σ from Descriptive statistics' Bayesian estimate. The spread
+    (the posterior SDs and σ) keeps only 16 − k digits when the values share k leading digits, as the file says."""
+    from . import analysis
+    vals = [v for r in data(L) for v in r]
+    T = {"kind": "column", "rows": len(vals), "excluded": [], "rowTitles": [], "sets": [{"title": name, "entry": "rep", "reps": 1}], "cols": [[None] * len(vals), vals]}
+    r = analysis.run("describe", T, [0], {"bayes": True})
+    text = "\n".join(L)
+    k = int(re.search(r"(\d+)\s+Constant Leading Digits", text).group(1))
+    rows = (("Posterior mean of mu", "Posterior mean of the mean"), ("Posterior standard deviation of mu", "Posterior SD of the mean"),  # not text
+            ("2.5% posterior quantile of mu", "2.5% quantile of the mean"), ("50.0% posterior quantile of mu", "Median of the mean"),  # not text
+            ("97.5% posterior quantile of mu", "97.5% quantile of the mean"), ("Posterior mean of sigma", "Posterior mean of the SD"),  # not text
+            ("Posterior standard deviation of sigma", "Posterior SD of the SD"), ("2.5% posterior quantile of sigma", "2.5% quantile of the SD"),  # not text
+            ("50.0% posterior quantile of sigma", "Median of the SD"), ("97.5% posterior quantile of sigma", "97.5% quantile of the SD"))  # not text
+    out = []
+    for nist, mine in rows:
+        c = re.search(re.escape(nist) + r"\s+(" + NUM + ")", text).group(1)
+        cap = 16 - k if ("sigma" in nist or "deviation" in nist) else None
+        out.append((mine, c, pick(r, "Summary", mine, 1, "Bayesian"), cap))
+    return "Bayesian estimate of a mean and SD (Descriptive statistics)", out, "", (f"The values share {k} leading digits; a computer number keeps about 16, so about {16 - k} digits of their spread survive." if k > 8 else "")
+
+
 def model(L, left=False):
     """The NIST model as an equation in X, e.g. "b1*(1-exp(-b2*X))"; with `left`, (left side, right side) in Y and
     X1, X2 … (Nelson: "log(Y)", "b1 - b2*X1 * exp(-b3*X2)")."""
@@ -183,24 +208,28 @@ def nonlinear(name, L, which):
 def case(group, name, run, bar):
     L = lines(name)
     status = ""
+    cap, note = LIMITS.get(name, (None, ""))
     try:
         what, vals, *more = run(L)
         status, err = (more[0] if more else ""), ""
+        if len(more) > 1 and more[1]:
+            note = more[1]
     except Exception as e:  # a case that cannot run fails, with the reason
         what, vals, err = "", [], str(e) or type(e).__name__
-    cap, note = LIMITS.get(name, (None, ""))
     rows = []
-    for label, cert, got in vals:
+    for label, cert, got, *own in vals:
         most = digits(cert)
         need = min(bar(label), most)
         if cap is not None and (group != "Nonlinear regression" or label.startswith(("SE", "Residual"))):
             need = min(need, cap)
+        if own and own[0] is not None:  # the case's own limit for this value
+            need = min(need, own[0])
         d = lre(got, cert, most)
         rows.append({"label": label, "certified": cert, "got": got, "digits": round(d, 1), "need": need, "pass": d >= need})
     ok = not err and bool(rows) and all(x["pass"] for x in rows)
     # a fit that did not pass but said so itself (did not converge, ambiguous) gave no wrong answer silently
     flagged = not ok and bool(status) and not status.startswith("Converged; uncertainty usable")
-    return {"group": group, "name": name, "level": level(L), "what": what, "error": err, "values": rows, "pass": ok,
+    return {"group": group, "name": name, "level": LEVELS.get(name) or level(L), "what": what, "error": err, "values": rows, "pass": ok,
             "digits": round(min((x["digits"] for x in rows), default=0.0), 1), "note": note, "status": status, "flagged": flagged}
 
 
@@ -211,6 +240,7 @@ def run(groups=None):
     todo += [("Summary statistics", n, lambda L, n=n: univariate(n, L)) for n in UNIV]
     todo += [("Linear regression", n, lambda L, n=n: linear(n, L)) for n in LINEAR]
     todo += [("One-way ANOVA", n, lambda L, n=n: anova(n, L)) for n in ANOVA]
+    todo += [("Bayesian estimate of a mean", n, lambda L, n=n: bayesian(n, L)) for n in MCMC]
     todo += [("Nonlinear regression", f"{n} (start {s})", lambda L, n=n, s=s: nonlinear(n, L, s)) for n in NLS for s in (1, 2)]
     cases = []
     for group, label, fn in todo:

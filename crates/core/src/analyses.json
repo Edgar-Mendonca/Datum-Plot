@@ -1,5 +1,5 @@
 {
-  "describe": { "name": "Descriptive statistics", "id": "B1", "draws": false, "tables": ["xy", "sheet", "column", "grouped", "nested", "multi"], "options": {}, "choices": "No options." },
+  "describe": { "name": "Descriptive statistics", "id": "B1", "draws": false, "tables": ["xy", "sheet", "column", "grouped", "nested", "multi"], "options": {}, "choices": "bayes: true adds the exact Bayesian estimate of each data set's mean and SD (posterior mean, SD, 2.5/50/97.5 % quantiles; prior ∝ 1/σ)." },
   "normality": { "name": "Normality tests", "id": "B2", "draws": false, "tables": ["xy", "sheet", "column", "grouped", "multi"], "options": { "alpha": 0.05 }, "choices": "alpha: 0.01 | 0.05 | 0.1." },
   "outliers": { "name": "Outliers", "id": "B3", "draws": false, "tables": ["xy", "sheet", "column"], "options": { "alpha": 0.05 }, "choices": "alpha: 0.01 | 0.05 | 0.1." },
   "linear": { "name": "Linear regression", "id": "B9", "draws": true, "tables": ["xy", "sheet"],

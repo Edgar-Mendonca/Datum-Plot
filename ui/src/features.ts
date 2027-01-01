@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.7.1";
+export const VERSION_NOW = "0.7.2";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -114,6 +114,7 @@ export const RELEASES: Record<string, string> = {
   "0.6.43": "A colour map and colour bar for each surface",
   "0.7.0": "Help › Verification against NIST reference data",
   "0.7.1": "Nonlinear regression with several X variables",
+  "0.7.2": "Bayesian estimate of a mean and SD",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -362,6 +363,7 @@ export const FEATURES: Feature[] = [
   ["B59", "Machine learning: classification", "0.6.1", "Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions.", "scikit-learn"],
   ["B60", "Machine learning: regression and redundancy analysis", "0.6.2", "Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows.", "scikit-learn"],
   ["B61", "Nonlinear regression with several X variables", "0.7.1", "Multiple regression › Nonlinear: your equation in Y (or log(Y)…) and X1, X2 …, with standard errors, CIs and residuals; checked by NIST's Nelson case.", ""],
+  ["B62", "Bayesian estimate of a mean and SD", "0.7.2", "Descriptive statistics › Bayesian: posterior mean, SD and credible intervals of the mean and SD, exact (noninformative prior); checked by NIST's six MCMC cases.", ""],
   ["J19", "Testers' fixes: the pipette and legend entries", "0.6.3", "The screen pipette no longer slows the mouse, Esc and a right-click give it up cleanly; your own legend entries have a symbol fill; buttons and fallbacks translated.", ""],
   ["J20", "Testers' fixes: broken axes and the linked cursor", "0.6.4", "A line at an X value on the right part of a broken axis, legends on broken axes in the same place in layouts as in the graph, and a linked cursor that works on layouts and shows when it is on.", ""],
   ["J21", "Testers' fixes: annotation lines and 3D ticks", "0.6.5", "Line style and width for annotation lines, boxes and arrows; 3D ticks that follow the tick direction and start at the axis line.", ""],

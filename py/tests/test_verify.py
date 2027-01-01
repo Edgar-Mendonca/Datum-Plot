@@ -19,8 +19,8 @@ class Verification(unittest.TestCase):
     def test_every_case_agrees(self):
         bad = {c["name"]: [(v["label"], v["digits"], v["need"]) for v in c["values"] if not v["pass"]] or c["error"] for c in self.r["cases"] if not c["pass"] and c["name"] not in FLAGGED}
         self.assertEqual(bad, {})
-        self.assertEqual(self.r["total"], 85)
-        self.assertEqual(len({c["group"] for c in self.r["cases"]}), 4)
+        self.assertEqual(self.r["total"], 91)
+        self.assertEqual(len({c["group"] for c in self.r["cases"]}), 5)
 
     def test_out_of_reach_fits_say_so(self):
         for c in self.r["cases"]:
@@ -35,8 +35,30 @@ class Verification(unittest.TestCase):
         self.assertEqual(verify.digits("2.3894212918E+02"), 11)
         self.assertEqual(verify.digits("1 (exact)"), 15)
         self.assertEqual(verify.lre(None, "1", 15), 0.0)
-        self.assertIn("83 of 85", verify.report_text(self.r, "0.7.0"))
+        self.assertIn("89 of 91", verify.report_text(self.r, "0.7.0"))
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BayesMean(unittest.TestCase):
+    """0.7.2: the exact posterior of a normal mean and SD (prior ∝ 1/σ), by hand and against a long simulation."""
+
+    def test_posterior(self):
+        import numpy as np
+        from scipy import stats as st
+        from datum import analysis
+        v = [4.1, 5.0, 5.9, 4.4, 6.2, 5.5, 4.8]
+        p = analysis.bayes_mean(v)
+        n, m, s = 7, float(np.mean(v)), float(np.std(v, ddof=1))
+        self.assertAlmostEqual(p[0], m, places=12)
+        self.assertAlmostEqual(p[2], m + s / n ** 0.5 * st.t.ppf(0.025, 6), places=12)  # = the 95% t CI
+        self.assertAlmostEqual(p[1], s / n ** 0.5 * (6 / 4) ** 0.5, places=12)
+        rng = np.random.default_rng(3)
+        sig = s * np.sqrt(6 / rng.chisquare(6, 400000))  # σ² ~ (n − 1)s²/χ²(n − 1)
+        self.assertAlmostEqual(p[5], sig.mean(), delta=0.003)
+        self.assertAlmostEqual(p[6], sig.std(), delta=0.003)
+        self.assertAlmostEqual(p[8], np.median(sig), delta=0.003)
+        self.assertIsNone(analysis.bayes_mean([1.0]))
+        self.assertIsNone(analysis.bayes_mean([1, 2, 3])[1])  # n = 3: no posterior SD

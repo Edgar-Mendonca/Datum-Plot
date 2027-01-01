@@ -352,6 +352,7 @@ Releases: **0.1.1** fixes and fast updates · **0.2** compare groups · **0.3** 
 | B59 | Machine learning: classification (PLAN-0.5.24): Support vector machines, random forests and k-nearest neighbours with cross-validation, a confusion matrix, which predictors matter and decision regions. | ✅ 0.6.1 |
 | B60 | Machine learning: regression and redundancy analysis (PLAN-0.5.24): Random-forest and neural-network regression with cross-validated error, redundancy analysis with a triplot, and predictions for new rows. | ✅ 0.6.2 |
 | B61 | Nonlinear regression with several X variables (PLAN-0.7.1): Multiple regression › Nonlinear, your equation in Y (or a function of Y) and X1, X2 …; NIST's Nelson case on Help › Verification. | ✅ 0.7.1 |
+| B62 | Bayesian estimate of a mean and SD (PLAN-0.7.1): Descriptive statistics › Bayesian, the exact posterior under the noninformative prior; NIST's six MCMC cases on Help › Verification. | ✅ 0.7.2 |
 | J19 | Testers' fixes (GitHub #114, #108, #2): the screen pipette on its own hook thread (no lag; Esc and a right-click give up without reaching the window; buttons swallowed in pairs), a symbol fill for your own legend entries, dialog buttons and fallbacks translated. | ✅ 0.6.3 |
 | J20 | Testers' fixes (GitHub #116, #117, #120, PLAN-0.6.4): a line at X on the right part of a broken X axis; legends on broken axes placed alike in layouts and graphs; the linked cursor on every flat XY graph, its button shown on. | ✅ 0.6.4 |
 | J21 | Testers' fixes (GitHub #115, #119, PLAN-0.6.4): line style and width for annotation lines, boxes and arrows; 3D ticks following the tick direction, starting at the axis line. | ✅ 0.6.5 |
@@ -730,5 +731,6 @@ The user: "this is a very big gap and we are short of tokens… break it into ve
 | **0.6.43** ✅ | A colour map and colour bar for each surface from points (J47) |
 | **0.7.0** ✅ | Help › Verification against the NIST reference datasets, with more exact nonlinear, polynomial and ANOVA results (J4) |
 | **0.7.1** ✅ | Nonlinear regression with several X variables, and NIST's last nonlinear case on Help › Verification (B61) |
+| **0.7.2** ✅ | Bayesian estimate of a mean and SD, and NIST's six MCMC cases: every NIST reference dataset on Help › Verification (B62) |
 | later | The AI Link without the window (J16), when asked; Mac and Linux versions (I7), on hold |
 | 1.0 | Signed installer (I6, needs a code-signing certificate from the user), validation report (J4) |

@@ -171,6 +171,27 @@ def by_set(table, ks, rows):
 
 
 # ---------- descriptive statistics (B1) ----------
+def bayes_mean(v):
+    """0.7.2 (NIST StRD MCMC): the exact posterior of a normal sample's mean μ and SD σ under the prior p(μ, σ) ∝ 1/σ:
+    μ = ȳ + (s/√n)·t(n − 1) and σ² = (n − 1)s²/χ²(n − 1). Returns [mean, SD, 2.5 %, 50 %, 97.5 % of μ, the same of
+    σ] (None where the moment does not exist: the SDs need n ≥ 4), or None below 2 values. The values are taken
+    about the first one, so data with many equal leading digits keep what the numbers hold."""
+    v = np.asarray(v, float)
+    n = len(v)
+    if n < 2 or not np.ptp(v):
+        return None
+    ref = float(v[0])
+    d = v - ref
+    m, s = float(d.mean()), float(d.std(ddof=1))
+    se, nu = s / math.sqrt(n), n - 1
+    tq = [float(st.t.ppf(q, nu)) for q in (0.025, 0.5, 0.975)]
+    mu = [ref + m, se * math.sqrt(nu / (nu - 2)) if nu > 2 else None] + [ref + m + se * q for q in tq]
+    es = s * math.sqrt(nu / 2) * math.exp(math.lgamma((nu - 1) / 2) - math.lgamma(nu / 2)) if nu > 1 else None
+    sd_s = math.sqrt(max(nu * s * s / (nu - 2) - es * es, 0.0)) if nu > 2 else None
+    sig = [es, sd_s] + [s * math.sqrt(nu / float(st.chi2.ppf(1 - q, nu))) for q in (0.025, 0.5, 0.975)]
+    return mu + sig
+
+
 def describe(table, ks, o):
     names = ["Number of values", "Mean", "Std. deviation", "Std. error of mean", "Lower 95% CI of mean", "Upper 95% CI of mean", "Minimum", "25% percentile", "Median",
              "75% percentile", "Maximum", "Range", "Coefficient of variation", "Geometric mean", "Geometric SD factor", "Skewness", "Kurtosis", "Sum"]
@@ -193,10 +214,19 @@ def describe(table, ks, o):
         if n < 3:
             checks.append((False, f"{name_of(table, k)} has only {n} value{'s' if n != 1 else ''}; most statistics need at least 3."))
     rows = [[nm] + [c[i] for c in cols] for i, nm in enumerate(names)]
+    tabs = [{"name": "Summary", "tables": [by_set(table, ks, rows)]}]
+    if o.get("bayes"):  # 0.7.2 (NIST MCMC, PLAN-0.7.1): the exact posterior of the mean and SD
+        post = [bayes_mean([a for a, _ in values(table, k)]) for k in ks]
+        labels = ["Posterior mean of the mean", "Posterior SD of the mean", "2.5% quantile of the mean", "Median of the mean", "97.5% quantile of the mean",
+                  "Posterior mean of the SD", "Posterior SD of the SD", "2.5% quantile of the SD", "Median of the SD", "97.5% quantile of the SD"]
+        brows = [[lab] + [g(p_[i]) if p_ and p_[i] is not None else "—" for p_ in post] for i, lab in enumerate(labels)]
+        tabs[0]["tables"].append(dict(by_set(table, ks, brows), title="Bayesian estimate (noninformative prior: flat for the mean and for log SD)"))
+        if any(p_ is None for p_ in post):
+            checks.append((False, "A Bayesian estimate needs at least 2 values (4 for the posterior SDs)."))
     k0 = ks[0] if ks else 0
     answer = f"{name_of(table, k0)}: mean {cols[0][1]} ± {cols[0][2]} (SD), n = {cols[0][0]}." if cols else "No data."
-    return result("Descriptive statistics", answer, [{"name": "Summary", "tables": [by_set(table, ks, rows)]}], checks,
-                  methods="Descriptive statistics (mean, standard deviation, standard error and 95% confidence interval of the mean) were calculated in Datum Plot.",
+    return result("Descriptive statistics", answer, tabs, checks,
+                  methods="Descriptive statistics (mean, standard deviation, standard error and 95% confidence interval of the mean) were calculated in Datum Plot." + (" The posterior of the mean and SD was computed exactly for normal data under the noninformative prior p(μ, σ) ∝ 1/σ (Gelman et al., Bayesian Data Analysis, §3.2): the mean follows the sample mean plus s/√n times Student's t with n − 1 df, and σ² follows (n − 1)s² divided by a χ² with n − 1 df." if o.get("bayes") else ""),
                   code="import numpy as np\nfrom scipy import stats\nv = np.array([...])  # the values of one data set\nprint(v.mean(), v.std(ddof=1), stats.sem(v), stats.t.interval(0.95, len(v) - 1, v.mean(), stats.sem(v)))")
 
 
