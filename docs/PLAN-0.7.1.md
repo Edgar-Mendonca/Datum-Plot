@@ -104,8 +104,9 @@ adds one group to Help › Verification (data shipped with the app, values as pu
 |---|---|---|
 | 0.7.3 | 1.3.5 quantitative techniques: t-tests, F and Bartlett and Levene tests, one- and two-factor ANOVA, chi-square, Kolmogorov-Smirnov, Anderson-Darling, Grubbs, runs test, autocorrelation | Compare groups, normality, outliers, equal variances |
 | 0.7.4 | 1.4.2 EDA case studies (normal and uniform numbers, random walk, cryothermometry, beam deflections, filter transmittance, standard resistor, heat flow meter, ceramic strength) | Descriptive statistics, distribution fits, runs and autocorrelation, multi-factor ANOVA |
-| 0.7.5 | 4.6 process modelling (load cell calibration, ultrasonic calibration with weights and transformations, thermal expansion of copper) and 5.6 DOE case studies (full and fractional factorial, response surface) | Calibration and inverse prediction, weighted and nonlinear fits, factorial analysis, response surfaces |
-| 0.7.6 | 6.6 process control (lithography, aerosol particle size) and 8 reliability (fatigue life: Weibull and lognormal), 7.2 tolerance intervals and percentiles | Control charts, capability, reliability/Weibull, tolerance intervals |
+| 0.7.5 | 4.6 process modelling (load cell calibration, Alaska pipeline with weights; the ultrasonic block and copper data are NIST StRD Chwirut1 and Hahn1, already checked) | Calibration with a quadratic fit (its interval, new), power weights 1/X^k (new) |
+| 0.7.6 | 5.6 DOE case studies (full and fractional factorial, response surface) | Factorial analysis, response surfaces |
+| 0.7.7 | 6.6 process control (lithography, aerosol particle size) and 8 reliability (fatigue life: Weibull and lognormal), 7.2 tolerance intervals and percentiles | Control charts, capability, reliability/Weibull, tolerance intervals |
 
 ## 4. Part 3: other standards that help the modules and researchers
 
