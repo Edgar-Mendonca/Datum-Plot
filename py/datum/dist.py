@@ -20,14 +20,19 @@ DISTS = {
     "exponential": ("Exponential", st.expon, True, ("rate",)),
     "logistic": ("Logistic", st.logistic, False, ("location", "scale")),
     "gumbel": ("Gumbel (largest)", st.gumbel_r, False, ("location", "scale")),
+    # 0.7.7 (NIST e-Handbook 1.4.2.9, fatigue life): chosen on request, not by default (the 3-parameter fit is slow)
+    "birnbaum": ("Birnbaum-Saunders (fatigue life)", st.fatiguelife, True, ("shape", "scale")),
+    "weibull3": ("Weibull (3-parameter)", st.weibull_min, True, ("location", "shape", "scale")),
 }
+DEFAULT = ["normal", "lognormal", "weibull", "gamma", "exponential", "logistic", "gumbel"]
 
 
 def frozen(d, p):
     """The scipy distribution for shown parameters p."""
     D = DISTS[d][1]
     return {"normal": lambda: D(p[0], p[1]), "lognormal": lambda: D(p[1], scale=math.exp(p[0])), "weibull": lambda: D(p[0], scale=p[1]),
-            "gamma": lambda: D(p[0], scale=1 / p[1]), "exponential": lambda: D(scale=1 / p[0]), "logistic": lambda: D(p[0], p[1]), "gumbel": lambda: D(p[0], p[1])}[d]()
+            "gamma": lambda: D(p[0], scale=1 / p[1]), "exponential": lambda: D(scale=1 / p[0]), "logistic": lambda: D(p[0], p[1]), "gumbel": lambda: D(p[0], p[1]),
+            "birnbaum": lambda: D(p[0], scale=p[1]), "weibull3": lambda: D(p[1], loc=p[0], scale=p[2])}[d]()
 
 
 def mle(d, x):
@@ -45,11 +50,22 @@ def mle(d, x):
     if d == "gamma":
         a, _, s = st.gamma.fit(x, floc=0)
         return [float(a), float(1 / s)]
+    if d == "birnbaum":
+        c, _, s = st.fatiguelife.fit(x, floc=0)
+        return [float(c), float(s)]
+    if d == "weibull3":  # the location below the smallest value, started from the 2-parameter fit
+        c0, _, s0 = st.weibull_min.fit(x, floc=0)
+        c, loc, s = st.weibull_min.fit(x, c0, loc=0.5 * float(x.min()), scale=s0)
+        if not (loc < x.min() and c > 0 and s > 0):
+            raise ValueError("no 3-parameter Weibull fit")
+        return [float(loc), float(c), float(s)]
     loc, sc = DISTS[d][1].fit(x)
     return [float(loc), float(sc)]
 
 
 def nll(d, p, x):
+    if d == "weibull3":
+        return -float(np.sum(frozen(d, p).logpdf(x))) if all(math.isfinite(v) for v in p) and p[1] > 0 and p[2] > 0 and p[0] < float(np.min(x)) else math.inf
     if any(not math.isfinite(v) for v in p) or (d != "normal" and d != "logistic" and d != "gumbel" and min(p) <= 0) or (d in ("normal", "logistic", "gumbel") and p[1] <= 0):
         return math.inf
     return -float(np.sum(frozen(d, p).logpdf(x)))
@@ -108,9 +124,9 @@ def fit_one(d, x, mc, rng):
 
 
 def distfit(table, ks, o):
-    want = [d for d in (o.get("dists") or list(DISTS)) if d in DISTS]
+    want = [d for d in (o.get("dists") or DEFAULT) if d in DISTS]
     mc = max(0, min(9999, int(o.get("mc", 199) or 0)))  # 199: about a second per data set; raise it for finer P values
-    rows, ans, plots, skipped = [], [], [], set()
+    rows, ans, plots, skipped, prows = [], [], [], set(), []
     for k in ks:
         x = np.array([v for v, _ in values(table, k)], float)
         x = x[np.isfinite(x)]
@@ -133,6 +149,7 @@ def distfit(table, ks, o):
             pars = ", ".join(f"{nm} {g(v, 5)} ± {g(s, 3)}" for nm, v, s in zip(DISTS[d][3], f["p"], f["se"]))
             rows.append([name, DISTS[d][0], pars, g(f["ll"], 6), g(f["aic"], 6), g(f["aic"] - fits[best]["aic"], 3), g(f["D"], 4) + (f" ({p_text(f['pD'])})" if f["pD"] is not None else ""),
                          g(f["A2"], 4) + (f" ({p_text(f['pA'])})" if f["pA"] is not None else "")])
+            prows += [[name, DISTS[d][0], nm, g(v, 6), g(s, 4)] for nm, v, s in zip(DISTS[d][3], f["p"], f["se"])]  # 0.7.7: one number a cell
         fb = fits[best]
         ans.append(f"{name}: {DISTS[best][0].lower()} fits best by AIC" + (f" (Anderson-Darling {p_text(fb['pA'])})" if fb["pA"] is not None else ""))
         c = COLORS[k % 8]
@@ -157,7 +174,8 @@ def distfit(table, ks, o):
         checks.append((None, f"P values by a parametric bootstrap ({mc} samples from each fitted distribution, refitted each time), because the parameters were estimated from the same data."))
     if skipped:
         checks.append((None, f"Not fitted: {', '.join(sorted(skipped))} (needs values above 0)."))
-    return result("Distribution fit", "; ".join(ans) + ".", [{"name": "Summary", "tables": [{"title": "Fits, best first", "columns": ["Data set", "Distribution", "Parameters ± SE", "Log-likelihood", "AIC", "ΔAIC", "Kolmogorov-Smirnov D (P)", "Anderson-Darling A² (P)"], "rows": rows}]}],
+    return result("Distribution fit", "; ".join(ans) + ".", [{"name": "Summary", "tables": [{"title": "Fits, best first", "columns": ["Data set", "Distribution", "Parameters ± SE", "Log-likelihood", "AIC", "ΔAIC", "Kolmogorov-Smirnov D (P)", "Anderson-Darling A² (P)"], "rows": rows},
+                                                                                {"title": "Parameters", "columns": ["Data set", "Distribution", "Parameter", "Estimate", "SE"], "rows": prows}]}],
                   checks, plots=plots, methods="Distributions were fitted by maximum likelihood (SciPy); standard errors from the observed information; Kolmogorov-Smirnov and Anderson-Darling statistics"
                   + (f" with P values from a parametric bootstrap of {mc} samples" if mc else "") + "; models compared by AIC, in Datum Plot.",
                   code="from scipy import stats\nc, loc, scale = stats.weibull_min.fit(x, floc=0)\nprint(stats.goodness_of_fit(stats.weibull_min, x, known_params={'loc': 0}, statistic='ad'))")

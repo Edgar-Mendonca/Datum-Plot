@@ -171,6 +171,16 @@ def by_set(table, ks, rows):
 
 
 # ---------- descriptive statistics (B1) ----------
+def tolerance_factors(n, p, conf):
+    """0.7.7 (NIST e-Handbook 7.2.6.3): the normal tolerance factors for a proportion p with confidence conf: two-sided
+    k2 by Howe's method (z(1+p)/2 · √(ν(1 + 1/n)/χ²(1 − conf, ν)), as the handbook computes it) and one-sided k1
+    exactly from the non-central t (t(conf; n − 1, z_p·√n)/√n)."""
+    nu = n - 1
+    k2 = float(st.norm.ppf((1 + p) / 2) * math.sqrt(nu * (1 + 1 / n) / st.chi2.ppf(1 - conf, nu)))
+    k1 = float(st.nct.ppf(conf, nu, st.norm.ppf(p) * math.sqrt(n)) / math.sqrt(n))
+    return k2, k1
+
+
 def bayes_mean(v):
     """0.7.2 (NIST StRD MCMC): the exact posterior of a normal sample's mean μ and SD σ under the prior p(μ, σ) ∝ 1/σ:
     μ = ȳ + (s/√n)·t(n − 1) and σ² = (n − 1)s²/χ²(n − 1). Returns [mean, SD, 2.5 %, 50 %, 97.5 % of μ, the same of
@@ -218,6 +228,22 @@ def describe(table, ks, o):
             checks.append((False, f"{name_of(table, k)} has only {n} value{'s' if n != 1 else ''}; most statistics need at least 3."))
     rows = [[nm] + [c[i] for c in cols] for i, nm in enumerate(names)]
     tabs = [{"name": "Summary", "tables": [by_set(table, ks, rows)]}]
+    if o.get("tol"):  # 0.7.7 (NIST e-Handbook 7.2.6.3): normal tolerance intervals
+        pp, cf = float(o.get("tolp") or 0.95), float(o.get("tolconf") or 0.95)
+        if not (0 < pp < 1 and 0 < cf < 1):
+            raise ValueError("The proportion and the confidence of a tolerance interval are between 0 and 1 (e.g. 0.95).")
+        trows = [[lab] for lab in ("k, two-sided", "Lower limit (two-sided)", "Upper limit (two-sided)", "k, one-sided", "Lower limit (one-sided)", "Upper limit (one-sided)")]
+        for k in ks:
+            v = np.array([a for a, _ in values(table, k)])
+            if len(v) < 2:
+                cells = ["—"] * 6
+            else:
+                k2, k1 = tolerance_factors(len(v), pp, cf)
+                m, s = float(v.mean()), float(v.std(ddof=1))
+                cells = [g(k2, 5), g(m - k2 * s), g(m + k2 * s), g(k1, 5), g(m - k1 * s), g(m + k1 * s)]
+            for row, c in zip(trows, cells):
+                row.append(c)
+        tabs[0]["tables"].append(dict(by_set(table, ks, trows), title=f"Tolerance interval (normal): {g(100 * pp, 4)}% of the population with {g(100 * cf, 4)}% confidence"))
     if o.get("bayes"):  # 0.7.2 (NIST MCMC, PLAN-0.7.1): the exact posterior of the mean and SD
         post = [bayes_mean([a for a, _ in values(table, k)]) for k in ks]
         labels = ["Posterior mean of the mean", "Posterior SD of the mean", "2.5% quantile of the mean", "Median of the mean", "97.5% quantile of the mean",

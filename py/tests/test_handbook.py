@@ -143,5 +143,31 @@ class HandbookStatistics(unittest.TestCase):
         self.assertAlmostEqual(fitt["values"][2][1], np.sqrt(m.mse_resid), places=10)
 
 
+    def test_tolerance_distributions_drift(self):  # 0.7.7
+        from scipy.integrate import quad
+        k2, k1 = A.tolerance_factors(43, 0.90, 0.99)
+        # one-sided: exactly the non-central t; two-sided Howe: the handbook's formula
+        self.assertAlmostEqual(k1, st.nct.ppf(0.99, 42, st.norm.ppf(0.90) * 43 ** 0.5) / 43 ** 0.5, places=12)
+        self.assertAlmostEqual(k2, st.norm.ppf(0.95) * (42 * (44 / 43) / st.chi2.ppf(0.01, 42)) ** 0.5, places=12)
+        v = list(RNG.normal(50, 4, 30))
+        r = A.run("describe", column([v]), [0], {"tol": True, "tolp": 0.9, "tolconf": 0.95})
+        tb = [t_ for t_ in r["tabs"][0]["tables"] if t_["title"].startswith("Tolerance")][0]
+        k2b = A.tolerance_factors(30, 0.9, 0.95)[0]
+        self.assertAlmostEqual(tb["values"][1][1], np.mean(v) - k2b * np.std(v, ddof=1), places=10)
+        x = RNG.weibull(2.5, 200) * 100 + 40
+        r = A.run("distfit", column([list(x)]), [0], {"dists": ["weibull3", "birnbaum"], "mc": 0})
+        par = {(c[1], c[2]): val[3] for c, val in zip(r["tabs"][0]["tables"][1]["rows"], r["tabs"][0]["tables"][1]["values"])}
+        c3, l3, s3 = st.weibull_min.fit(x)
+        self.assertAlmostEqual(par[("Weibull (3-parameter)", "shape")], c3, delta=0.02 * c3)
+        self.assertLess(par[("Weibull (3-parameter)", "location")], x.min())
+        self.assertAlmostEqual(par[("Birnbaum-Saunders (fatigue life)", "shape")], st.fatiguelife.fit(x, floc=0)[0], places=4)
+        y = np.cumsum(RNG.normal(0.5, 1, 300))
+        X = {"kind": "xy", "rows": 300, "excluded": [], "rowTitles": [], "sets": [{"title": "Y", "entry": "rep", "reps": 1}], "cols": [list(range(300)), list(y)]}
+        r = A.run("timeseries", X, [0], {"view": "arima", "order": "0,1,0", "drift": True})
+        p_ = [t_ for t_ in r["tabs"][0]["tables"] if t_["title"] == "Parameters"][0]
+        drift = [val[1] for c, val in zip(p_["rows"], p_["values"]) if c[0] == "drift"][0]
+        self.assertAlmostEqual(drift, np.mean(np.diff(y)), delta=1e-3)  # a random walk's drift: the mean step
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -84,7 +84,9 @@ def arima_view(x, y, step, name, o, k):
     def fit(od, so):
         with warnings.catch_warnings():
             warnings.simplefilter("ignore")
-            trend = "c" if od[1] == 0 and (not so or so[1] == 0) else "n"
+            # 0.7.7 (NIST e-Handbook 6.6.2.3): with a difference, a drift (the differenced series' constant) on request
+            diffs = od[1] + (so[1] if so else 0)
+            trend = "c" if diffs == 0 else ("t" if diffs == 1 and o.get("drift") else "n")
             r = ARIMA(y, order=tuple(od), seasonal_order=(*so, m) if so and m > 1 else (0, 0, 0, 0), trend=trend).fit(cov_type="approx")  # the numerical Hessian, as R's arima
         kpar = len(r.params)
         aicc = r.aic + 2 * kpar * (kpar + 1) / max(n - kpar - 1, 1)
@@ -112,13 +114,15 @@ def arima_view(x, y, step, name, o, k):
     xf = x[-1] + step * np.arange(1, h + 1)
     names = list(r.param_names) if hasattr(r, "param_names") else [f"p{i}" for i in range(len(r.params))]
     se = np.sqrt(np.diag(np.asarray(r.cov_params(), float))) if np.size(r.cov_params()) else np.full(len(r.params), np.nan)
-    prow = [[nm, g(float(v), 5), g(float(s_), 4), f"{g(float(v) - 1.96 * float(s_))} to {g(float(v) + 1.96 * float(s_))}"] for nm, v, s_ in zip(names, r.params, se)]
+    shown = {"x1": "drift"}  # 0.7.7: the drift row by its name
+    prow = [[shown.get(nm, nm), g(float(v), 5), g(float(s_), 4), f"{g(float(v) - 1.96 * float(s_))} to {g(float(v) + 1.96 * float(s_))}"] for nm, v, s_ in zip(names, r.params, se)]
     lab = f"ARIMA({od[0]},{od[1]},{od[2]})" + (f"({seas[0]},{seas[1]},{seas[2]})[{m}]" if len(seas) == 3 and m > 1 else "")
     from statsmodels.stats.diagnostic import acorr_ljungbox
     res = np.asarray(r.resid, float)[max(od[1], 1):]
     nl = int(min(10, len(res) // 2 - 1))
     pq = float(acorr_ljungbox(res, lags=[nl], return_df=True)["lb_pvalue"].iloc[0]) if nl >= 1 else float("nan")
     rows = [["Model", lab + (" (chosen by AICc)" if tried else "")], ["Log likelihood", g(float(r.llf), 6)], ["AIC", g(float(r.aic), 6)], ["AICc", g(float(aicc), 6)], ["Residual variance (σ²)", g(float(r.params[-1]) if names[-1] == "sigma2" else float(np.var(res)), 5)],
+            ["Residual SD (σ)", g(math.sqrt(float(r.params[-1]) if names[-1] == "sigma2" else float(np.var(res))), 5)],
             ["Residuals: Ljung-Box P", pv(pq) if math.isfinite(pq) else ""]]
     tabs = [{"title": f"{lab} · {name}", "columns": ["", "Value"], "rows": rows},
             {"title": "Parameters", "columns": ["Parameter", "Estimate", "Std. error", "95% CI"], "rows": prow},

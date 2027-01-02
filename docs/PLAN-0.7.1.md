@@ -108,6 +108,8 @@ adds one group to Help › Verification (data shipped with the app, values as pu
 | 0.7.6 | 5.6 DOE case studies (full and fractional factorial, response surface) | Factorial analysis, response surfaces |
 | 0.7.7 | 6.6 process control (lithography, aerosol particle size) and 8 reliability (fatigue life: Weibull and lognormal), 7.2 tolerance intervals and percentiles | Control charts, capability, reliability/Weibull, tolerance intervals |
 
+Part 2 done with 0.7.7 (2027-01-02). Not checkable from the handbook: the control-chart limits of 6.6.1 (pictures only), the Anderson-Darling, Kolmogorov-Smirnov and chi-square examples of 1.3.5 (unpublished random numbers); not yet compared: the lithography nested variance components (6.6.1.3, three nested levels), the percentile of 7.2.6.2 (the handbook's (N+1)p definition, Datum Plot uses R's type 7), Tietjen-Moore (1.3.5.17.2) and the chi-square test of one variance (1.3.5.8), which the app does not have.
+
 ## 4. Part 3: other standards that help the modules and researchers
 
 | Release | Reference | What it gives users | Notes |

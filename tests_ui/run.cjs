@@ -850,8 +850,11 @@ const BRANDS = /Prism|GraphPad|OriginPro|OriginLab|\bOrigin\b|Excel|PowerPoint|\
   await p.click('.tabs button:text-is("Analyze")').catch(() => {}); await p.waitForTimeout(100);
   await p.click('.ribbon .rb:has-text("Descriptive")'); await p.waitForTimeout(200);
   await p.click('.dlg label.chk:has-text("Bayesian estimate")'); await p.waitForTimeout(60);
+  await p.click('.dlg label.chk:has-text("Tolerance interval for")'); await p.waitForTimeout(60);
+  await p.fill('.dlg input[title^="The proportion of the population"]', "0.9"); await p.press('.dlg input[title^="The proportion of the population"]', "Tab");
   await p.click(".dlg .btn.pri"); await p.waitForTimeout(200);
   const bz = (await ops()).find(o => o.AddAnalysis);
+  check("Descriptive statistics can add a tolerance interval with its proportion (0.7.7)", bz && bz.AddAnalysis.analysis.options.tol === true && bz.AddAnalysis.analysis.options.tolp === 0.9, JSON.stringify(bz && bz.AddAnalysis.analysis.options));
   check("Descriptive statistics can add the Bayesian estimate of the mean and SD (0.7.2)", bz && bz.AddAnalysis.analysis.kind === "describe" && bz.AddAnalysis.analysis.options.bayes === true, JSON.stringify(bz));
   // 0.7.1 (PLAN-0.7.1): the nonlinear model: your equation in several X variables, with starting values
   await reset();

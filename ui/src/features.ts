@@ -1,7 +1,7 @@
 // The feature catalogue (docs/PLAN-0.2.md §4, in the release order agreed in session 6). Every
 // planned command in the window points at one of these IDs, so the whole app is laid out now and
 // fills in release by release. Keep this list and the plan in step.
-export const VERSION_NOW = "0.7.6";
+export const VERSION_NOW = "0.7.7";
 export const RELEASES: Record<string, string> = {
   "0.1": "The application, XY tables and graphs", "0.1.1": "Fixes, one installer, import and the full layout", "0.2.0": "Results, statistics, regression and curve fitting", "0.2.1": "? help beside every tool",
   "0.2.2": "Compare groups, materials analyses, data tools, graph styles, export", "0.2.3": "Grouped tables and two-way ANOVA", "0.2.4": "Contingency tables and tests", "0.2.5": "Parts of whole, pie and donut",
@@ -119,6 +119,7 @@ export const RELEASES: Record<string, string> = {
   "0.7.4": "NIST e-Handbook case studies",
   "0.7.5": "Quadratic calibration intervals and power weights",
   "0.7.6": "NIST e-Handbook designed experiments",
+  "0.7.7": "Tolerance intervals, fatigue-life distributions, ARIMA drift",
   "1.0": "Stable, signed, validated",
 };
 export const AREAS: Record<string, string> = {
@@ -412,6 +413,7 @@ export const FEATURES: Feature[] = [
   ["J53", "NIST e-Handbook case studies", "0.7.4", "Eight univariate case studies of the NIST/SEMATECH e-Handbook on Help › Verification; the 95% CI of the SD and the normal PPCC in the results.", ""],
   ["J54", "Quadratic calibration intervals and power weights", "0.7.5", "Calibration gives an interval for a quadratic fit; weights 1/X^k in Calibration and Linear regression; the NIST e-Handbook's load cell and Alaska pipeline on Help › Verification.", ""],
   ["J55", "NIST e-Handbook designed experiments", "0.7.6", "The handbook's full factorial, fractional factorial and response surface on Help › Verification; coefficients in Factorial design, fit statistics in N-way ANOVA.", ""],
+  ["J56", "Tolerance intervals, fatigue-life distributions, ARIMA drift", "0.7.7", "Normal tolerance intervals in Descriptive statistics; Birnbaum-Saunders and 3-parameter Weibull fits; ARIMA with drift; the NIST e-Handbook's reliability, time-series and tolerance examples on Help › Verification.", ""],
   ["A32", "HDF5 and NetCDF import", "0.6.7", "Browse an HDF5 or NetCDF file, choose what to load, and keep its units and labels.", "h5py, SciPy"],
   ["A27", "Paste Transposed", "0.4.25", "Ctrl+T pastes rows as columns, also in the table's right-click menu and Paste menu.", ""],
   ["B43", "Brown-Forsythe, two ways", "0.4.27", "One-way ANOVA offers the Brown-Forsythe test as most programs report it and Mehrotra's more cautious version, with a ? that explains every kind of one-way ANOVA.", "SciPy, statsmodels"],

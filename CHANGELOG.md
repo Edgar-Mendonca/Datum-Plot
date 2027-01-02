@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.7.7 — 2027-01-02
+
+Tolerance intervals, the Birnbaum-Saunders and 3-parameter Weibull distributions, ARIMA with drift, and the last of the NIST/SEMATECH e-Handbook examples
+
+**New**
+- **Tolerance intervals** (Descriptive statistics › Tolerance): the range that holds a chosen proportion of the population (e.g. 95%) with a chosen confidence (e.g. 95%), assuming normal data. Two-sided limits use Howe's factor, as in the NIST/SEMATECH e-Handbook; one-sided limits use the exact non-central t factor.
+- **Distribution fit** offers the **Birnbaum-Saunders** (fatigue life) and **3-parameter Weibull** distributions, ticked on request because the 3-parameter fit is slower. A new **Parameters** table gives every estimate and SE in its own cell.
+- **Time series › ARIMA**: an optional **drift**, a constant in a once-differenced model. The parameters name it, and the model table adds the residual SD beside σ².
+- **Help › Verification** adds four more handbook examples, all agreeing:
+  - the fatigue-life fits (gamma, Birnbaum-Saunders, 3-parameter Weibull);
+  - the aerosol particle-size ARIMA(2,1,0) and ARIMA(0,1,1) with drift, including every standard error;
+  - the tolerance factors k₂ = 2.217 and k₁ = 1.8740.
+- This completes the handbook part of the plan: 120 cases, 118 agree, and the same 2 fits from a far-off start say they failed.
+
 ## 0.7.6 — 2027-01-01
 
 The NIST/SEMATECH e-Handbook's designed experiments on Help › Verification, coefficients in Factorial design and fit statistics in N-way ANOVA

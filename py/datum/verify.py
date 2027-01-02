@@ -359,6 +359,29 @@ def handbook_cases():
             out += [(lab, c, hb_cell(r, key, 1)), (f"SE of {lab}", s, hb_cell(r, key, 2))]
         return out + [(k, v, hb_cell(r, k, 1, "Goodness")) for k, v in (("R²", "0.8716"), ("Adjusted R²", "0.7431"), ("Residual SD", "0.7235"))]
 
+    def aerosol(ma):  # 0.7.7: 6.6.2.3, the differenced particle sizes as AR(2) or MA(1) with a constant (ARIMA with drift)
+        y = [r[2] for r in hb_data("negiz4")]
+        X = {"kind": "xy", "rows": len(y), "excluded": [], "rowTitles": [], "sets": [{"title": "Size", "entry": "rep", "reps": 1}], "cols": [list(range(1, len(y) + 1)), y]}
+        r = A.run("timeseries", X, [0], {"view": "arima", "order": "0,1,1" if ma else "2,1,0", "drift": True})
+        pars = (("drift", "-0.0051", "0.0114"), ("ma.L1", "-0.3921", "0.0366")) if ma else (("drift", "-0.0050", "0.0119"), ("ar.L1", "-0.4064", "0.0419"), ("ar.L2", "-0.1649", "0.0419"))  # not text
+        out = []
+        for key, v, s in pars:
+            out += [(key, v, pick(r, "Summary", key, 1, "Parameters")), (f"SE of {key}", s, pick(r, "Summary", key, 2, "Parameters"))]
+        return out + [("Residual SD", "0.4434" if ma else "0.4423", hb_cell(r, "Residual SD (σ)"))]
+
+    def fatigue():  # 0.7.7: 1.4.2.9, fatigue life of aluminium specimens: maximum-likelihood gamma, Birnbaum-Saunders, 3-parameter Weibull
+        b = hb_series("birnsaun")
+        r = A.run("distfit", hb_column(b, "Cycles"), [0], {"dists": ["gamma", "birnbaum", "weibull3"], "mc": 0})
+        want = (("Gamma", "shape", "11.85"), ("Gamma", "rate", "0.00846"), ("Birnbaum-Saunders (fatigue life)", "shape", "0.310"), ("Birnbaum-Saunders (fatigue life)", "scale", "1337"),  # not text
+                ("Weibull (3-parameter)", "location", "181"), ("Weibull (3-parameter)", "shape", "3.43"), ("Weibull (3-parameter)", "scale", "1357"))  # not text
+        t = [tb for tab in r["tabs"] for tb in tab["tables"] if tb["title"] == "Parameters"][0]
+        got = {(c[1], c[2]): v[3] for c, v in zip(t["rows"], t["values"])}
+        return [(f"{d}: {p_}", c, got.get((d, p_))) for d, p_, c in want]
+
+    def tolerance():  # 0.7.7: 7.2.6.3, the tolerance factors for N = 43, 90 % of the population, 99 % confidence
+        k2, k1 = A.tolerance_factors(43, 0.90, 0.99)
+        return [("k2, two-sided (Howe)", "2.217", k2), ("k1, one-sided (non-central t)", "1.8740", k1)]
+
     return [("ZARR13", "1.3.5.2", "Mean, SD and 95% confidence interval (heat flow meter)", zarr_summary),  # not text
             ("ZARR13", "1.3.5.2", "One-sample t-test against 5", zarr_t),  # not text
             ("AUTO83B", "1.3.5.3", "Two-sample t-test, equal SDs (car mileage)", auto_t),  # not text
@@ -375,7 +398,11 @@ def handbook_cases():
             ("BERGER1", "4.6.2.5", "Straight line weighted 1/X^1.5 (Alaska pipeline defects)", lambda: pipeline(True)),  # not text
             ("CERAMIC", "5.4.7.1", "2^5 full factorial, model to three-factor interactions (ceramic strength)", ceramic),  # not text
             ("CATAPULT", "5.4.7.2", "2^(5-1) fractional factorial with centre points (catapult distance)", catapult),  # not text
-            ("IMPROVE", "5.4.7.3", "Response surface, full quadratic in two factors (deposition uniformity)", improve)]  # not text
+            ("IMPROVE", "5.4.7.3", "Response surface, full quadratic in two factors (deposition uniformity)", improve),  # not text
+            ("BIRNSAUN", "1.4.2.9", "Fatigue life: gamma, Birnbaum-Saunders and 3-parameter Weibull by maximum likelihood", fatigue),  # not text
+            ("NEGIZ4", "6.6.2.3", "ARIMA(2,1,0) with drift (aerosol particle size)", lambda: aerosol(False)),  # not text
+            ("NEGIZ4", "6.6.2.3", "ARIMA(0,1,1) with drift (aerosol particle size)", lambda: aerosol(True)),  # not text
+            ("Tolerance factors", "7.2.6.3", "Normal tolerance factors: 90 % of the population with 99 % confidence, N = 43", tolerance)]  # not text
 
 
 def model(L, left=False):

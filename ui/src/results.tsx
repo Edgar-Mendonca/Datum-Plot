@@ -185,6 +185,10 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <label /><p class="muted">The first data set holds the controls (negatives), the second the cases (positives).</p></Show>
           {/* 0.7.2 (PLAN-0.7.1, NIST MCMC): the exact posterior of the mean and SD */}
           <Show when={kind === "describe"}><label>Bayesian</label><span class="inline"><Check label="Also a Bayesian estimate of the mean and SD (credible intervals, noninformative prior)" value={!!o().bayes} set={v => put("bayes", v)} /></span></Show>
+          {/* 0.7.7 (NIST e-Handbook 7.2.6.3): normal tolerance intervals */}
+          <Show when={kind === "describe"}><label>Tolerance</label><span class="inline"><Check label="Tolerance interval for" value={!!o().tol} set={v => put("tol", v)} />
+            <input type="number" step="0.01" min="0.5" max="0.999" style={{ width: "70px" }} title="The proportion of the population the interval covers" value={o().tolp ?? 0.95} onChange={e => { const v = +e.currentTarget.value; if (v > 0 && v < 1) put("tolp", v); }} /><span class="muted">of the population, confidence</span>
+            <input type="number" step="0.01" min="0.5" max="0.999" style={{ width: "70px" }} title="The confidence that the interval covers that proportion" value={o().tolconf ?? 0.95} onChange={e => { const v = +e.currentTarget.value; if (v > 0 && v < 1) put("tolconf", v); }} /></span></Show>
           <Show when={kind === "multireg"}>
             <label>Outcome (Y)</label><Pick value={String(o().y ?? 0)} set={v => put("y", +v)} options={t.sets.map((s, k) => [String(k), `${letter(k)}: ${s.title || `Data set ${letter(k)}`}`] as [string, string])} />
             <label>Model</label><Pick value={o().model} set={v => put("model", v)} options={[["linear", "Linear: the outcome is a measurement"], ["logistic", "Logistic: the outcome is 0 or 1 (fail or pass, no or yes)"], ["poisson", "Poisson: the outcome is a count"], ["nonlinear", "Nonlinear: your equation in the predictors"]]} />
@@ -221,6 +225,7 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
             <Show when={(o().view ?? "acf") === "acf"}><label>Lags</label><input style={{ width: "80px" }} placeholder="automatic" value={o().lags ?? ""} onChange={e => put("lags", e.currentTarget.value.trim())} /></Show>
             <Show when={o().view === "arima"}>
               <label>Order (p, d, q)</label><span class="inline"><input style={{ width: "90px" }} placeholder="by AICc" value={o().order ?? ""} onChange={e => put("order", e.currentTarget.value.trim())} /><span class="muted">e.g. 1,0,0; empty: the best of p, q 0–2 and d 0–1 by AICc</span></span>
+              <label>Drift</label><Check label="A constant in the differenced series (drift), when the model has one difference" value={!!o().drift} set={v => put("drift", v)} />
               <label>Seasonal (P, D, Q)</label><span class="inline"><input style={{ width: "90px" }} placeholder="none" value={o().sorder ?? ""} onChange={e => put("sorder", e.currentTarget.value.trim())} /><span class="muted">every</span><input style={{ width: "60px" }} value={o().season ?? ""} onChange={e => put("season", e.currentTarget.value.trim())} /><span class="muted">steps</span></span>
               <label>Forecast</label><span class="inline"><input type="number" min="1" max="500" style={{ width: "80px" }} value={o().ahead ?? 10} onChange={e => put("ahead", Math.max(1, Math.min(500, +e.currentTarget.value || 10)))} /><span class="muted">steps ahead, drawn with its 95 % interval</span></span>
             </Show>
@@ -402,8 +407,8 @@ export const analysisDialog = (kind: string, t: Table | undefined, existing?: An
               <span class="muted">(partial correlation of the others)</span></span></>;
           })()}</Show>
           <Show when={kind === "distfit"}>{(() => {
-            const ALL: [string, string][] = [["normal", "Normal"], ["lognormal", "Log-normal"], ["weibull", "Weibull"], ["gamma", "Gamma"], ["exponential", "Exponential"], ["logistic", "Logistic"], ["gumbel", "Gumbel"]];
-            const on = () => (o().dists ?? ALL.map(a => a[0])) as string[];
+            const ALL: [string, string][] = [["normal", "Normal"], ["lognormal", "Log-normal"], ["weibull", "Weibull"], ["gamma", "Gamma"], ["exponential", "Exponential"], ["logistic", "Logistic"], ["gumbel", "Gumbel"], ["birnbaum", "Birnbaum-Saunders (fatigue life)"], ["weibull3", "Weibull, 3-parameter"]];
+            const on = () => (o().dists ?? ALL.slice(0, 7).map(a => a[0])) as string[]; // 0.7.7: the last two on request, as the engine
             return <><label>Distributions</label><span class="inline"><For each={ALL}>{([d, l]) => <Check label={l} value={on().includes(d)} set={v => put("dists", v ? [...on(), d] : on().filter(x => x !== d))} />}</For></span>
               <label>P values</label><span class="inline"><N k="mc" w={70} ph="199" /><span class="muted">bootstrap samples (0: none; more is finer but slower)</span></span></>;
           })()}</Show>
